@@ -9047,11 +9047,21 @@ bool Xdrv124(uint32_t function) {
         // Safari liest den Strom selbst (fetch + Bild je Frame): EINE Verbindung, die volle
         // Bildrate, kein Einzelbild-Anfragen je Bild (3,4-4,4 B/s, Aussetzer -- gemu 02.10.2026).
         // Scheitert das dreimal hintereinander, faellt es auf die verketteten Einzelbilder zurueck.
+        // ⚠️ FESTE BILDFLAECHE (gemu 27.11.2026): ein <img> ohne Inhalt (Strom neu verbunden,
+        // 503 beim Slot-Schreiben, Kamera-Neustart) hat keine Hoehe -> die Seite sprang.
+        // Feste Breite (nicht 99%%): der Sensor-Text (slot-0-Rahmen) wird jede Sekunde neu geladen, seine
+        // Zeilenlaenge aendert sich und dehnte den inline-block-Container -> das Bild skalierte mit.
+        // Der Rahmen behaelt sein Seitenverhaeltnis (aus dem letzten Bild, sonst aus dem Slot),
+        // das <img> liegt darin und bleibt bei Fehlern unsichtbar statt als Bruch zu erscheinen.
+        uint16_t cw = tc_cam_slot[0].width ? tc_cam_slot[0].width : 640;
+        uint16_t ch = tc_cam_slot[0].height ? tc_cam_slot[0].height : 480;
         WSContentSend_P(PSTR("<p></p><center>"
-          "<img id='tccam' alt='TinyC Camera' style='width:99%%;'>"
-          "</center><p></p>"
+          "<div id='tcbox' style='width:min(%dpx,96vw);position:relative;background:#000;aspect-ratio:%d/%d'>"
+          "<img id='tccam' alt='' style='position:absolute;left:0;top:0;width:100%%;height:100%%;object-fit:contain'>"
+          "</div></center><p></p>"
           "<script>window.addEventListener('load',function(){"
-          "var c=document.getElementById('tccam');"
+          "var c=document.getElementById('tccam'),bx=document.getElementById('tcbox');"
+          "c.addEventListener('load',function(){if(c.naturalWidth)bx.style.aspectRatio=c.naturalWidth+'/'+c.naturalHeight;});"
           "var P=function(){var e=0,n=function(){c.src='/tc_cam.jpg?'+Date.now();};"
           "c.onload=function(){e=0;setTimeout(n,20);};"
           "c.onerror=function(){e++;setTimeout(n,e<4?150:1000);};n();};"
@@ -9075,6 +9085,7 @@ bool Xdrv124(uint32_t function) {
           "}else{"
           "c.onerror=function(){setTimeout(function(){c.src='http://%_I:%d/stream';},2000);};"
           "c.src='http://%_I:%d/stream';}});</script>"),
+          (int)(cw > 640 ? 640 : cw), (int)cw, (int)ch,
           (uint32_t)WiFi.localIP(), TC_CAM_STREAM_PORT,
           (uint32_t)WiFi.localIP(), TC_CAM_STREAM_PORT,
           (uint32_t)WiFi.localIP(), TC_CAM_STREAM_PORT);

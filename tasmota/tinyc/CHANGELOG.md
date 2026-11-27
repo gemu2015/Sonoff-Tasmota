@@ -61,6 +61,8 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ## 1.6.86 — unreleased
 
+- Camera page: fixed-size image box (aspect ratio from slot, width min(640px,96vw)) so the picture no longer collapses on stream gaps and no longer rescales when the slot-0 sensor text changes width.
+
 - **`webcam_tinyc.tc`, AI-Thinker (`-DBOARD_AITHINKER`): the white flash LED as a night light** (28.11.2026). New "White LED" block on the Camera Setup page: Off / On / Automatic (dark = the "Light" value of the main page below a threshold, default 2500). It switches Tasmota's Relay1 (`Gpio4 224`, `PowerOnState 0`) through `tasm_power`, so the existing "Use flash LED" option keeps working and nothing touches GPIO4 with PWM (the camera clock is on LEDC). Automatic switches the LED off for 2 s every 2 minutes to read the ambient light again. On/off only, no dimming. Tested on an AI-Thinker ESP32-CAM: Off/On/Automatic switch the relay; Automatic in the dark not tested.
 
 - **Audio plugin (I2SAUDIO) on a classic ESP32 with camera: fixed I2S port 1** (28.11.2026). esp32-camera drives I2S0 (DVP) and does not register it with the I2S driver, so `I2S_NUM_AUTO` picked port 0 and would have broken the picture. With `USE_TINYC_CAMERA` / `USE_WEBCAM` on the classic ESP32 the plugin host now takes port 1; other targets keep `I2S_NUM_AUTO`. If no channel can be allocated the driver logs `I2S: no channel on port N (err 0x..): port in use? audio not started` instead of staying silent. Tested on an AI-Thinker ESP32-CAM: plugin starts, camera keeps streaming; no audio hardware connected.
