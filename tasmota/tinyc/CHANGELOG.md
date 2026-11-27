@@ -59,6 +59,12 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ---
 
+## 1.6.86 — unreleased
+
+- **SML CRC mode (`=soC`): entries near the end of a telegram were never decoded** (Hans/ottelo, issue ottelo9/tasmota-sml-images#75, 27.11.2026). `sml_shift_in()` stopped scanning `sbsiz` + 8 bytes before the end sequence, so any entry that starts in the last ~56 bytes was skipped (on an Iskra MT691 the power 16.7.0, the last list entry; with `=soC` 1.8.0 and 2.8.0 were decoded, 16.7.0 never). The scan now runs up to the end sequence and the copy length is clamped per entry (the old `len--` shortened by one byte per hit and was never reset); the entry buffer is cleared before each copy so no bytes of the previous entry remain behind a short one. The same loop is in official Tasmota 16.0.0 (`xsns_53_sml.ino`). Taken over unchanged from Hans; not tested on a meter with CRC here.
+
+---
+
 ## 1.6.85 — 2026-11-26
 
 - **SML family from ottelo (25.11.2026): gas/water flow in `/pwr` and over MQTT (issue #111), CT002 no longer aborts charging because of a full Venus and warns when the phase search hangs, Eco/Shelly shows the "last request" info.** Taken over unchanged (`ct002_common.tc`, `eco_shelly_common.tc`, `sml_chart_common.tc`, `sml_descriptor.tc`, the six SML programs); all examples compile, the six `.tcb` differ from his by 2–15 bytes as before (his compiler, IDE 1.6.80, is older than our latest compiler commits).
