@@ -61,6 +61,8 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ## 1.6.86 — unreleased
 
+- **Audio plugin (I2SAUDIO) on a classic ESP32 with camera: fixed I2S port 1** (28.11.2026). esp32-camera drives I2S0 (DVP) and does not register it with the I2S driver, so `I2S_NUM_AUTO` picked port 0 and would have broken the picture. With `USE_TINYC_CAMERA` / `USE_WEBCAM` on the classic ESP32 the plugin host now takes port 1; other targets keep `I2S_NUM_AUTO`. If no channel can be allocated the driver logs `I2S: no channel on port N (err 0x..): port in use? audio not started` instead of staying silent. Tested on an AI-Thinker ESP32-CAM: plugin starts, camera keeps streaming; no audio hardware connected.
+
 - **SML CRC mode (`=soC`): entries near the end of a telegram were never decoded** (Hans/ottelo, issue ottelo9/tasmota-sml-images#75, 27.11.2026). `sml_shift_in()` stopped scanning `sbsiz` + 8 bytes before the end sequence, so any entry that starts in the last ~56 bytes was skipped (on an Iskra MT691 the power 16.7.0, the last list entry; with `=soC` 1.8.0 and 2.8.0 were decoded, 16.7.0 never). The scan now runs up to the end sequence and the copy length is clamped per entry (the old `len--` shortened by one byte per hit and was never reset); the entry buffer is cleared before each copy so no bytes of the previous entry remain behind a short one. The same loop is in official Tasmota 16.0.0 (`xsns_53_sml.ino`). Taken over unchanged from Hans; not tested on a meter with CRC here.
 
 ---

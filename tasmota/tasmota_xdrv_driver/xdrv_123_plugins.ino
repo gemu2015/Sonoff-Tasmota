@@ -1888,6 +1888,14 @@ static bool tmod_i2s_umic(uint32_t sel, uint32_t p1, uint32_t *rv) {
 }
 #endif  // USE_USB_HOST_AUDIO
 
+// Classic ESP32 with a camera: esp32-camera drives I2S0 (DVP), so audio MUST NOT take port 0 (I2S_NUM_AUTO picks the first free one = 0 and
+// breaks the picture). Fixed to port 1 there; everywhere else the driver picks (28.11.2026, audio on the AI-Thinker cam .112).
+#if defined(CONFIG_IDF_TARGET_ESP32) && (defined(USE_WEBCAM) || defined(USE_TINYC_CAMERA))
+#define PLG_I2S_PORT I2S_NUM_1
+#else
+#define PLG_I2S_PORT I2S_NUM_AUTO
+#endif
+
 uint32_t tmod_i2s(uint32_t sel, uint32_t p1) {
 I2S_PARS *i2cp = (I2S_PARS *) p1;
 
@@ -1927,26 +1935,32 @@ sel &= 0xff;
 #ifdef ESP32
       {
 #ifdef USE_WEBCAM        
-      i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_AUTO, I2S_ROLE_MASTER);
+      i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(PLG_I2S_PORT, I2S_ROLE_MASTER);
 #else
-      i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_AUTO, I2S_ROLE_MASTER);
+      i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(PLG_I2S_PORT, I2S_ROLE_MASTER);
 #endif
 // Allocate channels
       chan_cfg.auto_clear = true;
+      esp_err_t ierr = ESP_OK, e2;
       if (i2cp->pdm_clk >= 0) {
         // PDM mic needs separate I2S port - TX and RX on different ports
-        i2s_new_channel(&chan_cfg, (i2s_chan_handle_t*)&i2cp->txhandle, nullptr);
+        e2 = i2s_new_channel(&chan_cfg, (i2s_chan_handle_t*)&i2cp->txhandle, nullptr); if (e2 != ESP_OK) ierr = e2;
         if (i2cp->din >= 0) {
-          i2s_chan_config_t rx_chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_AUTO, I2S_ROLE_MASTER);
+          i2s_chan_config_t rx_chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(PLG_I2S_PORT, I2S_ROLE_MASTER);
           rx_chan_cfg.auto_clear = true;
-          i2s_new_channel(&rx_chan_cfg, nullptr, (i2s_chan_handle_t*)&i2cp->rxhandle);
+          e2 = i2s_new_channel(&rx_chan_cfg, nullptr, (i2s_chan_handle_t*)&i2cp->rxhandle); if (e2 != ESP_OK) ierr = e2;
         }
       } else if (i2cp->din >= 0) {
         // STD mode - TX and RX can share same port (duplex)
-        i2s_new_channel(&chan_cfg, (i2s_chan_handle_t*)&i2cp->txhandle, (i2s_chan_handle_t*)&i2cp->rxhandle);
+        e2 = i2s_new_channel(&chan_cfg, (i2s_chan_handle_t*)&i2cp->txhandle, (i2s_chan_handle_t*)&i2cp->rxhandle); if (e2 != ESP_OK) ierr = e2;
       } else {
         // TX only
-        i2s_new_channel(&chan_cfg, (i2s_chan_handle_t*)&i2cp->txhandle, nullptr);
+        e2 = i2s_new_channel(&chan_cfg, (i2s_chan_handle_t*)&i2cp->txhandle, nullptr); if (e2 != ESP_OK) ierr = e2;
+      }
+      if (ierr != ESP_OK || !i2cp->txhandle) {
+        // port not available (on a classic ESP32 with camera the fixed port 1; the camera driver owns I2S0): say so instead of staying silent
+        AddLog(LOG_LEVEL_INFO, PSTR("I2S: no channel on port %d (err 0x%x): port in use? audio not started"), (int)PLG_I2S_PORT, (unsigned)ierr);
+        return 0;
       }
 
       i2s_slot_mode_t channels;
