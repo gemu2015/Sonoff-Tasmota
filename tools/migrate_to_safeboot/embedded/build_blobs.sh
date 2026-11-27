@@ -48,14 +48,16 @@ fi
 echo "==> using safeboot: $SAFEBOOT_SRC ($(stat -f%z "$SAFEBOOT_SRC" 2>/dev/null || stat -c%s "$SAFEBOOT_SRC") bytes)"
 cp "$SAFEBOOT_SRC" safeboot.bin
 
-[[ -f ../partitions_new.csv ]] || { echo "ERROR: ../partitions_new.csv missing"; exit 1; }
+# PARTITIONS_CSV overrides the target table (default ../partitions_new.csv), e.g. the repo layout partitions/esp32_partition_app1856k_fs1344k.csv
+PARTITIONS_CSV="${PARTITIONS_CSV:-../partitions_new.csv}"
+[[ -f "$PARTITIONS_CSV" ]] || { echo "ERROR: $PARTITIONS_CSV missing"; exit 1; }
 
 # Find gen_esp32part.py from the user's PlatformIO install.
 GENPART="$HOME/.platformio/packages/framework-arduinoespressif32/tools/gen_esp32part.py"
 [[ -f "$GENPART" ]] || { echo "ERROR: $GENPART not found — install Arduino-ESP32 via PIO first"; exit 1; }
 
 echo "==> generating partitions_new.bin from CSV"
-python3 "$GENPART" ../partitions_new.csv partitions_new.bin
+python3 "$GENPART" "$PARTITIONS_CSV" partitions_new.bin
 
 # The partition table goes into a fixed-size 4 KB sector. The generator
 # produces a variable-length output (tightly packed entries). Pad with

@@ -31,7 +31,12 @@ static constexpr uint32_t PARTITION_TABLE_SIZE   = 0x1000;   // 4 KB sector
 static constexpr uint32_t OTADATA_OFFSET         = 0xE000;
 static constexpr uint32_t OTADATA_SIZE           = 0x2000;
 static constexpr uint32_t SAFEBOOT_DST_OFFSET    = 0x10000;  // OLD app0 start
-static constexpr uint32_t OLD_APP1_OFFSET        = 0x1F0000; // where WE run
+// Offset of the slot the migrator runs from (the OLD app1). Historic layout: 0x1F0000. Other 4 MB layouts (e.g. app0/app1 of 0x1F0000 bytes each,
+// app1 @ 0x200000) pass -DMIGRATE_RUN_OFFSET=0x200000 (env migrator-112). The safety check below compares the RUNNING partition with this value.
+#ifndef MIGRATE_RUN_OFFSET
+#define MIGRATE_RUN_OFFSET 0x1F0000
+#endif
+static constexpr uint32_t OLD_APP1_OFFSET        = MIGRATE_RUN_OFFSET; // where WE run
 
 // Sector-align a length up to the next 4 KB boundary.
 static constexpr uint32_t SECTOR_SIZE = 4096;
