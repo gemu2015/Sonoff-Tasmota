@@ -70,19 +70,24 @@ enum { FOC_K_LIST(KV_ENUM) K_N };
   X(T_STATE, 0.0f) X(T_ANGLE, 0.0f) X(T_GYRO, 0.0f)  X(T_ROLL, 0.0f)  X(T_YAWG, 0.0f)  X(T_DIST, 0.0f) \
   X(T_SPEED, 0.0f) X(T_UQ1, 0.0f)   X(T_UQ2, 0.0f)   X(T_ZERO, 0.0f)  X(T_DT, 0.0f)    X(T_DTMAX, 0.0f) \
   X(T_ITER, 0.0f)  X(T_FAULT, 0.0f) X(T_SH1, 0.0f)   X(T_SH2, 0.0f)   X(T_PPE1, 0.0f)  X(T_PPE2, 0.0f) \
-  X(T_YAW, 0.0f)   X(T_VEL1, 0.0f)  X(T_VEL2, 0.0f)  X(T_EL1, 0.0f)   X(T_EL2, 0.0f)   X(T_UCTL, 0.0f) X(T_STEP, 0.0f) X(T_STEPMAX, 0.0f)
+  X(T_YAW, 0.0f)   X(T_VEL1, 0.0f)  X(T_VEL2, 0.0f)  X(T_EL1, 0.0f)   X(T_EL2, 0.0f)   X(T_UCTL, 0.0f) X(T_STEP, 0.0f) X(T_STEPMAX, 0.0f) \
+  /* ToF emergency brake (27.11.2026): TOFEN bit0 front, bit1 rear; distances in mm */ \
+  X(TOFEN, 0.0f)   X(TOFSTOP, 150.0f) X(TOFSLOW, 400.0f) X(TOFBRK, 30.0f) X(TOFTILT, 10.0f) X(TOFSIGN, 1.0f) \
+  X(STOF, 8190.0f) X(STOB, 8190.0f)   X(T_TOFF, 0.0f)    X(T_TOFB, 0.0f)  X(T_TOFACT, 0.0f) X(T_TOFINIT, 0.0f)
 #define PV_ENUM(n, v) X_##n,
 #define PV_VAL(n, v)  v,
 enum { FOC_P_LIST(PV_ENUM) X_N };
 
 enum { S_OFF = 0, S_ALIGN = 1, S_RUN = 2, S_FALLEN = 3, S_FAULT = 4, S_CAL = 5 };
-enum { FT_ENC = 1, FT_IMU = 2, FT_NOTALIGNED = 4, FT_HB = 8, FT_NOMOVE = 16, FT_PP = 32 };
+enum { FT_ENC = 1, FT_IMU = 2, FT_NOTALIGNED = 4, FT_HB = 8, FT_NOMOVE = 16, FT_PP = 32, FT_TOF = 64 };
 
 typedef struct {
   uint16_t enc[2];        // AS5600 raw angle 0..4095
   int16_t  imu[7];        // ax ay az temp gx gy gz (raw)
   uint8_t  enc_ok;        // bit0 / bit1: encoder 1/2 read ok
   uint8_t  imu_ok;
+  uint16_t tof[2];        // VL53L0X distance in mm, [0] front, [1] rear
+  uint8_t  tof_ok;        // bit0 / bit1: a fresh valid reading exists
 } FOC_IN;
 
 typedef struct {
@@ -118,6 +123,7 @@ typedef struct {
   int32_t cal_n; float cal_s[3];
   // electrical angle used at the last output (for telemetry)
   float uq[2];
+  float tof[2]; uint8_t tof_ok;     // latest ToF distances (mm) and validity
 } FOC;
 
 FOC_INL float foc_abs(float a, const FOC *f) { return a < f->K[K_ZERO] ? -a : a; }
@@ -267,6 +273,41 @@ FOC_INL float foc_pid_u(FOC *f, float err, float dt) {
   return out;
 }
 
+// ---------------------------------------------------------------- ToF emergency brake ---
+// Works on the joystick command: forward = joy * TOFSIGN > 0. Between TOFSLOW and TOFSTOP the command towards the obstacle is scaled
+// down linearly to zero; below TOFSTOP the robot is pushed AWAY with up to TOFBRK joystick units (a balancing robot cannot simply stop).
+// Ignored while the body leans more than TOFTILT degrees (the sensor sees the floor then).
+FOC_INL float foc_tof_joy(FOC *f, float joy) {
+  FOC_JT
+  const float *K = f->K;
+  float *x = f->x;
+  float sign = x[X_TOFSIGN], jf = joy * sign, stop = x[X_TOFSTOP], slow = x[X_TOFSLOW], brk = x[X_TOFBRK], r, d;
+  uint32_t en = F2U(x[X_TOFEN]), act = 0;
+  if (en == 0 || foc_abs(f->angY, f) > x[X_TOFTILT]) { x[X_T_TOFACT] = K[K_ZERO]; return joy; }
+  if ((en & 1) && (f->tof_ok & 1)) {                       // front
+    d = f->tof[0];
+    if (d < slow) {
+      if (slow > stop) { r = FDIV(d - stop, slow - stop); if (r < K[K_ZERO]) r = K[K_ZERO]; if (r > K[K_ONE]) r = K[K_ONE]; }
+      else r = d > stop ? K[K_ONE] : K[K_ZERO];
+      if (jf > K[K_ZERO]) jf = jf * r;
+      if (d < stop) jf -= brk * FDIV(stop - d, stop);
+      act |= 1;
+    }
+  }
+  if ((en & 2) && (f->tof_ok & 2)) {                       // rear
+    d = f->tof[1];
+    if (d < slow) {
+      if (slow > stop) { r = FDIV(d - stop, slow - stop); if (r < K[K_ZERO]) r = K[K_ZERO]; if (r > K[K_ONE]) r = K[K_ONE]; }
+      else r = d > stop ? K[K_ONE] : K[K_ZERO];
+      if (jf < K[K_ZERO]) jf = jf * r;
+      if (d < stop) jf += brk * FDIV(stop - d, stop);
+      act |= 2;
+    }
+  }
+  x[X_T_TOFACT] = I2F((int)act);
+  return jf * sign;
+}
+
 // ---------------------------------------------------------------- balance (port of lqr_balance_loop + yaw_loop) ---
 FOC_INL void foc_balance(FOC *f, float dt, float *t1, float *t2) {
   const float *K = f->K;
@@ -274,7 +315,7 @@ FOC_INL void foc_balance(FOC *f, float dt, float *t1, float *t2) {
   float dist = -K[K_HALF] * (f->sh[0] + f->sh[1]);
   float speed = -K[K_HALF] * (f->vel[0] + f->vel[1]);
   float ang = f->angY, gyro = f->gyY;
-  float a_c, g_c, d_c, s_c, u, joyy = x[X_JOYY], joyx = x[X_JOYX], dz, ks = x[X_KS], yaw_c, yaw;
+  float a_c, g_c, d_c, s_c, u, joyy = foc_tof_joy(f, x[X_JOYY]), joyx = x[X_JOYX], dz, ks = x[X_KS], yaw_c, yaw;
   int wheels_off;
 
   if (!f->dist_init) { f->dist_zero = dist; f->dist_init = 1; }
@@ -332,6 +373,11 @@ FOC_INL void foc_step(FOC *f, const FOC_IN *in, float dt) {
   for (m = 0; m < 2; m++) {
     if (in->enc_ok & (1 << m)) foc_enc(f, m, in->enc[m], dt); else flt |= FT_ENC;
   }
+  f->tof_ok = in->tof_ok;
+  f->tof[0] = I2F(in->tof[0]); f->tof[1] = I2F(in->tof[1]);
+  x[X_T_TOFF] = (in->tof_ok & 1) ? f->tof[0] : K[K_ZERO];
+  x[X_T_TOFB] = (in->tof_ok & 2) ? f->tof[1] : K[K_ZERO];
+  { uint32_t en = F2U(x[X_TOFEN]); if (((en & 1) && !(in->tof_ok & 1)) || ((en & 2) && !(in->tof_ok & 2))) flt |= FT_TOF; }
   x[X_T_ANGLE] = f->angY; x[X_T_GYRO] = f->gyY; x[X_T_ROLL] = f->angX; x[X_T_YAWG] = f->gyZ;
   x[X_T_SH1] = f->sh[0]; x[X_T_SH2] = f->sh[1]; x[X_T_VEL1] = f->vel[0]; x[X_T_VEL2] = f->vel[1];
 
