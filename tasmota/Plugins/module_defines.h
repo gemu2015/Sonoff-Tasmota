@@ -307,6 +307,13 @@ typedef struct {
 // frozen JMPTBL minimal: a future helper adds a `case` in
 // tmod_ext_call, NEVER a new jt slot). 0..218 byte-identical.
 #define jEXT(SEL,A,B,C)   (( int32_t (*)(uint32_t,uint32_t,uint32_t,uint32_t)) jt[219])((SEL),(A),(B),(C))
+// ext_call 13..18 (27.11.2026, MuShibo FOC plugin): micros, MCPWM, I2C clock. Duty values are 16 bit (0..65535 = 0..100 %).
+#define jMicros()                  ((uint32_t) jEXT(13,0,0,0))
+#define jMcpwmSetup(CFG)           ((uint32_t) jEXT(14,(uint32_t)(CFG),0,0))                       /* returns handle, 0 = error */
+#define jMcpwmDuty(H,U,V,W)        ((void)     jEXT(15,(uint32_t)(H),((uint32_t)(U)<<16)|((uint32_t)(V)&0xffff),(uint32_t)(W)))
+#define jMcpwmEnable(H,ON)         ((int32_t)  jEXT(16,(uint32_t)(H),(uint32_t)(ON),0))           /* ON=0: all six outputs low (brake) */
+#define jMcpwmDelete(H)            ((void)     jEXT(17,(uint32_t)(H),0,0))
+#define jI2cSetClock(BUS,HZ)       ((void)     jEXT(18,(uint32_t)(BUS),(uint32_t)(HZ),0))
 #define jI2cRead8Bus(A,R,B)     ((uint8_t)  jEXT(0,(A),(R),(B)))
 #define jI2cRead16LE(A,R,B)     ((uint16_t) jEXT(1,(A),(R),(B)))
 #define jCalcTempHumToDew(T,H)  (__extension__({ float _t=(T),_h=(H); uint32_t _a,_b; \
