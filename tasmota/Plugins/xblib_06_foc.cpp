@@ -71,7 +71,7 @@ void foc_task(void *p) {
   SETREGS
   FOC *f = &mem->foc;
   FOC_IN in;
-  uint32_t last = jMicros(), now, dtu, i;
+  uint32_t last = jMicros(), now, dtu, i, t0, cpu;
   uint8_t en;
   float dt, dtmax = f->K[K_ZERO];
   uint8_t buf[16];
@@ -111,6 +111,7 @@ void foc_task(void *p) {
       } else if (mem->i2c_fail_imu < 100) mem->i2c_fail_imu++;
       if (mem->i2c_fail_imu < 3 && !in.imu_ok) in.imu_ok = 1;      // keep the filter state for up to 2 failed reads
     }
+    t0 = jMicros();
     foc_step(f, &in, dt);
     for (i = 0; i < 2; i++) {
       if (mem->h[i]) {
@@ -119,6 +120,9 @@ void foc_task(void *p) {
         if (en != mem->last_en[i]) { jMcpwmEnable(mem->h[i], en); mem->last_en[i] = en; }
       }
     }
+    cpu = jMicros() - t0;                                       // compute + PWM write time of this iteration (without I2C)
+    f->x[X_T_STEP] = I2F(cpu);
+    if (I2F(cpu) > f->x[X_T_STEPMAX]) f->x[X_T_STEPMAX] = I2F(cpu);
     delay(1);
   }
   for (i = 0; i < 2; i++) {

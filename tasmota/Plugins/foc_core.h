@@ -70,7 +70,7 @@ enum { FOC_K_LIST(KV_ENUM) K_N };
   X(T_STATE, 0.0f) X(T_ANGLE, 0.0f) X(T_GYRO, 0.0f)  X(T_ROLL, 0.0f)  X(T_YAWG, 0.0f)  X(T_DIST, 0.0f) \
   X(T_SPEED, 0.0f) X(T_UQ1, 0.0f)   X(T_UQ2, 0.0f)   X(T_ZERO, 0.0f)  X(T_DT, 0.0f)    X(T_DTMAX, 0.0f) \
   X(T_ITER, 0.0f)  X(T_FAULT, 0.0f) X(T_SH1, 0.0f)   X(T_SH2, 0.0f)   X(T_PPE1, 0.0f)  X(T_PPE2, 0.0f) \
-  X(T_YAW, 0.0f)   X(T_VEL1, 0.0f)  X(T_VEL2, 0.0f)  X(T_EL1, 0.0f)   X(T_EL2, 0.0f)   X(T_UCTL, 0.0f)
+  X(T_YAW, 0.0f)   X(T_VEL1, 0.0f)  X(T_VEL2, 0.0f)  X(T_EL1, 0.0f)   X(T_EL2, 0.0f)   X(T_UCTL, 0.0f) X(T_STEP, 0.0f) X(T_STEPMAX, 0.0f)
 #define PV_ENUM(n, v) X_##n,
 #define PV_VAL(n, v)  v,
 enum { FOC_P_LIST(PV_ENUM) X_N };
