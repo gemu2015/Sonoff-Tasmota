@@ -82,6 +82,10 @@ int campins[] = {-1, -1, 15, 4, 5, 16, 17, 18, 12, 10, 8, 9, 11, 6, 7, 13};
 #ifdef BOARD_AITHINKER
 // AI-Thinker ESP32-CAM (OV2640), flash LED on GPIO4
 int campins[] = {32, -1, 0, 26, 27, 35, 34, 39, 36, 21, 19, 18, 5, 25, 23, 22};
+// The white flash LED as a NIGHT LIGHT (28.11.2026, MuShibo camera .112): Off / On / Automatic on the "Camera Setup" page.
+// The LED is Tasmota's Relay1 (GPIO4 = Relay, console: Gpio4 224, PowerOnState 0): the script only sets `tasm_power`, exactly like the
+// existing "Use flash LED" option, so no PWM / LEDC on GPIO4 (the camera clock lives on LEDC).
+#define HAS_WLED
 #endif
 
 #ifdef BOARD_XIAO
@@ -175,6 +179,15 @@ persist watch int ufl;        // use flash LED
 persist watch int mtl;        // merge pictures into timelapse mjpeg
 persist watch int npic;       // number of pictures per alarm email (1-4)
 persist watch int res;        // resolution, INDEX into the pulldown (not FRAMESIZE_*)
+#ifdef HAS_WLED
+persist watch int led_mode;   // white LED: 0 off, 1 on, 2 automatic (dark = low mean picture brightness)
+persist watch int led_dark;   // automatic: dark below this mean brightness x100 (the "Light" value of the main page)
+persist int led_seen;         // defaults written once
+int led_on;                   // 1 while the LED is lit
+int led_t_on;                 // millis() when the LED was switched on
+int led_test;                 // 1 = automatic is looking at the picture WITHOUT the LED (ambient test)
+int led_t_test;               // millis() when that test started
+#endif
 #ifdef HAS_NIGHT
 // ─── Night vision ───
 // ⚠️ WHY THE DARK PICTURE WAS BAD (measured 05.09.2026 on the DFR1154):
@@ -631,7 +644,51 @@ void send_alarm_email() {
 // TaskLoop — runs in VM task (Core 1)
 // Camera capture MUST run here, not in EverySecond
 // ═══════════════════════════════════════════════════════════════════
+#ifdef HAS_WLED
+void led_set(int on) {
+    tasm_power = on;                         // Relay1 = the white LED
+    if (on != 0 && led_on == 0) { led_t_on = millis(); }
+    led_on = on;
+}
+
+// Called every TaskLoop round. Automatic: lights up when the picture is dark. A lit scene is brighter, so "it got light again" cannot be read
+// from the picture while the LED burns: every 2 minutes the LED is switched off for 2 s (ambient test) and the picture decides again.
+void led_tick() {
+    int now = millis();
+    if (led_mode == 0) {
+        if (led_on != 0) { led_set(0); }
+        led_test = 0;
+        return;
+    }
+    if (led_mode == 1) {
+        if (led_on == 0 || tasm_power == 0) { led_set(1); }
+        led_test = 0;
+        return;
+    }
+    // automatic
+    if (led_test != 0) {
+        if (now - led_t_test > 2000) {
+            led_test = 0;
+            if (mbright > 0 && mbright < led_dark) { led_set(1); }
+        }
+        return;
+    }
+    if (led_on == 0) {
+        if (mbright > 0 && mbright < led_dark) { led_set(1); }
+    } else {
+        if (now - led_t_on > 120000) {
+            led_set(0);
+            led_test = 1;
+            led_t_test = now;
+        }
+    }
+}
+#endif
+
 void TaskLoop() {
+#ifdef HAS_WLED
+    led_tick();
+#endif
     if (cam_ok != 1) {
         delay(100);
         return;
@@ -959,6 +1016,9 @@ void EverySecond() {
 #ifdef HAS_NIGHT
         || changed(ir_mode) || changed(ir_lux) || changed(nacht) || changed(nacht_st)
 #endif
+#ifdef HAS_WLED
+        || changed(led_mode) || changed(led_dark)
+#endif
         ) {
         mpeak = 0;                  // tuning restarts with the new settings
         snapshot(limit); snapshot(blim); snapshot(mrun);
@@ -970,6 +1030,9 @@ void EverySecond() {
         snapshot(mtl); snapshot(npic);
 #ifdef HAS_NIGHT
         snapshot(ir_mode); snapshot(ir_lux); snapshot(nacht); snapshot(nacht_st);
+#endif
+#ifdef HAS_WLED
+        snapshot(led_mode); snapshot(led_dark);
 #endif
         saveVars();
     }
@@ -992,6 +1055,10 @@ void WebCall() {
     webSend(buf);
     sprintf(buf, "{s}Light{m}%d (jump %d){e}", mbright, mjump);
     webSend(buf);
+#ifdef HAS_WLED
+    sprintf(buf, "{s}White LED{m}%d (mode %d){e}", led_on, led_mode);
+    webSend(buf);
+#endif
     sprintf(buf, "{s}Detected{m}%d (%d ignored, light){e}", motion_detect, veto_count);
     webSend(buf);
 #ifdef HAS_PERSON
@@ -1087,6 +1154,12 @@ void WebUI() {
     }
 #else
     webCheckbox(ufl, "Use flash LED");
+#endif
+#ifdef HAS_WLED
+    webSend("<hr><b>&#x1F4A1; White LED (night light)</b>");
+    webPulldown(led_mode, "White LED", "Off|On|Automatic");
+    webSlider(led_dark, 300, 8000, "Automatic: dark below (Light value, mean brightness x100)");
+    webSend("<div class='hint'>Automatic lights the LED when the picture is darker than the threshold. Every 2 minutes it is switched off for 2 seconds to look at the ambient light again. The LED is Tasmota Relay1 (GPIO4): on/off only.</div>");
 #endif
 
     webSend("<hr><b>&#x23F1;&#xFE0F; Timelapse</b>");
@@ -1236,6 +1309,12 @@ int main() {
     if (npic == 0) { npic = 1; }
     if (npic > 4) { npic = 4; }
     if (res_seen == 0) { res = RES_DEFAULT; res_seen = 1; }
+#ifdef HAS_WLED
+    if (led_seen == 0) { led_mode = 0; led_dark = 2500; led_seen = 1; }
+    if (led_dark < 300) { led_dark = 2500; }
+    led_on = 1; led_set(0);                // start dark, whatever the pin did before
+    snapshot(led_mode); snapshot(led_dark);
+#endif
 #ifdef HAS_NIGHT
     if (nacht_seen == 0) {
         ir_mode = 2; ir_lux = 10; nacht = 2; nacht_st = 1;    // automatic, x4/48x
