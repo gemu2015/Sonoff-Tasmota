@@ -30,6 +30,9 @@
  *   GvUrl 1                - Select default url (GV_BASE_URL)
  *   GvUrl https://thelastoutpostworkshop.github.io/microcontroller_devkit/gpio_viewer_1_5/
  *
+ * Note 20261114
+ * - Add label to pinmodes request - Needs Web application >= v2.3.4
+ *
  * Note 20251025
  * - GVRelease 1.7.0
  * - Add APP partition info
@@ -136,7 +139,7 @@ enum GVPinTypes {
 };
 
 typedef struct {
-  ESP8266WebServer *WebServer;
+  TasmotaWebServer *WebServer;
   Ticker ticker;
   String baseUrl;
   int lastPinStates[MAX_GPIO_PIN];
@@ -189,6 +192,10 @@ int GetPinMode(uint32_t pin) {
 #include "soc/adc_periph.h"
 #else
 #include "hal/adc_periph.h"
+#endif
+
+#ifndef SOC_ADC_MAX_CHANNEL_NUM
+#define SOC_ADC_MAX_CHANNEL_NUM ADC_LL_MAX_CHANNEL_NUM
 #endif
 
 int8_t GVDigitalPinToAnalogChannel(uint8_t pin) {
@@ -245,7 +252,7 @@ bool GVInit(void) {
 
 void GVBegin(void) {
   if (GV->WebServer == nullptr) {
-    GV->WebServer = new ESP8266WebServer(GV->port);
+    GV->WebServer = new TasmotaWebServer(GV->port);
     // Set CORS headers for global responses
   //  GV->WebServer->sendHeader(F("Access-Control-Allow-Origin"), F("*"));
   //  GV->WebServer->sendHeader(F("Access-Control-Allow-Methods"), F("GET, POST, OPTIONS"));
@@ -547,6 +554,42 @@ void GVHandlePartition(void) {
 
 /*-------------------------------------------------------------------------------------------*/
 
+char* GpioLabel(char* out, size_t out_size, int pin) {
+  out[0] = 0;
+  if ((pin >= nitems(Settings->my_gp.io)) || FlashPin(pin)) { return out; }
+  myio template_gp;
+  TemplateGpios(&template_gp);
+  uint32_t sensor_type = Settings->my_gp.io[pin];  // Module config
+  if (!ValidGPIO(pin, template_gp.io[pin])) {
+    sensor_type = template_gp.io[pin];             // Template config
+    if (AGPIO(GPIO_USER) == sensor_type) {         // A user GPIO equals a not connected (=GPIO_NONE) GPIO here
+      sensor_type = GPIO_NONE;
+    }
+  }
+  if (GPIO_NONE == sensor_type) { return out; }
+
+  uint32_t sensor_name_idx = BGPIO(sensor_type);
+  const char *sensor_names = kSensorNames;
+  if (sensor_name_idx > GPIO_FIX_START) {
+    sensor_name_idx = sensor_name_idx - GPIO_FIX_START -1;
+    sensor_names = kSensorNamesFixed;
+  }
+  GetTextIndexed(out, out_size, sensor_name_idx, sensor_names);
+
+  uint32_t nice_list_search = sensor_type & 0xFFE0;
+  for (uint32_t j = 0; j < nitems(kGpioNiceList); j++) {
+    uint32_t nls_idx = pgm_read_word(&kGpioNiceList[j]);
+    if (((nls_idx & 0xFFE0) == nice_list_search) && ((nls_idx & 0x001F) > 0)) {
+      snprintf_P(out, out_size, PSTR("%s%d"), out, (sensor_type & 0x001F) +1);
+      break;
+    }
+  }
+
+  return out;
+}
+
+/*-------------------------------------------------------------------------------------------*/
+
 void GVHandlePinModes(void) {
   String jsonResponse = "["; // Start of JSON array
   bool firstEntry = true;    // Used to format the JSON array correctly
@@ -561,6 +604,11 @@ void GVHandlePinModes(void) {
       jsonResponse += "{";
       jsonResponse += "\"pin\":\"" + String(i) + "\",";
       jsonResponse += "\"mode\":\"" + String(GV->pinmode[i]) + "\"";
+      char gpio_label[32];
+      if (strlen(GpioLabel(gpio_label, sizeof(gpio_label), i)) > 0) {
+        jsonResponse += ",\"label\":\"" + String(gpio_label) + "\"";
+      }
+
       jsonResponse += "}";
     }
   }
@@ -622,7 +670,7 @@ void GVEventDisconnected(void) {
 /*-------------------------------------------------------------------------------------------*/
 
 void GVCloseEvent(void) {
-  if (GV->WebServer) {
+  if (GV->WebServer && GVWebClient.connected()) {
     GVEventSend("{}", "close", millis());                   // Closes web page
     GVEventDisconnected();
   }

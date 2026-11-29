@@ -162,7 +162,7 @@ class WiFiClientSecure_light : public WiFiClient {
     }
 
   private:
-    uint32_t _loopTimeout=10000;
+    uint32_t _loopTimeout;            // TLS handshake limit in ms, set from TLS_HANDSHAKE_TIMEOUT
     uint32_t _sendWaitMs=0;      // 0 = blocking NetworkClient::write (default), see setSendWaitMs()
     uint32_t _sendBlockedAt=0;   // setSendWaitMs: since when the socket takes nothing (0 = not blocked), across calls
     bool _sendStuck=false;       // setSendWaitMs: wait ran out once -> every further call fails at once

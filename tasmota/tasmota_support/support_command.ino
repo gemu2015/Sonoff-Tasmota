@@ -200,8 +200,8 @@ void CmndWifiTest(void)
       if (pos != nullptr) {
         char ssid_test[XdrvMailbox.data_len];
         char pswd_test[XdrvMailbox.data_len];
-        subStr(ssid_test, XdrvMailbox.data, "+", 1);
-        subStr(pswd_test, XdrvMailbox.data, "+", 2);
+        subStr(ssid_test, sizeof(ssid_test), XdrvMailbox.data, "+", 1);
+        subStr(pswd_test, sizeof(pswd_test), XdrvMailbox.data, "+", 2);
         ResponseCmndIdxChar(D_JSON_TESTING);
         //Response_P(PSTR("{\"%s%d\":{\"Network\":\"%s,\"PASS\":\"%s\"}}"), XdrvMailbox.command, XdrvMailbox.index, ssid_test, pswd_test);
 
@@ -1041,6 +1041,9 @@ void CmndStatus(void)
 #else   // ESP32
     ResponseAppend_P(PSTR(",\"" D_JSON_STACKLOWMARK "\":%d,\"" D_JSON_PSRMAXMEMORY "\":%d,\"" D_JSON_PSRFREEMEMORY "\":%d"),
                           uxTaskGetStackHighWaterMark(nullptr) / 1024, ESP.getPsramSize()/1024, ESP.getFreePsram()/1024);
+#ifdef D_TASMOTA_PSRAMMODE
+    ResponseAppend_P(PSTR(",\"PsrMode\":\"" D_TASMOTA_PSRAMMODE "\""));
+#endif  // D_TASMOTA_PSRAMMODE
 #endif  // ESP8266 or ESP32
 
     ResponseAppend_P(PSTR(",\"" D_JSON_PROGRAMFLASHSIZE "\":%d,\"" D_JSON_FLASHSIZE "\":%d"
@@ -1153,6 +1156,12 @@ void CmndStatus(void)
                           GetDateAndTime(DT_UTC).c_str(), GetDateAndTime(DT_LOCALNOTZ).c_str(), GetDateAndTime(DT_DST).c_str(),
                           GetDateAndTime(DT_STD).c_str(), stemp);
 #endif  // USE_TIMERS and USE_SUNRISE
+#ifdef USE_LOCATION
+    TasmotaGlobal.mqtt_data.remove(ResponseLength() -2);  // Reopen StatusTIM object by removing "}}"
+    ResponseAppend_P(PSTR(","));
+    LocationResponseAppend();
+    ResponseJsonEndEnd();
+#endif  // USE_LOCATION
     CmndStatusResponse(7);
   }
 
@@ -3145,10 +3154,7 @@ void CmndSetSensor(void)
 {
   if (XdrvMailbox.index < MAX_XSNS_DRIVERS) {
     if (XdrvMailbox.payload >= 0) {
-      bitWrite(Settings->sensors[0][XdrvMailbox.index / 32], XdrvMailbox.index % 32, XdrvMailbox.payload &1);
-      if (1 == XdrvMailbox.payload) {
-        TasmotaGlobal.restart_flag = 2;  // To safely re-enable a sensor currently most sensor need to follow complete restart init cycle
-      }
+      XsnsSensorSet(0, XdrvMailbox.index, XdrvMailbox.payload &1);
     }
     Response_P(PSTR("{\"" D_CMND_SETSENSOR "\":"));
     XsnsSensorState(0);

@@ -14,9 +14,9 @@
  *
  * Async extensions
  * - asyncGETStart(), asyncPOSTStart(): launch a request in the background (FreeRTOS worker), non-blocking for the caller
- * - asyncState(): query status; after ASYNC_DONE you can use getString()/getSize()/writeToStream() without further I/O
+ * - asyncState(): query status; after a complete body read you can use getString()/writeToStream() without further I/O
  * - asyncAbort(): best-effort cancellation of an in-flight async request
- * Note: in async mode the response body is stored in an internal RAM buffer (hard cap kAsyncBodyLimit).
+ * Note: in async mode the response body is stored in a bounded RAM buffer (16 KB by default, configurable per client).
  *
  * Acknowledgments: API/error-code compatibility inspired by Arduino HTTPClient / Tasmota HTTPClientLight.
  * This file contains an independent implementation; no source code was copied.
@@ -69,6 +69,15 @@
 #define HTTPC_ERROR_ENCODING             (-9)
 #define HTTPC_ERROR_STREAM_WRITE         (-10)
 #define HTTPC_ERROR_READ_TIMEOUT         (-11)
+#endif
+
+// sync call refused: an async job of this client is still running
+#ifndef HTTPC_ERROR_ASYNC_BUSY
+#define HTTPC_ERROR_ASYNC_BUSY           (-12)
+#endif
+
+#ifndef HTTPC_ERROR_BODY_TOO_LARGE
+#define HTTPC_ERROR_BODY_TOO_LARGE       (-13)
 #endif
 
 #ifndef HTTP_TCP_BUFFER_SIZE
@@ -132,7 +141,7 @@ public:
   int sendRequest(const char * type, Stream * stream, size_t size = 0);
 
   int    getSize(void) const { return _size; }
-  String getString(void);                 
+  String getString(int* errorOut = nullptr);
   int    writeToStream(Stream * stream);
 
   void   addHeader(const String& name, const String& value, bool first=false, bool replace=true);
@@ -164,12 +173,21 @@ public:
   int  asyncPOSTStart(uint8_t* payload, size_t size);
   int  asyncPOSTStart(const String& payload);
 
+  bool setAsyncBodyLimit(size_t limit) {
+    if (_asyncState == ASYNC_RUNNING || limit == 0 || limit > kMaxAsyncBodyLimit) return false;
+    _asyncBodyLimit = limit;
+    return true;
+  }
+
   AsyncState_t asyncState(int* httpCodeOut = nullptr, int* bytesOut = nullptr) const;
 
   bool asyncBusy() const { return _asyncState == ASYNC_RUNNING; }
   void asyncAbort();
 
 private:
+#ifdef ESP32
+  void asyncWaitDone();     // abort + wait for an in-flight async job
+#endif
   int readBodyToStreamString(StreamString& s, int size_limit);
 
   struct IClientLite {
@@ -236,6 +254,8 @@ private:
   int  writeToStreamDataBlock(Stream * stream, int size);
   bool writeAllWithOneReconnect(const uint8_t* data, size_t len, bool allow_retry_if_zero_sent);
 
+  enum AsyncOp_t : uint8_t { AOP_NONE=0, AOP_GET=1, AOP_POST=2 };
+
 #ifdef ESP32
   struct Job {
     typedef int (*Fn)(void* arg);
@@ -250,7 +270,7 @@ private:
   int  runJob(Job::Fn fn, void* arg);
 
   // Non-blocking job start (for async mode): 1=queued, 0=busy, <0=error.
-  int  startJob(Job::Fn fn, void* arg);
+  int  startJob(Job::Fn fn, void* arg, AsyncOp_t op);
 #endif
 
   struct SendBufArg { AsyncHttpClientLight* self; const char* method; uint8_t* payload; size_t size; };
@@ -318,7 +338,6 @@ private:
   // -------------------------
   // Async internal state
   // -------------------------
-  enum AsyncOp_t : uint8_t { AOP_NONE=0, AOP_GET=1, AOP_POST=2 };
   AsyncOp_t     _asyncOp = AOP_NONE;
   AsyncState_t  _asyncState = ASYNC_IDLE;
   volatile bool _asyncAbortReq = false;
@@ -326,9 +345,13 @@ private:
   // HTTP result and metadata after completion (or on error)
   int           _asyncHttpCode = HTTPC_ERROR_NOT_CONNECTED;
   int           _asyncRxBytes  = -1;
+  bool          _asyncBodyError = false;
+  bool          _asyncBodyComplete = false;
 
-  // RAM buffer for the response body in async mode (hard cap to protect the heap)
-  static constexpr size_t kAsyncBodyLimit = 16384;
+  // RAM buffer for the response body in async mode (bounded to protect the heap)
+  static constexpr size_t kDefaultAsyncBodyLimit = 16384;
+  static constexpr size_t kMaxAsyncBodyLimit = 1024 * 1024;
+  size_t        _asyncBodyLimit = kDefaultAsyncBodyLimit;
   StreamString  _asyncBody;
 
 #ifdef ESP32
