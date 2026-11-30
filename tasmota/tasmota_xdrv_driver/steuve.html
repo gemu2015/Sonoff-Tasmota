@@ -304,11 +304,12 @@ dialog.frage::backdrop { background:rgba(0,0,0,.65); }
 <section style="margin-top:0">
   <h3>Verbraucher <span class="note">— Shelly oder Tasmota · Prio 1 wird zuletzt abgeschaltet, Prio 4 zuerst</span></h3>
   <div class="card tblwrap"><table class="cfg">
-    <thead><tr><th>Prio</th><th>Fake</th><th>IP</th><th>Verbraucher</th><th>max. Nennleistung</th><th>abschaltbar</th><th>Steuer&shy;kontakt<br><span class="note">nur Shelly 1</span></th><th>Gerät / Testprofil</th><th></th></tr></thead>
+    <thead><tr><th>Prio</th><th>Fake</th><th>IP</th><th>Verbraucher</th><th>max. Nennleistung</th><th>abschaltbar</th><th>Steuer&shy;kontakt<br><span class="note">nur Shelly 1</span></th><th>Gerät / Testprofil<br><span class="note">Steuerkontakt: gesteuertes Gerät</span></th><th></th></tr></thead>
     <tbody id="shtab"><tr><td colspan="9">—</td></tr></tbody>
   </table>
   <p class="note">Nennleistung = höchste Leistung des tatsächlichen Verbrauchers (Typenschild), leer = 3.680 W (16 A); die Summe
-    meldet die SteuVE dem HEMS. IP leer oder 1. Oktett 0 (z. B. 0.0.0.0) = Platz frei: wird nicht abgefragt, nicht
+    meldet die SteuVE dem HEMS. Ein <b>Steuerkontakt</b> legt nur einen Kontakt am Steuereingang eines Geräts um und
+    hat keine eigene Nennleistung – das Feld ist dann gesperrt, er zählt nicht zur Summe (Skript ab v025). Rechts wählst du, welche steuerbare Verbrauchseinrichtung nach § 14a EnWG am Kontakt hängt: Wärmepumpe, Klimaanlage, Wallbox oder Speicher (Skript ab v026). IP leer oder 1. Oktett 0 (z. B. 0.0.0.0) = Platz frei: wird nicht abgefragt, nicht
     geschaltet und zählt nicht. <b>Fake</b> = der Platz wird simuliert (Testprofil), es geht nichts an das Gerät; beim
     Anhaken trägt die Seite selbst eine Schein-IP 10.0.0.x ein.
     <b>abschaltbar</b> aus = wird nur gemessen. Ein Fake-Platz bekommt beim Anhaken automatisch die Schein-IP 10.0.0.x. Waschmaschine, Trockner, Geschirrspüler können beim Abschalten ihr Programm abbrechen.</p>
@@ -473,7 +474,14 @@ function kontVon(pl){
   if (!Array.isArray(KONT)) { return null; }
   const k = KONT.find(x => x[0] === pl);
   if (!k) { return null; }
-  return {k:kontNorm(k[1], false), w:k[2] || 0, e:kontNorm(k[3], true), st:k[4] || 0};
+  return {k:kontNorm(k[1], false), w:k[2] || 0, e:kontNorm(k[3], true), st:k[4] || 0, g:GERAET[k[7]] ? k[7] : '-'};   // 29.11.: g ab Skript v026
+}
+// 29.11.2026 (meierchen006): gesteuertes Geraet hinter einem Steuerkontakt - die vier steuerbaren Verbrauchseinrichtungen
+// nach § 14a EnWG (Skript ab v026, STVKONT 5. Feld / Ausgabe 8. Feld). Nur Angabe, aendert nichts an der Rechnung.
+const GERAET = {WP:'Wärmepumpe', KLIMA:'Klimaanlage', WALLBOX:'Wallbox', SPEICHER:'Speicher'};
+function gerSel(v){
+  return '<select class="gs" title="Welche steuerbare Verbrauchseinrichtung (§ 14a EnWG) hängt an diesem Steuerkontakt?">' +
+    [['-', '– Gerät wählen']].concat(Object.entries(GERAET)).map(o => `<option value="${o[0]}"${o[0] === v ? ' selected' : ''}>${o[1]}</option>`).join('') + '</select>';
 }
 // 21.11.2026 (meierchen006): beim Steuerkontakt keine Leistung, nur der Kontaktzustand. Shelly 1: Relais ein = Kontakt geschlossen.
 function kontZust(an){ return an === 1 ? 'CLOSE' : (an === 0 ? 'OPEN' : '?'); }
@@ -487,7 +495,8 @@ function istKont(x){ return !!(x && x.kont && x.kont.k !== '-'); }
 function kontText(x){
   if (!x || x.k === '-') { return ''; }
   const st = x.st === 1 ? ' · bestätigt (Relais)' : (x.st === 2 ? ' · bestätigt (Eingang)' : (x.st === -1 ? ' · NICHT bestätigt' : ''));
-  return 'Steuerkontakt ' + x.k + (x.k === 'NO' ? ' (schließt bei Begrenzung)' : ' (öffnet bei Begrenzung)') + st;
+  return 'Steuerkontakt ' + x.k + (x.k === 'NO' ? ' (schließt bei Begrenzung)' : ' (öffnet bei Begrenzung)') +
+         (GERAET[x.g] ? ' · für ' + GERAET[x.g] : ' · Gerät nicht angegeben') + st;   // 29.11.: gesteuertes Geraet (Skript ab v026)
 }
 // Verbraucher = belegte Plaetze 1..4 aus STVCFG [Platz,"Name","IP",Nenn,Fake,abschaltbar,Profil,Typ,"Modell"]
 // plus Messwerte aus STVLIST [Platz,W,an,vonSteuVE,Fehler]
@@ -989,7 +998,7 @@ function renderUeb(){
     const err = x.err >= 3, col = FARBE[i % FARBE.length][0];
     const ger = x.fake ? '<span class="tag fake">Fake</span> ' + esc(PROF[x.prof] || '?') : esc(x.model || (x.typ === 2 ? 'Gen1' : (x.typ === 1 ? 'Gen2+' : 'unbekannt')));
     const kt = kontText(x.kont), kcol = x.kont && x.kont.st === -1 ? '#e05a4a' : '#37c871', isK = !!kt;
-    return `<tr><td><span class="sw" style="background:${col};display:inline-block;margin-right:6px"></span>${esc(x.nm)}</td><td style="text-align:center">${isK ? '<span title="Steuerkontakt (Shelly 1, potentialfrei)">K</span>' : artMS(x.typ, x.fake)}</td><td>${ger}${kt ? '<br><span class="note" style="color:' + kcol + '">' + esc(kt) + '</span>' : ''}</td><td>${esc(x.ip)}</td><td>${W(x.nenn)}</td><td>${esc(x.prio)}</td>` +
+    return `<tr><td><span class="sw" style="background:${col};display:inline-block;margin-right:6px"></span>${esc(x.nm)}</td><td style="text-align:center">${isK ? '<span title="Steuerkontakt (Shelly 1, potentialfrei)">K</span>' : artMS(x.typ, x.fake)}</td><td>${ger}${kt ? '<br><span class="note" style="color:' + kcol + '">' + esc(kt) + '</span>' : ''}</td><td>${esc(x.ip)}</td><td>${isK && x.abs ? '<span class="note" title="Steuerkontakt: legt nur einen Kontakt um, zählt nicht zur Nennleistung">– Steuerkontakt</span>' : W(x.nenn)}</td><td>${esc(x.prio)}</td>` +   // 29.11.2026 (meierchen006): Steuerkontakt ohne Nennleistung (Skript ab v025)
            `<td>${err ? '?' : (istKont(x) ? kontKachel(x.kont.k, x.an) : W(x.w))}</td><td>${istKont(x) ? (x.stv ? '<span class="tag stv">begrenzt · von SteuVE</span>' : 'normal') : (x.stv ? '<span class="tag stv">von SteuVE aus</span>' : (x.an === 0 ? 'aus' : (x.an === 1 ? 'an' : '—')))}</td>` +
            `<td>${x.err ? (err ? 'nein' : 'Aussetzer ' + x.err) : 'ja'}</td></tr>`;
   }).join('') : '<tr><td colspan="9">' + (VL === null ? 'Skript steuve_verbraucher nicht geladen' : 'keine Verbraucher eingetragen — Reiter Verbraucher') + '</td></tr>';
@@ -1016,6 +1025,25 @@ function zeileStatus(tr){
   if (md) { md.style.display = fk || !an ? 'none' : ''; }
   const fr = st.querySelector('.fr');
   if (fr) { fr.style.display = an ? 'none' : ''; fr.textContent = fk ? 'frei – IP eintragen' : 'nicht belegt'; }
+  const kk = tr.querySelector('.kk'), istK = !!kk && kk.value !== '-';   // 29.11.2026 (meierchen006): beim Steuerkontakt
+  const gs = st.querySelector('.gs');                                     // statt Testprofil das gesteuerte Geraet
+  if (gs) { gs.style.display = istK && an ? '' : 'none'; }
+  if (pf && istK) { pf.style.display = 'none'; }
+  const nw = tr.querySelector('.nw');   // 29.11.2026 (meierchen006): Steuerkontakt hat keine eigene Nennleistung
+  if (nw) {
+    const k = zeileKontakt(tr);
+    nw.disabled = k;
+    nw.placeholder = k ? '–' : String(NENN0);
+    nw.title = k ? 'Steuerkontakt: legt nur einen Kontakt am Steuereingang um und zählt nicht zur Nennleistung' : '';
+  }
+}
+// 29.11.2026 (meierchen006): wie das Skript ab v025 (kontaktOhneNenn) - NC/NO + abschaltbar + (Fake, Shelly 1 oder Modell
+// noch unbekannt). Ein so eingetragener Platz zaehlt nicht zur Nennleistung, die die SteuVE dem HEMS meldet.
+function zeileKontakt(tr){
+  const kk = tr.querySelector('.kk'), ab = tr.querySelector('.ab'), fk = tr.querySelector('.fk');
+  if (!kk || kk.value === '-' || !ab || !ab.checked) { return false; }
+  const md = tr.dataset.md || '';
+  return (fk && fk.checked) || !md || md === 'antwortet nicht' || istShelly1(md);
 }
 // 21.11.2026: Zelle Steuerkontakt im Formular - nur fuer Shelly 1 (potentialfrei): Kontakt am Geraet NO/NC,
 // Leistung bei Begrenzung, Rueckmeldeeingang. Andere Geraete: Hinweis; ist dort (alt) einer gesetzt, bleibt er sichtbar.
@@ -1037,7 +1065,7 @@ function renderShForm(){
   const z = c => {
     const m = c[0] === 4;
     const md = c[8] ? '<b>' + esc(c[8]) + '</b>' : (c[7] === 2 ? 'Gen1' : (c[7] === 1 ? 'Gen2+' : 'noch nicht erkannt'));
-    return `<tr data-pl="${c[0]}"><td><span class="prio${m ? ' m' : ''}">${m ? 'Melder' : 'Prio ' + (c[0] + 1)}</span></td>` +
+    return `<tr data-pl="${c[0]}" data-md="${esc(c[8] || '')}"><td><span class="prio${m ? ' m' : ''}">${m ? 'Melder' : 'Prio ' + (c[0] + 1)}</span></td>` +
       `<td class="c"><input type="checkbox" class="fk"${c[4] ? ' checked' : ''} title="Fake = simuliert, nichts geht an das Gerät"></td>` +
       `<td class="ipz"><input type="text" class="ip" value="${esc(c[2] === '0.0.0.0' ? '' : c[2])}" placeholder="0.0.0.0 = frei"></td>` +
       `<td><input type="text" class="nm" value="${esc(c[1])}" maxlength="15" placeholder="${m ? 'Name des Melders' : 'Name des Verbrauchers'}"></td>` +
@@ -1046,7 +1074,8 @@ function renderShForm(){
            (nurMessTyp(c[7]) && !c[4]
              ? `<td class="c"><input type="checkbox" class="ab" disabled title="Messgerät ohne Relais – kann nicht abschalten"><br><span class="note">Messgerät</span></td>`
              : `<td class="c"><input type="checkbox" class="ab"${c[5] ? ' checked' : ''}></td>`) + kontZelle(c)) +
-      `<td class="st"><span class="md">${md}</span><span class="fr">nicht belegt</span>${m ? '' : profSel(c[6] || 4)}</td>` +
+      `<td class="st"><span class="md">${md}</span><span class="fr">nicht belegt</span>${m ? '' : profSel(c[6] || 4)}` +
+      `${m || !Array.isArray(KONT) ? '' : '<br>' + gerSel((kontVon(c[0]) || {g:'-'}).g)}</td>` +   // 29.11.: gesteuertes Geraet beim Steuerkontakt
       `<td><button class="btn pr" data-pl="${c[0]}">prüfen</button></td></tr>`;
   };
   $('shtab').innerHTML = CFG.P.filter(c => c[0] < 4).map(z).join('');
@@ -1054,7 +1083,7 @@ function renderShForm(){
   document.querySelectorAll('#shtab tr, #meldtab tr').forEach(tr => {
     tr.querySelectorAll('input,select').forEach(e => e.addEventListener('input', () => { SHDIRTY = true; zeileStatus(tr); shSum(); }));
     const kk = tr.querySelector('.kk'), abx = tr.querySelector('.ab');   // Steuerkontakt wirkt nur, wenn abschaltbar
-    if (kk && abx) { kk.addEventListener('change', () => { if (kk.value !== '-') { abx.checked = true; } }); }
+    if (kk && abx) { kk.addEventListener('change', () => { if (kk.value !== '-') { abx.checked = true; } zeileStatus(tr); shSum(); }); }   // 29.11.: Nennleistung sperren/freigeben
     tr.querySelector('.fk').addEventListener('change', () => {
       const fk = tr.querySelector('.fk').checked, ipe = tr.querySelector('.ip'), pl = +tr.dataset.pl;
       const pf = tr.querySelector('.pf'); if (pf && fk) { pf.value = profAusName(tr.querySelector('.nm').value); }   // Profil nach dem Namen vorschlagen
@@ -1089,7 +1118,9 @@ function shSum(){
   let s = 0, n = 0;
   document.querySelectorAll('#shtab tr[data-pl]').forEach(tr => {
     if (!belegt(tr.querySelector('.ip').value)) { return; }
-    const nw = parseInt(tr.querySelector('.nw').value, 10); s += nw > 0 ? nw : NENN0; n++;
+    n++;
+    if (zeileKontakt(tr)) { return; }   // 29.11.2026 (meierchen006): Steuerkontakt zaehlt nicht (Skript ab v025)
+    const nw = parseInt(tr.querySelector('.nw').value, 10); s += nw > 0 ? nw : NENN0;
   });
   $('shsum').textContent = n + ' von 4 belegt · Nennleistung gesamt (an das HEMS): ' + de(s) + ' W' + (SHDIRTY ? ' · NICHT gespeichert' : '');
 }
@@ -1138,12 +1169,13 @@ async function shSpeichern(){
     if (pl >= 4 || !kk) { continue; }
     const kw = 0, ke = '-';   // 21.11.2026: keine Leistung, kein Rueckmeldeeingang beim Steuerkontakt
     const alt = kontVon(pl) || {k:'-', w:0, e:'-'};
-    if (alt.k === kk.value && alt.e === ke) { continue; }
+    const gs = tr.querySelector('.gs'), gv = kk.value === '-' ? '-' : (gs ? gs.value : alt.g);   // 29.11.: gesteuertes Geraet
+    if (alt.k === kk.value && alt.e === ke && alt.g === gv) { continue; }
     gesendet++;
     b.textContent = 'speichert Steuerkontakt Prio ' + (pl + 1) + ' …';
     let j = null;
     for (let v = 0; v < 4; v++) {
-      j = await cmd('STVKONT ' + [pl + 1, kk.value, kw, ke].join(','));
+      j = await cmd('STVKONT ' + [pl + 1, kk.value, kw, ke, gv].join(','));   // 29.11.: 5. Feld gesteuertes Geraet (Skript ab v026)
       if (j && j.STVKONT) { break; }
       await new Promise(r => setTimeout(r, 1500));
     }

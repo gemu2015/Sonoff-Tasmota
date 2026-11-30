@@ -1,5 +1,5 @@
 // @name: SteuVE Verbraucher
-// @version: 20261126_1640
+// @version: 20261129_2110
 // ─────────────────────────────────────────────────────────────────────
 // steuve_verbraucher.tc — schaltet Verbraucher (Shelly oder Tasmota im WLAN/LAN) nach der §14a-Grenze, die der
 // Treiber xdrv_128 (steuerbare Verbrauchseinrichtung, Rolle 3) vom Energy Guard empfaengt.
@@ -50,13 +50,26 @@
 //                                Begrenzung) | NC (oeffnet bei Begrenzung) | - (keiner). Beispiel: STVKONT 3,NC,0,-
 //   STVKONT                      v012: Steuerkontakt-Einstellungen aller Plaetze
 //
-// v024 (26.11.2026, meierchen006, Test v023 im Testnetz): Der Modellname (model[], nur im Speicher) entscheidet,
+// v026 (29.11.2026, meierchen006): Beim Steuerkontakt wird das GESTEUERTE GERAET angegeben - eine der vier steuerbaren
+//   Verbrauchseinrichtungen nach § 14a EnWG: WP (Waermepumpe), KLIMA (Klimaanlage), WALLBOX, SPEICHER, oder - (nicht
+//   angegeben). STVKONT p,NO|NC|-,W,eingang,geraet (5. Feld neu; fehlt es, bleibt der gespeicherte Wert). Ausgabe
+//   STVKONT: 8. Feld "WP"|"KLIMA"|"WALLBOX"|"SPEICHER"|"-". Gespeichert im seit v015 unbenutzten cEing[] als 11..14
+//   (KEINE neue persist-Variable -> die Einstellungen bleiben; alte Werte 0..2 gelten als "nicht angegeben").
+//   Nur Angabe und Anzeige/Log - an Schalten, Nennleistung und Zusage aendert sich nichts.
+// v025 (29.11.2026, meierchen006): Ein Steuerkontakt zaehlt NICHT mehr zur Nennleistung der SteuVE (EEBusCsMax). Bis v024
+//   rechnete nennMelden() jeden belegten Platz mit seiner eingetragenen Nennleistung (leer = 3680 W) - auch den Shelly 1,
+//   der nur einen Kontakt am Steuereingang eines Geraets umlegt und selbst nichts verbraucht (im Testnetz: 9910 W statt
+//   9860 W; mit leerem Feld waeren es 3680 W zu viel). Beim Verbrauch zaehlte er schon seit v014 mit 0 W.
+//   Steuerkontakt hier = NC/NO eingetragen UND abschaltbar UND (Shelly-1-Familie ODER Modell noch unbekannt, z. B. Shelly
+//   beim Start aus); ist das Modell bekannt und KEIN Shelly 1, zaehlt der Platz wie bisher mit. Die Nennleistung wird
+//   jetzt auch nach STVKONT und nach jeder Modellabfrage neu gemeldet (der Treiber schreibt den Flash nur bei Aenderung).
+// v024 (26.11.2026, meierchen006, Test v023 im Testnetz 14:56-15:03): Der Modellname (model[], nur im Speicher) entscheidet,
 //   ob ein Platz ein Steuerkontakt ist (kontaktErlaubt: Shelly-1-Familie). Startete die SteuVE, waehrend der Shelly
 //   aus war, blieb mit v023 zwar der Typ erhalten, der Modellname aber leer. Kam der Shelly zurueck, lief das Messen
 //   sofort wieder (Typ bekannt) und niemand fragte das Modell nach -> "aktiv 0": der Kontakt waere bei einer
 //   Begrenzung NICHT umgelegt worden, bis "Speichern"/STVPROBE. Neu: antwortet ein Platz, dessen Modellname leer ist,
 //   wird er fuer die Typ-Abfrage vorgemerkt (der Reihe nach, wie seit v023).
-// v023 (26.11.2026, meierchen006, Befund im Testnetz zweimal nachgestellt): Nach einem NEUSTART mit einem ausgefallenen
+// v023 (26.11.2026, meierchen006, Befund im Testnetz heute zweimal nachgestellt): Nach einem NEUSTART mit einem ausgefallenen
 //   Geraet (Shelly aus oder neue Adresse) antworteten auch die anderen Plaetze nicht mehr - nur der letzte lief.
 //   Ursache: (a) die Typ-Abfrage aller Plaetze lief 2 s nach dem Start, bevor das Netz stand (ETH erst nach 4 s);
 //   (b) eine Abfrage ohne Antwort setzte den gespeicherten Typ auf "unbekannt"; (c) unbekannte Plaetze wurden einzeln
@@ -73,7 +86,7 @@
 // v022 (22.11.2026, Normpruefung): kein EEBusCsFail mehr - Abbruch nach [LPC-923] ist einer SteuVE (kein CEM) nur aus
 //   Selbstschutz/Sicherheit/Recht erlaubt; "nichts mehr abschaltbar" und "Kontakt nicht bestaetigt" sind das nicht. Die
 //   Grenze bleibt aktiv, Verbrauch und Kontaktprotokoll werden gemeldet. Braucht SteuVE-Firmware ab Code v035.
-// v021 (21.11.2026, Befund im Testnetz): ohne Begrenzung stellt das Skript JEDEN Steuerkontakt in die Normalstellung
+// v021 (21.11.2026, Befund im Testnetz 18:18): ohne Begrenzung stellt das Skript JEDEN Steuerkontakt in die Normalstellung
 //   (NC -> CLOSE, NO -> OPEN), nicht nur einen, den es selbst umgelegt hat. Bisher blieb ein Kontakt in Begrenzungs-
 //   stellung stehen, wenn er schon vor der Begrenzung so stand (kein Umlegen -> vonUns 0 -> nach dem Ende "nicht
 //   anfassen"): Protokoll 15:02 nach Umstellen NO -> NC stand das Relais OPEN, Begrenzung 15:02-15:04 und 16:29 ohne
@@ -166,7 +179,7 @@ persist int cSimMode;        // simulierte Abschaltung 0/1/2
 persist char cName[90];      // Namen der Plaetze, mit | getrennt
 persist int cKont[5];        // v012: 0 normaler Verbraucher, 1 Steuerkontakt NC (Relais bei Begrenzung AUS), 2 NO (Relais bei Begrenzung EIN)
 persist int cPbeg[5];        // v012: Leistung des Geraets bei Begrenzung in W (0 = ganz aus; z. B. Wallbox 6 A dreiphasig ~4140, 16 A einphasig ~3680)
-persist int cEing[5];        // v012-v014 Rueckmeldeeingang; seit v015 UNBENUTZT (bleibt nur wegen des persist-Layouts)
+persist int cEing[5];        // v012-v014 Rueckmeldeeingang; seit v026: gesteuertes Geraet 11 WP, 12 KLIMA, 13 WALLBOX, 14 SPEICHER (sonst -)
 
 // ===== EINSTELLUNGEN ====================================================================
 #define ANZ 5                // Plaetze gesamt
@@ -368,7 +381,8 @@ void probe(int k) {
         strcpy(model[k], "kein Shelly/Tasmota?");
     }
     if (typNurMessen(cTyp[k]) && k != MELDER) { cAbs[k] = 0; }   // v007/v008: Messgeraet -> nicht abschaltbar
-    if (cTyp[k] != alt) { saveVars(); nennNeu = 1; }   // Flash nur bei Aenderung beschreiben
+    if (cTyp[k] != alt) { saveVars(); }   // Flash nur bei Aenderung beschreiben
+    nennNeu = 1;   // v025: Modell kann entscheiden, ob ein Steuerkontakt mitzaehlt (Treiber speichert nur bei Aenderung)
 }
 
 // ===== v012: Steuerkontakt =====
@@ -746,12 +760,26 @@ void protokoll() {
     }
 }
 
+// v026: gesteuertes Geraet hinter dem Steuerkontakt: 1 WP, 2 KLIMA, 3 WALLBOX, 4 SPEICHER, 0 nicht angegeben
+int gerVon(int k) {
+    if (cEing[k] >= 11 && cEing[k] <= 14) { return cEing[k] - 10; }
+    return 0;
+}
+
+// v025: Platz ist ein Steuerkontakt (oder wird es, sobald das Modell bekannt ist) -> keine eigene Nennleistung
+int kontaktOhneNenn(int k) {
+    if (!istKontakt(k) || cAbs[k] != 1) { return 0; }
+    if (cFake[k] == 0 && strlen(model[k]) == 0) { return 1; }   // Modell noch unbekannt: wie Steuerkontakt
+    if (cFake[k] == 0 && strcmp(model[k], "antwortet nicht") == 0) { return 1; }   // Shelly beim Start aus: ebenso
+    return kontaktErlaubt(k);
+}
+
 void nennMelden() {
     int i;
     int nsum = 0;
     char c[40];
     for (i = 0; i < NV; i++) {
-        if (belegt(i)) { nsum = nsum + nennEff(i); }
+        if (belegt(i) && !kontaktOhneNenn(i)) { nsum = nsum + nennEff(i); }   // v025: Steuerkontakt zaehlt nicht
     }
     sprintf(c, "EEBusCsMax %d", nsum);   // Nennleistung = Summe der belegten Verbraucher
     tasmDefer(c);   // v006: verzoegert ausfuehren — darf auch aus Callbacks gerufen werden
@@ -1061,7 +1089,7 @@ void Command(char cmd[]) {
         if (ipNeu == 1 || cFake[k] != altFake) {   // anderes Geraet -> Typ neu erfragen, Messwerte verwerfen
             cTyp[k] = 0;
             strcpy(model[k], "");
-            if (k < NV) { cKont[k] = 0; cPbeg[k] = 0; kStat[k] = 0; kWarn[k] = 0; }   // v019: anderes Geraet -> kein Steuerkontakt
+            if (k < NV) { cKont[k] = 0; cPbeg[k] = 0; cEing[k] = 0; kStat[k] = 0; kWarn[k] = 0; }   // v019: anderes Geraet -> kein Steuerkontakt (v026: auch kein gesteuertes Geraet)
             p[k] = 0; an[k] = -1; fehler[k] = 0;
             if (k == MELDER) { melderFarbe = -1; }
             if (belegt(k) && cFake[k] == 0) { probeAll = 1; }
@@ -1097,23 +1125,40 @@ void Command(char cmd[]) {
             int e = 0;
             if (strcmp(t, "NO") == 0 || strcmp(t, "no") == 0 || strcmp(t, "1") == 0) { e = 1; }
             if (strcmp(t, "NC") == 0 || strcmp(t, "nc") == 0 || strcmp(t, "2") == 0) { e = 2; }
+            // v026: 5. Feld gesteuertes Geraet WP|KLIMA|WALLBOX|SPEICHER|- ; fehlt es (alte Seite), bleibt der Wert
+            strToken(t, a, ',', 5);
+            int g = -1;
+            if (strlen(t) > 0) {
+                g = 0;
+                if (strcmp(t, "WP") == 0 || strcmp(t, "wp") == 0) { g = 1; }
+                if (strcmp(t, "KLIMA") == 0 || strcmp(t, "klima") == 0) { g = 2; }
+                if (strcmp(t, "WALLBOX") == 0 || strcmp(t, "wallbox") == 0) { g = 3; }
+                if (strcmp(t, "SPEICHER") == 0 || strcmp(t, "speicher") == 0) { g = 4; }
+            }
             cKont[k] = m;
             cPbeg[k] = w;
-            cEing[k] = 0;   // v015: kein Rueckmeldeeingang (e wird ignoriert)
+            // v015: kein Rueckmeldeeingang (e wird ignoriert); v026: cEing = gesteuertes Geraet
+            if (m == 0) { cEing[k] = 0; }
+            else if (g >= 0) { cEing[k] = g > 0 ? g + 10 : 0; }
             kStat[k] = 0;
             kWarn[k] = 0;
             cVer = 1;
             saveVars();
-            sprintf(c, "Platz %d Steuerkontakt %s, %d W, Eingang %s", k + 1, m == 1 ? "NC" : (m == 2 ? "NO" : "-"), w,
-                    e == 1 ? "NO" : (e == 2 ? "NC" : "-"));
+            nennNeu = 1;   // v025: Steuerkontakt an/aus aendert die Nennleistung
+            g = gerVon(k);
+            sprintf(c, "Platz %d Steuerkontakt %s fuer %s", k + 1, m == 1 ? "NC" : (m == 2 ? "NO" : "-"),
+                    g == 1 ? "WP" : (g == 2 ? "KLIMA" : (g == 3 ? "WALLBOX" : (g == 4 ? "SPEICHER" : "-"))));
             addLog("STV %s", c);
         }
         strcpy(resp, "{\"STVKONT\":[");
         for (i = 0; i < NV; i++) {
             if (i > 0) { strcat(resp, ","); }
-            // [Platz,"Kontakt NO/NC/-",W bei Begrenzung,"Eingang NO/NC/-",Bestaetigung,Relais,aktiv] (v018: Relais, v019: aktiv)
-            sprintf(z, "[%d,\"%s\",%d,\"%s\",%d,%d,%d]", i, cKont[i] == 1 ? "NC" : (cKont[i] == 2 ? "NO" : "-"), cPbeg[i],
-                    "-", kStat[i], an[i], kontaktAktiv(i));   // v015: Eingang immer "-"; v018: Relais; v019: aktiv
+            // [Platz,"Kontakt NO/NC/-",W bei Begrenzung,"Eingang NO/NC/-",Bestaetigung,Relais,aktiv,"Geraet"]
+            // (v018: Relais, v019: aktiv, v026: gesteuertes Geraet WP/KLIMA/WALLBOX/SPEICHER/-)
+            int gi = gerVon(i);
+            sprintf(z, "[%d,\"%s\",%d,\"%s\",%d,%d,%d,\"%s\"]", i, cKont[i] == 1 ? "NC" : (cKont[i] == 2 ? "NO" : "-"), cPbeg[i],
+                    "-", kStat[i], an[i], kontaktAktiv(i),
+                    gi == 1 ? "WP" : (gi == 2 ? "KLIMA" : (gi == 3 ? "WALLBOX" : (gi == 4 ? "SPEICHER" : "-"))));
             strcat(resp, z);
         }
         strcat(resp, "]}");
@@ -1137,7 +1182,7 @@ void Command(char cmd[]) {
         tasmDefer(c);   // v006: verzoegert, nicht im Command ausfuehren — Ergebnis steht in EEBusCs bzw. auf der Seite
         responseCmnd("{\"STVSIM\":\"gesendet\"}");
     } else {
-        responseCmnd("STVSTAT | STVLIST | STVCFG | STVSET p,fake,abs,ip,nenn,profil,name | STVKONT p,NO|NC|-,W,NO|NC|- | STVPROBE p | STVMODE 0|1|2 | STVSIM <W> [s]");
+        responseCmnd("STVSTAT | STVLIST | STVCFG | STVSET p,fake,abs,ip,nenn,profil,name | STVKONT p,NO|NC|-,W,-,WP|KLIMA|WALLBOX|SPEICHER|- | STVPROBE p | STVMODE 0|1|2 | STVSIM <W> [s]");
     }
 }
 
