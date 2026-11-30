@@ -22,6 +22,7 @@
 //      or: node compile_cli.js webcam_tinyc.tc webcam_tinyc.tcb -DBOARD_GOOUUU
 //      or: node compile_cli.js webcam_tinyc.tc webcam_tinyc.tcb -DBOARD_AITHINKER
 //      or: node compile_cli.js webcam_tinyc.tc webcam_tinyc.tcb -DBOARD_XIAO
+//      or: node compile_cli.js webcam_tinyc.tc webcam_tinyc.tcb -DBOARD_WAVESHARE_ETH   (Waveshare ESP32-S3-ETH with camera, env tinyc32s3-wseth-cam)
 //
 // Camera capture runs in TaskLoop (VM task thread) — required for
 // esp_camera_fb_get() which crashes if called from main thread.
@@ -34,6 +35,9 @@
 // meant TWO boards were defined at once (gemu, 18.11.2026). The blocks below switch the DFRobot defaults off again where another board is named
 // (HAS_NIGHT / the LTR-308 code, the second `campins`).
 #ifdef BOARD_WAVESHARE
+#undef BOARD_DFROBOT
+#endif
+#ifdef BOARD_WAVESHARE_ETH
 #undef BOARD_DFROBOT
 #endif
 #ifdef BOARD_GOOUUU
@@ -74,6 +78,18 @@ int campins[] = {-1, -1, 38, 8, 7, 21, 39, 40, 42, 46, 48, 47, 45, 17, 18, 41};
 #include "ws_exio.tc"
 #endif
 
+#ifdef BOARD_WAVESHARE_ETH
+// Waveshare ESP32-S3-ETH (W5500 + TF card + DVP camera connector; ESP32-S3R8, 16 MB flash, 8 MB octal PSRAM). NOT tried on the board yet (30.11.2026, board still to arrive):
+// pins from docs.waveshare.com/ESP32-S3-ETH (Arduino page, 09_WIFI_Web_CAM, "Camera Interface") and espboards.dev, see entwuerfe/waveshare_s3_eth_pins_2026-11-30.md.
+// XCLK 3, SIOD 48, SIOC 47, D0..D7 = 41,45,46,42,40,38,15,18, VSYNC 1, HREF 2, PCLK 39. D1/D2 = GPIO45/46 are strapping pins (fine after boot).
+// PWDN/RESET are not given to the driver: Waveshare only lists "ENABLE = GPIO8" (camera power gate? polarity NOT stated). The script drives GPIO8 itself, see eth_cam_enable().
+// The W5500 (GPIO 9..14) and the TF card (4..7) do not touch the camera pins. Sensor in the kit: OV5640 (current) or OV2640 (launch kit), both are handled by cameraInit().
+int campins[] = {-1, -1, 3, 48, 47, 18, 15, 38, 40, 42, 46, 45, 41, 1, 2, 39};
+#define CAM_ENABLE_PIN 8
+// ESP-DL is in the env tinyc32s3-wseth-cam (same as tinyc32s3), so person detection works here too.
+#define HAS_PERSON
+#endif
+
 #ifdef BOARD_GOOUUU
 // Goouuu ESP32-S3-CAM / ESP32S3_EYE (OV2640)
 int campins[] = {-1, -1, 15, 4, 5, 16, 17, 18, 12, 10, 8, 9, 11, 6, 7, 13};
@@ -101,7 +117,9 @@ int campins[] = {-1, -1, 10, 40, 39, 48, 11, 12, 14, 16, 18, 17, 15, 38, 47, 13}
 #ifndef BOARD_GOOUUU
 #ifndef BOARD_AITHINKER
 #ifndef BOARD_XIAO
-#error NO BOARD NAMED - write  #define BOARD_DFROBOT  (or BOARD_WAVESHARE / BOARD_GOOUUU / BOARD_AITHINKER / BOARD_XIAO)  as the first line of this file, or compile with -DBOARD_xxx
+#ifndef BOARD_WAVESHARE_ETH
+#error NO BOARD NAMED - write  #define BOARD_DFROBOT  (or BOARD_WAVESHARE / BOARD_WAVESHARE_ETH / BOARD_GOOUUU / BOARD_AITHINKER / BOARD_XIAO)  as the first line of this file, or compile with -DBOARD_xxx
+#endif
 #endif
 #endif
 #endif
@@ -1254,6 +1272,18 @@ void ws_cam_power_cycle() {
 }
 #endif
 
+#ifdef BOARD_WAVESHARE_ETH
+// GPIO8 = "ENABLE" on the Waveshare ESP32-S3-ETH camera connector (polarity not documented: espboards.dev recommends using it as PWDN, i.e. active high = camera
+// OFF, Waveshare calls it ENABLE). First try: LOW (the sensor is on if it is PWDN, and if it is an enable line the test below falls back to HIGH).
+int eth_cam_en_level;
+void eth_cam_enable(int level) {
+    pinMode(CAM_ENABLE_PIN, 3);   // OUTPUT (ESP32 Arduino: INPUT=1, OUTPUT=3)
+    digitalWrite(CAM_ENABLE_PIN, level);
+    eth_cam_en_level = level;
+    delay(100);
+}
+#endif
+
 int main() {
     mot = 0;
     mailout = 0;
@@ -1365,8 +1395,20 @@ int main() {
     delay(20);
 #endif
 
+#ifdef BOARD_WAVESHARE_ETH
+    eth_cam_enable(0);
+#endif
     // Initialize camera
     int ok = initCamera();
+#ifdef BOARD_WAVESHARE_ETH
+    // 0x106 = no sensor found: GPIO8 may be an ENABLE line (active high) -> second try with HIGH (not tried on the board yet, 30.11.2026).
+    if (ok != 0) {
+        addLog("TCC: camera init failed with GPIO8 low, trying GPIO8 high");
+        eth_cam_enable(1);
+        ok = initCamera();
+    }
+    if (ok == 0) { if (eth_cam_en_level == 0) addLog("TCC: camera enable GPIO8 = low"); else addLog("TCC: camera enable GPIO8 = high"); }
+#endif
 #ifdef BOARD_WAVESHARE
     // Second try after another PWDN pulse (24.11.2026), in case the first pulse was not enough.
     if (ok != 0 && exio_ok == 1) {
