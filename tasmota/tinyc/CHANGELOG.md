@@ -59,6 +59,12 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ---
 
+## Unreleased (30.11.2026, already on `universal`)
+
+- **Example `steuve.tc` v026** (meierchen006, 30.11.2026): a control contact (Shelly 1 on the control input of a device) no longer counts towards the rated power of the SteuVE (`EEBusCsMax`, v025): it only switches and consumes nothing itself. The controlled device can be given for a control contact (heat pump, air conditioner, wall box, storage; v026): display only, the control is unchanged. Stored in an existing persist variable, so the settings survive the update. `steuve.html` locks the rated power for a control contact and offers the choice of the controlled device. Running in the test net on both SteuVE since 29.11.2026.
+
+---
+
 ## 1.6.86 — 2026-11-29
 
 - **Upstream merge (29.11.2026): Tasmota 16.0.0.7, 176 upstream commits** (arendst/development, 28.11.2026). Platform espressif32 **2026.11.51** (before 2026.09.50), esp8266 2026.11.00; PlatformIO Core 6.2.0 or newer is required. Upstream changes that matter here: the web server sends empty chunks only through `WSContentEnd()`, uploads check the web password and the file type before taking data, `handleClient()` runs only while the web server is on, the BearSSL GHASH is replaced by a Tasmota version, SML fixes (ESP8266 serial mode, memory leak when the serial mode is changed). The fork's own parts (send budget and loop watchdog feed, SD card expander and error log, SHIP/CBC ciphers for the EEBUS drivers, keep-alive handling) were carried over line by line.
