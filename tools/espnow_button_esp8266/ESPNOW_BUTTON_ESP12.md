@@ -45,7 +45,8 @@ Sleep current decides the battery life: a bare module sleeps at about 20 uA. Mea
    | Channel (1 .. 13) | channel of your router. **Fix it in the router**: ESP-NOW only reaches a receiver on the same channel |
    | Button code | 1 = all lamps, 2 .. 5 = zone 1 .. 4 |
    | Action | 0 off, 1 on, 2 toggle (the receiver keeps the state) |
-   | Broadcast | on (recommended): an ESP8266 never sees the acknowledgement of an ESP32 |
+   | Broadcast | on (recommended): a unicast packet of an ESP8266 does not reach an ESP32 that is logged in to a router |
+   | Wait for reply | on: the button listens for the lamp controller's reply, stops at the first one and searches the channel when none comes (the router may change its channel) |
 4. **Save and send test**: the receiver should react. The values are stored in the flash and survive a battery change.
 5. Remove the jumper, press RST: from now on every press sends the stored values. The config mode ends by itself after 5 minutes without a request.
 
@@ -54,4 +55,4 @@ Sleep current decides the battery life: a bare module sleeps at about 20 uA. Mea
 - Without a key anyone in range can send a packet. For a lamp that is acceptable.
 - A power-up (inserting the battery) sends nothing, only the RST button does.
 - Tried on 15.11.2026 on one ESP-12 (form, save, test burst received by the lamp controller, captive portal on an iPad and a phone). **Not yet tried:** reading the stored values after a battery change, the sleep current with the config jumper open.
-- Source and details: `tasmota/tinyc/docs/espnow_button_esp8266/` (README.md, README_DE.md, `src/espnow_button_esp8266.ino`).
+- Source and details: `tools/espnow_button_esp8266/` (README.md, README_DE.md, `src/espnow_button_esp8266.ino`).

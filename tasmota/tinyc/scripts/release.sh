@@ -313,9 +313,9 @@ run "cp '$TINYC_DIR/docs/EEBUS_ETHERNET.md' '$STAGE_DIR/'"
 run "cp '$TASMOTA_ROOT/tasmota/tasmota_xdrv_driver/steuerbox.html' '$STAGE_DIR/'"
 run "cp '$TASMOTA_ROOT/tasmota/tasmota_xdrv_driver/steuve.html' '$STAGE_DIR/'"
 run "cp '$TASMOTA_ROOT/info/xdrv_128_eebus_steuve.md' '$STAGE_DIR/'"
-# ESP-NOW wall button for an ESP12 (bare ESP8266, Arduino sketch, own PlatformIO project in docs/espnow_button_esp8266): the binary
+# ESP-NOW wall button for an ESP12 (bare ESP8266, Arduino sketch, own PlatformIO project in tools/espnow_button_esp8266): the binary
 # is built here (unless --skip-build, then the last build is taken) and shipped with the wiring / first-start guides (EN/DE).
-BTN_DIR="$TINYC_DIR/docs/espnow_button_esp8266"
+BTN_DIR="$TASMOTA_ROOT/tools/espnow_button_esp8266"
 if ! $SKIP_BUILD && ! $DRY_RUN; then
   log "Building the ESP-NOW button (ESP8266 sketch)"
   ( cd "$BTN_DIR" && pio run -e esp01_1m 2>&1 | tail -3 ) || die "ESP-NOW button build failed"

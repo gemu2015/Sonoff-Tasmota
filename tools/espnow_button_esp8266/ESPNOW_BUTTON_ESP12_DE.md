@@ -45,7 +45,8 @@ Der Schlafstrom entscheidet die Laufzeit: ein nacktes Modul schlaeft bei etwa 20
    | Kanal (1 .. 13) | Kanal Deines Routers. **Im Router festlegen**: ESP-NOW erreicht nur einen Empfaenger auf demselben Kanal |
    | Tastencode | 1 = alle Lampen, 2 .. 5 = Zone 1 .. 4 |
    | Aktion | 0 aus, 1 ein, 2 umschalten (der Empfaenger fuehrt den Zustand) |
-   | Broadcast | ein (empfohlen): ein ESP8266 sieht die Bestaetigung eines ESP32 nie |
+   | Broadcast | ein (empfohlen): ein gezieltes Paket eines ESP8266 erreicht einen im Router angemeldeten ESP32 nicht |
+   | Auf Antwort warten | ein: der Taster hoert auf die Antwort der Lampensteuerung, hoert bei der ersten auf und sucht bei Stille den Kanal (der Router darf dann den Kanal wechseln) |
 4. **Speichern und Test senden**: Der Empfaenger sollte reagieren. Die Werte liegen im Flash und ueberleben einen Batteriewechsel.
 5. Steckbruecke entfernen, RST druecken: Ab jetzt sendet jeder Druck die gespeicherten Werte. Der Konfigurationsmodus endet von selbst nach 5 Minuten ohne Anfrage.
 
@@ -54,4 +55,4 @@ Der Schlafstrom entscheidet die Laufzeit: ein nacktes Modul schlaeft bei etwa 20
 - Ohne Schluessel kann jeder in Reichweite ein Paket senden. Fuer eine Lampe ist das akzeptabel.
 - Das Einschalten (Batterie einlegen) sendet nichts, nur die RST-Taste tut es.
 - Erprobt am 15.11.2026 auf einem ESP-12 (Formular, Speichern, Testsatz von der Lampensteuerung empfangen, Captive Portal auf einem iPad und einem Handy). **Noch nicht erprobt:** das Lesen der gespeicherten Werte nach einem Batteriewechsel, der Schlafstrom mit offener Konfigurationsbruecke.
-- Quelltext und Einzelheiten: `tasmota/tinyc/docs/espnow_button_esp8266/` (README.md, README_DE.md, `src/espnow_button_esp8266.ino`).
+- Quelltext und Einzelheiten: `tools/espnow_button_esp8266/` (README.md, README_DE.md, `src/espnow_button_esp8266.ino`).
