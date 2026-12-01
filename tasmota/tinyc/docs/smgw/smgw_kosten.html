@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Stromkosten</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2234%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%2337c871%22%20stroke-width%3D%226%22%2F%3E%3Cg%20transform%3D%22translate(32%2034)%20scale(1.5)%22%3E%3Cpath%20d%3D%22M2-9L-5%201H0L-2%209L6-2H1Z%22%20fill%3D%22%2337c871%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2213%22%20r%3D%2212%22%20fill%3D%22%23f5c518%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2249%22%20r%3D%2212%22%20fill%3D%22%2342a5f5%22%2F%3E%3Ccircle%20cx%3D%2252%22%20cy%3D%2249%22%20r%3D%2212%22%20fill%3D%22%23ff9800%22%2F%3E%3C%2Fsvg%3E">   <!-- v010 07.11.2026 (Andreas): Logo im Browser-Tab wie HEMS, Steuerbox, SteuVE -->
+<!-- smgw_kosten.html 1.2.3 Nachtrag (01.12.2026, Andreas): (1) laufender Monat "vorläufig, bis heute HH:MM" statt falsch "bis gestern"
+     (der heutige Tag ist mitgerechnet); (2) "1 Tag" statt "1 Tage" (nTage), damit auch "Grundpreis" ohne "anteilig" bei einem Tag;
+     (3) EINE Liste statt 9 Einzelabfragen: welche /smgw_monat_JJJJ.txt und /smgw_ergaenzung.txt es gibt (mit Inhalt), steht im
+     Browser-Speicher (IndexedDB, Schluessel <host>|optdateien) - Start ohne Port-82-Abfragen, einmal am Tag im Hintergrund nachgeprueft;
+     Speichern/Loeschen der Monatswerte schreibt die Liste sofort neu. -->
+<!-- smgw_kosten.html 1.2.3 (30.11.2026, Andreas): schneller laden - Stufe 1 holt die eigenen Werte /smgw_eigen_JJJJ.txt nur noch fuer das
+     laufende Jahr (+ Jahr des Vormonats); aeltere Jahre (je ~1,3 MB, 8-9 s ueber Port 82) laedt Stufe 2 im Hintergrund vor dem Neurechnen
+     ihres Jahres, aus dem Browser-Speicher (IndexedDB) und hoechstens einmal am Tag nachgeprueft. Hochladen/Loeschen schreiben den Speicher neu. -->
 <!-- smgw_kosten.html 1.2.2 (24.11.2026, Andreas, Variante C mit HEMS-Chat): Speichern schreibt zusaetzlich /smgw_preisplan.json
      (nur Hauptzaehler): Abschnitte ab/bis mit mw, basis, zonen, m3, ne, fenster, quart, dyn - aufgeloest wie rechneTag(), ohne Namen
      und Varianten. Andere Geraete (HEMS) rechnen damit den Arbeitspreis je Viertelstunde. Fehler beim Plan: Tarifblatt bleibt gespeichert.
@@ -656,6 +664,7 @@ const ct = v => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFra
 const c4 = v => v.toLocaleString('de-DE', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
 const fmtD = t => t.slice(8) + '.' + t.slice(5, 7) + '.';
 const fmtDJ = t => fmtD(t) + t.slice(0, 4);
+const nTage = n => n + (n === 1 ? ' Tag' : ' Tage');   // 1.2.3 Nachtrag: "1 Tag" statt "1 Tage"
 const euroWert = v => { v = String(v).trim().replace(/\s|€/g, ''); if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.'); return parseFloat(v) || 0; };
 const STUFE = ['Niedriglast', 'Standard', 'Hochlast'], STUFE_F = ['#66bb6a', '#fdd835', '#ef5350'];
 
@@ -911,6 +920,12 @@ function postenZeilen(r, menge) {
     h += `<tr><td>${p.z >= 0 ? `<span class="sw" style="display:inline-block;background:${STUFE_F[p.z]};margin-right:6px"></span>` : ''}${p.name}${menge ? '' : ` ${fmtD(p.von)}–${fmtD(p.bis)}`}</td><td>${kwh(p.kwh)}</td><td>${p.dyn ? 'Ø ' : ''}${ct(p.betrag / Math.max(p.kwh, 1e-9) * 100)}/kWh</td><td>${eur(p.betrag)}</td></tr>`;
   return h;
 }
+function bisText(r) {   // 1.2.3 Nachtrag: letzter Tag des Monats mit Werten; heute mit Uhrzeit (n Viertelstunden)
+  const x = TAGE.filter(d => d.j === r.j && d.m === r.m).pop();
+  if (!x) return 'bis gestern';
+  if (x.t === HEUTE_ISO && x.n < 96) { const min = x.n * 15; return 'bis heute ' + String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'); }
+  return 'bis ' + fmtD(x.t);
+}
 function rechnungTabelle(r, tageText, ev) {
   let h = '<tr><th>Posten</th><th>Menge</th><th>Preis</th><th>Betrag</th></tr>' + postenZeilen(r, tageText === '1 Tag');
   h += `<tr><td>Grundpreis${tageText === '1 Tag' ? '' : ' anteilig'}</td><td>${tageText}</td><td></td><td>${eur(r.gp)}</td></tr>`;
@@ -1000,16 +1015,16 @@ function zeigeMonat() {
   const r = RECH[mi];
   document.getElementById('mLbl').textContent = MON[r.m] + ' ' + r.j;
   document.getElementById('mPrev').disabled = mi === 0; document.getElementById('mNext').disabled = mi === RECH.length - 1;
-  document.getElementById('mVorl').textContent = r.nurMonat ? '· aus Monatswerten (nicht amtlich)' : r.vorl ? '· vorläufig, bis gestern' : r.teil ? '· Teilmonat (Werte ab ' + fmtD((TAGE.find(x => x.j === r.j && x.m === r.m) || TAGE[0]).t) + ')' : '';   // v068
+  document.getElementById('mVorl').textContent = r.nurMonat ? '· aus Monatswerten (nicht amtlich)' : r.vorl ? '· vorläufig, ' + bisText(r) : r.teil ? '· Teilmonat (Werte ab ' + fmtD((TAGE.find(x => x.j === r.j && x.m === r.m) || TAGE[0]).t) + ')' : '';   // v068
   if (r.nurMonat) { zeigeMonatMW(r); return; }   // v068
   document.getElementById('mKacheln').innerHTML =
-    kachel('Bezug 1.8.0', kwh(r.bez), 'var(--s-bez)', r.tage + ' Tage') +
+    kachel('Bezug 1.8.0', kwh(r.bez), 'var(--s-bez)', nTage(r.tage)) +
     kachel('Kosten gesamt (brutto)', eur(r.kosten), null, 'darin MwSt ' + eur(r.mwst)) +
-    kachel('Einspeisung 2.8.0', kwh(r.ein), 'var(--s-einb)', r.tage + ' Tage') +
+    kachel('Einspeisung 2.8.0', kwh(r.ein), 'var(--s-einb)', nTage(r.tage)) +
     kachel('Einspeisevergütung', eur(r.verg), 'var(--s-einb)', 'vom Netzbetreiber');
   document.getElementById('mSaldo').innerHTML = saldoStreifen(r.kosten, r.verg, '',
-    { titel: 'Grundgebühr Monat' + (r.vorl || r.teil ? ` (${r.tage} Tage)` : ''), gp: r.gp + r.msb, m1: r.m1, mwst: r.mwst }, neSum([r]));
-  document.getElementById('mTab').innerHTML = rechnungTabelle(r, r.tage + ' Tage', r.ein > 0 ? r.verg / r.ein * 100 : abschnittAm(EINSP, iso(heute)).ev);
+    { titel: 'Grundgebühr Monat' + (r.vorl || r.teil ? ` (${nTage(r.tage)})` : ''), gp: r.gp + r.msb, m1: r.m1, mwst: r.mwst }, neSum([r]));
+  document.getElementById('mTab').innerHTML = rechnungTabelle(r, nTage(r.tage), r.ein > 0 ? r.verg / r.ein * 100 : abschnittAm(EINSP, iso(heute)).ev);
   const ergTage = TAGE.filter(x => x.j === r.j && x.m === r.m && x.erg).length;
   document.getElementById('mHinw').textContent = (ergTage ? ergTage + ' Tage aus der Ergänzung (nicht amtlich) · ' : '') + 'Lieferant: ' + [...r.L].join(' / ') + ' · Netzentgelte/Abgaben ab ' + [...r.R].map(fmtDJ).join(' / ') +
     (r.L.size > 1 || r.R.size > 1 ? ' · Wechsel im Monat: jeder Tag mit seinem Abschnitt' : '');
@@ -1037,7 +1052,7 @@ function zeigeMonatMW(r) {   // v068: Monat nur aus zwei Zaehlerstaenden
   document.getElementById('mSaldo').innerHTML = ob
     ? `<div class="card saldo"><b>Kein Betrag:</b> ${escH(ob)}.<div class="note" style="margin-top:4px">Mit nur einem Zählerstand je Monat lässt sich das nicht genau rechnen – es wird nichts geschätzt.</div></div>`
     : saldoStreifen(r.kosten, r.verg, '', { titel: 'Grundgebühr Monat', gp: r.gp + r.msb, m1: r.m1, mwst: r.mwst }, neSum([r]));
-  document.getElementById('mTab').innerHTML = ob ? '' : rechnungTabelle(r, r.tage + ' Tage', abschnittAm(EINSP, r.mw.von[0].slice(0, 10)).ev);
+  document.getElementById('mTab').innerHTML = ob ? '' : rechnungTabelle(r, nTage(r.tage), abschnittAm(EINSP, r.mw.von[0].slice(0, 10)).ev);
   document.getElementById('mHinw').textContent = 'Aus Monatswerten (nicht amtlich) · Stand ' + stand(x.von) + ' → ' + stand(x.bis) + ' · Lieferant: ' + [...r.L].join(' / ');
   document.getElementById('mBarsLbl').textContent = MON[r.m] + ' ' + r.j;
   document.getElementById('mBars').innerHTML = '<div class="note" style="padding:20px;text-align:center;width:100%">Nur ein Zählerstand je Monat – keine Tageswerte.</div>'; document.getElementById('mY').innerHTML = '';   // v074
@@ -1057,7 +1072,7 @@ function monatsTabelle(liste, mitAbschlag) {
   }
   const s = summe(liste.filter(e => e.r && !e.r.ohneBetrag).map(e => e.r));   // v068: Monate ohne Betrag nicht mitzaehlen
   const nOb = liste.filter(e => e.r && e.r.ohneBetrag).length;
-  h += `<tr class="sum"><td>Summe (${s.tage} Tage${nOb ? ', ohne ' + nOb + ' Monat(e) ohne Betrag' : ''})</td><td>${kwh(s.bez)}</td><td>${eur(s.kosten)}</td><td>${kwh(s.ein)}</td><td>${eur(s.verg)}</td><td>${eur(s.saldo)}</td>${mitAbschlag ? `<td>${eur(liste.reduce((a, e) => a + e.ab, 0))}</td>` : ''}</tr>`;
+  h += `<tr class="sum"><td>Summe (${nTage(s.tage)}${nOb ? ', ohne ' + nOb + ' Monat(e) ohne Betrag' : ''})</td><td>${kwh(s.bez)}</td><td>${eur(s.kosten)}</td><td>${kwh(s.ein)}</td><td>${eur(s.verg)}</td><td>${eur(s.saldo)}</td>${mitAbschlag ? `<td>${eur(liste.reduce((a, e) => a + e.ab, 0))}</td>` : ''}</tr>`;
   return { h, s };
 }
 const findR = (j, m) => RECH.find(r => r.j === j && r.m === m);
@@ -1103,12 +1118,12 @@ function zeigeJahr() {
   const t = monatsTabelle(liste, anz > 0), s = t.s, abs = liste.reduce((a, e) => a + e.ab, 0), diff = s.kosten - abs, voll = liste.every(e => e.r && !e.r.vorl && !e.r.teil && !e.r.ohneBetrag);   // v068
   // wie Tag und Monat: 4 Kacheln + Saldo-Streifen; dazu Abschlag-Streifen (Andreas 10.11.)
   document.getElementById('jKacheln').innerHTML =
-    kachel('Bezug 1.8.0', kwh(s.bez), 'var(--s-bez)', s.tage + ' Tage mit Werten') +
+    kachel('Bezug 1.8.0', kwh(s.bez), 'var(--s-bez)', nTage(s.tage) + ' mit Werten') +
     kachel('Kosten gesamt (brutto)', eur(s.kosten), null, 'darin Grundpreis ' + eur(s.gp) + ' · MwSt ' + eur(s.mwst)) +
-    kachel('Einspeisung 2.8.0', kwh(s.ein), 'var(--s-einb)', s.tage + ' Tage mit Werten') +
+    kachel('Einspeisung 2.8.0', kwh(s.ein), 'var(--s-einb)', nTage(s.tage) + ' mit Werten') +
     kachel('Einspeisevergütung', eur(s.verg), 'var(--s-einb)', 'vom Netzbetreiber');
   document.getElementById('jSaldo').innerHTML = saldoStreifen(s.kosten, s.verg, '',
-    { titel: 'Grundgebühr Jahr' + (voll ? '' : ` (${s.tage} Tage)`), gp: s.gp + s.msb, m1: s.m1, mwst: s.mwst }, neSum(liste.filter(e => e.r && !e.r.ohneBetrag).map(e => e.r)));
+    { titel: 'Grundgebühr Jahr' + (voll ? '' : ` (${nTage(s.tage)})`), gp: s.gp + s.msb, m1: s.m1, mwst: s.mwst }, neSum(liste.filter(e => e.r && !e.r.ohneBetrag).map(e => e.r)));
   const mx = Math.max(abs, s.kosten, 0.01);
   document.getElementById('jAbschlag').innerHTML = !anz ? `<div class="card"><div class="note">Kein Abschlag – Rechnung je Monat (Tarifblatt ${jJahr}: 0 Abschläge im Jahr).</div></div>` : `<div class="card saldo"><div class="saldozeile">
     <div><div class="note">Abschläge (${liste.filter(e => e.ab > 0).length} von ${anz} × ${betrTxt} laut Tarifblatt ${jJahr}${liste.some(e => e.anteilig) ? ', Monate mit unvollständigen Werten anteilig' : ''})</div><div class="sbetrag">${eur(abs)}</div></div><div class="op">−</div>
@@ -1143,7 +1158,7 @@ function zeigeJahr() {
   }
   const jahre14 = [...new Set(liste.map(e => e.j))], blatt = jahre14.map(j => 'Preisblatt ' + j).join(' / ');
   const giltAb = (erst, k) => { if (!erst) return ''; const R = abschnittAm(REG, erst), d = R[k]; return d && d > erst.slice(0, 4) + '-01-01' ? d : erst.slice(0, 4) + '-01-01'; };
-  const z14 = (name, betrag, n, erst, art, nv, k) => `<div class="z14"><span>${name}</span><span class="note">${n ? `${art} · gilt ab ${fmtDJ(giltAb(erst, k))} · ${n} Tage mit Werten` : nv}</span><b>${n ? '= ' + eur(betrag) + ' brutto' : '–'}</b></div>`;
+  const z14 = (name, betrag, n, erst, art, nv, k) => `<div class="z14"><span>${name}</span><span class="note">${n ? `${art} · gilt ab ${fmtDJ(giltAb(erst, k))} · ${nTage(n)} mit Werten` : nv}</span><b>${n ? '= ' + eur(betrag) + ' brutto' : '–'}</b></div>`;
   document.getElementById('j14a').innerHTML = `<div class="card j14a"><h2>§14a EnWG – berechneter Vorteil ${MK[sm]} ${jJahr} – ${MK[bis.m]} ${bis.j} <span class="note" style="font-weight:normal">(mit deinem Verbrauch, ${blatt})</span></h2>` +
     z14('Modul 1 – pauschale Reduzierung', m1s, m1n, m1erst, 'pauschal', 'in diesem Zeitraum nicht verfügbar', 'm1ab') +
     z14('Modul 3 – zeitvariables Netzentgelt', m3s, m3n, m3erst, 'Kosten mit Modul 1 − mit Modul 1 + 3', 'in diesem Zeitraum nicht verfügbar', 'm3ab') +
@@ -1167,7 +1182,7 @@ function zeigeFrei() {
   let a = +fVon.value, b = +fBis.value; if (b < a) [a, b] = [b, a];
   const t = monatsTabelle(RECH.slice(a, b + 1).map(r => ({ j: r.j, m: r.m, r, ab: 0 })), false), s = t.s, rsF = RECH.slice(a, b + 1).filter(r => !r.ohneBetrag);   // v068
   document.getElementById('fKacheln').innerHTML =
-    kachel('Bezug', kwh(s.bez), 'var(--s-bez)', (b - a + 1) + ' Monate · ' + s.tage + ' Tage') +
+    kachel('Bezug', kwh(s.bez), 'var(--s-bez)', (b - a + 1) + ' Monate · ' + nTage(s.tage)) +
     kachel('Kosten gesamt', eur(s.kosten), null, 'Ø ' + eur(s.kosten / (b - a + 1)) + ' je Monat') +
     kachel('Einspeisung 2.8.0', kwh(s.ein), 'var(--s-einb)', 'Ø ' + kwh(s.ein / Math.max(1, s.tage)) + ' je Tag') +
     kachel('Einspeisevergütung', eur(s.verg), 'var(--s-einb)', 'vom Netzbetreiber');
@@ -1729,11 +1744,42 @@ async function holeTextFest(url) {
   }
   throw new Error(url + ' → dreimal leere Antwort');
 }
-async function ladeMonatswerte() {   // v068: /smgw_monat_JJJJ.txt der letzten 8 Jahre (404 = keine)
-  for (let j = JETZT_J - 7; j <= JETZT_J; j++) { try { const r = mwParse(await holeTextFest(F82(MW_NAME(j)))); if (r.length) MW[j] = r; else delete MW[j]; } catch (e) { } }
+// 1.2.3 Nachtrag (01.12.2026, Andreas): EINE Liste statt 9 Einzelabfragen. Welche /smgw_monat_JJJJ.txt (letzte 8 Jahre) und
+// /smgw_ergaenzung.txt es gibt, steht samt Inhalt im Browser-Speicher; einmal am Tag nach dem Laden im Hintergrund nachgeprueft.
+const OPT_KEY = location.host + '|optdateien';
+let OPT_AKT = null, OPT_NACHPRUEF = false;
+async function holeOptDateien() {   // { mw: { JJJJ: Text }, erg: Text, fehler: true wenn eine Abfrage scheiterte (dann nicht merken) }
+  const o = { mw: {}, erg: '', fehler: false };
+  for (let j = JETZT_J - 7; j <= JETZT_J; j++) { try { const t = await holeTextFest(F82(MW_NAME(j))); if (t) o.mw[j] = t; } catch (e) { o.fehler = true; } }
+  try { o.erg = await holeTextFest(F82('/smgw_ergaenzung.txt')); } catch (e) { o.fehler = true; }
+  return o;
 }
-async function ladeEigenJahr(j) {
-  try { EIG_ROWS[j] = eigParse(await holeTextFest(F82('/smgw_eigen_' + j + '.txt'))).rows.map(x => [x[0], String(x[1]), String(x[2])]); } catch (e) { EIG_ROWS[j] = []; }   // v064
+function optSetze(o) {
+  for (const k of Object.keys(MW)) delete MW[k];
+  for (const j of Object.keys(o.mw || {})) { const r = mwParse(o.mw[j]); if (r.length) MW[j] = r; }
+  ERG_RAW = zeilen(o.erg || '').filter(f => f.length >= 3 && f[0][0] !== '#');   // v056: nur Hauptzaehler (Aufruf nur bei RN !== 2)
+}
+function optMerke() { if (OPT_AKT) cPut(OPT_KEY, { o: { mw: OPT_AKT.mw, erg: OPT_AKT.erg }, d: HEUTE_ISO }); }
+async function ladeMonatswerte(frisch) {   // v068 + Nachtrag: Monatswerte UND Ergaenzung, zuerst aus der Liste im Browser-Speicher
+  if (!frisch && OPT_AKT) { optSetze(OPT_AKT); return; }
+  if (!frisch) { const c = await cGet(OPT_KEY); if (c && c.o && c.o.mw) { OPT_AKT = c.o; optSetze(OPT_AKT); if (c.d !== HEUTE_ISO) OPT_NACHPRUEF = true; return; } }
+  const o = await holeOptDateien();
+  if (o.fehler && OPT_AKT) return false;   // Nachpruefen gescheitert: alte Liste behalten
+  const alt = OPT_AKT ? JSON.stringify([OPT_AKT.mw, OPT_AKT.erg]) : '';
+  OPT_AKT = o; optSetze(o); if (!o.fehler) optMerke();
+  return alt !== JSON.stringify([o.mw, o.erg]);
+}
+// 1.2.3 (30.11.2026, Andreas): ausSpeicher = Text aus dem Browser-Speicher nehmen (aeltere Jahre, Stufe 2) und hoechstens einmal am Tag
+// nachpruefen (EIG_PRUEF); sonst frisch vom Geraet holen. Beides schreibt den Speicher neu ('' = keine Datei, 404).
+const EIG_PRUEF = [];   // aus dem Speicher genommene Jahre, heute noch nicht nachgeprueft
+const eigKey = j => location.host + '|eigen|' + j;
+function eigSetze(j, t) { EIG_ROWS[j] = eigParse(t).rows.map(x => [x[0], String(x[1]), String(x[2])]); }
+async function ladeEigenJahr(j, ausSpeicher) {
+  if (ausSpeicher) {
+    const c = await cGet(eigKey(j));
+    if (c && typeof c.t === 'string') { try { eigSetze(j, c.t); if (c.d !== HEUTE_ISO) EIG_PRUEF.push({ j, t: c.t }); return; } catch (e) { } }
+  }
+  try { const t = await holeTextFest(F82('/smgw_eigen_' + j + '.txt')); eigSetze(j, t); cPut(eigKey(j), { t, d: HEUTE_ISO }); } catch (e) { EIG_ROWS[j] = []; }   // v064
 }
 async function ladeZaehlerMonat(ym) {
   try { MON_ROWS[ym] = zeilen(await holeMonat('/smgwf?n=' + ym + RQ, ym)).filter(f => f.length >= 3); } catch (e) { MON_ROWS[ym] = []; }   // v056: RQ
@@ -1799,7 +1845,7 @@ async function eigLoeschen(j) {
     await fetch('/cm?cmnd=' + encodeURIComponent('UfsDelete ' + EIG_NAME(j)), { cache: 'no-store' });
     const r = await fetch(F82(EIG_NAME(j)) + '?_=' + Date.now(), { cache: 'no-store' });
     if (r.ok) throw new Error('Datei ist noch da');
-    EIG_ROWS[j] = []; neuAufbau(false); ergSchalter(); eigListe();
+    EIG_ROWS[j] = []; cPut(eigKey(j), { t: '', d: HEUTE_ISO }); neuAufbau(false); ergSchalter(); eigListe();   // 1.2.3: Speicher mitloeschen
     $('eigVorschau').innerHTML = `<div class="eigk gr">✔ smgw_eigen_${j}.txt gelöscht.</div>`;
   } catch (e) { $('eigVorschau').innerHTML = `<div class="eigk rt">✖ Löschen fehlgeschlagen: ${String(e.message || e).replace(/</g, '&lt;')}</div>`; }
 }
@@ -1834,6 +1880,7 @@ async function eigDateiGewaehlt(file) {
   const p = eigParse(text);
   if (!p.rows.length) { v.innerHTML = `<div class="eigk rt">✖ In <b>${file.name.replace(/</g, '&lt;')}</b> keine lesbare Zeile gefunden. Erwartet je Zeile: Zeit; Zählerstand Bezug; Zählerstand Einspeisung – z. B. <code>01.01.2025 00:15;5234,54;1873,45</code>.</div>`; return; }
   EIG_NEU = { name: file.name, p, jahre: eigTeileJahre(p.rows), verbrauch: false };
+  for (const j of Object.keys(EIG_NEU.jahre)) if (!(j in EIG_ROWS)) await ladeEigenJahr(j, true);   // 1.2.3: Warnung "schon eine Datei" auch, wenn Stufe 2 noch laeuft
   eigZeigeVorschau();
 }
 function eigZeigeVorschau() {
@@ -2028,6 +2075,7 @@ async function mwSchreibe(j, rows) {
   const back = await fetch(F82(MW_NAME(j)) + '?_=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
   if (back !== text) throw new Error(`smgw_monat_${j}.txt zurückgelesen weicht ab (${back.length} statt ${text.length} Zeichen)`);
   MW[j] = mwParse(text);
+  if (OPT_AKT) { OPT_AKT.mw[j] = text; optMerke(); }   // 1.2.3 Nachtrag: Liste sofort aktuell
 }
 function mwNachSpeichern() {
   if (!ERG_AN) { ERG_AN = true; try { localStorage.setItem('smgw_ergaenzung', '1'); } catch (x) { } }
@@ -2049,7 +2097,8 @@ async function mwLoeschen(j) {
     await fetch('/cm?cmnd=' + encodeURIComponent('UfsDelete ' + MW_NAME(j)), { cache: 'no-store' });
     const r = await fetch(F82(MW_NAME(j)) + '?_=' + Date.now(), { cache: 'no-store' });
     if (r.ok) throw new Error('Datei ist noch da');
-    delete MW[j]; MW_DIRTY = false; neuAufbau(false); ergSchalter(); eigListe();
+    delete MW[j]; if (OPT_AKT) { delete OPT_AKT.mw[j]; optMerke(); } MW_DIRTY = false;   // 1.2.3 Nachtrag
+    neuAufbau(false); ergSchalter(); eigListe();
     $('mwMsg').innerHTML = `<span style="color:var(--good)">✔ smgw_monat_${j}.txt gelöscht.</span>`;
   } catch (e) { $('mwMsg').innerHTML = '<span style="color:var(--crit)">✖ Löschen fehlgeschlagen: ' + escH(String(e.message || e)) + '</span>'; }
 }
@@ -2489,17 +2538,18 @@ async function start() {
   // Stufe 1: laufendes Jahr + Vormonat, dann sofort anzeigen
   const zuerst = monate.filter(ym => ym >= VORMONAT || ym.startsWith(jahr)), spaeter = monate.filter(ym => !zuerst.includes(ym)).reverse();
   for (let i = 0; i < zuerst.length; i++) { meldung(`Lade Zählerstände ${zuerst[i]} …`); await ladeZaehlerMonat(zuerst[i]); }
-  if (RN !== 2) for (const jj of [...new Set(monate.map(ym => ym.slice(0, 4)))]) await ladeEigenJahr(jj);
+  if (RN !== 2) for (const jj of [...new Set(zuerst.map(ym => ym.slice(0, 4)))]) await ladeEigenJahr(jj);   // 1.2.3: nur Jahre der Stufe 1, aeltere in Stufe 2
   if (RN !== 2) await ladeMonatswerte();   // v068   // v052: eigene Werte je Jahr (v056: nur Hauptzaehler)
   try { HEUTE_ROWS = zeilen(await holeText('/smgwf?n=heute' + RQ)).filter(f => f.length >= 3); } catch (e) { HEUTE_ROWS = []; }
-  if (RN !== 2) { try { ERG_RAW = zeilen(await holeTextFest(F82('/smgw_ergaenzung.txt'))).filter(f => f.length >= 3 && f[0][0] !== '#'); } catch (e) { ERG_RAW = []; } }   // v056: nur Hauptzaehler
+  // 1.2.3 Nachtrag: /smgw_ergaenzung.txt kommt jetzt mit ladeMonatswerte() aus der Liste (v056: nur Hauptzaehler)
   Z2DA = !!(STATUS && STATUS.z2);
   if (RN !== 2 && Z2DA) await ladeZ2Zeilen();   // v058: fuer die Kaskade
   setzeRows(); baueTage();
   if (!TAGE.length) {
     meldung('Noch keine Zählerstände (/smgwf) – läuft Slot 1 (slot1-smgwweb), gibt es schon einen Messwert? Tarife und Einspeisevergütung lassen sich trotzdem schon eintragen.', 'fehler');
     try { zeigeBlatt(); } catch (e) { } try { zeigeEinsp(); } catch (e) { }   // v047
-    try { await ladeMonatswerte(); setzeRows(); ergSchalter(); eigListe(); } catch (e) { }   // v067/v068: eigene Werte auch ohne Gateway-Werte sichtbar
+    try { if (RN !== 2) for (const jj of [...new Set(monate.map(ym => ym.slice(0, 4)))]) if (!(jj in EIG_ROWS)) await ladeEigenJahr(jj, true);   // 1.2.3
+      await ladeMonatswerte(); setzeRows(); ergSchalter(); eigListe(); } catch (e) { }   // v067/v068: eigene Werte auch ohne Gateway-Werte sichtbar
     return;
   }
   for (const ym of zuerst) { meldung(`Lade Börsenpreise ${ym} …`); await ladeBoerseMonat(ym); }
@@ -2509,7 +2559,11 @@ async function start() {
   for (let i = 0; i < spaeter.length; i++) {
     meldung(`Bedienbar – lade im Hintergrund ${spaeter[i]} (${i + 1} von ${spaeter.length}) …`);
     await ladeZaehlerMonat(spaeter[i]); await ladeBoerseMonat(spaeter[i]);
-    if (i === spaeter.length - 1 || spaeter[i].endsWith('-01')) { neuAufbau(false); ergSchalter(); zeigeBlatt(); }   // je Jahr einmal neu rechnen
+    if (i === spaeter.length - 1 || spaeter[i].endsWith('-01')) {   // je Jahr einmal neu rechnen
+      if (RN !== 2) { let neu = false;   // 1.2.3: vorher die eigenen Werte der geladenen Jahre (zuerst aus dem Browser-Speicher)
+        for (const jj of [...new Set(Object.keys(MON_ROWS).map(ym => ym.slice(0, 4)))]) if (!(jj in EIG_ROWS)) { meldung(`Bedienbar – lade im Hintergrund eigene Werte ${jj} …`); await ladeEigenJahr(jj, true); neu = true; }
+        if (neu) eigListe(); }
+      neuAufbau(false); ergSchalter(); zeigeBlatt(); }
   }
   meldung('');
   if (RN === 2 && TARIF2_NEU) zeigeHinweis();   // v056: Hinweis "Tarifblatt Zaehler 2 noch nicht gespeichert" bleibt stehen
@@ -2520,7 +2574,14 @@ async function start() {
   for (const p of PRUEF.splice(0)) {
     try { const t = await holeText(p.url); cPut(p.k, { t, d: HEUTE_ISO }); if (t !== p.t) { anders++; const ym = p.url.split('n=')[1].split('&')[0]; if (p.url.startsWith('/smgwf')) MON_ROWS[ym] = zeilen(t).filter(f => f.length >= 3); else parseBoerse(t); } } catch (e) { }
   }
-  if (anders) { neuAufbau(false); zeigeBlatt(); }
+  let eAnders = 0;   // 1.2.3: gemerkte eigene Werte einmal am Tag nachpruefen
+  for (const p of EIG_PRUEF.splice(0)) {
+    try { const t = await holeTextFest(F82('/smgw_eigen_' + p.j + '.txt')); cPut(eigKey(p.j), { t, d: HEUTE_ISO }); if (t !== p.t) { eigSetze(p.j, t); eAnders++; } } catch (e) { }
+  }
+  let oAnders = false;   // 1.2.3 Nachtrag: Liste Monatswerte/Ergaenzung einmal am Tag nachpruefen
+  if (RN !== 2 && OPT_NACHPRUEF) { OPT_NACHPRUEF = false; try { oAnders = !!(await ladeMonatswerte(true)); } catch (e) { } }
+  if (anders || eAnders || oAnders) { neuAufbau(false); zeigeBlatt(); }
+  if (eAnders || oAnders) { ergSchalter(); eigListe(); }
 }
 start();
 

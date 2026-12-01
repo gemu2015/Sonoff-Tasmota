@@ -1500,7 +1500,7 @@ async function cmJson(c){
   try { const r = await fetch('/cm?cmnd=' + encodeURIComponent(c), {cache:'no-store'}); return await r.json(); }
   catch(e){ return null; }
 }
-const SEITE_VERSION = '1.2.2';   // 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (Andreas 21.11.)
+const SEITE_VERSION = '1.2.3';   // 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (Andreas 21.11.)
 const gb = kb => (kb / 1048576).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' GB';
 const mb = kb => (kb / 1024).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' MB';
 const gr = kb => kb >= 1048576 ? gb(kb) : (kb >= 1024 ? mb(kb) : kb.toLocaleString('de-DE') + ' KB');   // passende Einheit
@@ -1794,13 +1794,23 @@ $('ftp_set').onclick = () => {
   }).then(z => ftpZeitSpeichern().then(u => knopfMeldung('✓ gespeichert' + z + u, GRUEN)))
     .catch(e => knopfMeldung('✗ nicht gespeichert (' + e + ')', ROT));
 };
+// 1.2.3 (01.12.2026, Andreas): Meldung neben dem Knopf nach dem ERGEBNIS - vorher stand nach 30 s immer gruen "fertig",
+// auch wenn die Zeile darueber rot "Fehler" zeigte (FRITZ!Box-Stick schrieb nicht mehr). Ergebnis = ftp/ftpzeit aus dem Status.
 function ftpLauf(befehl, text){
   knopfMeldung(text);
+  const vorher = (ST.status && ST.status.ftpzeit) || '';
   smgwBefehl(befehl).then(t => {
     if (!/SMGWFtp/.test(t)) { knopfMeldung('✗ Slot 0 (slot0-smgw_1.1.0.tc) antwortet nicht', ROT); return; }
     const nach = () => ladeStatus().then(() => { zeigeKopf(); zeigeStatus(); zeigeFtp(); });
-    setTimeout(nach, 10000);
-    setTimeout(() => nach().then(() => knopfMeldung('✓ fertig, siehe Zeile darüber', GRUEN)), 30000);
+    const ergebnis = () => {
+      const s = ST.status || {};
+      if (!s.ftpzeit || s.ftpzeit === vorher) return false;   // noch nicht gelaufen
+      if (s.ftp === 2) knopfMeldung('✗ fehlgeschlagen – siehe Zeile darüber', ROT);
+      else knopfMeldung('✓ ' + (s.ftptext || 'fertig'), GRUEN);
+      return true;
+    };
+    setTimeout(() => nach().then(ergebnis), 10000);
+    setTimeout(() => nach().then(() => { if (!ergebnis()) knopfMeldung('… noch kein Ergebnis – Zeile darüber später ansehen', ''); }), 30000);
   });
 }
 $('ftp_go').onclick = () => ftpLauf('SMGWFtp', 'sichert …');

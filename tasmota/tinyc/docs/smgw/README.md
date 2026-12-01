@@ -1,14 +1,23 @@
-# SMGW reader 1.2.2: smart meter gateway over the HAN interface with TinyC
+# SMGW reader 1.2.3: smart meter gateway over the HAN interface with TinyC
 
 By Andreas (forum name meierchen006), taken over into the repository with his consent. Reads the official 15-minute meter
 readings (consumption 1.8.0, feed-in 2.8.0) from a PPC smart meter gateway over its HAN interface, keeps them as text on the SD card, shows day / month / year
 and offers CSV and an Excel query. Optional daily FTP backup. Optional electricity cost calculation from the same readings (slot 2 and `smgw_kosten.html`).
 
-**Version 1.2.2 (25.11.2026)** – replaces 1.2.1. The parts carry their own versions: slot 0 **1.1.6**, slot 1 **1.1.0**, slot 2 **1.1.1**, `smgw.html` **1.2.2** (27.11.), `smgw_kosten.html` and the guide **1.2.2**.
+**Version 1.2.3 (01.12.2026)** – replaces 1.2.2. The parts carry their own versions: slot 0 **1.1.6**, slot 1 **1.1.0**, slot 2 **1.1.1**, `smgw.html` and `smgw_kosten.html` **1.2.3**, the guide **1.2.2**.
 The scripts and the guide have the version in their file names, the two pages keep their names (the firmware serves them as `/smgw.html.gz` and `/smgw_kosten.html.gz`) and show it inside.
-`VERSION-1.2.2.txt` lists what goes where on the device and the md5 sums of all files.
+`VERSION-1.2.3.txt` lists what goes where on the device and the md5 sums of all files.
 
-New in 1.2.2 (details in `VERSION-1.2.2.txt`):
+New in 1.2.3 (details in `VERSION-1.2.3.txt`):
+- **`smgw.html` 1.2.3**: the message next to the FTP button "Daten jetzt sichern" follows the result (red on failure, green with the result text).
+  Before, it always said green "fertig" after 30 s, even when the row above showed an error.
+- **`smgw_kosten.html` 1.2.3** loads faster: the own values `/smgw_eigen_JJJJ.txt` of older years (about 1.3 MB each) come from the browser storage (IndexedDB)
+  in the background and are checked against the SD card at most once a day; which `/smgw_monat_JJJJ.txt` and `/smgw_ergaenzung.txt` exist is kept there too,
+  so the start no longer sends nine single requests (mostly 404). A file put on the SD card by hand or from another browser shows up the next day.
+  Current month: "vorläufig, bis heute HH:MM" instead of the wrong "bis gestern"; "1 Tag" instead of "1 Tage".
+- Scripts, guide and firmware unchanged.
+
+New in 1.2.2:
 - **`smgw.html` 1.2.2** (27.11.2026): tab Status, row "Funkchip (WLAN)": on the ESP32-S3 (Wi-Fi built into the processor) it now says
   "im Prozessor eingebaut (keine eigene Funk-Firmware)" instead of "–". Only the ESP32-P4 has a separate radio chip (ESP32-C6) with its own firmware version.
 - **One download for all files**: the release "testing" also has `tinyc32s3-eth-smgw-dateien.zip` with everything for the SD card (folder `1-SD-Karte`) and the slots
@@ -48,7 +57,7 @@ New in 1.2.0:
 - `slot2-smgwkosten_1.1.1.tc` (optional, needs TinyC 1.6.78 or later): fetches the day-ahead exchange prices DE-LU (15 min) from api.energy-charts.info, one request per month file
   (`/smgw_boerse_JJJJ-MM.txt`), from the first year with readings (at most six years back, seven calendar years kept), the next day from 14:00;
   never while slot 0 talks to the gateway. Serves `/smgwkosten` and `/smgwb`.
-- `smgw.html` (+ `.gz`, version 1.2.2 inside): the reader page. Only `smgw.html.gz` belongs on the SD card (the device always serves the `.gz` and falls back to the
+- `smgw.html` (+ `.gz`, version 1.2.3 inside): the reader page. Only `smgw.html.gz` belongs on the SD card (the device always serves the `.gz` and falls back to the
   plain `.html` only when no `.gz` exists); `smgw.html` is the readable source (repack with `gzip -9 -k -n`). The switch "SMGW-Leser | Stromkosten" appears only when slot 2 answers.
   Day chart: the tooltip shows the whole quarter hour ("16:45 – 17:00 Uhr"); on the October DST day the stored quarter 02:45 covers 75 minutes
   (the gateway sends 02:00–02:45 twice, the first one is kept) and is shown as such. Button "Als PDF drucken" (one A4 page) in day, month, year and all years.

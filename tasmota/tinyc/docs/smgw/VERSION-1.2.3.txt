@@ -1,8 +1,8 @@
-SMGW-Leser Version 1.2.2 (Stand 25.11.2026) - alle Dateien als ein Download (Zip im Release), IDE-Hinweise
+SMGW-Leser Version 1.2.3 (Stand 01.12.2026) - alle Dateien als ein Download (Zip im Release), IDE-Hinweise
 ========================================================================================
 Auf die SD-Karte (Hauptverzeichnis, GENAU diese Namen, ohne Versionsnummer):
-  smgw.html.gz           Leserseite                          Pflicht   (NEU 1.2.2: Zeile "Funkchip (WLAN)" beim S3)
-  smgw_kosten.html.gz    Kostenseite                         nur mit Stromkosten   (NEU 1.2.2: Preisplan)
+  smgw.html.gz           Leserseite                          Pflicht   (NEU 1.2.3: FTP-Knopf meldet das Ergebnis)
+  smgw_kosten.html.gz    Kostenseite                         nur mit Stromkosten   (NEU 1.2.3: laedt schneller)
   tinyc_ide.html.gz      TinyC-IDE (mit Webpasswort-Abfrage) Pflicht   (NEU Release 1.6.83: Schliessen bei smgw.local)
 
 In die TinyC-IDE laden (bleiben auf dem PC):
@@ -18,6 +18,22 @@ Firmware: FERTIG im Release "testing" (ESP32-S3-ETH): tinyc32s3-eth-smgw.factory
 
 Download  : am einfachsten tinyc32s3-eth-smgw-dateien.zip aus dem Release "testing" (Ordner 1-SD-Karte,
             2-TinyC-IDE-Slots). Einzeln von GitHub: Windows haengt an .tc oft .txt an -> entfernen (Anleitung 5.1).
+
+Neu in 1.2.3 (01.12.2026):
+  Leserseite: smgw.html 1.2.3 - Reiter Einstellungen, Knopf "Daten jetzt sichern" (FTP): die Meldung neben dem
+              Knopf richtet sich nach dem Ergebnis (rot "fehlgeschlagen" / gruen mit Ergebnistext). Vorher stand
+              nach 30 s immer gruen "fertig", auch wenn die Zeile darueber rot einen Fehler zeigte.
+  Kostenseite: smgw_kosten.html 1.2.3 - laedt schneller:
+              - eigene Werte /smgw_eigen_JJJJ.txt holt der erste Schritt nur noch fuer das laufende Jahr (und das
+                Jahr des Vormonats); aeltere Jahre (je ~1,3 MB, 8-9 s ueber Port 82) kommen im Hintergrund aus dem
+                Browser-Speicher (IndexedDB) und werden hoechstens einmal am Tag nachgeprueft.
+              - welche /smgw_monat_JJJJ.txt und ob /smgw_ergaenzung.txt es gibt, steht ebenfalls im Browser-Speicher:
+                beim Start keine 9 Einzelabfragen (meist 404) mehr, einmal am Tag im Hintergrund nachgeprueft.
+                Speichern/Loeschen auf der Seite schreibt den Speicher sofort neu. Eine Datei, die von Hand oder aus
+                einem anderen Browser auf die SD-Karte kommt, erscheint dort erst am naechsten Tag.
+              - laufender Monat: "vorlaeufig, bis heute HH:MM" statt falsch "bis gestern" (der heutige Tag ist
+                mitgerechnet); "1 Tag" statt "1 Tage" (bei einem Tag auch "Grundpreis" statt "Grundpreis anteilig").
+  Slots, Anleitung, Firmware: unveraendert (slot0 1.1.6, slot1 1.1.0, slot2 1.1.1, Anleitung 1.2.2).
 
 Nachtrag 27.11.2026:
   Leserseite: smgw.html 1.2.2 - Reiter Status, Zeile "Funkchip (WLAN)": beim ESP32-S3 (WLAN im Prozessor
@@ -97,9 +113,9 @@ md5:
   a97cee6dd04158165ca4af08963461e5 *slot0-smgw_1.1.6.tc
   a1c82ca5160692ae4b84baf103764abe *slot1-smgwweb_1.1.0.tc
   eadffb021ac72046282fa94fda8cb3d6 *slot2-smgwkosten_1.1.1.tc
-  c099f2d0c6b45e9e88cb927da75d3461 *smgw.html
-  8bdb833eb52a0761a31fac12249ebebd *smgw.html.gz
-  0425538fe4628dfe696041562a7151cf *smgw_kosten.html
-  3f7c538a28b16f1a3b1fbe0af7928514 *smgw_kosten.html.gz
+  740868355c48fc8416c90008ff001a1f *smgw.html
+  bf5630feb09204cbe93be3a6c13de25a *smgw.html.gz
+  03852ff081d5d56b9e4aee667e510e31 *smgw_kosten.html
+  cf1b2b88ba220fcefe7c011b19e6a8a0 *smgw_kosten.html.gz
   f4da3fca13369c4e55a33ada86be7aaa *ANLEITUNG-SMGW-Leser_1.2.2.pdf
   026fc5be9d110440eb76f394eb611273 *Muster-15min-Werte_1.0.1.xlsx
