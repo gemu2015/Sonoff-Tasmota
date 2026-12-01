@@ -78,7 +78,8 @@
 //       'B', Tasternummer, Aktion, Zaehler        (4 Byte)
 //   Tasternummer 1 = alle, 2..5 = Zone 1..4. Aktion 0 = AUS, 1 = EIN, 2 = UMSCHALTEN (der Zustand wird je Taster hier gefuehrt).
 //   Der Zaehler (ein Byte, beliebig, je Tastendruck neu) unterdrueckt Wiederholungen: dasselbe Paket wiederholt sich, wenn der Taster keine
-//   Bestaetigung bekam. Ein Paket wird wie ein Tastendruck der Fernbedienung behandelt (tx_pend), die Lampe sieht keinen Unterschied.
+//   Bestaetigung bekam. BESTAETIGUNG (1.12.2026): dieses Geraet antwortet jedem gueltigen Paket mit 'A','C','K', Zaehler (4 Byte, Unicast an den
+//   Absender); der ESP8266-Taster (tools/espnow_button_esp8266) hoert darauf, hoert nach der ersten Antwort auf zu senden und sucht bei Stille den Kanal. Ein Paket wird wie ein Tastendruck der Fernbedienung behandelt (tx_pend), die Lampe sieht keinen Unterschied.
 //   ⚠️ Der Empfaenger liegt im WLAN des Routers, ESP-NOW laeuft auf DEREN Kanal (hier 11): im Router festlegen, der Taster sendet dorthin.
 //   ⚠️ Ohne Schluessel kann jeder in Reichweite ein Paket schicken (siehe espnow* in der TinyC-Referenz).
 //
@@ -593,14 +594,18 @@ void en_poll() {
     int on = 0;
     int nb = 0;
     int dup = 0;
+    int valid = 0;
     char nm[16];
+    char rep[8];
     while (espnowAvailable() > 0) {
         n = espnowRecv(en_mac, en_buf, 16);
         if (n >= 3 && en_buf[0] == 'B') {
             id = en_buf[1];
             act = en_buf[2];
             nb = -1;
+            valid = 0;
             if (id >= 1 && id <= 5 && act >= 0 && act <= 2) {
+                valid = 1;
                 dup = 0;
                 if (n >= 4 && en_seq[id] == en_buf[3] && millis() - en_last_ms < 3000) { dup = 1; }
                 if (id == en_last_id && millis() - en_last_ms < 400) { dup = 1; }   // key bounce on a button that resets its chip: two packets with different counters
@@ -619,6 +624,14 @@ void en_poll() {
                 en_last_ms = millis();
                 btn_name(nb, nm);
                 addLog("gm24g: ESP-NOW Taster %d von %s (%d dBm): %s", id, en_mac, espnowRssi(), nm);
+            }
+            // Antwort an den Taster: 'A','C','K', Zaehler des Pakets (1.12.2026), NACH dem Auftrag (tx_pend), damit das Schalten nicht auf sie wartet.
+            // Auch fuer Wiederholungen, denn die erste Antwort kann verloren gehen. Der Taster hoert nur kurz zu: er hoert auf zu senden, sobald
+            // seine Antwort da ist, und merkt sich den Kanal, auf dem sie kam. Ein Unicast eines ESP8266 an diesen (im WLAN angemeldeten) ESP32
+            // kommt NICHT an, ein Broadcast schon. ⚠️ espnowSend wartet bis 100 ms auf die Quittung: ein Taster, der schon schlaeft, kostet das.
+            if (valid == 1 && n >= 4) {
+                rep[0] = 'A'; rep[1] = 'C'; rep[2] = 'K'; rep[3] = en_buf[3];
+                espnowSend(en_mac, rep, 4);
             }
         }
     }
