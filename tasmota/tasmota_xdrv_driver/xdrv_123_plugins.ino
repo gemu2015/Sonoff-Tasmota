@@ -54,6 +54,7 @@ extern "C" {
 // (client_setLinger). ESP8266 path doesn't expose setSocketOption().
 #include <lwip/sockets.h>
 #ifdef ESP32
+#include "soc/gpio_struct.h"
 #include "esp_mmu_map.h"      // esp_mmu_map(): the P4 fallback in Setplugins()
 #endif
 #endif
@@ -2302,10 +2303,15 @@ static uint32_t tmod_mcpwm_setup(uint32_t cfg_addr) {
      || mcpwm_new_generator(m->oper[i], &gl, &m->gen[i][1]) != ESP_OK) { tmod_mcpwm_delete((uint32_t)m); return 0; }
     mcpwm_comparator_set_compare_value(m->cmp[i], m->half);   // duty 0
     // high side: high from the up-count compare to the down-count compare (high time = 2 * (half - cmp))
+#if ESP_IDF_VERSION_MAJOR >= 6   // IDF 6: one action per call
+    mcpwm_generator_set_action_on_compare_event(m->gen[i][0], MCPWM_GEN_COMPARE_EVENT_ACTION(MCPWM_TIMER_DIRECTION_UP,   m->cmp[i], MCPWM_GEN_ACTION_HIGH));
+    mcpwm_generator_set_action_on_compare_event(m->gen[i][0], MCPWM_GEN_COMPARE_EVENT_ACTION(MCPWM_TIMER_DIRECTION_DOWN, m->cmp[i], MCPWM_GEN_ACTION_LOW));
+#else
     mcpwm_generator_set_actions_on_compare_event(m->gen[i][0],
       MCPWM_GEN_COMPARE_EVENT_ACTION(MCPWM_TIMER_DIRECTION_UP,   m->cmp[i], MCPWM_GEN_ACTION_HIGH),
       MCPWM_GEN_COMPARE_EVENT_ACTION(MCPWM_TIMER_DIRECTION_DOWN, m->cmp[i], MCPWM_GEN_ACTION_LOW),
       MCPWM_GEN_COMPARE_EVENT_ACTION_END());
+#endif
     // low side = inverted high side, dead time on both edges (rising delay on A, falling delay on the inverted B)
     mcpwm_dead_time_config_t d1 = {}; d1.posedge_delay_ticks = dt;
     mcpwm_dead_time_config_t d2 = {}; d2.negedge_delay_ticks = dt; d2.flags.invert_output = true;
@@ -2315,10 +2321,15 @@ static uint32_t tmod_mcpwm_setup(uint32_t cfg_addr) {
     mcpwm_brake_config_t bc = {}; bc.fault = m->fault; bc.brake_mode = MCPWM_OPER_BRAKE_MODE_OST;
     mcpwm_operator_set_brake_on_fault(m->oper[i], &bc);
     for (int k = 0; k < 2; k++) {
+#if ESP_IDF_VERSION_MAJOR >= 6
+      mcpwm_generator_set_action_on_brake_event(m->gen[i][k], MCPWM_GEN_BRAKE_EVENT_ACTION(MCPWM_TIMER_DIRECTION_UP,   MCPWM_OPER_BRAKE_MODE_OST, MCPWM_GEN_ACTION_LOW));
+      mcpwm_generator_set_action_on_brake_event(m->gen[i][k], MCPWM_GEN_BRAKE_EVENT_ACTION(MCPWM_TIMER_DIRECTION_DOWN, MCPWM_OPER_BRAKE_MODE_OST, MCPWM_GEN_ACTION_LOW));
+#else
       mcpwm_generator_set_actions_on_brake_event(m->gen[i][k],
         MCPWM_GEN_BRAKE_EVENT_ACTION(MCPWM_TIMER_DIRECTION_UP,   MCPWM_OPER_BRAKE_MODE_OST, MCPWM_GEN_ACTION_LOW),
         MCPWM_GEN_BRAKE_EVENT_ACTION(MCPWM_TIMER_DIRECTION_DOWN, MCPWM_OPER_BRAKE_MODE_OST, MCPWM_GEN_ACTION_LOW),
         MCPWM_GEN_BRAKE_EVENT_ACTION_END());
+#endif
     }
   }
   if (mcpwm_timer_enable(m->timer) != ESP_OK) { tmod_mcpwm_delete((uint32_t)m); return 0; }
@@ -2600,7 +2611,7 @@ uint32_t tmod_serialdispatch(uint32_t sel, uint32_t p1, uint32_t p2, uint32_t p3
       break;
 #endif
 
-#if defined(ESP32) && !defined(CONFIG_IDF_TARGET_ESP32C5)       // C5: the arduino-libs ship no legacy twai_* driver (18.11.2026)
+#if defined(ESP32) && !defined(CONFIG_IDF_TARGET_ESP32C5) && !defined(CONFIG_IDF_TARGET_ESP32S31)       // C5/S31: the arduino-libs ship no legacy twai_* driver (18.11.2026)
     case 70:
       return twai_driver_install((twai_general_config_t *)p1, (twai_timing_config_t*)p2, (twai_filter_config_t*)p3);
     case 71:
@@ -2903,7 +2914,7 @@ void tmod_vTaskExitCritical( void *mux ) {
 // out_w1ts / enable_w1tc / enable_w1ts) as structs (gpio_in_reg_t, …), so the raw
 // 32-bit word must be reached via .val — exactly like the bank-1 (pin>=32) regs
 // below already do. Other targets keep GPIO.in / GPIO.out_w1tc as plain words.
-#if defined(CONFIG_IDF_TARGET_ESP32P4)
+#if defined(CONFIG_IDF_TARGET_ESP32P4) || defined(CONFIG_IDF_TARGET_ESP32S31)
   #define TMOD_GPIO_IN           (GPIO.in.val)
   #define TMOD_GPIO_OUT_W1TC(m)  (GPIO.out_w1tc.val  = (m))
   #define TMOD_GPIO_OUT_W1TS(m)  (GPIO.out_w1ts.val  = (m))

@@ -367,10 +367,16 @@ char *tm_trim(char *s);
 #  ifdef ESP32
 #    if ESP_IDF_VERSION_MAJOR >= 5
 #      include "soc/gpio_periph.h"
+#      include "soc/gpio_struct.h"          // GPIO (gpio_dev_t): not pulled in by gpio_periph.h on the S31
 #    endif
 static inline __attribute__((always_inline))
 uint32_t directRead(uint32_t pin) {
-#    if SOC_GPIO_PIN_COUNT <= 32 || CONFIG_IDF_TARGET_ESP32P4
+#    if CONFIG_IDF_TARGET_ESP32S31
+  // S31: 62 pins in three 32 bit words (in / in1 / in2), all registers are unions with .val
+  return (pin < 32) ? ((GPIO.in.val >> pin) & 0x1)
+       : (pin < 64) ? ((GPIO.in1.val >> (pin - 32)) & 0x1)
+                    : ((GPIO.in2.val >> (pin - 64)) & 0x1);
+#    elif SOC_GPIO_PIN_COUNT <= 32 || CONFIG_IDF_TARGET_ESP32P4
   return (GPIO.in.val >> pin) & 0x1;
 #    else
   return (pin < 32) ? ((GPIO.in >> pin) & 0x1)
@@ -379,7 +385,11 @@ uint32_t directRead(uint32_t pin) {
 }
 static inline __attribute__((always_inline))
 void directWriteLow(uint32_t pin) {
-#    if SOC_GPIO_PIN_COUNT <= 32 || CONFIG_IDF_TARGET_ESP32P4
+#    if CONFIG_IDF_TARGET_ESP32S31
+  if (pin < 32)      { GPIO.out_w1tc.val  = ((uint32_t)1 << pin); }
+  else if (pin < 64) { GPIO.out1_w1tc.val = ((uint32_t)1 << (pin - 32)); }
+  else               { GPIO.out2_w1tc.val = ((uint32_t)1 << (pin - 64)); }
+#    elif SOC_GPIO_PIN_COUNT <= 32 || CONFIG_IDF_TARGET_ESP32P4
   GPIO.out_w1tc.val = ((uint32_t)1 << pin);
 #    else
   if (pin < 32) { GPIO.out_w1tc = ((uint32_t)1 << pin); }
@@ -388,7 +398,11 @@ void directWriteLow(uint32_t pin) {
 }
 static inline __attribute__((always_inline))
 void directWriteHigh(uint32_t pin) {
-#    if SOC_GPIO_PIN_COUNT <= 32 || CONFIG_IDF_TARGET_ESP32P4
+#    if CONFIG_IDF_TARGET_ESP32S31
+  if (pin < 32)      { GPIO.out_w1ts.val  = ((uint32_t)1 << pin); }
+  else if (pin < 64) { GPIO.out1_w1ts.val = ((uint32_t)1 << (pin - 32)); }
+  else               { GPIO.out2_w1ts.val = ((uint32_t)1 << (pin - 64)); }
+#    elif SOC_GPIO_PIN_COUNT <= 32 || CONFIG_IDF_TARGET_ESP32P4
   GPIO.out_w1ts.val = ((uint32_t)1 << pin);
 #    else
   if (pin < 32) { GPIO.out_w1ts = ((uint32_t)1 << pin); }

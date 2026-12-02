@@ -69,10 +69,76 @@ bool tc_current_is_spawn_worker();
 // implementing protocols that need symmetric crypto (Local Tuya, MQTT-TLS
 // fingerprinting, encrypted SML decoders, custom signed REST APIs, etc.).
 #ifdef ESP32
+#if __has_include(<mbedtls/aes.h>)
+// mbedTLS 2.x / 3.x (IDF <= 5.5): the classic API
 #include <mbedtls/aes.h>
 #include <mbedtls/sha256.h>
 #include <mbedtls/md.h>
 #include <mbedtls/base64.h>     // base64Enc() syscall (request signing, e.g. Bluelink stamp)
+static inline int tc_crypto_aes_ecb(const uint8_t *key, int enc, const uint8_t *in, uint8_t *out) {
+  mbedtls_aes_context ctx; mbedtls_aes_init(&ctx);
+  int rc = enc ? mbedtls_aes_setkey_enc(&ctx, key, 128) : mbedtls_aes_setkey_dec(&ctx, key, 128);
+  if (rc == 0) rc = mbedtls_aes_crypt_ecb(&ctx, enc ? MBEDTLS_AES_ENCRYPT : MBEDTLS_AES_DECRYPT, in, out);
+  mbedtls_aes_free(&ctx); return rc;
+}
+static inline int tc_crypto_aes_cbc(const uint8_t *key, int enc, size_t len, uint8_t *iv, const uint8_t *in, uint8_t *out) {
+  mbedtls_aes_context ctx; mbedtls_aes_init(&ctx);
+  int rc = enc ? mbedtls_aes_setkey_enc(&ctx, key, 128) : mbedtls_aes_setkey_dec(&ctx, key, 128);
+  if (rc == 0) rc = mbedtls_aes_crypt_cbc(&ctx, enc ? MBEDTLS_AES_ENCRYPT : MBEDTLS_AES_DECRYPT, len, iv, in, out);
+  mbedtls_aes_free(&ctx); return rc;
+}
+static inline int tc_crypto_sha256(const uint8_t *in, size_t len, uint8_t *out) { return mbedtls_sha256(in, len, out, 0); }
+static inline int tc_crypto_hmac_sha256(const uint8_t *key, size_t klen, const uint8_t *in, size_t len, uint8_t *out) {
+  const mbedtls_md_info_t *info = mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
+  return mbedtls_md_hmac(info, key, klen, in, len, out);
+}
+static inline int tc_crypto_md5(const uint8_t *in, size_t len, uint8_t *out) {
+  const mbedtls_md_info_t *info = mbedtls_md_info_from_type(MBEDTLS_MD_MD5);
+  if (!info) return -1;                  // MD5 not compiled into mbedtls
+  return mbedtls_md(info, in, len, out);
+}
+#else
+// mbedTLS 4.x (IDF 6.x, e.g. ESP32-S31): the classic md/aes/sha256 headers moved to mbedtls/private/ and the generic
+// md API (mbedtls_md_hmac, mbedtls_md) is gone -> AES and SHA-256 keep the private API, HMAC and MD5 go through PSA.
+#define MBEDTLS_DECLARE_PRIVATE_IDENTIFIERS
+#include <mbedtls/private/aes.h>
+#include <mbedtls/private/sha256.h>
+#include <mbedtls/base64.h>
+#include <psa/crypto.h>
+static inline int tc_crypto_aes_ecb(const uint8_t *key, int enc, const uint8_t *in, uint8_t *out) {
+  mbedtls_aes_context ctx; mbedtls_aes_init(&ctx);
+  int rc = enc ? mbedtls_aes_setkey_enc(&ctx, key, 128) : mbedtls_aes_setkey_dec(&ctx, key, 128);
+  if (rc == 0) rc = mbedtls_aes_crypt_ecb(&ctx, enc ? MBEDTLS_AES_ENCRYPT : MBEDTLS_AES_DECRYPT, in, out);
+  mbedtls_aes_free(&ctx); return rc;
+}
+static inline int tc_crypto_aes_cbc(const uint8_t *key, int enc, size_t len, uint8_t *iv, const uint8_t *in, uint8_t *out) {
+  mbedtls_aes_context ctx; mbedtls_aes_init(&ctx);
+  int rc = enc ? mbedtls_aes_setkey_enc(&ctx, key, 128) : mbedtls_aes_setkey_dec(&ctx, key, 128);
+  if (rc == 0) rc = mbedtls_aes_crypt_cbc(&ctx, enc ? MBEDTLS_AES_ENCRYPT : MBEDTLS_AES_DECRYPT, len, iv, in, out);
+  mbedtls_aes_free(&ctx); return rc;
+}
+static inline int tc_crypto_sha256(const uint8_t *in, size_t len, uint8_t *out) {
+  psa_crypto_init(); size_t n = 0;
+  return psa_hash_compute(PSA_ALG_SHA_256, in, len, out, 32, &n) == PSA_SUCCESS ? 0 : -1;
+}
+static inline int tc_crypto_hmac_sha256(const uint8_t *key, size_t klen, const uint8_t *in, size_t len, uint8_t *out) {
+  psa_crypto_init();
+  static const uint8_t zero = 0;        // PSA refuses an empty key; HMAC pads the key with zeros, so one zero byte == empty key
+  psa_key_attributes_t at = PSA_KEY_ATTRIBUTES_INIT;
+  psa_set_key_type(&at, PSA_KEY_TYPE_HMAC); psa_set_key_usage_flags(&at, PSA_KEY_USAGE_SIGN_MESSAGE);
+  psa_set_key_algorithm(&at, PSA_ALG_HMAC(PSA_ALG_SHA_256));
+  psa_key_id_t id = 0;
+  if (psa_import_key(&at, klen ? key : &zero, klen ? klen : 1, &id) != PSA_SUCCESS) return -1;
+  size_t n = 0;
+  psa_status_t st = psa_mac_compute(id, PSA_ALG_HMAC(PSA_ALG_SHA_256), in, len, out, 32, &n);
+  psa_destroy_key(id);
+  return st == PSA_SUCCESS ? 0 : -1;
+}
+static inline int tc_crypto_md5(const uint8_t *in, size_t len, uint8_t *out) {
+  psa_crypto_init(); size_t n = 0;
+  return psa_hash_compute(PSA_ALG_MD5, in, len, out, 16, &n) == PSA_SUCCESS ? 0 : -1;
+}
+#endif
 // LwIP socket-option constants for tcpKeepalive() syscall (TCP_KEEPIDLE,
 // TCP_KEEPINTVL, TCP_KEEPCNT, SO_KEEPALIVE). lwip/sockets.h pulls in
 // setsockopt and the IPPROTO_*/SOL_SOCKET/SO_*/TCP_* macros transitively.
@@ -92,7 +158,7 @@ bool tc_current_is_spawn_worker();
 // preset macros TWAI_TIMING_CONFIG_*, twai_general_config_t, and the
 // twai_driver_install/_start/_stop/_receive/_transmit/_read_alerts API.
 // Gated on SOC_TWAI_SUPPORTED so non-CAN ESP32 variants compile clean.
-#if SOC_TWAI_SUPPORTED
+#if SOC_TWAI_SUPPORTED && !defined(CONFIG_IDF_TARGET_ESP32S31)   // S31: legacy twai_* not linked in the arduino libs
 #include "driver/twai.h"
 #endif
 #include "driver/rmt_tx.h"        // DMX512 TX via RMT (no UART consumed)
@@ -17810,7 +17876,7 @@ static int tc_syscall_impl(TcVM *vm, uint16_t id) {
     // ESP32-only with TWAI peripheral. ESP8266 + ESP32 variants without
     // TWAI return 0/-1 cleanly so scripts that conditionally use CAN
     // don't crash the VM.
-#if defined(ESP32) && SOC_TWAI_SUPPORTED
+#if defined(ESP32) && SOC_TWAI_SUPPORTED && !defined(CONFIG_IDF_TARGET_ESP32S31)
     case SYS_TWAI_BEGIN: {  // (rx_pin, tx_pin, bitrate_kbps, mode) -> int 1=ok 0=err
       int32_t mode    = TC_POP(vm);
       int32_t bitrate = TC_POP(vm);
@@ -19345,16 +19411,7 @@ static int tc_syscall_impl(TcVM *vm, uint16_t id) {
       if (!kp || !dp || klen < 16 || dlen < 16) {
         TC_PUSH(vm, 0); break;
       }
-      mbedtls_aes_context ctx;
-      mbedtls_aes_init(&ctx);
-      int rc = enc_flag ? mbedtls_aes_setkey_enc(&ctx, kp, 128)
-                        : mbedtls_aes_setkey_dec(&ctx, kp, 128);
-      if (rc == 0) {
-        rc = mbedtls_aes_crypt_ecb(&ctx,
-              enc_flag ? MBEDTLS_AES_ENCRYPT : MBEDTLS_AES_DECRYPT,
-              dp, out);
-      }
-      mbedtls_aes_free(&ctx);
+      int rc = tc_crypto_aes_ecb(kp, enc_flag, dp, out);
       if (rc == 0) {
         tc_ref_put_bytes(vm, data_ref, out, 16);
         TC_PUSH(vm, 1);
@@ -19404,16 +19461,7 @@ static int tc_syscall_impl(TcVM *vm, uint16_t id) {
       if (!kp || !ivp || !bufp || klen < 16 || ivlen < 16 || dlen < len) {
         free(buf); TC_PUSH(vm, 0); break;
       }
-      mbedtls_aes_context ctx;
-      mbedtls_aes_init(&ctx);
-      int rc = enc_flag ? mbedtls_aes_setkey_enc(&ctx, kp, 128)
-                        : mbedtls_aes_setkey_dec(&ctx, kp, 128);
-      if (rc == 0) {
-        rc = mbedtls_aes_crypt_cbc(&ctx,
-              enc_flag ? MBEDTLS_AES_ENCRYPT : MBEDTLS_AES_DECRYPT,
-              len, ivp, bufp, bufp);
-      }
-      mbedtls_aes_free(&ctx);
+      int rc = tc_crypto_aes_cbc(kp, enc_flag, len, ivp, bufp, bufp);
       if (rc == 0) {
         tc_ref_put_bytes(vm, data_ref, bufp, len);
         tc_ref_put_bytes(vm, iv_ref,   ivp,  16);   // updated IV
@@ -19458,8 +19506,7 @@ static int tc_syscall_impl(TcVM *vm, uint16_t id) {
       uint8_t *kp = tc_ref_bytes(vm, key_ref,  klen, kbuf, klen, &kn);
       uint8_t *dp = tc_ref_bytes(vm, data_ref, dlen, dbuf, dlen > 0 ? dlen : 1, &dn);
       if (!kp || (dlen > 0 && !dp)) { free(kbuf); free(dbuf); TC_PUSH(vm, 0); break; }
-      const mbedtls_md_info_t *info = mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
-      int rc = mbedtls_md_hmac(info, kp, klen, dp, dlen, out);
+      int rc = tc_crypto_hmac_sha256(kp, klen, dp, dlen, out);
       free(kbuf); free(dbuf);
       if (rc == 0) {
         tc_ref_put_bytes(vm, out_ref, out, 32);
@@ -19495,7 +19542,7 @@ static int tc_syscall_impl(TcVM *vm, uint16_t id) {
       uint8_t *dp = tc_ref_bytes(vm, data_ref, dlen, dbuf, dlen > 0 ? dlen : 1, &dn);
       if (dlen > 0 && !dp) { free(dbuf); TC_PUSH(vm, 0); break; }
       // mbedtls_sha256(buf, len, out, is_sha224=0) — return 0 on success.
-      int rc = mbedtls_sha256(dp, dlen, out, 0);
+      int rc = tc_crypto_sha256(dp, dlen, out);
       free(dbuf);
       if (rc == 0) {
         tc_ref_put_bytes(vm, out_ref, out, 32);
@@ -19521,8 +19568,6 @@ static int tc_syscall_impl(TcVM *vm, uint16_t id) {
           dlen > 4096) {
         TC_PUSH(vm, 0); break;
       }
-      const mbedtls_md_info_t *info = mbedtls_md_info_from_type(MBEDTLS_MD_MD5);
-      if (!info) { TC_PUSH(vm, 0); break; }   // MD5 not compiled into mbedtls
       // data accepts char[] OR byte[]; the digest goes back via put_bytes.
       uint8_t *dbuf = (uint8_t*)special_malloc(dlen > 0 ? dlen : 1);
       uint8_t out[16];
@@ -19530,7 +19575,7 @@ static int tc_syscall_impl(TcVM *vm, uint16_t id) {
       int32_t dn = 0;
       uint8_t *dp = tc_ref_bytes(vm, data_ref, dlen, dbuf, dlen > 0 ? dlen : 1, &dn);
       if (dlen > 0 && !dp) { free(dbuf); TC_PUSH(vm, 0); break; }
-      int rc = mbedtls_md(info, dp, dlen, out);
+      int rc = tc_crypto_md5(dp, dlen, out);
       free(dbuf);
       if (rc == 0) {
         tc_ref_put_bytes(vm, out_ref, out, 16);
