@@ -89,6 +89,7 @@ plugins:
             Charts: Diagramme
             Cameras: Kameras
             Sensors: Sensoren
+            Energy Management: Energiemanagement
             Releases: Versionen
 
 markdown_extensions:
@@ -128,6 +129,7 @@ nav:
       - Charts: gallery/charts.md
       - Cameras: gallery/cameras.md
       - Sensors: gallery/sensors.md
+      - Energy Management: gallery/energy.md
   - Releases: releases.md
 
 extra:

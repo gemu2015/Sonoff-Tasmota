@@ -32,6 +32,12 @@ Screenshots von TinyC-Programmen auf realer Tasmota-Hardware. Eigene PNGs gehoer
     ---
     Umwelt, Leistung, Praesenz — Verdrahtung und Live-Ausgabe.
 
+- :material-transmission-tower:{ .lg .middle } __[Energiemanagement](energy.md)__
+
+    ---
+    EEBUS-Steuerbox und SteuVE für die Steuerung nach § 14a EnWG,
+    dazu ein Leser für die 15-Minuten-Werte des Smart Meter Gateways.
+
 </div>
 
 Alle Bilder oeffnen sich in einer Lightbox — zum Vergroessern anklicken.

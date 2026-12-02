@@ -31,6 +31,12 @@ Screenshots of TinyC programs running on real Tasmota hardware. Drop your own PN
     ---
     Environment, power, presence — sensor wiring and live output.
 
+- :material-transmission-tower:{ .lg .middle } __[Energy management](energy.md)__
+
+    ---
+    EEBUS control box and SteuVE for load control under § 14a EnWG,
+    plus a reader for the 15-minute values of the smart meter gateway.
+
 </div>
 
 All images open in a lightbox — click to zoom.
