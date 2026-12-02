@@ -2390,6 +2390,22 @@ static void *tc_serial_owner[TC_MAX_SERIAL_PORTS] = {};          // the TcSlot t
 // abgelehnt, solange irgendein Port offen ist.
 static int16_t tc_serial_pins[TC_MAX_SERIAL_PORTS][2] = {{-1,-1},{-1,-1},{-1,-1}};
 
+#ifdef ESP32
+// pinMode(pin, 256 + flags): sets the electrical flags of the PAD and nothing else. The pin keeps whatever drives it (a UART TX, a PWM channel, a GPIO),
+// so this is the way to make a serial TX an OPEN-DRAIN output (1-wire servo bus, half-duplex UART with RX and TX tied together and one pull-up).
+// The value is the complete set: 256 = all three off, bit0 (1) = open drain, bit1 (2) = pull-up, bit2 (4) = pull-down.
+// Do NOT use pinMode(pin, OUTPUT_OPEN_DRAIN) (0x13) for this: the Arduino core re-claims the pin as a plain GPIO and detaches the UART.
+#include "soc/gpio_struct.h"
+#include "hal/gpio_ll.h"
+static void tc_pin_pad(int pin, int flags) {
+  if (pin < 0 || pin >= SOC_GPIO_PIN_COUNT) { return; }
+  if (flags & 1) { gpio_ll_od_enable(&GPIO, pin); } else { gpio_ll_od_disable(&GPIO, pin); }
+  if (flags & 2) { gpio_ll_pullup_en(&GPIO, pin); } else { gpio_ll_pullup_dis(&GPIO, pin); }
+  if (flags & 4) { gpio_ll_pulldown_en(&GPIO, pin); } else { gpio_ll_pulldown_dis(&GPIO, pin); }
+  AddLog(LOG_LEVEL_DEBUG, PSTR("TCC: pad %d: open-drain %d pull-up %d pull-down %d"), pin, flags & 1, (flags >> 1) & 1, (flags >> 2) & 1);
+}
+#endif
+
 // Image store for dspLoadImage / dspPushImageRect (watchface backgrounds etc.)
 // Slots from imgCreate() additionally carry a RendererCanvas so that all
 // dsp* primitives can be temporarily retargeted to the slot's pixel buffer
@@ -5447,6 +5463,10 @@ static void tc_serial_close(int h) {
     }
     delete tc_serial_ports[h];
     tc_serial_ports[h] = nullptr;
+#ifdef ESP32
+    // a script may have made the TX pad open-drain with pinMode(tx, 257): give the pin back as it was
+    if (tc_serial_pins[h][1] >= 0) { tc_pin_pad(tc_serial_pins[h][1], 0); }
+#endif
     tc_serial_pins[h][0] = -1;
     tc_serial_pins[h][1] = -1;
     AddLog(LOG_LEVEL_INFO, PSTR("TCC: serial port %d closed"), h);
@@ -7825,6 +7845,9 @@ static int tc_syscall_impl(TcVM *vm, uint16_t id) {
     case SYS_PIN_MODE:
       b = TC_POP(vm); a = TC_POP(vm);
       TC_CHECK_PIN(vm, a);
+#ifdef ESP32
+      if (b >= 256) { tc_pin_pad(a, b); break; }   // pad flags only, the pin keeps its function (UART, PWM, ...)
+#endif
       pinMode(a, b);
       AddLog(LOG_LEVEL_DEBUG, PSTR("TCC: pinMode(%d, %d)"), a, b);
       break;

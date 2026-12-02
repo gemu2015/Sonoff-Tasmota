@@ -2492,6 +2492,7 @@ void process() {
 | Function                             | Description                          |
 |--------------------------------------|--------------------------------------|
 | `pinMode(int pin, int mode)`         | Set pin mode (1=INPUT, 3=OUTPUT, 5=INPUT_PULLUP, 9=INPUT_PULLDOWN) |
+| `pinMode(int pin, 256 + flags)`      | **Pad flags only (ESP32)**: the pin keeps its function (UART TX, PWM, GPIO) and only its electrical flags change. `flags`: 1 = open drain, 2 = pull-up, 4 = pull-down, added up; the value is the complete set, so `256` switches all three off. Use it for a half-duplex bus: `h = serialBegin(rx, tx, baud, 3, 64); pinMode(tx, 257);` makes the UART TX open-drain (RX and TX tied together on one wire with one external pull-up; RX then also reads the own bytes). `serialClose` restores the TX pad. Do **not** use `pinMode(pin, 0x13)` (Arduino OUTPUT_OPEN_DRAIN) on a UART pin: it re-claims the pin as a GPIO and detaches the UART. |
 | `digitalWrite(int pin, int value)`   | Write HIGH(1) or LOW(0)             |
 | `int digitalRead(int pin)`           | Read pin state                       |
 | `int analogRead(int pin)`            | Read analog value (0–4095)           |
