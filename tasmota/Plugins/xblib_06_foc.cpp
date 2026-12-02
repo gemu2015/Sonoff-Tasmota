@@ -369,8 +369,20 @@ const TC_EXPORT BLIB_EXPORTS[] PROGMEM = {
 int32_t mod_func_execute(uint32_t sel) {
   if (sel == pFUNC_INIT) {
     ALLOCMEM
+    { SETREGS if (mem) mem->exited = 1; }                 // no task yet: deiniz must not wait for one
     initialized = 1;
     return 1;
+  }
+  if (sel == pFUNC_DEINIT) {                              // deiniz: stop the control task (it deletes the MCPWM units and brakes the outputs), then free the state
+    SETREGS
+    if (mem) {
+      mem->run = 0;
+      for (int i = 0; i < 100 && !mem->exited; i++) delay(2);
+      if (!mem->exited) return -1;                        // the task did not end: keep the state, it is still in use
+    }
+    RETMEM
+    initialized = 0;
+    return 0;
   }
   if (sel == pFUNC_GET_TINYC_EXPORTS) {
     return (int32_t)(uintptr_t)&BLIB_EXPORTS[0];

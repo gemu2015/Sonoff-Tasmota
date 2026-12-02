@@ -73,12 +73,16 @@ enum { FOC_K_LIST(KV_ENUM) K_N };
   X(T_YAW, 0.0f)   X(T_VEL1, 0.0f)  X(T_VEL2, 0.0f)  X(T_EL1, 0.0f)   X(T_EL2, 0.0f)   X(T_UCTL, 0.0f) X(T_STEP, 0.0f) X(T_STEPMAX, 0.0f) \
   /* ToF emergency brake (27.11.2026): TOFEN bit0 front, bit1 rear; distances in mm */ \
   X(TOFEN, 0.0f)   X(TOFSTOP, 150.0f) X(TOFSLOW, 400.0f) X(TOFBRK, 30.0f) X(TOFTILT, 10.0f) X(TOFSIGN, 1.0f) \
-  X(STOF, 8190.0f) X(STOB, 8190.0f)   X(T_TOFF, 0.0f)    X(T_TOFB, 0.0f)  X(T_TOFACT, 0.0f) X(T_TOFINIT, 0.0f)
+  X(STOF, 8190.0f) X(STOB, 8190.0f)   X(T_TOFF, 0.0f)    X(T_TOFB, 0.0f)  X(T_TOFACT, 0.0f) X(T_TOFINIT, 0.0f) \
+  /* bench test with ONE leg: MASK bit0 = motor 1, bit1 = motor 2 (3 = both + IMU, normal). MASK != 3: align only, no run, IMU ignored */ \
+  X(MASK, 3.0f) \
+  /* torque test of the motors in MASK (cmd 4): q-axis volts, limited by VLIM, max 3 s, needs DIR/ZEL (an alignment) and a running heartbeat */ \
+  X(TEST1, 0.0f)
 #define PV_ENUM(n, v) X_##n,
 #define PV_VAL(n, v)  v,
 enum { FOC_P_LIST(PV_ENUM) X_N };
 
-enum { S_OFF = 0, S_ALIGN = 1, S_RUN = 2, S_FALLEN = 3, S_FAULT = 4, S_CAL = 5 };
+enum { S_OFF = 0, S_ALIGN = 1, S_RUN = 2, S_FALLEN = 3, S_FAULT = 4, S_CAL = 5, S_TEST = 6 };
 enum { FT_ENC = 1, FT_IMU = 2, FT_NOTALIGNED = 4, FT_HB = 8, FT_NOMOVE = 16, FT_PP = 32, FT_TOF = 64 };
 
 typedef struct {
@@ -367,10 +371,13 @@ FOC_INL void foc_step(FOC *f, const FOC_IN *in, float dt) {
   int m, cmd = (int)0;
   float t1 = K[K_ZERO], t2 = K[K_ZERO], el, c = x[X_CMD];
   uint32_t flt = (uint32_t)F2U(x[X_T_FAULT]);
+  uint32_t mask = (uint32_t)F2U(x[X_MASK]) & 3;
+  if (mask == 0) mask = 3;
 
-  // sensors
-  if (in->imu_ok) foc_imu(f, in->imu, dt); else flt |= FT_IMU;
+  // sensors (a motor outside MASK is not read and is no fault)
+  if (in->imu_ok) foc_imu(f, in->imu, dt); else if (mask == 3) flt |= FT_IMU;
   for (m = 0; m < 2; m++) {
+    if (!(mask & (1 << m))) continue;
     if (in->enc_ok & (1 << m)) foc_enc(f, m, in->enc[m], dt); else flt |= FT_ENC;
   }
   f->tof_ok = in->tof_ok;
@@ -382,7 +389,7 @@ FOC_INL void foc_step(FOC *f, const FOC_IN *in, float dt) {
   x[X_T_SH1] = f->sh[0]; x[X_T_SH2] = f->sh[1]; x[X_T_VEL1] = f->vel[0]; x[X_T_VEL2] = f->vel[1];
 
   // command decode: 0 off, 1 align, 2 run, 3 gyro calibration
-  if (c < K[K_HALF]) cmd = 0; else if (c < K[K_ONE] + K[K_HALF]) cmd = 1; else if (c < K[K_TWO] + K[K_HALF]) cmd = 2; else cmd = 3;
+  if (c < K[K_HALF]) cmd = 0; else if (c < K[K_ONE] + K[K_HALF]) cmd = 1; else if (c < K[K_TWO] + K[K_HALF]) cmd = 2; else if (c < K[K_TWO] + K[K_TWO] - K[K_HALF]) cmd = 3; else cmd = 4;
   if (x[X_ALIGNED] != K[K_ZERO]) f->aligned = 1;
 
   // heartbeat (only while running)
@@ -392,16 +399,21 @@ FOC_INL void foc_step(FOC *f, const FOC_IN *in, float dt) {
   else if (cmd == 0 && f->state != S_OFF) { f->state = S_OFF; }
   else if (f->state == S_OFF) {
     if (cmd == 1) { f->state = S_ALIGN; f->t_state = K[K_ZERO]; f->aligned = 0; x[X_ALIGNED] = K[K_ZERO]; flt = 0; }
+    else if (cmd == 4) {                                                   // torque test: needs an alignment (DIR / ZEL of every motor in MASK)
+      if ((((mask & 1) && x[X_DIR1] == K[K_ZERO]) || ((mask & 2) && x[X_DIR2] == K[K_ZERO]))) { flt |= FT_NOTALIGNED; f->state = S_FAULT; }
+      else { f->state = S_TEST; f->t_state = K[K_ZERO]; f->hb_age = K[K_ZERO]; flt = 0; }
+    }
     else if (cmd == 3) { f->state = S_CAL; f->cal_n = 0; f->cal_s[0] = f->cal_s[1] = f->cal_s[2] = K[K_ZERO]; }
     else if (cmd == 2) {
       if (!f->aligned) { flt |= FT_NOTALIGNED; f->state = S_FAULT; }
-      else if (in->imu_ok && in->enc_ok == 3) {
+      else if (mask == 3 && in->imu_ok && in->enc_ok == 3) {
         f->state = S_RUN; f->dist_init = 0; f->uncontrol = 0; f->u_int = K[K_ZERO]; f->u_err_prev = K[K_ZERO];
         f->yaw_total = K[K_ZERO]; f->hb_age = K[K_ZERO]; flt = 0;
       } else { flt |= FT_ENC; f->state = S_FAULT; }
     }
   }
   else if ((f->state == S_ALIGN || f->state == S_CAL) && cmd == 2) { f->state = S_OFF; }
+  else if (f->state == S_TEST && cmd != 4) { f->state = S_OFF; }
 
   // run the state
   if (f->state == S_CAL) {
@@ -410,6 +422,23 @@ FOC_INL void foc_step(FOC *f, const FOC_IN *in, float dt) {
       float inv = FDIV(K[K_ONE], I2F(f->cal_n));
       x[X_GOX] = f->cal_s[0] * inv; x[X_GOY] = f->cal_s[1] * inv; x[X_GOZ] = f->cal_s[2] * inv;
       f->state = S_OFF; x[X_CMD] = K[K_ZERO]; f->imu_init = 0;
+    }
+  }
+  else if (f->state == S_TEST) {
+    // torque test: q-axis voltage TEST1 (limited by VLIM) on the motors in MASK. Stops by itself after 3 s or when the heartbeat stops.
+    f->t_state += dt;
+    if (f->t_state > K[K_TWO] + K[K_ONE] || (x[X_HBTO] > K[K_ZERO] && f->hb_age > x[X_HBTO])) { f->state = S_OFF; x[X_CMD] = K[K_ZERO]; if (f->hb_age > x[X_HBTO]) flt |= FT_HB; }
+    else {
+      for (m = 0; m < 2; m++) {
+        if (mask & (1 << m)) {
+          float uq = foc_clamp(x[X_TEST1], x[X_VLIM], f);
+          el = foc_el(f, m, x[m ? X_DIR2 : X_DIR1], x[m ? X_ZEL2 : X_ZEL1]);
+          x[m ? X_T_EL2 : X_T_EL1] = el;
+          foc_phase(f, m, uq, K[K_ZERO], el);
+          x[m ? X_T_UQ2 : X_T_UQ1] = uq;
+          f->enable[m] = 1;
+        } else foc_zero_out(f, m);
+      }
     }
   }
   else if (f->state == S_ALIGN) {
@@ -421,7 +450,7 @@ FOC_INL void foc_step(FOC *f, const FOC_IN *in, float dt) {
     else if (t < h1 + K[K_ONE]) ang_el = K[K_PI32] + K[K_TWOPI] * (t - h1);
     else if (t < h1 + K[K_TWO]) ang_el = K[K_PI32] + K[K_TWOPI] * (K[K_ONE] - (t - h1 - K[K_ONE]));
     else ang_el = K[K_PI32];
-    for (m = 0; m < 2; m++) foc_phase(f, m, K[K_ZERO], v, ang_el);
+    for (m = 0; m < 2; m++) { if (mask & (1 << m)) foc_phase(f, m, v, K[K_ZERO], ang_el); else foc_zero_out(f, m); }   // uq = v (not ud): the field vector then points at ang_el + pi/2, the rotor d-axis locks there and ZEL matches foc_el (simpleFOC convention)
     if (f->t_state < h1 && f->t_state + dt >= h1) { f->al_mid[0] = I2F(f->acc[0]); f->al_mid[1] = I2F(f->acc[1]); }
     if (f->t_state < h1 + K[K_ONE] && f->t_state + dt >= h1 + K[K_ONE]) { f->al_end[0] = I2F(f->acc[0]); f->al_end[1] = I2F(f->acc[1]); }
     f->t_state += dt;
@@ -430,6 +459,7 @@ FOC_INL void foc_step(FOC *f, const FOC_IN *in, float dt) {
       for (m = 0; m < 2; m++) {
         float mv = (f->al_end[m] - f->al_mid[m]) * K[K_ENC];      // mechanical movement of one electrical turn, signed rad
         float dir = mv > K[K_ZERO] ? K[K_ONE] : -K[K_ONE], amv = foc_abs(mv, f), mech;
+        if (!(mask & (1 << m))) continue;
         if (amv < K[K_E3] * K[K_N5]) { flt |= FT_NOMOVE; ok = 0; continue; }       // < 0.005 rad: the rotor did not move
         x[m ? X_T_PPE2 : X_T_PPE1] = FDIV(K[K_TWOPI], amv);                       // pole pairs estimate
         if (foc_abs(FDIV(K[K_TWOPI], amv) - x[X_PP], f) > K[K_HALF]) flt |= FT_PP;
@@ -437,10 +467,11 @@ FOC_INL void foc_step(FOC *f, const FOC_IN *in, float dt) {
         x[m ? X_DIR2 : X_DIR1] = dir;
         x[m ? X_ZEL2 : X_ZEL1] = foc_norm(f, dir * x[X_PP] * mech);
       }
-      if (ok) { f->aligned = 1; x[X_ALIGNED] = K[K_ONE]; f->state = S_OFF; x[X_CMD] = K[K_ZERO]; for (m = 0; m < 2; m++) { f->acc[m] = 0; } }
+      if (ok && mask != 3) { f->state = S_OFF; x[X_CMD] = K[K_ZERO]; }     // one-leg bench test: DIR/ZEL/PPE of that motor are set, but the robot stays NOT aligned (no run)
+      else if (ok) { f->aligned = 1; x[X_ALIGNED] = K[K_ONE]; f->state = S_OFF; x[X_CMD] = K[K_ZERO]; for (m = 0; m < 2; m++) { f->acc[m] = 0; } }
       else { f->state = S_FAULT; f->enable[0] = f->enable[1] = 0; }
     }
-    f->enable[0] = f->enable[1] = 1;
+    for (m = 0; m < 2; m++) f->enable[m] = (mask & (1 << m)) ? 1 : 0;
   }
   else if (f->state == S_RUN || f->state == S_FALLEN) {
     float ang = foc_abs(f->angY, f);
@@ -470,7 +501,7 @@ FOC_INL void foc_step(FOC *f, const FOC_IN *in, float dt) {
     for (m = 0; m < 2; m++) foc_zero_out(f, m);
   }
   // sensor faults while the motors run: stop
-  if ((f->state == S_RUN || f->state == S_FALLEN || f->state == S_ALIGN) && (!in->imu_ok || in->enc_ok != 3)) { f->state = S_FAULT; f->enable[0] = f->enable[1] = 0; }   // stays until CMD = 0
+  if ((f->state == S_RUN || f->state == S_FALLEN || f->state == S_ALIGN || f->state == S_TEST) && ((mask == 3 && !in->imu_ok) || (in->enc_ok & mask) != mask)) { f->state = S_FAULT; f->enable[0] = f->enable[1] = 0; }   // stays until CMD = 0
   x[X_T_STATE] = I2F((int)f->state);
   x[X_T_FAULT] = I2F((int)flt);
   x[X_T_DT] = dt;
