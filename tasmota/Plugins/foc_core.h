@@ -77,7 +77,9 @@ enum { FOC_K_LIST(KV_ENUM) K_N };
   /* bench test with ONE leg: MASK bit0 = motor 1, bit1 = motor 2 (3 = both + IMU, normal). MASK != 3: align only, no run, IMU ignored */ \
   X(MASK, 3.0f) \
   /* torque test of the motors in MASK (cmd 4): q-axis volts, limited by VLIM, max 3 s, needs DIR/ZEL (an alignment) and a running heartbeat */ \
-  X(TEST1, 0.0f)
+  X(TEST1, 0.0f) \
+  /* align: seconds for ONE electrical turn forward (and again back); 1.0 = original; slower turn = rotor follows cogging better (03.12.2026) */ \
+  X(TALIGN, 1.0f)
 #define PV_ENUM(n, v) X_##n,
 #define PV_VAL(n, v)  v,
 enum { FOC_P_LIST(PV_ENUM) X_N };
@@ -445,16 +447,17 @@ FOC_INL void foc_step(FOC *f, const FOC_IN *in, float dt) {
     // simpleFOC initFOC: hold 3pi/2 (0.7 s), one electrical turn forward (1 s), back (1 s), hold (0.7 s). Direction from the
     // mechanical movement, zero electric angle from the final hold. Both motors in parallel.
     float t = f->t_state, ang_el, v = x[X_VALIGN];
+    float ta = x[X_TALIGN] < K[K_N05S] * K[K_HALF] ? K[K_ONE] : x[X_TALIGN];   // seconds per electrical turn, < 0.25 s -> 1.0 (original)
     float h1 = K[K_N05S] + K[K_N02] * K[K_N10];            // 0.7 s  (0.5 + 0.2)
     if (t < h1) ang_el = K[K_PI32];
-    else if (t < h1 + K[K_ONE]) ang_el = K[K_PI32] + K[K_TWOPI] * (t - h1);
-    else if (t < h1 + K[K_TWO]) ang_el = K[K_PI32] + K[K_TWOPI] * (K[K_ONE] - (t - h1 - K[K_ONE]));
+    else if (t < h1 + ta) ang_el = K[K_PI32] + K[K_TWOPI] * FDIV(t - h1, ta);
+    else if (t < h1 + ta + ta) ang_el = K[K_PI32] + K[K_TWOPI] * (K[K_ONE] - FDIV(t - h1 - ta, ta));
     else ang_el = K[K_PI32];
     for (m = 0; m < 2; m++) { if (mask & (1 << m)) foc_phase(f, m, v, K[K_ZERO], ang_el); else foc_zero_out(f, m); }   // uq = v (not ud): the field vector then points at ang_el + pi/2, the rotor d-axis locks there and ZEL matches foc_el (simpleFOC convention)
     if (f->t_state < h1 && f->t_state + dt >= h1) { f->al_mid[0] = I2F(f->acc[0]); f->al_mid[1] = I2F(f->acc[1]); }
-    if (f->t_state < h1 + K[K_ONE] && f->t_state + dt >= h1 + K[K_ONE]) { f->al_end[0] = I2F(f->acc[0]); f->al_end[1] = I2F(f->acc[1]); }
+    if (f->t_state < h1 + ta && f->t_state + dt >= h1 + ta) { f->al_end[0] = I2F(f->acc[0]); f->al_end[1] = I2F(f->acc[1]); }
     f->t_state += dt;
-    if (f->t_state >= h1 + K[K_TWO] + h1) {
+    if (f->t_state >= h1 + ta + ta + h1) {
       uint32_t ok = 1;
       for (m = 0; m < 2; m++) {
         float mv = (f->al_end[m] - f->al_mid[m]) * K[K_ENC];      // mechanical movement of one electrical turn, signed rad
