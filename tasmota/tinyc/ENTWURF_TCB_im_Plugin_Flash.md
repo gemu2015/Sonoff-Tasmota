@@ -63,7 +63,7 @@ Nach der Messung aus Stufe 1. Ziel: auch die Strings und die Konstantentabelle i
 
 ## 6. Voraussetzungen und Grenzen
 
-- **Partition:** Die Standardtabelle des C3 (`partitions/esp32_partition_app1856k_fs1344k.csv`) hat keine `custom`-Partition. Es gibt sie nur in `esp32_partition_app2944k_fs2Mp.csv` (64 KB, zu klein) und in den Layouts ab 8 MB (256 KB). Für den C3 ein neues Layout mit 128 bis 256 KB `custom` (zu Lasten von spiffs). Das ändert die Partitionstabelle und geht nur per seriellem Flash oder Safeboot-Umpartitionierung, nicht per OTA.
+- **Partition:** Die Plugin-Partition (`custom`) lässt sich auf jedem ESP32 jederzeit mit `TinyCChkpt a4` (oder `a8`) anlegen und wieder löschen oder neu packen, auch auf dem C3, ohne seriellen Flash und ohne neue Partitionstabelle (Korrektur 03.12.2026, gemu; vorher stand hier ein neues Layout sei nötig). ⚠️ `chkpt` formatiert dabei das Dateisystem: Programme und Einstellungen vorher sichern. Bei einer SD-Karte als Nutzer-Dateisystem betrifft es nur den Flash-Teil. Gerade beim C3 geht die Partition zu Lasten von spiffs, 128 bis 256 KB reichen.
 - **Geschwindigkeit:** C3-Cache nur 16 KB. Vor dem Einbau auf dem C3 messen (50-ms-Takt, Sprünge in kalte Bereiche).
 - **Flash-Schreibzugriffe:** Solange die VM im Task läuft, ist das Sperren des Caches beim Schreiben unkritisch. Prüfen, ob Interrupt-Callbacks im VM-Pfad existieren.
 - **Mehrere Skripte:** Die Partition ist auch für Code-Plugins gedacht. Die Größe muss für beides reichen.
@@ -81,7 +81,7 @@ Nach der Messung aus Stufe 1. Ziel: auch die Strings und die Konstantentabelle i
 
 ## 8. Reihenfolge der Arbeit
 
-1. C3-Layout mit `custom`-Partition festlegen und auf einem C3-Testboard flashen.
+1. Auf einem C3-Testboard die Plugin-Partition mit `chkpt a4` anlegen (kein eigenes Layout nötig).
 2. Messung der heutigen RAM-Belegung.
 3. Plugin-Typ `xtcb` und `Plugin_find_data()`.
 4. Lader (`TinyCLoadFile`) und `program_in_flash` an allen Freigabestellen.
@@ -106,3 +106,9 @@ Gebaut: Typ `xtcb` (`MODULE_TYPE_TCB`), `Plugin_find_data()`, `tcbfind <name>` (
 - Plugin-Flash gewählt: Slot wird gestoppt, `Plugin_store_data()` schreibt den Rumpf zuerst und den Kopf zuletzt, eine gleichnamige Datei im Dateisystem wird gelöscht, dann lädt `TinyCLoadFile()` von dort. Geht es nicht (keine Partition, kein Platz, Name > 15 Zeichen), wird wie sonst ins Dateisystem gespeichert.
 - Getestet C3 (.154) und S3 (.39). Im Plugin-Menü zeigt `xtcb` keinen Init-Haken, nur Löschen.
 - Offen: Knopf "In Plugin-Flash legen" für bereits vorhandene Dateien, Option in der IDE-Oberfläche selbst, automatisches Hochstufen.
+- Nachtrag 03.12.2026 (Dauertest auf .118, P4, fünf Slots im Plugin-Flash):
+  - `TinyCToFlash [slot]` / `TinyCToFs [slot]` und der Slot-Knopf sind gebaut (Commit 6f6650d31), der oben genannte offene Knopf ist damit erledigt.
+  - ⚠️ Fehler gefunden und behoben (90aae903b): beim Booten verwarf der Lader Slot-Einträge als "is gone", wenn die `.tcb`-Datei nicht mehr im Dateisystem lag, obwohl das Programm im Plugin-Flash stand. Folge: nach jedem Neustart waren alle Slots leer. Jetzt zählt ein Treffer im Plugin-Flash als vorhanden; geprüft durch Neustart, alle fünf Slots starten selbst.
+  - RAM je Slot (`tc_slot_ram()`): Feld `Ram` im `TinyC`-Befehl und in der Telemetrie, "(14kB, RAM 21kB)" im Panel "TinyC VM Slots", und die RAM-Spalte des Plugin-Menüs für `xtcb`-Einträge (af8a5684a, 7976c0f82). Frame-Puffer für lokale Variablen sind nicht gezählt.
+  - Messung P4 (PSRAM): interner Heap im Plugin-Modus unverändert, PSRAM etwa 40 kB mehr frei. Der Gewinn für den internen RAM zeigt sich auf Geräten ohne PSRAM, siehe die Messung für den C3 oben.
+  - ESP8266: kein Plugin-Modus für Programme, der Flash ist dort nur über Lesefunktionen lesbar (Hinweis gemu).
