@@ -452,6 +452,22 @@ void tinyc_touch_button(uint8_t btn, int16_t val) {
 \*********************************************************************************************/
 
 #define TC_CFG_FILE "/tinyc.cfg"
+
+// RAM a slot holds right now, in bytes: the slot structure, a program copy that lives in RAM (not one run from plugin flash), the stack, the
+// globals, the constants and the heap. Frame buffers cached for local variables are not counted, so it is a close lower bound.
+// (takes the slot NUMBER, not a TcSlot*: a TcSlot parameter makes the auto-prototype land above the type, see CLAUDE.md anti-pattern 22)
+static uint32_t tc_slot_ram(uint8_t slot) {
+  const TcSlot *s = (slot < TC_MAX_VMS && Tinyc) ? Tinyc->slots[slot] : nullptr;
+  if (!s || !s->loaded) { return 0; }
+  const TcVM *v = &s->vm;
+  uint32_t ram = sizeof(TcSlot);
+  if (s->program && !s->program_in_flash) { ram += s->program_size; }
+  ram += (uint32_t)v->stack_size * 4 + (uint32_t)v->globals_size * 4;
+  ram += (uint32_t)v->const_capacity * sizeof(TcConstant) + v->const_data_size;
+  ram += (uint32_t)v->heap_capacity * 4;
+  if (v->heap_handles) { ram += TC_MAX_HEAP_HANDLES * sizeof(TcHeapHandle); }
+  return ram;
+}
 #if defined(ESP32) && defined(USE_BINPLUGINS) && defined(USE_UFILESYS)
 static bool TinyCFindFlashProgram(const char *path, const uint8_t **body, uint32_t *size, uint32_t *crc);   // defined with TinyCLoadFile
 #endif
@@ -2025,13 +2041,14 @@ void CmndTinyC(void) {
     // page, so a rising count is the direct answer to "why does my display flicker /
     // why is the chart sometimes missing" -- the answer is the slot's own TaskLoop,
     // not the browser. Give it more delay(), or move the drawing to a webOn endpoint.
-    ResponseAppend_P(PSTR("{\"Slot\":%d,\"Loaded\":%d,\"Running\":%d,\"Active\":%d,\"Size\":%d,"
+    ResponseAppend_P(PSTR("{\"Slot\":%d,\"Loaded\":%d,\"Running\":%d,\"Active\":%d,\"Size\":%d,\"Ram\":%u,"
       "\"PC\":%d,\"SP\":%d,\"Instr\":%u,\"WebSkip\":%u,\"Error\":\"%s\",\"File\":\"%s\"}"),
       i,
       s->loaded ? 1 : 0,
       s->running ? 1 : 0,
       tc_slot_active(s) ? 1 : 0,
       s->program_size,
+      tc_slot_ram(i),
       s->vm.pc - s->vm.code_offset,
       s->vm.sp,
       s->vm.instruction_count,
@@ -2584,6 +2601,21 @@ static bool TinyCFindFlashProgram(const char *path, const uint8_t **body, uint32
   char name[16];
   if (!TinyCModuleName(path, name)) { return false; }
   return Plugin_find_data(name, body, size, crc);
+}
+
+// RAM of the slot that runs the xtcb module `name` (bytes, 0 = no slot runs it): what the plugin directory shows in its RAM column.
+// The program body is in flash and costs nothing; this counts the slot itself, stack, globals, constants and the heap. Approximate:
+// frame buffers cached for local variables are not included.
+uint32_t TinyCRamOfModule(const char *name) {
+  if (!Tinyc || !name) { return 0; }
+  for (uint8_t i = 0; i < TC_MAX_VMS; i++) {
+    TcSlot *s = Tinyc->slots[i];
+    if (!s || !s->loaded || !s->filename[0]) { continue; }
+    char mn[16];
+    if (!TinyCModuleName(s->filename, mn) || strcmp(mn, name) != 0) { continue; }
+    return tc_slot_ram(i);
+  }
+  return 0;
 }
 
 // true when the file in the file system is not the same program as the flash copy (size or CRC32)
@@ -7233,21 +7265,23 @@ static void TinyCShow(bool json) {
       if (!s) continue;
       if (i == 0) {
         // Slot 0 uses backward-compatible key "TinyC"
-        ResponseAppend_P(PSTR(",\"TinyC\":{\"Running\":%d,\"Active\":%d,\"Loaded\":%d,\"Size\":%d,\"Instr\":%u,\"Heap\":\"%u/%u\"}"),
+        ResponseAppend_P(PSTR(",\"TinyC\":{\"Running\":%d,\"Active\":%d,\"Loaded\":%d,\"Size\":%d,\"Ram\":%u,\"Instr\":%u,\"Heap\":\"%u/%u\"}"),
           s->running ? 1 : 0,
           tc_slot_active(s) ? 1 : 0,
           s->loaded ? 1 : 0,
           s->program_size,
+          tc_slot_ram(i),
           s->vm.instruction_count,
           s->vm.heap_used,
           s->vm.heap_capacity);
       } else {
-        ResponseAppend_P(PSTR(",\"TinyC%d\":{\"Running\":%d,\"Active\":%d,\"Loaded\":%d,\"Size\":%d,\"Instr\":%u}"),
+        ResponseAppend_P(PSTR(",\"TinyC%d\":{\"Running\":%d,\"Active\":%d,\"Loaded\":%d,\"Size\":%d,\"Ram\":%u,\"Instr\":%u}"),
           i,
           s->running ? 1 : 0,
           tc_slot_active(s) ? 1 : 0,
           s->loaded ? 1 : 0,
           s->program_size,
+          tc_slot_ram(i),
           s->vm.instruction_count);
       }
       // Call user's JsonCall() on this slot (skip the slot that triggered sensorGet).
@@ -7294,11 +7328,11 @@ static void TinyCShow(bool json) {
         // web_cb_skips: renders this slot was too busy for. Anything but 0 means
         // parts of THIS page were silently left out at some point.
         if (i == 0) {
-          WSContentSend_PD(PSTR("{s}TinyC{m}%s (%d bytes, %u skips){e}"),
-            status, s->program_size, s->web_cb_skips);
+          WSContentSend_PD(PSTR("{s}TinyC{m}%s (%d bytes, RAM %u, %u skips){e}"),
+            status, s->program_size, tc_slot_ram(i), s->web_cb_skips);
         } else {
-          WSContentSend_PD(PSTR("{s}TinyC[%d]{m}%s (%d bytes, %u skips){e}"),
-            i, status, s->program_size, s->web_cb_skips);
+          WSContentSend_PD(PSTR("{s}TinyC[%d]{m}%s (%d bytes, RAM %u, %u skips){e}"),
+            i, status, s->program_size, tc_slot_ram(i), s->web_cb_skips);
         }
       }
       // Call user's WebCall() on this slot — pre-check restored 2026-05-07,

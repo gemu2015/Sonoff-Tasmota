@@ -3664,7 +3664,10 @@ MODULES_TABLE modules[MAX_PLUGINS];
 
 // RAM of a module for the directory: MODULE_MEMORY (mem_size) plus what an
 // initialized module reports for pFUNC_GET_RAM (heap it allocated itself).
+uint32_t Plugin_tcb_ram(uint32_t idx);   // RAM of the TinyC slot that runs this xtcb module (0 = not running); defined behind Plugin_find_data
 static uint32_t Get_mod_ram(uint32_t idx) {
+  uint32_t tram = Plugin_tcb_ram(idx);
+  if (tram) { return tram; }
   uint32_t ram = modules[idx].mem_size;
   if (modules[idx].mod_addr && modules[idx].flags.initialized) {
     const FLASH_MODULE *fm = (FLASH_MODULE*)modules[idx].mod_addr;
@@ -4768,6 +4771,24 @@ void Tcb_find_cmd(void) {
   Response_P(PSTR("{\"tcbfind\":{\"size\":%u,\"crc\":\"%08x\",\"calc\":\"%08x\",\"byte0\":%u,\"ok\":%d}}"),
             (unsigned)size, (unsigned)crc, (unsigned)c, (unsigned)body[0], c == crc);
 }
+
+// RAM used by the TinyC slot that runs the xtcb module `idx` (the program itself costs no RAM, but its globals, stack, constants, heap do).
+// 0 for a module that is not an xtcb, or an xtcb no slot runs. The TinyC side knows the slots, see TinyCRamOfModule().
+#if defined(USE_TINYC) && defined(ESP32)
+uint32_t TinyCRamOfModule(const char *name);
+uint32_t Plugin_tcb_ram(uint32_t idx) {
+  if (idx >= MAX_PLUGINS || !modules[idx].mod_addr || !Module_is_tcb(modules[idx].mod_addr)) { return 0; }
+  uint32_t hdr[MODULE_TCB_HEADER_SIZE / 4];
+  const volatile uint32_t *mp = (const volatile uint32_t *)modules[idx].mod_addr;
+  for (uint32_t w = 0; w < MODULE_TCB_HEADER_SIZE / 4; w++) { hdr[w] = mp[w]; }
+  char nm[17];
+  memcpy(nm, ((const FLASH_MODULE *)hdr)->name, 16);
+  nm[15] = 0; nm[16] = 0;
+  return TinyCRamOfModule(nm);
+}
+#else
+uint32_t Plugin_tcb_ram(uint32_t idx) { return 0; }
+#endif
 
 int32_t Init_module(uint32_t module) {
   if (module >= MAX_PLUGINS) return 0;   // SECURITY: bound web-supplied index
