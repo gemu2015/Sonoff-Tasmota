@@ -25,7 +25,10 @@ def main():
     body = open(a.tcb, "rb").read()
     name = a.name or os.path.splitext(os.path.basename(a.tcb))[0]
     if len(name) > 15:
-        sys.exit("name '%s' longer than 15 characters" % name)
+        # same rule as the firmware (TinyCModuleName): first 10 characters + '~' + 4 hex digits of the CRC32 of the full name
+        short = "%s~%04x" % (name[:10], zlib.crc32(name.encode("ascii")) & 0xffff)
+        print("note: name '%s' is longer than 15 characters, module name is '%s'" % (name, short), file=sys.stderr)
+        name = short
     if "_" in name:
         print("note: the underscore is fine, the arch suffix _32 is added after it", file=sys.stderr)
     hdr = bytearray(HDR)

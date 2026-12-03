@@ -2554,15 +2554,25 @@ static uint32_t TinyCCrc32(uint32_t crc, const uint8_t *p, size_t n) {
   return crc;
 }
 
-// "/dir/rover.tcb" -> "rover", then look the module up in the plugin partition.
-static bool TinyCFindFlashProgram(const char *path, const uint8_t **body, uint32_t *size, uint32_t *crc) {
+// "/dir/rover.tcb" -> module name "rover". The module header holds 15 characters: a longer name becomes its first 10
+// characters + '~' + 4 hex digits of the CRC32 of the whole name, the same everywhere (utils/tcb2plug.py does it too).
+static bool TinyCModuleName(const char *path, char *out) {
   const char *b = strrchr(path, '/');
   b = b ? b + 1 : path;
-  char name[16];
   size_t n = strlen(b);
   if (n > 4 && !strcasecmp(b + n - 4, ".tcb")) { n -= 4; }
-  if (!n || n > 15) { return false; }
-  memcpy(name, b, n); name[n] = 0;
+  if (!n) { return false; }
+  if (n <= 15) { memcpy(out, b, n); out[n] = 0; return true; }
+  uint32_t h = ~TinyCCrc32(0xffffffff, (const uint8_t *)b, n);
+  memcpy(out, b, 10);
+  snprintf_P(out + 10, 6, PSTR("~%04x"), (unsigned)(h & 0xffff));
+  return true;
+}
+
+// look the program of this path up in the plugin partition
+static bool TinyCFindFlashProgram(const char *path, const uint8_t **body, uint32_t *size, uint32_t *crc) {
+  char name[16];
+  if (!TinyCModuleName(path, name)) { return false; }
   return Plugin_find_data(name, body, size, crc);
 }
 
@@ -2724,13 +2734,8 @@ static const char *TinyCMoveSlot(uint8_t slot_num, bool to_flash) {
   char path[TC_FILENAME_MAX];
   strlcpy(path, (s && s->filename[0]) ? s->filename : Tinyc->slot_config[slot_num].filename, sizeof(path));
   if (!path[0]) return "slot empty";
-  const char *b = strrchr(path, '/');
-  b = b ? b + 1 : path;
   char mname[16];
-  size_t mn = strlen(b);
-  if (mn > 4 && !strcasecmp(b + mn - 4, ".tcb")) { mn -= 4; }
-  if (!mn || mn > 15) return "name longer than 15 characters";
-  memcpy(mname, b, mn); mname[mn] = 0;
+  if (!TinyCModuleName(path, mname)) return "bad file name";
   if (!plugins.ready) return "no plugin partition";
   const bool was_running = s && s->running;
 
@@ -4631,14 +4636,9 @@ static void HandleTinyCUpload(void) {
     // Target "plugin flash": store the program as an xtcb module and load it from there. Anything that goes wrong (no
     // plugin partition, no room, name does not fit) falls through to the file system path below, as if it was not asked for.
     if (s && Tinyc->upload_to_flash && Tinyc->upload_buf && Tinyc->upload_received > 0 && !Web.upload_error) {
-      const char *fb = strrchr(Tinyc->upload_filename, '/');
-      fb = fb ? fb + 1 : Tinyc->upload_filename;
       char mname[16];
-      size_t mn = strlen(fb);
-      if (mn > 4 && !strcasecmp(fb + mn - 4, ".tcb")) { mn -= 4; }
       bool stored = false;
-      if (mn > 0 && mn <= 15) {
-        memcpy(mname, fb, mn); mname[mn] = 0;
+      if (TinyCModuleName(Tinyc->upload_filename, mname)) {
         TinyCStopVM(s);                  // the old copy may be the one being replaced
         tc_program_free(s);
         s->program_size = 0;
