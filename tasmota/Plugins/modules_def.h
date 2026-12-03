@@ -5,7 +5,10 @@
 // inside firmware (TinyC scripts and other plugins) to invoke at full
 // native speed. See the TC_EXPORT struct + pFUNC_GET_TINYC_EXPORTS
 // selector below for the discovery contract.
-enum {MODULE_TYPE_SENSOR, MODULE_TYPE_LIGHT, MODULE_TYPE_ENERGY, MODULE_TYPE_DRIVER, MODULE_TYPE_BLIB};
+// MODULE_TYPE_TCB: pure DATA, no code. The body behind the 128-byte header is a TinyC
+// bytecode file (.tcb) that the TinyC loader runs straight from the mapped flash
+// (see Plugin_find_data() in xdrv_123_plugins.ino). Never initialised, never called.
+enum {MODULE_TYPE_SENSOR, MODULE_TYPE_LIGHT, MODULE_TYPE_ENERGY, MODULE_TYPE_DRIVER, MODULE_TYPE_BLIB, MODULE_TYPE_TCB};
 enum {ARCH_ESP8266, ARCH_ESP32,ARCH_ESP32_RV,ARCH_ESP32_P4};
 #endif
 

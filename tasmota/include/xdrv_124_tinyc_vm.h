@@ -1985,6 +1985,7 @@ struct TcSlot {
   TcVM     vm;
   uint8_t *program;
   uint32_t program_size;
+  bool     program_in_flash;      // program points into the plugin partition (xtcb): read-only, NEVER freed
   bool     loaded;
   bool     torn_down;             // set true when TinyCStopVM finishes a teardown; makes a
                                   // redundant 2nd stop (the double-stop on a reload) a no-op,
@@ -2092,6 +2093,8 @@ struct TINYC {
   uint32_t instr_per_tick;
   bool     autorun;
   bool     show_info;             // show TinyC status rows on main web page
+  bool     to_flash;              // uploads go to the plugin flash (xtcb) instead of the file system (TinyCFlash, /tinyc.cfg _toflash); default off
+  bool     upload_to_flash;       // this upload: target chosen by the setting or by ?flash=0|1
   uint16_t psram_limit;           // malloc() PSRAM limit (TinyCPsram); TC_PSRAM_DEFAULT unless /tinyc.cfg says otherwise, 0 = framework default
   // Upload state (one upload at a time, shared)
   bool     upload_active;           // true during upload — pauses VM callbacks
@@ -2473,13 +2476,20 @@ static void tc_free_all_frames(TcVM *vm);
 static void tc_frame_cache_drain(TcVM *vm);
 
 // Helper: free a slot (caller must stop VM and free program first)
+// Release the program of a slot: heap copies are freed, a program that lives in plugin flash is only forgotten.
+static inline void tc_program_free(TcSlot *s) {
+  if (s->program && !s->program_in_flash) { free(s->program); }
+  s->program = nullptr;
+  s->program_in_flash = false;
+}
+
 static void tc_slot_free(TcSlot *s) {
   if (!s) return;
   // Frame locals and their reuse cache — the slot is going away, so anything
   // still parked has to go back to the heap or it is lost with the struct.
   tc_free_all_frames(&s->vm);
   tc_frame_cache_drain(&s->vm);
-  if (s->program) { free(s->program); s->program = nullptr; }
+  tc_program_free(s);
   if (s->vm.stack) { free(s->vm.stack); s->vm.stack = nullptr; s->vm.stack_size = 0; }
   if (s->vm.globals) { free(s->vm.globals); s->vm.globals = nullptr; s->vm.globals_size = 0; }
   if (s->vm.constants) { free(s->vm.constants); s->vm.constants = nullptr; s->vm.const_capacity = 0; }

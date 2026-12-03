@@ -501,6 +501,7 @@ static void TinyCSaveSettings(void) {
   // Extra line for show_info
   f.printf("_info,%d\n", Tinyc->show_info ? 1 : 0);
   if (tc_log_name != (TINYC_LOG_NAME != 0)) f.printf("_logname,%d\n", tc_log_name ? 1 : 0);   // only when it differs from the build default
+  if (Tinyc->to_flash) f.printf("_toflash,1\n");   // only when switched on; absent = file system as always
 #ifdef ESP32
   // And the malloc() PSRAM limit (TinyCPsram) -- only when it differs from the
   // build default; an explicit 0 (framework 4096) IS written, or the default
@@ -786,6 +787,10 @@ static void TinyCLoadSettings(void) {
     // Special _info line
     if (fname == "_info") {
       Tinyc->show_info = (autoexec != 0);
+      continue;
+    }
+    if (fname == "_toflash") {         // TinyCFlash
+      Tinyc->to_flash = (autoexec != 0);
       continue;
     }
     if (fname == "_logname") {         // TinyCLogName
@@ -1215,6 +1220,7 @@ void CmndTinyCLogName(void);
 #ifdef ESP32
 void CmndTinyCTlsCert(void);
 void CmndTinyCTlsGueltig(void);
+void CmndTinyCFlash(void);
 #endif
 #ifdef USE_MATTER_C
 void CmndMatterReset(void);
@@ -1226,7 +1232,7 @@ void CmndMatterCryptoTest(void);
 const char kTinyCCommands[] PROGMEM = D_PRFX_TINYC "|"
   "|Run|Stop|Reset|Exec|Info|Ide|Unload|Udp|Strict|LogName"
 #ifdef ESP32
-  "|Chkpt|Stack|HttpRx|Heap|Psram|TlsCert|TlsGueltig"
+  "|Chkpt|Stack|HttpRx|Heap|Psram|TlsCert|TlsGueltig|Flash"
 #endif
 #ifdef USE_MATTER_C
   "|MtrReset"
@@ -1245,7 +1251,7 @@ void (* const TinyCCommand[])(void) PROGMEM = {
   &CmndTinyCStrict, &CmndTinyCLogName
 #ifdef ESP32
   , &CmndCheckPartition, &CmndTinyCStack, &CmndTinyCHttpRx, &CmndTinyCHeap, &CmndTinyCPsram, &CmndTinyCTlsCert,
-  &CmndTinyCTlsGueltig
+  &CmndTinyCTlsGueltig, &CmndTinyCFlash
 #endif
 #ifdef USE_MATTER_C
   , &CmndMatterReset
@@ -2137,7 +2143,7 @@ static uint32_t TinyCUnloadSlot(uint8_t slot_num) {
   memset(&s->vm, 0, sizeof(TcVM));
   s->torn_down = false;           // the VM is gone; a later load starts clean
   s->started = false;             // nothing has run in the next program yet
-  if (s->program) { free(s->program); s->program = nullptr; }
+  tc_program_free(s);
   s->program_size = 0;
   s->loaded = false;
   s->filename[0] = '\0';          // nothing is loaded — the name would be a claim
@@ -2363,6 +2369,19 @@ void CmndTinyCExec(void) {
   ResponseCmndNumber(Tinyc->instr_per_tick);
 }
 
+// TinyCFlash 0|1: where an upload of a .tcb goes. 0 (default) = file system, as always; 1 = plugin flash (module type xtcb),
+// the loader then runs the program straight from flash (no RAM copy). Needs the plugin partition ("custom").
+void CmndTinyCFlash(void) {
+  if (!Tinyc) { ResponseCmndChar_P(TC_NOT_INIT); return; }
+  if (XdrvMailbox.data_len > 0) {
+    Tinyc->to_flash = (XdrvMailbox.payload != 0);
+#ifdef USE_UFILESYS
+    TinyCSaveSettings();
+#endif
+  }
+  ResponseCmndNumber(Tinyc->to_flash ? 1 : 0);
+}
+
 void CmndTinyCInfo(void) {
   if (!Tinyc) { ResponseCmndChar_P(TC_NOT_INIT); return; }
   if (XdrvMailbox.data_len > 0) {
@@ -2524,6 +2543,40 @@ static void WSSendJSON(int code, const char *json_buf) {
 // Helper: load a .tcb file from filesystem into a specified slot
 #ifdef USE_UFILESYS
 static void TinyCAdoptPersist(const char *prev_tcb, const char *new_tcb);   // defined behind tc_tcb_meta()
+#if defined(ESP32) && defined(USE_BINPLUGINS)
+// CRC32 (same as zlib / tcb2plug.py), nibble table to stay small.
+static uint32_t TinyCCrc32(uint32_t crc, const uint8_t *p, size_t n) {
+  static const uint32_t tab[16] = { 0x00000000,0x1DB71064,0x3B6E20C8,0x26D930AC,0x76DC4190,0x6B6B51F4,0x4DB26158,0x5005713C,
+                                    0xEDB88320,0xF00F9344,0xD6D6A3E8,0xCB61B38C,0x9B64C2B0,0x86D3D2D4,0xA00AE278,0xBDBDF21C };
+  while (n--) { crc ^= *p++; crc = (crc >> 4) ^ tab[crc & 15]; crc = (crc >> 4) ^ tab[crc & 15]; }
+  return crc;
+}
+
+// "/dir/rover.tcb" -> "rover", then look the module up in the plugin partition.
+static bool TinyCFindFlashProgram(const char *path, const uint8_t **body, uint32_t *size, uint32_t *crc) {
+  const char *b = strrchr(path, '/');
+  b = b ? b + 1 : path;
+  char name[16];
+  size_t n = strlen(b);
+  if (n > 4 && !strcasecmp(b + n - 4, ".tcb")) { n -= 4; }
+  if (!n || n > 15) { return false; }
+  memcpy(name, b, n); name[n] = 0;
+  return Plugin_find_data(name, body, size, crc);
+}
+
+// true when the file in the file system is not the same program as the flash copy (size or CRC32)
+static bool TinyCFileDiffers(File &file, uint32_t fsz, uint32_t fcrc) {
+  if (file.size() != fsz) { return true; }
+  uint8_t buf[256];
+  uint32_t crc = 0xffffffff;
+  file.seek(0);
+  size_t r;
+  while ((r = file.read(buf, sizeof(buf))) > 0) { crc = TinyCCrc32(crc, buf, r); }
+  file.seek(0);
+  return (~crc) != fcrc;
+}
+#endif
+
 static bool TinyCLoadFile(const char *path, uint8_t slot_num) {
   if (!Tinyc) return false;
   if (slot_num >= TC_MAX_VMS) return false;
@@ -2552,6 +2605,40 @@ static bool TinyCLoadFile(const char *path, uint8_t slot_num) {
   File file;
   if (ufsp) file = ufsp->open(path, "r");
   if (!file && ffsp && ffsp != ufsp) file = ffsp->open(path, "r");
+#if defined(ESP32) && defined(USE_BINPLUGINS)
+  // Plugin flash first: an xtcb module with this name (path without directory and ".tcb") runs straight from the mapped flash.
+  // A file in the file system that differs from it (size or CRC32) is the newer upload: the file wins.
+  {
+    const uint8_t *fbody = nullptr; uint32_t fsz = 0, fcrc = 0;
+    if (TinyCFindFlashProgram(path, &fbody, &fsz, &fcrc) && fsz <= TC_MAX_PROGRAM &&
+        !(file && TinyCFileDiffers(file, fsz, fcrc))) {
+      if (file) file.close();
+      TinyCStopVM(s);
+      s->cmd_prefix_saved[0] = '\0';
+      if (s->filename[0] && strcmp(s->filename, path) != 0) { TinyCClearDurablePrefix(slot_num); }
+      tc_program_free(s);
+      s->program = (uint8_t *)fbody;          // read-only, owned by the plugin partition
+      s->program_in_flash = true;
+      s->program_size = fsz;
+      int ferr = tc_vm_load(&s->vm, s->program, fsz);
+      if (ferr == TC_OK) {
+        s->loaded = true;
+        s->started = false;
+        strlcpy(s->filename, path, sizeof(s->filename));
+        strlcpy(Tinyc->slot_config[slot_num].filename, path, sizeof(Tinyc->slot_config[slot_num].filename));
+        TinyCSetPersistFile(s, path);
+        TinyCAdoptPersist(prev_tcb, path);
+        AddLog(LOG_LEVEL_INFO, PSTR("TCC: Loaded %s (%d bytes) from plugin flash into slot %d"), path, fsz, slot_num);
+        TC_HEAPLOG("loadfile.out");
+        return true;
+      }
+      AddLog(LOG_LEVEL_ERROR, PSTR("TCC: Load %s from plugin flash failed: %s"), path, tc_error_str(ferr));
+      tc_program_free(s);
+      s->program_size = 0;
+      return false;
+    }
+  }
+#endif
   if (!file) return false;
   uint32_t fsize = file.size();
   if (fsize == 0 || fsize > TC_MAX_PROGRAM) { file.close(); return false; }
@@ -2565,7 +2652,7 @@ static bool TinyCLoadFile(const char *path, uint8_t slot_num) {
   if (s->filename[0] && strcmp(s->filename, path) != 0) {
     TinyCClearDurablePrefix(slot_num);
   }
-  if (s->program) { free(s->program); s->program = nullptr; }
+  tc_program_free(s);
   // Internal DRAM first — small programs (the common case) stay in fast RAM.
   // Only when the internal heap can't satisfy (very large .tcb, or DRAM
   // already crowded by canvas/camera/HomeKit) do we spill into PSRAM. The
@@ -2601,8 +2688,7 @@ static bool TinyCLoadFile(const char *path, uint8_t slot_num) {
   if (rd != fsize) {
     AddLog(LOG_LEVEL_ERROR, PSTR("TCC: Load %s FAILED: read %u of %u bytes (SD busy/faulty?)"),
            path, (unsigned)rd, (unsigned)fsize);
-    free(s->program);
-    s->program = nullptr;
+    tc_program_free(s);
     s->program_size = 0;
     return false;
   }
@@ -2615,13 +2701,12 @@ static bool TinyCLoadFile(const char *path, uint8_t slot_num) {
     strlcpy(Tinyc->slot_config[slot_num].filename, path, sizeof(Tinyc->slot_config[slot_num].filename));
     TinyCSetPersistFile(s, path);
     TinyCAdoptPersist(prev_tcb, path);
-    AddLog(LOG_LEVEL_INFO, PSTR("TCC: Loaded %s (%d bytes) into slot %d"), path, fsize, slot_num);
+    AddLog(LOG_LEVEL_INFO, PSTR("TCC: Loaded %s (%d bytes) from file into RAM, slot %d"), path, fsize, slot_num);
     TC_HEAPLOG("loadfile.out");
     return true;
   }
   AddLog(LOG_LEVEL_ERROR, PSTR("TCC: Load %s failed: %s"), path, tc_error_str(err));
-  free(s->program);
-  s->program = nullptr;
+  tc_program_free(s);
   s->program_size = 0;
   return false;
 }
@@ -3205,8 +3290,15 @@ static void HandleTinyCPage(void) {
           for (uint8_t i = 0; i < TC_MAX_VMS; i++) {
             WSContentSend_P(PSTR("<option value='%d'>Slot %d</option>"), i, i);
           }
+          WSContentSend_P(PSTR("</select>"));
+#if defined(ESP32) && defined(USE_BINPLUGINS)
+          // Target of the repo download, preselected by TinyCFlash (same choice as in the upload form below).
+          WSContentSend_P(PSTR("<select id='tcrt' style='width:auto' title='Target'>"
+            "<option value='0'%s>File system</option><option value='1'%s>Plugin flash</option></select>"),
+            Tinyc->to_flash ? "" : " selected", Tinyc->to_flash ? " selected" : "");
+#endif
           WSContentSend_P(PSTR(
-            "</select></div>"
+            "</div>"
             "<br><button id='tcdlb' class='button bgrn' onclick='tcDl()'>Download &amp; Load</button>"
             " <button class='button' style='background:#888' onclick='tcFill(1)'>&#x21bb; Refresh list</button>"
             "<div id='tcrmsg' style='font-size:.85em;opacity:.7;margin-top:4px'></div>"
@@ -3322,7 +3414,8 @@ static void HandleTinyCPage(void) {
             "b.disabled=1;b.textContent='Downloading...';m.textContent='';"
             "fetch(tcB()+'/'+f).then(function(r){if(!r.ok)throw r.status;return r.arrayBuffer()})"
             ".then(function(buf){var fd=new FormData();fd.append('file',new Blob([buf]),f);"
-            "return fetch('/tc_upload?api=1&slot='+sl+'&fsz='+buf.byteLength,{method:'POST',body:fd})})"
+            "var t=document.getElementById('tcrt');"
+            "return fetch('/tc_upload?api=1&slot='+sl+(t?'&flash='+t.value:'')+'&fsz='+buf.byteLength,{method:'POST',body:fd})})"
             ".then(function(r){if(!r.ok)throw r.status;"
             "m.textContent='Loaded '+f+' to slot '+sl+', reloading...';"
             "setTimeout(function(){location.reload()},900)}).catch(function(e){"
@@ -3383,6 +3476,7 @@ static void HandleTinyCPage(void) {
     // knows it, and the handler must not have to allocate for the worst case.
     " onsubmit=\"var f=this.querySelector('[name=tcb]').files[0];"
     "this.action='/tc_upload?slot='+this.querySelector('[name=uslot]').value"
+    "+(this.querySelector('[name=uflash]')?'&flash='+this.querySelector('[name=uflash]').value:'')"
     "+(f?'&fsz='+f.size:'')\">"
     "<div style='display:flex;gap:8px;align-items:center'>"
     "<input type='file' name='tcb' accept='.tcb' style='flex:1'>"
@@ -3390,8 +3484,15 @@ static void HandleTinyCPage(void) {
   for (uint8_t i = 0; i < TC_MAX_VMS; i++) {
     WSContentSend_P(PSTR("<option value='%d'>Slot %d</option>"), i, i);
   }
+  WSContentSend_P(PSTR("</select>"));
+#if defined(ESP32) && defined(USE_BINPLUGINS)
+  // Target of this upload, preselected by the TinyCFlash setting. Plugin flash = runs from flash, saves RAM.
+  WSContentSend_P(PSTR("<select name='uflash' style='width:auto' title='Target'>"
+    "<option value='0'%s>File system</option><option value='1'%s>Plugin flash</option></select>"),
+    Tinyc->to_flash ? "" : " selected", Tinyc->to_flash ? " selected" : "");
+#endif
   WSContentSend_P(PSTR(
-    "</select></div>"
+    "</div>"
     "<button type='submit' class='button bgrn'>Upload .tcb</button>"
     "</form></fieldset>"));
 
@@ -4212,6 +4313,9 @@ static void HandleTinyCUpload(void) {
       if (rs < TC_MAX_VMS) Tinyc->upload_slot = rs;
     }
     uint8_t slot_num = Tinyc->upload_slot;
+    // Target: the TinyCFlash setting, unless the request says ?flash=0|1 (the /tc form does).
+    Tinyc->upload_to_flash = Tinyc->to_flash;
+    if (Webserver->hasArg(F("flash"))) { Tinyc->upload_to_flash = (Webserver->arg(F("flash")).toInt() != 0); }
 
     AddLog(LOG_LEVEL_INFO, PSTR("TCC: Upload start: %s (slot %d)"), upload.filename.c_str(), slot_num);
 
@@ -4358,8 +4462,7 @@ static void HandleTinyCUpload(void) {
     if (!Tinyc->upload_buf && s->program) {
       AddLog(LOG_LEVEL_INFO, PSTR("TCC: Upload malloc(%u) failed, freeing slot %d's program (%u B) and retrying"),
         (unsigned)alloc_size, (int)slot_num, (unsigned)s->program_size);
-      free(s->program);
-      s->program = nullptr;
+      tc_program_free(s);
       s->program_size = 0;
       s->loaded = false;
 #ifdef ESP32
@@ -4420,9 +4523,50 @@ static void HandleTinyCUpload(void) {
     uint8_t slot_num = Tinyc->upload_slot;
     TcSlot *s = (slot_num < TC_MAX_VMS) ? Tinyc->slots[slot_num] : nullptr;
 
+#if defined(ESP32) && defined(USE_BINPLUGINS)
+    // Target "plugin flash": store the program as an xtcb module and load it from there. Anything that goes wrong (no
+    // plugin partition, no room, name does not fit) falls through to the file system path below, as if it was not asked for.
+    if (s && Tinyc->upload_to_flash && Tinyc->upload_buf && Tinyc->upload_received > 0 && !Web.upload_error) {
+      const char *fb = strrchr(Tinyc->upload_filename, '/');
+      fb = fb ? fb + 1 : Tinyc->upload_filename;
+      char mname[16];
+      size_t mn = strlen(fb);
+      if (mn > 4 && !strcasecmp(fb + mn - 4, ".tcb")) { mn -= 4; }
+      bool stored = false;
+      if (mn > 0 && mn <= 15) {
+        memcpy(mname, fb, mn); mname[mn] = 0;
+        TinyCStopVM(s);                  // the old copy may be the one being replaced
+        tc_program_free(s);
+        s->program_size = 0;
+        s->loaded = false;
+        stored = Plugin_store_data(mname, Tinyc->upload_buf, Tinyc->upload_received);
+      }
+      if (stored) {
+        free(Tinyc->upload_buf);
+        Tinyc->upload_buf = nullptr;
+        char path[sizeof(Tinyc->upload_filename)];
+        strlcpy(path, Tinyc->upload_filename, sizeof(path));
+#ifdef USE_UFILESYS
+        // An older copy in the file system would be compared against the flash copy at every load; drop it.
+        if (ufsp && ufsp->exists(path)) { ufsp->remove(path); }
+#endif
+        AddLog(LOG_LEVEL_INFO, PSTR("TCC: %s stored in plugin flash as xtcb '%s'"), path, mname);
+        if (!TinyCLoadFile(path, slot_num)) { Web.upload_error = 1; }
+        else {
+#ifdef USE_UFILESYS
+          TinyCSaveSettings();
+#endif
+        }
+        TC_HEAPLOG("upload.end");
+        Tinyc->upload_active = false;
+        return;
+      }
+      AddLog(LOG_LEVEL_INFO, PSTR("TCC: plugin flash not possible, using the file system"));
+    }
+#endif
     if (s && Tinyc->upload_buf && Tinyc->upload_received > 0 && !Web.upload_error) {
       // Free old program in this slot
-      if (s->program) { free(s->program); }
+      tc_program_free(s);
 
       // Use upload buffer as program
       s->program = Tinyc->upload_buf;
@@ -4442,7 +4586,7 @@ static void HandleTinyCUpload(void) {
         strlcpy(s->filename, Tinyc->upload_filename, sizeof(s->filename));
         strlcpy(Tinyc->slot_config[slot_num].filename, s->filename, sizeof(Tinyc->slot_config[slot_num].filename));
         TinyCSetPersistFile(s, s->filename);
-        AddLog(LOG_LEVEL_INFO, PSTR("TCC: Loaded %d bytes into slot %d"), s->program_size, slot_num);
+        AddLog(LOG_LEVEL_INFO, PSTR("TCC: Loaded %d bytes from upload into RAM, slot %d"), s->program_size, slot_num);
 
         // Save to filesystem with uploaded filename
 #ifdef USE_UFILESYS
@@ -4492,8 +4636,7 @@ static void HandleTinyCUpload(void) {
             written = (f.write(s->program, s->program_size) == s->program_size);
             f.close();
           }
-          free(s->program);                 // buffer gone -- that is the point
-          s->program = nullptr;
+          tc_program_free(s);               // buffer gone -- that is the point
           s->program_size = 0;
           s->loaded = false;
           if (written) {
@@ -4509,7 +4652,7 @@ static void HandleTinyCUpload(void) {
         }
 #endif
         if (!gerettet) {
-          if (s->program) { free(s->program); s->program = nullptr; }
+          tc_program_free(s);
           s->program_size = 0;
           s->loaded = false;
           Web.upload_error = 1;
