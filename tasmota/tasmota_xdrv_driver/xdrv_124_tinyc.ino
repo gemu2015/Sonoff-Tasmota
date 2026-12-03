@@ -1221,6 +1221,8 @@ void CmndTinyCLogName(void);
 void CmndTinyCTlsCert(void);
 void CmndTinyCTlsGueltig(void);
 void CmndTinyCFlash(void);
+void CmndTinyCToFlash(void);
+void CmndTinyCToFs(void);
 #endif
 #ifdef USE_MATTER_C
 void CmndMatterReset(void);
@@ -1232,7 +1234,7 @@ void CmndMatterCryptoTest(void);
 const char kTinyCCommands[] PROGMEM = D_PRFX_TINYC "|"
   "|Run|Stop|Reset|Exec|Info|Ide|Unload|Udp|Strict|LogName"
 #ifdef ESP32
-  "|Chkpt|Stack|HttpRx|Heap|Psram|TlsCert|TlsGueltig|Flash"
+  "|Chkpt|Stack|HttpRx|Heap|Psram|TlsCert|TlsGueltig|Flash|ToFlash|ToFs"
 #endif
 #ifdef USE_MATTER_C
   "|MtrReset"
@@ -1251,7 +1253,7 @@ void (* const TinyCCommand[])(void) PROGMEM = {
   &CmndTinyCStrict, &CmndTinyCLogName
 #ifdef ESP32
   , &CmndCheckPartition, &CmndTinyCStack, &CmndTinyCHttpRx, &CmndTinyCHeap, &CmndTinyCPsram, &CmndTinyCTlsCert,
-  &CmndTinyCTlsGueltig, &CmndTinyCFlash
+  &CmndTinyCTlsGueltig, &CmndTinyCFlash, &CmndTinyCToFlash, &CmndTinyCToFs
 #endif
 #ifdef USE_MATTER_C
   , &CmndMatterReset
@@ -2712,6 +2714,93 @@ static bool TinyCLoadFile(const char *path, uint8_t slot_num) {
 }
 #endif
 
+#if defined(ESP32) && defined(USE_BINPLUGINS) && defined(USE_UFILESYS)
+// Move the program of a slot between the file system and the plugin flash (xtcb), on the device itself.
+// to_flash=true: file (or the slot's RAM copy) -> xtcb, the file is deleted. to_flash=false: xtcb -> file, the module is removed.
+// The slot is reloaded from the new place and started again when it was running. Returns nullptr on success, else the reason.
+static const char *TinyCMoveSlot(uint8_t slot_num, bool to_flash) {
+  if (!Tinyc || slot_num >= TC_MAX_VMS) return "no such slot";
+  TcSlot *s = Tinyc->slots[slot_num];
+  char path[TC_FILENAME_MAX];
+  strlcpy(path, (s && s->filename[0]) ? s->filename : Tinyc->slot_config[slot_num].filename, sizeof(path));
+  if (!path[0]) return "slot empty";
+  const char *b = strrchr(path, '/');
+  b = b ? b + 1 : path;
+  char mname[16];
+  size_t mn = strlen(b);
+  if (mn > 4 && !strcasecmp(b + mn - 4, ".tcb")) { mn -= 4; }
+  if (!mn || mn > 15) return "name longer than 15 characters";
+  memcpy(mname, b, mn); mname[mn] = 0;
+  if (!plugins.ready) return "no plugin partition";
+  const bool was_running = s && s->running;
+
+  if (to_flash) {
+    if (s && s->program_in_flash) return "already in plugin flash";
+    uint8_t *buf = nullptr; uint32_t size = 0; bool own = false;
+    if (s && s->loaded && s->program) {
+      buf = s->program; size = s->program_size;     // the slot's RAM copy is the program
+    } else {
+      File f;
+      if (ufsp) f = ufsp->open(path, "r");
+      if (!f && ffsp && ffsp != ufsp) f = ffsp->open(path, "r");
+      if (!f) return "file not found";
+      size = f.size();
+      if (!size || size > TC_MAX_PROGRAM) { f.close(); return "bad file size"; }
+      buf = (uint8_t *)heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+      if (!buf) buf = (uint8_t *)malloc(size);
+      if (!buf) { f.close(); return "out of memory"; }
+      own = true;
+      size_t rd = f.read(buf, size);
+      f.close();
+      if (rd != size) { free(buf); return "read error"; }
+    }
+    if (s) TinyCStopVM(s);
+    bool ok = Plugin_store_data(mname, buf, size);
+    if (own) free(buf);
+    if (!ok) {
+      if (s && was_running) TinyCStartVM(s);
+      return "no room in plugin flash";
+    }
+    if (s) { tc_program_free(s); s->program_size = 0; s->loaded = false; }
+    if (ufsp && ufsp->exists(path)) ufsp->remove(path);
+    if (ffsp && ffsp != ufsp && ffsp->exists(path)) ffsp->remove(path);
+  } else {
+    if (!s || !s->program_in_flash || !s->program) return "not in plugin flash";
+    File f = ufsp ? ufsp->open(path, "w") : File();
+    if (!f) return "cannot write file";
+    bool ok = (f.write(s->program, s->program_size) == s->program_size);
+    f.close();
+    if (!ok) { ufsp->remove(path); return "write error"; }
+    TinyCStopVM(s);
+    tc_program_free(s);
+    s->program_size = 0;
+    s->loaded = false;
+    Unlink_Named_Module(mname);
+  }
+  bool loaded = TinyCLoadFile(path, slot_num);
+  TinyCSaveSettings();
+  if (!loaded) return "reload failed";
+  if (was_running && Tinyc->slots[slot_num]) TinyCStartVM(Tinyc->slots[slot_num]);
+  AddLog(LOG_LEVEL_INFO, PSTR("TCC: %s moved %s"), path, to_flash ? "to plugin flash" : "to the file system");
+  return nullptr;
+}
+#endif
+
+// TinyCToFlash [slot] / TinyCToFs [slot]: move the slot's program into the plugin flash / back into the file system.
+static void TinyCMoveCmd(bool to_flash) {
+  if (!Tinyc) { ResponseCmndChar_P(TC_NOT_INIT); return; }
+  char *p = XdrvMailbox.data; uint16_t len = XdrvMailbox.data_len;
+  uint8_t slot = tc_parse_cmd_slot(&p, &len);
+#if defined(ESP32) && defined(USE_BINPLUGINS) && defined(USE_UFILESYS)
+  const char *err = TinyCMoveSlot(slot, to_flash);
+  if (err) { ResponseCmndChar(err); } else { ResponseCmndDone(); }
+#else
+  ResponseCmndChar_P(PSTR("plugin flash not in this build"));
+#endif
+}
+void CmndTinyCToFlash(void) { TinyCMoveCmd(true); }
+void CmndTinyCToFs(void) { TinyCMoveCmd(false); }
+
 #ifdef USE_UFILESYS
 // Read the optional plain name / info URL / version out of a .tcb header WITHOUT loading
 // the program. Both are TLV records behind the fixed 40-byte V6 header; the
@@ -2868,6 +2957,11 @@ static void HandleTinyCPage(void) {
         cs = Tinyc->slots[cmd_slot];
       }
       if (cs) TinyCStartVM(cs);
+#if defined(ESP32) && defined(USE_BINPLUGINS) && defined(USE_UFILESYS)
+    } else if (cmd == "toflash" || cmd == "tofs") {
+      const char *merr = TinyCMoveSlot(cmd_slot, cmd == "toflash");
+      if (merr) AddLog(LOG_LEVEL_INFO, PSTR("TCC: move failed: %s"), merr);
+#endif
     } else if (cmd == "stop" && cs) {
       TinyCStopVM(cs);
       cs->cmd_prefix_saved[0] = '\0';   // deliberate (web) stop — no prefix self-heal
@@ -3090,10 +3184,20 @@ static void HandleTinyCPage(void) {
         "<button name='cmd' value='reset' class='button' title='Reset the VM (keeps the program loaded)'>&#x21BB;</button>"
         "<button name='cmd' value='unload' class='button' title='Eject: give the bytecode and the VM RAM back and forget the filename - the slot is empty afterwards'>&#x23CF;</button>"
         "<button name='cmd' value='autoexec' class='button' style='background:%s' title='Auto-execute on boot'>A</button>"
+        "%s"
         "</form></div>"), si,
         active ? "#555" : "#47c266",    // Run: grey when active, green when idle
         active ? "#d43535" : "#555",     // Stop: red when active, grey when idle
-        Tinyc->slot_config[si].autoexec ? "#47c266" : "var(--c_btn)");
+        Tinyc->slot_config[si].autoexec ? "#47c266" : "var(--c_btn)",
+#if defined(ESP32) && defined(USE_BINPLUGINS) && defined(USE_UFILESYS)
+        !plugins.ready ? "" :
+        (s && s->program_in_flash)
+          ? "<button name='cmd' value='tofs' class='button' title='Move the program from the plugin flash back to the file system'>&#x1F4BE;</button>"
+          : "<button name='cmd' value='toflash' class='button' title='Move the program into the plugin flash (runs from flash, saves RAM)'>&#x26A1;</button>"
+#else
+        ""
+#endif
+        );
 
       // Output log (compact)
       if (s && s->output_len > 0) {
