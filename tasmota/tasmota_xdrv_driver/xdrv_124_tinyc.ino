@@ -3215,7 +3215,7 @@ static void HandleTinyCPage(void) {
         fbase, HtmlEscape(String(mver)).c_str(), si, sc, state, fname, si,
         mname[0] ? HtmlEscape(String(mname)).c_str() : fname);
       if (mver[0]) { WSContentSend_P(PSTR(" <small style='opacity:.7'>%s</small>"), HtmlEscape(String(vshow)).c_str()); }
-      WSContentSend_P(PSTR(" (%dkB)"), s ? (int)((s->program_size + 512) / 1024) : 0);
+      WSContentSend_P(PSTR(" (%dkB, RAM %dkB)"), s ? (int)((s->program_size + 512) / 1024) : 0, (int)((tc_slot_ram(si) + 512) / 1024));   // program size, then the RAM the slot holds
 
       if (s && s->vm.error != 0) {
         WSContentSend_P(PSTR(" <span class='tc-err'>%s</span>"), tc_error_str(s->vm.error));
