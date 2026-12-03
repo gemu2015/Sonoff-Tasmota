@@ -79,7 +79,9 @@ enum { FOC_K_LIST(KV_ENUM) K_N };
   /* torque test of the motors in MASK (cmd 4): q-axis volts, limited by VLIM, max 3 s, needs DIR/ZEL (an alignment) and a running heartbeat */ \
   X(TEST1, 0.0f) \
   /* align: seconds for ONE electrical turn forward (and again back); 1.0 = original; slower turn = rotor follows cogging better (03.12.2026) */ \
-  X(TALIGN, 1.0f)
+  X(TALIGN, 1.0f) \
+  /* 1 = MASK 3 without IMU: align + torque test of both motors on the bench (RUN stays refused) (03.12.2026) */ \
+  X(NOIMU, 0.0f)
 #define PV_ENUM(n, v) X_##n,
 #define PV_VAL(n, v)  v,
 enum { FOC_P_LIST(PV_ENUM) X_N };
@@ -377,7 +379,7 @@ FOC_INL void foc_step(FOC *f, const FOC_IN *in, float dt) {
   if (mask == 0) mask = 3;
 
   // sensors (a motor outside MASK is not read and is no fault)
-  if (in->imu_ok) foc_imu(f, in->imu, dt); else if (mask == 3) flt |= FT_IMU;
+  if (in->imu_ok) foc_imu(f, in->imu, dt); else if (mask == 3 && x[X_NOIMU] == K[K_ZERO]) flt |= FT_IMU;
   for (m = 0; m < 2; m++) {
     if (!(mask & (1 << m))) continue;
     if (in->enc_ok & (1 << m)) foc_enc(f, m, in->enc[m], dt); else flt |= FT_ENC;
@@ -504,7 +506,7 @@ FOC_INL void foc_step(FOC *f, const FOC_IN *in, float dt) {
     for (m = 0; m < 2; m++) foc_zero_out(f, m);
   }
   // sensor faults while the motors run: stop
-  if ((f->state == S_RUN || f->state == S_FALLEN || f->state == S_ALIGN || f->state == S_TEST) && ((mask == 3 && !in->imu_ok) || (in->enc_ok & mask) != mask)) { f->state = S_FAULT; f->enable[0] = f->enable[1] = 0; }   // stays until CMD = 0
+  if ((f->state == S_RUN || f->state == S_FALLEN || f->state == S_ALIGN || f->state == S_TEST) && ((mask == 3 && !in->imu_ok && x[X_NOIMU] == K[K_ZERO]) || (in->enc_ok & mask) != mask)) { f->state = S_FAULT; f->enable[0] = f->enable[1] = 0; }   // stays until CMD = 0
   x[X_T_STATE] = I2F((int)f->state);
   x[X_T_FAULT] = I2F((int)flt);
   x[X_T_DT] = dt;
