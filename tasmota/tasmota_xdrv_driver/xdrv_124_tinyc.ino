@@ -452,6 +452,9 @@ void tinyc_touch_button(uint8_t btn, int16_t val) {
 \*********************************************************************************************/
 
 #define TC_CFG_FILE "/tinyc.cfg"
+#if defined(ESP32) && defined(USE_BINPLUGINS) && defined(USE_UFILESYS)
+static bool TinyCFindFlashProgram(const char *path, const uint8_t **body, uint32_t *size, uint32_t *crc);   // defined with TinyCLoadFile
+#endif
 
 // Filesystem boot-loop marker. Created right before autoexec slots
 // start; deleted after `TC_BOOT_STABLE_S` seconds of uptime. If the
@@ -839,7 +842,14 @@ static void TinyCLoadSettings(void) {
       // way (gemu 2026-08-18). Cleared here rather than at delete time because
       // a .tcb can go by any route: /ufsd, "Delete All", a script, or a
       // filesystem that was reformatted underneath us.
-      if (!fs->exists(fname.c_str())) {
+      bool in_plugin_flash = false;
+#if defined(ESP32) && defined(USE_BINPLUGINS) && defined(USE_UFILESYS)
+      {   // a program moved to the plugin flash (TinyCToFlash) has no file any more: that is not "gone"
+        const uint8_t *fb; uint32_t fz, fc;
+        in_plugin_flash = TinyCFindFlashProgram(fname.c_str(), &fb, &fz, &fc);
+      }
+#endif
+      if (!in_plugin_flash && !fs->exists(fname.c_str())) {
         AddLog(LOG_LEVEL_INFO, PSTR("TCC: Slot %d: %s is gone — entry dropped"),
                slot, fname.c_str());
         Tinyc->slot_config[slot].filename[0] = '\0';
