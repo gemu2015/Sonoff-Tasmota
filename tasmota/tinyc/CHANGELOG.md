@@ -59,9 +59,9 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ---
 
-## Unreleased (30.11.2026, already on `universal`)
+## 1.6.87 — 2026-12-03
 
-### 03.12.2026 — run a `.tcb` straight from plugin flash (optional)
+- **Run a `.tcb` straight from plugin flash, optional** (03.12.2026, measured on C3 and S3):
 - **New plugin data type `xtcb`** (`MODULE_TYPE_TCB`): a `.tcb` stored in the plugin partition (`custom`) behind a 128-byte header. No code, never initialised. `Plugin_find_data()` returns a pointer to the body; `tcbfind <name>` checks it byte by byte against the CRC in the header. Needs a plugin partition (`chkpt a<n>` or a layout with `custom`).
 - **Loader looks in plugin flash first**, then in the file system. The VM runs the bytecode in place, no RAM copy: the heap keeps the program's size (55 KB `sml_chart_ct002.tcb` on the C3: 52 KB free from RAM, 107 KB free from flash). A file in the file system that differs from the flash copy (size or CRC32) wins, so a new upload is never shadowed by an old copy. The log says "from plugin flash" or "from file into RAM" / "from upload into RAM".
 - ⚠️ **Speed:** S3 no measurable difference (`benchmark.tcb` 2315 ms RAM, 2311 ms flash); C3 about 5 % slower from flash (3724 ms → 3916 ms, 16 KB cache).
