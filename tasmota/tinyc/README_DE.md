@@ -9,10 +9,11 @@ TinyC ist ein C-Subset-Compiler und eine VM, die auf ESP32/ESP8266 als Tasmota-T
 >
 > Jede Version steht in [**CHANGELOG.md**](CHANGELOG.md) (englisch), samt Tabelle der Syscall-ABI (welche Firmware eine `.tcb` braucht).
 
-## Was ist neu (v1.6.29 – v1.6.80)
+## Was ist neu (v1.6.29 – v1.6.87)
 
 Die Highlights; Einzelheiten je Version in [CHANGELOG.md](CHANGELOG.md).
 
+- **1.6.87:** ein `.tcb` kann **direkt aus dem Plugin-Flash laufen** (Plugin-Typ `xtcb`, `TinyCFlash 1`, `TinyCToFlash` / `TinyCToFs`, ein Knopf je Slot auf `/tc`): keine RAM-Kopie, der Heap behaelt die Programmgroesse (C3: 52 KB frei aus dem RAM, 107 KB aus dem Flash; S3 gleich schnell, C3 etwa 5 % langsamer). Braucht eine Plugin-Partition (`chkpt a<n>`, jederzeit). Der RAM je Slot steht im `TinyC`-Befehl (`Ram`), in der Telemetrie, auf der Hauptseite und im Plugin-Menue. ⚠️ Slots, deren Programm im Plugin-Flash liegt, ueberstehen jetzt einen Neustart (Boot-Pruefung korrigiert). (1.6.81 – 1.6.86: siehe [CHANGELOG.md](CHANGELOG.md))
 - **1.6.80:** das `plain`-Image fuer den klassischen ESP32 wird **ohne Bluetooth im SDK** gebaut: **+36 KB internen Heap** (102 -> 144 KB frei nach dem Start; mit serafma gefunden, #142), ein **Hardware-Impulszaehler** `pcntBegin` / `pcntRead` / `pcntClear` / `pcntEnd` mit Glitchfilter (ABI 35, fuer verrauschte Radgeber), der SMGW-Leser fertig (Anleitung v016, Seite v069), der WAVE ROVER mit Getriebe-Gebermotoren (1078 Ticks je Umdrehung).
 - **1.6.79:** der Upload-Server haelt keinen 8-KB-Task mehr am Leben (mehr freier RAM im Ruhezustand), ⚠️ jeder Programmstart verliert kein 1 KB RAM mehr, `TinyCStack` / `TinyCHeap` zeigen Tasks und Strukturgroessen, `TinyCTlsGueltig` (Zertifikatsgueltigkeit fuer Smart-Meter-Gateways), PCA9685-Servotreiber, EEBUS-Seiten mit Reiter "Status", neu gebaute `eebus-eth`-Images.
 - **1.6.78:** UDP-Port und serielle Schnittstellen werden nicht mehr geschlossen, wenn ein ANDERER Slot geladen oder angehalten wird (#142), ESP-NOW für Batterietaster und Pakete zwischen Geräten (ABI 34), GPIO16/17 ohne PSRAM nutzbar, WAVE ROVER am echten Rover (Radgeber, Joystick-Seite als Datei), SMGW-Leser und EEBUS-Updates von Andreas, `TinyCTlsCert`, Programme über 64 KB, LD19-Lidar-Treiber, Elementlesen eines Textes über einen `char[]`-Parameter — siehe [CHANGELOG.md](CHANGELOG.md).

@@ -9,10 +9,11 @@ TinyC is a C-subset compiler and VM that runs on ESP32/ESP8266 as Tasmota driver
 >
 > Every version is listed in [**CHANGELOG.md**](CHANGELOG.md), including the syscall-ABI table (which firmware a `.tcb` needs).
 
-## What's new (v1.6.29 – v1.6.80)
+## What's new (v1.6.29 – v1.6.87)
 
 The highlights; details per version in [CHANGELOG.md](CHANGELOG.md).
 
+- **1.6.87:** a `.tcb` can **run straight from plugin flash** (plugin type `xtcb`, `TinyCFlash 1`, `TinyCToFlash` / `TinyCToFs`, button per slot on `/tc`): no RAM copy, the heap keeps the program's size (C3: 52 KB free from RAM, 107 KB from flash; S3 the same speed, C3 about 5 % slower). Needs a plugin partition (`chkpt a<n>`, any time). The RAM each slot holds is shown in the `TinyC` command (`Ram`), in telemetry, on the main page and in the plugin menu. ⚠️ Slots whose program lives in plugin flash now survive a reboot (boot check fix). (1.6.81 – 1.6.86: see [CHANGELOG.md](CHANGELOG.md))
 - **1.6.80:** the classic ESP32 `plain` image is built **without Bluetooth in the SDK: +36 KB internal heap** (102 -> 144 KB free after boot; found with serafma, #142), a **hardware pulse counter** `pcntBegin` / `pcntRead` / `pcntClear` / `pcntEnd` with a glitch filter (ABI 35, for noisy wheel encoders), the SMGW reader finished (guide v016, page v069), the WAVE ROVER with geared encoder motors (1078 ticks per revolution).
 - **1.6.79:** the upload server no longer keeps an 8 KB task alive (more free RAM at idle), ⚠️ every program start no longer leaks 1 KB of RAM, `TinyCStack` / `TinyCHeap` show tasks and structure sizes, `TinyCTlsGueltig` (certificate validity for smart meter gateways), PCA9685 servo driver, EEBUS pages with a "Status" tab, rebuilt `eebus-eth` images.
 - **1.6.78:** UDP port and serial ports are no longer closed when ANOTHER slot is loaded or stopped (#142), ESP-NOW for battery buttons and device-to-device packets (ABI 34), GPIO16/17 usable without PSRAM, WAVE ROVER on the real rover (wheel encoders, joystick page as a file), SMGW reader and EEBUS updates from Andreas, `TinyCTlsCert`, programs over 64 KB, LD19 lidar driver, element read of a string literal through a `char[]` parameter — see [CHANGELOG.md](CHANGELOG.md).

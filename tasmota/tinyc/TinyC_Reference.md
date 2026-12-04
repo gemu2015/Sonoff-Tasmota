@@ -6333,7 +6333,7 @@ All commands default to slot 0 if no slot number is given (backward-compatible).
 
 | Command                       | Description                                      |
 |-------------------------------|--------------------------------------------------|
-| `TinyC`                       | Show status for all slots (JSON)                 |
+| `TinyC`                       | Show status for all slots (JSON). Per slot `Size` is the program in bytes and `Ram` the RAM the slot holds (slot structure, RAM copy of the program, stack, globals, constants, heap; a program run from plugin flash adds no copy; frame caches are not counted). `Ram` is also in the telemetry (`TinyC`, `TinyC<n>`) and in the status row on the main page |
 | `TinyCRun [slot] [/file.tcb]` | Run slot (optionally load file first)            |
 | `TinyCStop [slot]`            | Stop slot                                        |
 | `TinyCReset [slot]`           | Stop and reset slot                              |

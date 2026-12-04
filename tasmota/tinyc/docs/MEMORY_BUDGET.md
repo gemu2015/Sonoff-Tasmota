@@ -159,6 +159,27 @@ $NM --print-size --size-sort -r $ELF | awk '$3 ~ /^[bBdD]$/' | head -50
 a one-shot DIAG print (snprintf of `(void*)g_ptr` + `sizeof(matter_ctx_t)`,
 since reverted from the source tree).
 
+## A TinyC program run from plugin flash (`xtcb`, 03.12.2026)
+
+A `.tcb` can run straight from the plugin partition instead of from a RAM copy
+(`TinyCFlash 1`, `TinyCToFlash`; see the TinyC reference). The slot then keeps
+no copy of the program: the heap holds only the slot structure, stack, globals,
+constants and the script's own heap. The `Ram` value of the `TinyC` command
+(telemetry, main page, plugin menu) is the figure to compare.
+
+| Measurement | From RAM | From plugin flash |
+|---|---:|---:|
+| ESP32-C3, 55 KB `sml_chart_ct002.tcb`, free heap | 52 KB | 107 KB |
+| ESP32-C3 (.87, 6 slots), free heap after converting all slots | — | about +17 KB |
+| Speed `benchmark.tcb`, ESP32-S3 | 2315 ms | 2311 ms |
+| Speed `benchmark.tcb`, ESP32-C3 (16 KB cache) | 3724 ms | 3916 ms (+5 %) |
+
+The plugin partition is created at any time with `chkpt a<n>` (n x 64 KB, at most
+8) and removed with `chkpt r`; both format the flash file system, so back up
+`/` first. It pays off most on chips without PSRAM. Costs: the partition itself
+(the flash file system shrinks accordingly) and about 5 % speed on the C3. Not
+possible on the ESP8266 (its plugins can only be read with `pgm_read`).
+
 ## Related project memory
 
 - "ESP32 RAM measurement + no-PSRAM Matter heap budget" — single-shot heap
