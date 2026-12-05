@@ -30,6 +30,10 @@
 // nach jedem Auszug der letzte Wert zusaetzlich in [0] (Wochentabelle, Tages-
 // bilanz, 52 Wochen, 31 Tage), und die 168-Stunden-Linien lesen ab pos 1.
 //
+// GESAMT (Seite 5): die ganze Tagesdatenbank, hoechstens ~150 Bloecke zu je N Tagen
+// (Tagesmittel je Block); HWP-Bloecke mit dem Rueckkehr-Sprung nach der Sommerpause
+// des Zaehlers (> 100 kWh/Tag) werden weggelassen.
+//
 // HEIZUNG: Seit Oktober 2023 heizt die Waermepumpe (HWP), Gas steht auf 0. Die
 // Warmwasser macht eine eigene Brauchwasser-WP (BWWP); Gas deckte frueher
 // beides. Die Wochenseite zeigt darum neben Gas die SUMME beider als "Waerme"
@@ -590,6 +594,101 @@ void load52WeekData() {
     wFor = 2;
 }
 
+// Gesamter Zeitraum: die ganze Tagesdatenbank in ~130 Bloecken zu je bk Tagen.
+// ⚠️ NICHT fileExtract(-bk) ueber die ganze Datei: die Datenbank hat aeltere Zeilen mit
+// weniger Spalten, dann laufen die Spaltensammler auseinander und die Zeilen verrutschen
+// (ab ~Index 120 standen Nullen und Fremdwerte). Darum je Block ein Aufruf im
+// Tagesmodus (-1; fileExtractFast verlor nach 3 Bloecken die Position), Tageswerte einzeln auf Ausreisser
+// pruefen (Zaehlerspruenge: erster Tag, Zaehlerwechsel 1.2.24, Gas 2023, HWP-Rueckkehr
+// nach der Sommerpause) und selbst mitteln. Je Block geht der erste Tag als Bezugszeile
+// verloren. Ergebnis in den w_*-Feldern ab Index 1, wFor = 4.
+int totBk = 1;                         // Tage je Block
+char totTitel[160];
+float g_wb[40]; float g_w1[40]; float g_w2[40]; float g_w3[40]; float g_sd[40];
+float g_zi[40]; float g_zo[40]; float g_h2[40]; float g_gs[40]; float g_wp[40];
+float g_bw[40]; float g_rn[40]; float g_hw[40]; float g_av[40];
+
+// Mittel der Tageswerte a[1..n-1], die <= lim sind; 0 ohne gueltigen Tag
+float tagesMittel(float a[], int n, float lim) {
+    float sum; int c; int k;
+    sum = 0.0; c = 0; k = 1;
+    while (k < n) {
+        if (a[k] <= lim) { sum = sum + a[k]; c = c + 1; }
+        k = k + 1;
+    }
+    if (c == 0) { return 0.0; }
+    return sum / c;
+}
+
+void loadTotalData() {
+    int fr;
+    int r;
+    int nb;
+    char cur[32];
+    char nxt[32];
+
+    fr = fileOpen(MLOG, "r");
+    if (fr < 0) { return; }
+    fileRange(fr, tmin, tmax);
+    fileClose(fr);
+
+    int days;
+    days = (timeToSecs(tmax) - timeToSecs(tmin)) / 86400;
+    totBk = days / 130 + 1;
+    if (totBk < 2) { totBk = 2; }
+
+    strcpy(dx1, tmin);
+    timeConvert(dx1, 1);
+    strToken(str, dx1, ' ', 1);
+    sprintf(totTitel, "Gesamter Zeitraum seit %s &middot; %d Tage je Balken (Tagesmittel)", str, totBk);
+
+    fr = fileOpen(MLOG, "r");
+    if (fr < 0) { return; }
+    strcpy(cur, tmin);
+    nb = 0;
+    int tmaxs;
+    tmaxs = timeToSecs(tmax);
+    while (timeToSecs(cur) <= tmaxs && nb < 160) {
+        strcpy(nxt, cur);
+        timeOffset(nxt, totBk - 1, 1);
+        r = fileExtract(fr, cur, nxt, 1, -1,
+            g_wb, g_w1, g_w2, g_w3,
+            g_av, a_du, a_du, a_du, a_du, a_du,
+            g_sd, g_zi, g_zo, g_h2, g_gs,
+            a_du, a_du, a_du, a_du, a_du,
+            a_du, a_du, a_du,
+            g_wp, g_bw, g_rn,
+            a_du, g_hw, a_du, a_du);
+        nb = nb + 1;
+        w_pwl[nb] = tagesMittel(g_wb, r, 60.0);
+        w_wr1[nb] = tagesMittel(g_w1, r, 40.0);
+        w_wr2[nb] = tagesMittel(g_w2, r, 40.0);
+        w_wr3[nb] = tagesMittel(g_w3, r, 40.0);
+        w_wr4[nb] = tagesMittel(g_sd, r, 60.0);
+        w_sin[nb] = tagesMittel(g_zi, r, 100.0);
+        w_swa[nb] = tagesMittel(g_zo, r, 100.0);
+        w_wa[nb]  = tagesMittel(g_h2, r, 6.0);
+        w_gas[nb] = tagesMittel(g_gs, r, 30.0);
+        w_at[nb]  = tagesMittel(g_wp, r, 40.0);
+        w_bwwp[nb] = tagesMittel(g_bw, r, 10.0);
+        w_hwp[nb] = tagesMittel(g_hw, r, 100.0);
+        // Aussentemperatur ATMP_a (Spalte 5, seit Beginn gefuellt): *_a-Spalte, Werte ab Index 0
+        float ts; int ti; ts = 0.0; ti = 0;
+        while (ti < r) { ts = ts + g_av[ti]; ti = ti + 1; }
+        if (r > 0) { w_avgt[nb] = ts / r; } else { w_avgt[nb] = 0.0; }
+        timeOffset(cur, totBk, 1);
+    }
+    fileClose(fr);
+    addLog("charts total: days=%d bk=%d bloecke=%d", days, totBk, nb);
+    // Ringformel wie bei 52 Wochen: Bloecke 1..nb, [0] = letzter
+    w_pwl[0] = w_pwl[nb]; w_wr1[0] = w_wr1[nb]; w_wr2[0] = w_wr2[nb]; w_wr3[0] = w_wr3[nb];
+    w_wr4[0] = w_wr4[nb]; w_sin[0] = w_sin[nb]; w_swa[0] = w_swa[nb]; w_wa[0] = w_wa[nb];
+    w_gas[0] = w_gas[nb]; w_at[0] = w_at[nb]; w_bwwp[0] = w_bwwp[nb]; w_hwp[0] = w_hwp[nb];
+    w_avgt[0] = w_avgt[nb];
+    d52 = nb + 1;
+    wFor = 4;
+}
+
 void load31DayData() {
     int fr;
     int rows;
@@ -747,6 +846,11 @@ void TaskLoop() {
         }
         if (dotask == 4) {
             load31DayData();
+            w_heute = heuteNr();
+            dotask = 0;
+        }
+        if (dotask == 5) {
+            loadTotalData();
             w_heute = heuteNr();
             dotask = 0;
         }
@@ -1094,6 +1198,54 @@ void WebUI() {
             webSend("<p>Daten werden geladen...</p>");
         }
     }
+    if (pg == 5) {
+        // ─── Page 5: gesamter Zeitraum der Tagesdatenbank ───
+        webSend("<script>var tt=document.querySelector(\"div[style*='c_ttl']\");if(tt)tt.style.display='none';rfsh=0;clearTimeout(lt);</script>");
+        webSend("<h3>Gesamter Zeitraum</h3>");
+        if (wFor == 4 && w_heute == heuteNr() && dotask == 0) {
+            int st;
+            st = totBk * 1440;
+            webSend("<center>");
+            webSend(totTitel);
+            webSend("</center><br>");
+
+            WebChart('s', "Solar Ertrag kWh/Tag", "Garage", 0x4285F4, d52, d52-1, w_wr1, 1, st, 0.0, 0.0);
+            WebChart('s', "", "G-Haus", 0xEA4335, d52, d52-1, w_wr2, 1, st, 0.0, 0.0);
+            WebChart('s', "", "Garten", 0xFBBC04, d52, d52-1, w_wr3, 1, st, 0.0, 0.0);
+            WebChart('s', "", "Dach", 0x34A853, d52, d52-1, w_wr4, 1, st, 0.0, 0.0);
+
+            WebChart('s', "Verbrauch / Einspeisung kWh/Tag", "Verbrauch", 0x4285F4, d52, d52-1, w_sin, 1, st, 0.0, 0.0);
+            WebChart('s', "", "Einsp", 0x34A853, d52, d52-1, w_swa, 1, st, 0.0, 0.0);
+
+            WebChart('s', "Wallbox / Waermepumpen kWh/Tag", "WBox", 0x4285F4, d52, d52-1, w_pwl, 1, st, 0.0, 0.0);
+            WebChart('s', "", "Klima", 0xEA4335, d52, d52-1, w_at, 1, st, 0.0, 0.0);
+            WebChart('s', "", "HWP", 0xFBBC04, d52, d52-1, w_hwp, 1, st, 0.0, 0.0);
+            WebChart('s', "", "BWWP", 0x34A853, d52, d52-1, w_bwwp, 1, st, 0.0, 0.0);
+
+            WebChart('l', "Gas / Wasser (Tagesmittel)", "Gas m3", 0x4285F4, d52, d52-1, w_gas, 10, st, 0.0, 20.0);
+            WebChart('l', "", "Wasser m3", 0xEA4335, d52, d52-1, w_wa, 10, st, 0.0, 1.5);
+
+            WebChart('l', "Aussentemperatur C (Mittel)", "Aussen", 0xFF6600, d52, d52-1, w_avgt, 9, st, 0.0, 0.0);
+            // x-Achse: Monat/Jahr je Block. Punkt k beginnt k*totBk Tage nach dem
+            // ersten Tag der Datenbank; die Ringformel zeigt die Bloecke 1..d52-1.
+            // ⚠️ sprintf-Puffer liefern hoechstens ~420 Zeichen: nur die Zahlen per sprintf,
+            // die Rechnung steht als Literal. Marken auf Halbjahresgrenzen (Jan/Jul).
+            char sc[100];
+            sprintf(sc, "<script>window._tD=['%s',%d,%d];</script>", db_min, totBk, d52 - 1);
+            webSend(sc);
+            webSend("<script>(function(){var D=window._tD,p=D[0].split('.'),t0=Date.UTC(2000+ +p[2],p[1]-1,+p[0]),L=[],pm=-1;");
+            webSend("for(var k=0;k<D[2];k++){var d=new Date(t0+k*D[1]*864e5),m=d.getUTCMonth();");
+            webSend("L.push(((m==0||m==6)&&m!=pm)?('0'+(m+1)).slice(-2)+'/'+String(d.getUTCFullYear()).slice(2):'');pm=m;}");
+            webSend("_tcC.forEach(function(c){c.j=function(dt,o){if(o.hAxis&&o.hAxis.ticks){");
+            webSend("o.hAxis.ticks.forEach(function(t,i){t.f=L[i]||String.fromCharCode(160);});}else{o.hAxis=o.hAxis||{};");
+            webSend("o.hAxis.showTextEvery=1;o.hAxis.slantedText=true;");
+            webSend("for(var r=0;r<dt.getNumberOfRows();r++){dt.setValue(r,0,L[r]+String.fromCharCode(32));}}};});})();</script>");
+        } else {
+            dotask = 5;
+            webSend("<meta http-equiv='refresh' content='3'>");
+            webSend("<p>Daten werden geladen...</p>");
+        }
+    }
 }
 // Statuszeile auf der Hauptseite
 void WebCall() {
@@ -1117,5 +1269,6 @@ int main() {
     webPageLabel(2, "52 Wochen");
     webPageLabel(3, "Andere Ger&auml;te");
     webPageLabel(4, "Heizung 31 Tage");
+    webPageLabel(5, "Gesamt");
     return 0;
 }
