@@ -56,6 +56,8 @@
 //   EBAKALL            die ganze Geschichte seit 12/2021 nachholen (Monat fuer
 //                      Monat, uebersteht einen Neustart); EBAKALL STOP haelt an,
 //   EBAKALL JJJJ-MM    Nachholen ab diesem Monat (nach einem Halt weitermachen)
+//   EBAKLS             Fritzbox-Ordner nachsehen (je Monat e15 + roh, Tagesdatenbank);
+//                      Ergebnis auf der Hauptseite, laeuft auch nach jedem Nachtlauf
 //   EBAKSTAT           Stand
 //   EBAKPRUEF JJJJ-MM  nur die lokale /ebak_roh.txt pruefen (kein Abruf, kein Upload)
 //
@@ -86,10 +88,15 @@ persist int allM = 0;
 persist int letzterTag = 0;              // JJJJMMTT des letzten Nachtlaufs
 int  pauseBis = 0;                       // Uptime, vor der nichts abgerufen wird
 int  pruefJ = 0; int pruefM = 0;         // EBAKPRUEF: lokale Rohdatei pruefen
+int  lsFaellig = 0;                      // Fritzbox-Ordner pruefen (EBAKLS, nach jedem Nachtlauf)
 
 // Stand
 char stand[160] = "bereit";
 char letzte[160] = "-";
+// Ergebnis der Ordnerpruefung (Anzeige auf der Hauptseite)
+char lsKopf[160] = "noch nicht geprueft (EBAKLS)";
+char lsFehlt[120];
+char lsList[4600];
 
 // Ergebnis von umrechnen()
 int zZeilen = 0; int zFehlend = 0; int zLuecken = 0; int zDoppel = 0; int zUnlesbar = 0;
@@ -559,12 +566,65 @@ void nachtlauf() {
     if (d <= 2) { int pm = m - 1; int py = y; if (pm < 1) { pm = 12; py = y - 1; } monatDazu(py, pm); }
     monatDazu(y, m);
     mlogFaellig = 1;
+    lsFaellig = 1;                       // danach nachsehen, ob alles auf der Fritzbox liegt
+}
+
+// Fritzbox-Ordner pruefen: je Monat e15_JJJJ-MM.txt und roh/e15_JJJJ-MM.txt per SIZE,
+// dazu Tagesdatenbank und pruefung.txt. Neueste Monate zuerst; Ergebnis fuer WebCall().
+void lsPruefen() {
+    lsFaellig = 0;
+    if (!cfgOk) { cfgOk = cfgLesen(); if (!cfgOk) { cfgMeldung(); return; } }
+    strcpy(stand, "pruefe Fritzbox-Ordner …");
+    int r = ftpOpen(host, user, pw);
+    if (r < 0) { sprintf(lsKopf, "Fritzbox: Anmeldung fehlgeschlagen (%d)", r); strcpy(stand, "bereit"); return; }
+    char ts[24]; timeStamp(ts);
+    int y = (ts[0]-'0')*1000 + (ts[1]-'0')*100 + (ts[2]-'0')*10 + (ts[3]-'0');
+    int m = (ts[5]-'0')*10 + (ts[6]-'0');
+    int dd = (ts[8]-'0')*10 + (ts[9]-'0');
+    int hh = (ts[11]-'0')*10 + (ts[12]-'0');
+    int mi = (ts[14]-'0')*10 + (ts[15]-'0');
+    lsList[0] = 0; lsFehlt[0] = 0;
+    int n = 0; int okA = 0; int okB = 0; int ersteFehlt = 0;
+    char pf[160]; char z[80];
+    while (y > START_J || (y == START_J && m >= START_M)) {
+        sprintf(pf, "%s/e15_%04d-%02d.txt", dir, y, m);
+        int a = ftpSize(pf);
+        sprintf(pf, "%s/roh/e15_%04d-%02d.txt", dir, y, m);
+        int b = ftpSize(pf);
+        n = n + 1;
+        if (a > 0) { okA = okA + 1; }
+        if (b > 0) { okB = okB + 1; }
+        if (a > 0 && b > 0) {
+            sprintf(z, "%04d-%02d&nbsp;&nbsp;%d kB | roh %d kB<br>", y, m, (a + 512) / 1024, (b + 512) / 1024);
+        } else {
+            sprintf(z, "<b>%04d-%02d&nbsp;&nbsp;FEHLT</b> (%s%s)<br>", y, m, a > 0 ? "" : "e15", b > 0 ? "" : (a > 0 ? "roh" : " + roh"));
+            if (strlen(lsFehlt) < 100) { char mz[16]; sprintf(mz, "%04d-%02d ", y, m); strcat(lsFehlt, mz); }
+        }
+        if (strlen(lsList) + 90 < 4600) { strcat(lsList, z); }
+        m = m - 1; if (m < 1) { m = 12; y = y - 1; }
+    }
+    sprintf(pf, "%s/energy_m_log.txt", dir); int ml = ftpSize(pf);
+    sprintf(pf, "%s/pruefung.txt", dir);     int pr = ftpSize(pf);
+    ftpClose();
+    char mt[40]; if (ml > 0) { sprintf(mt, "Tagesdatenbank %d kB", (ml + 512) / 1024); } else { strcpy(mt, "Tagesdatenbank FEHLT"); }
+    if (okA == 0 && okB == 0 && ml <= 0) {
+        sprintf(lsKopf, "Ordner %s leer oder nicht lesbar (%s)", dir, pr > 0 ? "pruefung.txt da" : "keine pruefung.txt");
+    } else {
+        sprintf(lsKopf, "%s: %d/%d Monate, roh %d/%d, %s, geprueft %02d.%02d. %02d:%02d",
+                okA == n && okB == n && ml > 0 ? "alles da" : "LUECKEN", okA, n, okB, n, mt, dd, (ts[5]-'0')*10 + (ts[6]-'0'), hh, mi);
+    }
+    strcpy(stand, "bereit");
+    addLog("EBAK Ordnerpruefung: %s", lsKopf);
 }
 
 // Eine Einheit Arbeit: ein Monat oder die Tagesdatenbank. 1 = etwas getan.
 int eineEinheit() {
     int ist = 0;
-    if (qN == 0 && !mlogFaellig && allJ == 0) { return 0; }
+    if (qN == 0 && !mlogFaellig && allJ == 0) {
+        // nichts zu sichern: jetzt (und nur dann) den Fritzbox-Ordner nachsehen
+        if (lsFaellig && tasm_uptime >= pauseBis) { lsPruefen(); return 1; }
+        return 0;
+    }
     if (tasm_uptime < pauseBis) { return 0; }
     if (!cfgOk) { cfgOk = cfgLesen(); if (!cfgOk) { cfgMeldung(); return 0; } }
     if (!port82Frei()) {
@@ -672,11 +732,13 @@ void Command(char cmd[]) {
         pruefJ = strToInt(j); pruefM = strToInt(mo);
         sprintf(r, "Pruefung %04d-%02d eingereiht -- Ergebnis mit EBAKSTAT", pruefJ, pruefM);
         responseCmnd(r);
+    } else if (strcmp(cmd, "LS") == 0) {
+        lsFaellig = 1; responseCmnd("Fritzbox-Ordner wird geprueft -- Ergebnis auf der Hauptseite");
     } else if (strcmp(cmd, "STAT") == 0) {
         sprintf(r, "%s | letzte: %s | Warteschlange %d, Nachholen %04d-%02d", stand, letzte, qN, allJ, allM);
         responseCmnd(r);
     } else {
-        responseCmnd("EBAKNOW | EBAKMON JJJJ-MM | EBAKMLOG | EBAKALL [JJJJ-MM|STOP] | EBAKSTAT | EBAKPRUEF JJJJ-MM");
+        responseCmnd("EBAKNOW | EBAKMON JJJJ-MM | EBAKMLOG | EBAKALL [JJJJ-MM|STOP] | EBAKLS | EBAKSTAT | EBAKPRUEF JJJJ-MM");
     }
 }
 
@@ -684,6 +746,16 @@ void WebCall() {
     char b[200];
     sprintf(b, "{s}Energie-Backup{m}%s{e}", stand); webSend(b);
     sprintf(b, "{s}zuletzt{m}%s{e}", letzte); webSend(b);
+    sprintf(b, "{s}Fritzbox-Ordner{m}%s{e}", lsKopf); webSend(b);
+    if (lsFehlt[0]) { sprintf(b, "{s}fehlt{m}%s{e}", lsFehlt); webSend(b); }
+    if (lsList[0]) {
+        // Die Hauptseite ersetzt die Sensorzeilen alle paar Sekunden per innerHTML: ein
+        // aufgeklapptes <details> ginge sofort zu. Darum merkt sich ontoggle den Zustand in
+        // window._eb, und das 1-Pixel-Bild stellt ihn nach jedem Neuaufbau wieder her.
+        webSend("{s}Dateien{m}<details ontoggle='window._eb=this.open'><summary>alle Monate anzeigen</summary><img src='data:,' width=1 height=1 onerror='this.parentNode.open=!!window._eb'><small>");
+        webSend(lsList);
+        webSend("</small></details>{e}");
+    }
 }
 
 int main() {
