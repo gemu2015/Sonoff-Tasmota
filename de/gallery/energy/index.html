@@ -1,0 +1,1757 @@
+<!DOCTYPE html><html lang="de" class="no-js"><head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="C scripting for Tasmota — browser-compiled bytecode running on ESP32 and ESP8266">
+      
+      
+      
+        <link rel="canonical" href="https://gemu2015.github.io/Sonoff-Tasmota/de/gallery/energy/">
+      
+      
+        <link rel="prev" href="../sensors/">
+      
+      
+        <link rel="next" href="../../releases/">
+      
+      
+        
+          <link rel="alternate" href="../../../gallery/energy/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="de">
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Energiemanagement - TinyC for Tasmota</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <link href="../../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: white; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-orange" data-md-color-accent="orange">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#energiemanagement-eebus-und-smart-meter-gateway" class="md-skip">
+          Zum Inhalt
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Kopfzeile">
+    <a href="../../" title="TinyC for Tasmota" class="md-header__button md-logo" aria-label="TinyC for Tasmota" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"></path></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            TinyC for Tasmota
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Energiemanagement
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="deep-orange" data-md-color-accent="orange" aria-label="Switch to dark mode" type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="deep-orange" data-md-color-accent="orange" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sprache wechseln">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"></path></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../gallery/energy/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Suche" placeholder="Suche" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required="">
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Suche">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Zurücksetzen" aria-label="Zurücksetzen" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix="">
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Suche wird initialisiert
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/gemu2015/Sonoff-Tasmota" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    gemu2015/Sonoff-Tasmota
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Hauptnavigation" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Startseite
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Erste Schritte
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../reference/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Referenz
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../custom-builds/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Eigene Builds
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../examples/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Beispiele
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Galerie
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../releases/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Versionen
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="TinyC for Tasmota" class="md-nav__button md-logo" aria-label="TinyC for Tasmota" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"></path></svg>
+
+    </a>
+    TinyC for Tasmota
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/gemu2015/Sonoff-Tasmota" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    gemu2015/Sonoff-Tasmota
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Startseite
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Erste Schritte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referenz
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../custom-builds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Eigene Builds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../examples/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Beispiele
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Beispiele
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked="">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Galerie
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Galerie
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../solar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solar-Manager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../displays/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Displays
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../charts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Diagramme
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cameras/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kameras
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sensoren
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Energiemanagement
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Energiemanagement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Inhaltsverzeichnis">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Inhaltsverzeichnis
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#eebus-steuerbox" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        EEBUS-Steuerbox
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="EEBUS-Steuerbox">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ubersicht" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Übersicht
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#eigene-kennung" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Eigene Kennung
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#steuern-nach-14a-und-9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Steuern nach § 14a und § 9
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#messwerte-am-netzanschlusspunkt-mgcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Messwerte am Netzanschlusspunkt (MGCP)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#betriebslogbuch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Betriebslogbuch
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#steuve-eebus-gateway-fur-steuerbare-verbrauchseinrichtungen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SteuVE — EEBUS-Gateway für steuerbare Verbrauchseinrichtungen
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="SteuVE — EEBUS-Gateway für steuerbare Verbrauchseinrichtungen">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ubersicht_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Übersicht
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#eebus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        EEBUS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verbraucher" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verbraucher
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#meldungen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Meldungen
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#protokoll" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Protokoll
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#test-und-einstellungen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Test und Einstellungen
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#smart-meter-gateway-leser" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Smart-Meter-Gateway-Leser
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Smart-Meter-Gateway-Leser">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tag
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#monat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Monat
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jahr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jahr
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stromkosten-monat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stromkosten — Monat
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stromkosten-abrechnungsjahr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stromkosten — Abrechnungsjahr
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../releases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versionen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Inhaltsverzeichnis">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Inhaltsverzeichnis
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#eebus-steuerbox" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        EEBUS-Steuerbox
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="EEBUS-Steuerbox">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ubersicht" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Übersicht
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#eigene-kennung" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Eigene Kennung
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#steuern-nach-14a-und-9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Steuern nach § 14a und § 9
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#messwerte-am-netzanschlusspunkt-mgcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Messwerte am Netzanschlusspunkt (MGCP)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#betriebslogbuch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Betriebslogbuch
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#steuve-eebus-gateway-fur-steuerbare-verbrauchseinrichtungen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SteuVE — EEBUS-Gateway für steuerbare Verbrauchseinrichtungen
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="SteuVE — EEBUS-Gateway für steuerbare Verbrauchseinrichtungen">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ubersicht_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Übersicht
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#eebus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        EEBUS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verbraucher" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verbraucher
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#meldungen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Meldungen
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#protokoll" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Protokoll
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#test-und-einstellungen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Test und Einstellungen
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#smart-meter-gateway-leser" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Smart-Meter-Gateway-Leser
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Smart-Meter-Gateway-Leser">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tag
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#monat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Monat
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jahr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jahr
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stromkosten-monat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stromkosten — Monat
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stromkosten-abrechnungsjahr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stromkosten — Abrechnungsjahr
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/gemu2015/Sonoff-Tasmota/edit/universal/tinyc_docs/gallery/energy.de.md" title="Seite editieren" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"></path></svg>
+    </a>
+  
+  
+
+
+<h1 id="energiemanagement-eebus-und-smart-meter-gateway">Energiemanagement — EEBUS und Smart Meter Gateway<a class="headerlink" href="#energiemanagement-eebus-und-smart-meter-gateway" title="Permanent link">¶</a></h1>
+<p>Drei Geräte rund um die Steuerung nach § 14a EnWG und die amtlichen
+Zählerwerte, gebaut mit Tasmota und TinyC auf einem ESP32-S3 mit
+Ethernet.</p>
+<div class="admonition warning">
+<p class="admonition-title">Nur für Test und Entwicklung</p>
+<p>Steuerbox und SteuVE sind Werkzeuge für Test und Entwicklung. Sie sind
+keine zugelassenen Steuergeräte und ersetzen nicht die Steuerbox des
+Netzbetreibers. Die Nutzung geschieht auf eigene Verantwortung.</p>
+</div>
+<p>Alle Bilder stammen aus einem Testnetz. Adressen, Kennungen und Werte
+sind durch Beispielwerte ersetzt.</p>
+<hr>
+<h2 id="eebus-steuerbox">EEBUS-Steuerbox<a class="headerlink" href="#eebus-steuerbox" title="Permanent link">¶</a></h2>
+<p>Die Steuerbox spielt die Steuerbox des Netzbetreibers nach (FNN-Steuerbox).
+Sie spricht EEBUS (SHIP/SPINE) und schickt Begrenzungen an ein
+Energiemanagementsystem oder direkt an eine steuerbare
+Verbrauchseinrichtung, etwa Wärmepumpe oder Wallbox.</p>
+<ul>
+<li>§ 14a EnWG: Begrenzung des Bezugs (Anwendungsfall LPC)</li>
+<li>§ 9 EEG: Begrenzung der Einspeisung (Anwendungsfall LPP)</li>
+<li>bis zu 6 Verbindungen, Kennung (SKI) immer aus dem Zertifikat</li>
+<li>schreibt bei jeder Verbindung die Failsafe-Werte. Den Failsafe-Bezug
+  P<sub>min</sub> berechnet sie nach BK6-22-300 Anl. 1 Ziff. 4.5.2.</li>
+<li>liest die Messwerte am Netzanschlusspunkt (MGCP)</li>
+<li>Betriebslogbuch auf der SD-Karte, je Monat eine CSV-Datei, 30 Monate</li>
+</ul>
+<p><strong>Hardware</strong>: ESP32-S3 mit Ethernet (W5500) und SD-Karte.
+<strong>Software</strong>: Tasmota-Treiber <code>xdrv_126</code> mit eigener Bedienseite.
+Anleitung: <code>tasmota/tinyc/docs/eebus_anleitungen/ANLEITUNG-EEBUS-Steuerbox.pdf</code>.</p>
+<h3 id="ubersicht">Übersicht<a class="headerlink" href="#ubersicht" title="Permanent link">¶</a></h3>
+<p>Gefundene EEBUS-Geräte, Kopplung über SKI oder QR-Code, belegte
+Verbindungen mit letztem Ergebnis.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../../../images/gallery/energy/steuerbox-1-uebersicht.png" data-desc-position="bottom"><img alt="Steuerbox Übersicht" loading="lazy" src="../../../images/gallery/energy/steuerbox-1-uebersicht.png"></a></p>
+<h3 id="eigene-kennung">Eigene Kennung<a class="headerlink" href="#eigene-kennung" title="Permanent link">¶</a></h3>
+<p>SKI, Seriennummer und Zertifikat. Das Zertifikat lässt sich sichern und
+zurückspielen.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../../../images/gallery/energy/steuerbox-2-eigene-kennung.png" data-desc-position="bottom"><img alt="Steuerbox eigene Kennung" loading="lazy" src="../../../images/gallery/energy/steuerbox-2-eigene-kennung.png"></a></p>
+<h3 id="steuern-nach-14a-und-9">Steuern nach § 14a und § 9<a class="headerlink" href="#steuern-nach-14a-und-9" title="Permanent link">¶</a></h3>
+<p>Grenzwert und Dauer setzen oder aufheben. Darunter stehen der Rechner für
+P<sub>min</sub> und die Failsafe-Werte, die die Anlage zurückmeldet.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../../../images/gallery/energy/steuerbox-3-steuern-14a.png" data-desc-position="bottom"><img alt="Steuerbox § 14a" loading="lazy" src="../../../images/gallery/energy/steuerbox-3-steuern-14a.png"></a></p>
+<h3 id="messwerte-am-netzanschlusspunkt-mgcp">Messwerte am Netzanschlusspunkt (MGCP)<a class="headerlink" href="#messwerte-am-netzanschlusspunkt-mgcp" title="Permanent link">¶</a></h3>
+<p>Leistung, Zählerstände, Ströme, Spannungen und Frequenz am
+Netzanschlusspunkt. Welche Werte hier stehen, hängt vom
+Energiemanagementsystem ab: Die Steuerbox zeigt, was es liefert.
+Größen, die es nicht liefert, stehen als „wird nicht geliefert“ da. Im
+Testnetz lieferte das Energiemanagementsystem bei der Aufnahme keine
+Werte, deshalb stehen hier Striche. Darunter die Struktur der Gegenstelle (Actors, Use Cases,
+Entities, Features).</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../../../images/gallery/energy/steuerbox-4-messwerte-mgcp.png" data-desc-position="bottom"><img alt="Steuerbox Messwerte MGCP" loading="lazy" src="../../../images/gallery/energy/steuerbox-4-messwerte-mgcp.png"></a></p>
+<h3 id="betriebslogbuch">Betriebslogbuch<a class="headerlink" href="#betriebslogbuch" title="Permanent link">¶</a></h3>
+<p>Jede Vorgabe mit Bestätigung oder Ablehnung, Failsafe-Werte, Verbindungen
+und Kommunikationsstörungen.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../../../images/gallery/energy/steuerbox-5-betriebslogbuch.png" data-desc-position="bottom"><img alt="Steuerbox Betriebslogbuch" loading="lazy" src="../../../images/gallery/energy/steuerbox-5-betriebslogbuch.png"></a></p>
+<hr>
+<h2 id="steuve-eebus-gateway-fur-steuerbare-verbrauchseinrichtungen">SteuVE — EEBUS-Gateway für steuerbare Verbrauchseinrichtungen<a class="headerlink" href="#steuve-eebus-gateway-fur-steuerbare-verbrauchseinrichtungen" title="Permanent link">¶</a></h2>
+<p>Die SteuVE macht Geräte ohne EEBUS steuerbar. Nach außen meldet sie sich
+als steuerbare Verbrauchseinrichtung (LPC) beim Energiemanagementsystem
+oder direkt bei der Steuerbox. Kommt eine Begrenzung, schaltet sie die
+eingetragenen Verbraucher nach Priorität ab, bis die Summe unter der
+Grenze liegt.</p>
+<ul>
+<li>bis zu 4 Verbraucher (Shelly oder Tasmota), Messgerät oder Schalter</li>
+<li>Steuerkontakt für Geräte mit eigenem Steuereingang (Wärmepumpe,
+  Klimaanlage, Wallbox, Speicher), z. B. SG Ready, nur über den
+  potenzialfreien Kontakt eines Shelly 1 oder Shelly 1 Mini</li>
+<li>gestaffelte Rückkehr, je Verbraucher 60 s, frühestens nach 5 min</li>
+<li>Failsafe nach Herzschlag-Ausfall, autonom ohne Energiemanagementsystem</li>
+<li>Melder mit LED-Ring (grün frei, gelb begrenzt, rot Failsafe)</li>
+<li>Testprofile (Fake) zum Prüfen ohne echte Geräte</li>
+<li>Protokoll während jeder Begrenzung, 2 Jahre auf der SD-Karte</li>
+</ul>
+<p><strong>Hardware</strong>: ESP32-S3 mit Ethernet (W5500) und SD-Karte.
+<strong>Software</strong>: Tasmota-Treiber <code>xdrv_128</code> und TinyC-Skript <code>steuve.tc</code>
+für die Verbraucher.
+Anleitung: <code>tasmota/tinyc/docs/eebus_anleitungen/ANLEITUNG-SteuVE.pdf</code>.</p>
+<h3 id="ubersicht_1">Übersicht<a class="headerlink" href="#ubersicht_1" title="Permanent link">¶</a></h3>
+<p>Die Kette vom Netzbetreiber bis zu den Verbrauchern, darunter jeder
+Verbraucher mit Leistung und Zustand.</p>
+<p>Im Bild hängt die SteuVE hinter einem Energiemanagementsystem (HEMS), das
+die Vorgabe der Steuerbox verteilt. Ein HEMS ist aber nicht nötig: Die
+SteuVE kann auch direkt mit der Steuerbox verbunden werden und empfängt
+die EEBUS-Vorgabe dann ohne Umweg (Direktsteuerung). Die Kette lautet
+dann Netzbetreiber → Steuerbox → SteuVE → Verbraucher.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../../../images/gallery/energy/steuve-1-uebersicht.png" data-desc-position="bottom"><img alt="SteuVE Übersicht" loading="lazy" src="../../../images/gallery/energy/steuve-1-uebersicht.png"></a></p>
+<h3 id="eebus">EEBUS<a class="headerlink" href="#eebus" title="Permanent link">¶</a></h3>
+<p>Welchem Gerät die SteuVE gehorcht. Nur ein vertrautes Gerät darf
+Grenzen schreiben.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../../../images/gallery/energy/steuve-2-eebus.png" data-desc-position="bottom"><img alt="SteuVE EEBUS" loading="lazy" src="../../../images/gallery/energy/steuve-2-eebus.png"></a></p>
+<h3 id="verbraucher">Verbraucher<a class="headerlink" href="#verbraucher" title="Permanent link">¶</a></h3>
+<p>Priorität, Adresse, Nennleistung, abschaltbar oder nur gemessen,
+Steuerkontakt.</p>
+<p>Der <strong>Steuerkontakt</strong> ist für steuerbare Verbrauchseinrichtungen ohne
+EEBUS gedacht, die aber einen Steuereingang haben, etwa einen
+SG-Ready-Kontakt oder den Netzbetreiber-Eingang einer Wärmepumpe. Die
+SteuVE übersetzt das EEBUS-Signal in einen Schaltkontakt: Kommt eine
+Begrenzung über EEBUS, schaltet sie über ein Relais diesen Eingang. So
+bekommt auch ein Gerät ohne EEBUS die Begrenzung mit. Die SteuVE schaltet
+das Gerät dabei nicht selbst ab, es drosselt sich über seinen
+Steuereingang selbst.
+Der Steuerkontakt hat keine eigene Nennleistung. Rechts wählt man,
+welche steuerbare Verbrauchseinrichtung am Kontakt hängt.</p>
+<div class="admonition danger">
+<p class="admonition-title">Nur potenzialfreier Kontakt: Shelly 1 oder Shelly 1 Mini</p>
+<p>Für den Steuerkontakt nur einen Shelly 1 oder Shelly 1 Mini mit
+potenzialfreiem Kontakt verwenden. Kein Shelly mit Messeinrichtung
+(PM-Ausführungen), denn deren Ausgang führt Netzspannung und würde den Steuereingang des
+Geräts beschädigen.</p>
+</div>
+<ul>
+<li><strong>NO</strong> (normal offen): Der Kontakt ist im Normalbetrieb offen und
+  schließt bei einer Begrenzung (Relais ein).</li>
+<li><strong>NC</strong> (normal geschlossen): Der Kontakt ist im Normalbetrieb
+  geschlossen und öffnet bei einer Begrenzung (Relais aus).</li>
+<li>Die Anzeige darunter zeigt den Zustand jetzt. Im Bild steht
+  <strong>OPEN</strong>: Der NO-Kontakt ist offen, also keine Begrenzung.</li>
+</ul>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../../../images/gallery/energy/steuve-3-verbraucher.png" data-desc-position="bottom"><img alt="SteuVE Verbraucher" loading="lazy" src="../../../images/gallery/energy/steuve-3-verbraucher.png"></a></p>
+<h3 id="meldungen">Meldungen<a class="headerlink" href="#meldungen" title="Permanent link">¶</a></h3>
+<p>Verbindung, Herzschlag-Zähler und die letzte Vorgabe. Darunter jede
+EEBUS-Nachricht zwischen SteuVE und Energiemanagementsystem, neueste oben.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../../../images/gallery/energy/steuve-4-meldungen.png" data-desc-position="bottom"><img alt="SteuVE Meldungen" loading="lazy" src="../../../images/gallery/energy/steuve-4-meldungen.png"></a></p>
+<h3 id="protokoll">Protokoll<a class="headerlink" href="#protokoll" title="Permanent link">¶</a></h3>
+<p>Während jeder Begrenzung und 10 min danach eine Zeile je Minute:
+Zustand, Grenze, Summe der Verbraucher und was abgeschaltet ist. Als
+Nachweis 2 Jahre auf der SD-Karte.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../../../images/gallery/energy/steuve-5-protokoll.png" data-desc-position="bottom"><img alt="SteuVE Protokoll" loading="lazy" src="../../../images/gallery/energy/steuve-5-protokoll.png"></a></p>
+<h3 id="test-und-einstellungen">Test und Einstellungen<a class="headerlink" href="#test-und-einstellungen" title="Permanent link">¶</a></h3>
+<p>Eine Grenze simulieren, ohne dass eine Steuerbox angeschlossen ist.
+Daneben die Kenndaten und die Zustände.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../../../images/gallery/energy/steuve-6-test-einstellungen.png" data-desc-position="bottom"><img alt="SteuVE Test" loading="lazy" src="../../../images/gallery/energy/steuve-6-test-einstellungen.png"></a></p>
+<hr>
+<h2 id="smart-meter-gateway-leser">Smart-Meter-Gateway-Leser<a class="headerlink" href="#smart-meter-gateway-leser" title="Permanent link">¶</a></h2>
+<p>Der Leser holt über die HAN-Schnittstelle des Smart Meter Gateways die
+amtlichen 15-Minuten-Zählerstände (Bezug 1.8.0, Einspeisung 2.8.0), per
+HTTPS mit Anmeldung. Er speichert sie auf der SD-Karte und zeigt sie als
+Tag, Monat, Jahr und Jahre. Die Kostenseite rechnet daraus die
+Stromrechnung nach, mit den Modulen nach § 14a.</p>
+<ul>
+<li>Abruf im Takt. Beim ersten Abruf holt er alles, was das Gateway
+  gespeichert hat, ab 01.01.2024.</li>
+<li>höchste Viertelstunden-Leistung je Tag und je Jahr</li>
+<li>Logbuch des Gateways auf Knopfdruck, Kennungen unkenntlich</li>
+<li>Export als CSV und für Excel, auf Wunsch tägliche Sicherung per FTP</li>
+<li>Kosten je Monat und Abrechnungsjahr, Tarifvergleich, Börsenpreise
+  (SMARD über energy-charts.info)</li>
+</ul>
+<p><strong>Hardware</strong>: ESP32-S3 mit Ethernet und SD-Karte, am HAN-Anschluss des
+Gateways.
+<strong>Software</strong>: TinyC-Skripte mit eigenen Webseiten.
+Anleitung: <code>tasmota/tinyc/docs/smgw/ANLEITUNG-SMGW-Leser_1.2.2.pdf</code>.</p>
+<h3 id="tag">Tag<a class="headerlink" href="#tag" title="Permanent link">¶</a></h3>
+<p>Viertelstunden-Leistung eines Tages mit Bezug und Einspeisung.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../../../images/gallery/energy/smgw-1-tag.png" data-desc-position="bottom"><img alt="SMGW-Leser Tag" loading="lazy" src="../../../images/gallery/energy/smgw-1-tag.png"></a></p>
+<h3 id="monat">Monat<a class="headerlink" href="#monat" title="Permanent link">¶</a></h3>
+<p>Energie je Tag im Monat, hier ein ganzer November, dazu die Tage mit dem
+höchsten Bezug und der höchsten Einspeisung.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../../../images/gallery/energy/smgw-2-monat.png" data-desc-position="bottom"><img alt="SMGW-Leser Monat" loading="lazy" src="../../../images/gallery/energy/smgw-2-monat.png"></a></p>
+<h3 id="jahr">Jahr<a class="headerlink" href="#jahr" title="Permanent link">¶</a></h3>
+<p>Energie je Monat, dazu die Monate mit dem höchsten Bezug und der höchsten
+Einspeisung.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../../../images/gallery/energy/smgw-3-jahr.png" data-desc-position="bottom"><img alt="SMGW-Leser Jahr" loading="lazy" src="../../../images/gallery/energy/smgw-3-jahr.png"></a></p>
+<h3 id="stromkosten-monat">Stromkosten — Monat<a class="headerlink" href="#stromkosten-monat" title="Permanent link">¶</a></h3>
+<p>Nachgerechnete Monatsrechnung für November aus den Zählerständen und den
+eingetragenen Preisen.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../../../images/gallery/energy/smgw-4-kosten-monat.png" data-desc-position="bottom"><img alt="Stromkosten Monat" loading="lazy" src="../../../images/gallery/energy/smgw-4-kosten-monat.png"></a></p>
+<h3 id="stromkosten-abrechnungsjahr">Stromkosten — Abrechnungsjahr<a class="headerlink" href="#stromkosten-abrechnungsjahr" title="Permanent link">¶</a></h3>
+<p>Alle Monate des Abrechnungsjahres, Abschläge und voraussichtliches
+Guthaben, Vorteil durch § 14a Modul 1 und 3.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../../../images/gallery/energy/smgw-5-kosten-jahr.png" data-desc-position="bottom"><img alt="Stromkosten Jahr" loading="lazy" src="../../../images/gallery/energy/smgw-5-kosten-jahr.png"></a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden="">
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"></path></svg>
+  Zurück zum Seitenanfang
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Fußzeile">
+        
+          
+          <a href="../sensors/" class="md-footer__link md-footer__link--prev" aria-label="Zurück: Sensoren">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Zurück
+              </span>
+              <div class="md-ellipsis">
+                Sensoren
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../../releases/" class="md-footer__link md-footer__link--next" aria-label="Weiter: Versionen">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Weiter
+              </span>
+              <div class="md-ellipsis">
+                Versionen
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"></path></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright © 2026 Gerhard Mutz
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/gemu2015/Sonoff-Tasmota" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "content.code.copy", "content.code.annotate", "content.action.edit", "search.suggest", "search.highlight"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "In Zwischenablage kopiert", "clipboard.copy": "In Zwischenablage kopieren", "search.result.more.one": "1 weiteres Suchergebnis auf dieser Seite", "search.result.more.other": "# weitere Suchergebnisse auf dieser Seite", "search.result.none": "Keine Suchergebnisse", "search.result.one": "1 Suchergebnis", "search.result.other": "# Suchergebnisse", "search.result.placeholder": "Suchbegriff eingeben", "search.result.term.missing": "Es fehlt", "select.version": "Version ausw\u00e4hlen"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  
+<script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(()=>{ lightbox.reload(); });
+</script></body></html>
