@@ -468,7 +468,7 @@ static uint32_t tc_slot_ram(uint8_t slot) {
   if (v->heap_handles) { ram += TC_MAX_HEAP_HANDLES * sizeof(TcHeapHandle); }
   return ram;
 }
-#if defined(ESP32) && defined(USE_BINPLUGINS) && defined(USE_UFILESYS)
+#if defined(TC_XTCB) && defined(USE_UFILESYS)
 static bool TinyCFindFlashProgram(const char *path, const uint8_t **body, uint32_t *size, uint32_t *crc);   // defined with TinyCLoadFile
 #endif
 
@@ -859,7 +859,7 @@ static void TinyCLoadSettings(void) {
       // a .tcb can go by any route: /ufsd, "Delete All", a script, or a
       // filesystem that was reformatted underneath us.
       bool in_plugin_flash = false;
-#if defined(ESP32) && defined(USE_BINPLUGINS) && defined(USE_UFILESYS)
+#if defined(TC_XTCB) && defined(USE_UFILESYS)
       {   // a program moved to the plugin flash (TinyCToFlash) has no file any more: that is not "gone"
         const uint8_t *fb; uint32_t fz, fc;
         in_plugin_flash = TinyCFindFlashProgram(fname.c_str(), &fb, &fz, &fc);
@@ -1249,6 +1249,10 @@ void CmndTinyCTlsGueltig(void);
 void CmndTinyCFlash(void);
 void CmndTinyCToFlash(void);
 void CmndTinyCToFs(void);
+#elif defined(TC_XTCB)
+void CmndTinyCFlash(void);
+void CmndTinyCToFlash(void);
+void CmndTinyCToFs(void);
 #endif
 #ifdef USE_MATTER_C
 void CmndMatterReset(void);
@@ -1261,6 +1265,8 @@ const char kTinyCCommands[] PROGMEM = D_PRFX_TINYC "|"
   "|Run|Stop|Reset|Exec|Info|Ide|Unload|Udp|Strict|LogName"
 #ifdef ESP32
   "|Chkpt|Stack|HttpRx|Heap|Psram|TlsCert|TlsGueltig|Flash|ToFlash|ToFs"
+#elif defined(TC_XTCB)
+  "|Flash|ToFlash|ToFs"     // ESP8266: programs in the plugin flash (xtcb)
 #endif
 #ifdef USE_MATTER_C
   "|MtrReset"
@@ -1280,6 +1286,8 @@ void (* const TinyCCommand[])(void) PROGMEM = {
 #ifdef ESP32
   , &CmndCheckPartition, &CmndTinyCStack, &CmndTinyCHttpRx, &CmndTinyCHeap, &CmndTinyCPsram, &CmndTinyCTlsCert,
   &CmndTinyCTlsGueltig, &CmndTinyCFlash, &CmndTinyCToFlash, &CmndTinyCToFs
+#elif defined(TC_XTCB)
+  , &CmndTinyCFlash, &CmndTinyCToFlash, &CmndTinyCToFs
 #endif
 #ifdef USE_MATTER_C
   , &CmndMatterReset
@@ -2572,7 +2580,7 @@ static void WSSendJSON(int code, const char *json_buf) {
 // Helper: load a .tcb file from filesystem into a specified slot
 #ifdef USE_UFILESYS
 static void TinyCAdoptPersist(const char *prev_tcb, const char *new_tcb);   // defined behind tc_tcb_meta()
-#if defined(ESP32) && defined(USE_BINPLUGINS)
+#if defined(TC_XTCB)
 // CRC32 (same as zlib / tcb2plug.py), nibble table to stay small.
 static uint32_t TinyCCrc32(uint32_t crc, const uint8_t *p, size_t n) {
   static const uint32_t tab[16] = { 0x00000000,0x1DB71064,0x3B6E20C8,0x26D930AC,0x76DC4190,0x6B6B51F4,0x4DB26158,0x5005713C,
@@ -2659,12 +2667,12 @@ static bool TinyCLoadFile(const char *path, uint8_t slot_num) {
   File file;
   if (ufsp) file = ufsp->open(path, "r");
   if (!file && ffsp && ffsp != ufsp) file = ffsp->open(path, "r");
-#if defined(ESP32) && defined(USE_BINPLUGINS)
+#if defined(TC_XTCB)
   // Plugin flash first: an xtcb module with this name (path without directory and ".tcb") runs straight from the mapped flash.
   // A file in the file system that differs from it (size or CRC32) is the newer upload: the file wins.
   {
     const uint8_t *fbody = nullptr; uint32_t fsz = 0, fcrc = 0;
-    if (TinyCFindFlashProgram(path, &fbody, &fsz, &fcrc) && fsz <= TC_MAX_PROGRAM &&
+    if (TinyCFindFlashProgram(path, &fbody, &fsz, &fcrc) && fsz <= TC_MAX_FLASH_PROGRAM &&
         !(file && TinyCFileDiffers(file, fsz, fcrc))) {
       if (file) file.close();
       TinyCStopVM(s);
@@ -2766,7 +2774,7 @@ static bool TinyCLoadFile(const char *path, uint8_t slot_num) {
 }
 #endif
 
-#if defined(ESP32) && defined(USE_BINPLUGINS) && defined(USE_UFILESYS)
+#if defined(TC_XTCB) && defined(USE_UFILESYS)
 // Move the program of a slot between the file system and the plugin flash (xtcb), on the device itself.
 // to_flash=true: file (or the slot's RAM copy) -> xtcb, the file is deleted. to_flash=false: xtcb -> file, the module is removed.
 // The slot is reloaded from the new place and started again when it was running. Returns nullptr on success, else the reason.
@@ -2793,7 +2801,9 @@ static const char *TinyCMoveSlot(uint8_t slot_num, bool to_flash) {
       if (!f) return "file not found";
       size = f.size();
       if (!size || size > TC_MAX_PROGRAM) { f.close(); return "bad file size"; }
+#ifdef ESP32
       buf = (uint8_t *)heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+#endif
       if (!buf) buf = (uint8_t *)malloc(size);
       if (!buf) { f.close(); return "out of memory"; }
       own = true;
@@ -2815,7 +2825,20 @@ static const char *TinyCMoveSlot(uint8_t slot_num, bool to_flash) {
     if (!s || !s->program_in_flash || !s->program) return "not in plugin flash";
     File f = ufsp ? ufsp->open(path, "w") : File();
     if (!f) return "cannot write file";
+#ifdef ESP8266
+    // The flash copy is in the iROM window: no byte reads there, and the file system must not read its source
+    // from flash while it writes flash. Copy it out in small pieces through RAM.
+    bool ok = true;
+    uint8_t chunk[128];
+    for (uint32_t pos = 0; ok && pos < s->program_size; pos += sizeof(chunk)) {
+      uint32_t n = s->program_size - pos;
+      if (n > sizeof(chunk)) { n = sizeof(chunk); }
+      memcpy_P(chunk, s->program + pos, n);
+      ok = (f.write(chunk, n) == n);
+    }
+#else
     bool ok = (f.write(s->program, s->program_size) == s->program_size);
+#endif
     f.close();
     if (!ok) { ufsp->remove(path); return "write error"; }
     TinyCStopVM(s);
@@ -2838,7 +2861,7 @@ static void TinyCMoveCmd(bool to_flash) {
   if (!Tinyc) { ResponseCmndChar_P(TC_NOT_INIT); return; }
   char *p = XdrvMailbox.data; uint16_t len = XdrvMailbox.data_len;
   uint8_t slot = tc_parse_cmd_slot(&p, &len);
-#if defined(ESP32) && defined(USE_BINPLUGINS) && defined(USE_UFILESYS)
+#if defined(TC_XTCB) && defined(USE_UFILESYS)
   const char *err = TinyCMoveSlot(slot, to_flash);
   if (err) { ResponseCmndChar(err); } else { ResponseCmndDone(); }
 #else
@@ -3004,7 +3027,7 @@ static void HandleTinyCPage(void) {
         cs = Tinyc->slots[cmd_slot];
       }
       if (cs) TinyCStartVM(cs);
-#if defined(ESP32) && defined(USE_BINPLUGINS) && defined(USE_UFILESYS)
+#if defined(TC_XTCB) && defined(USE_UFILESYS)
     } else if (cmd == "toflash" || cmd == "tofs") {
       const char *merr = TinyCMoveSlot(cmd_slot, cmd == "toflash");
       if (merr) AddLog(LOG_LEVEL_INFO, PSTR("TCC: move failed: %s"), merr);
@@ -3236,7 +3259,7 @@ static void HandleTinyCPage(void) {
         active ? "#555" : "#47c266",    // Run: grey when active, green when idle
         active ? "#d43535" : "#555",     // Stop: red when active, grey when idle
         Tinyc->slot_config[si].autoexec ? "#47c266" : "var(--c_btn)",
-#if defined(ESP32) && defined(USE_BINPLUGINS) && defined(USE_UFILESYS)
+#if defined(TC_XTCB) && defined(USE_UFILESYS)
         !plugins.ready ? "" :
         (s && s->program_in_flash)
           ? "<button name='cmd' value='tofs' class='button' title='Move the program from the plugin flash back to the file system'>&#x1F4BE;</button>"
@@ -3442,7 +3465,7 @@ static void HandleTinyCPage(void) {
             WSContentSend_P(PSTR("<option value='%d'>Slot %d</option>"), i, i);
           }
           WSContentSend_P(PSTR("</select>"));
-#if defined(ESP32) && defined(USE_BINPLUGINS)
+#if defined(TC_XTCB)
           // Target of the repo download, preselected by TinyCFlash (same choice as in the upload form below).
           WSContentSend_P(PSTR("<select id='tcrt' style='width:auto' title='Target'>"
             "<option value='0'%s>File system</option><option value='1'%s>Plugin flash</option></select>"),
@@ -3636,7 +3659,7 @@ static void HandleTinyCPage(void) {
     WSContentSend_P(PSTR("<option value='%d'>Slot %d</option>"), i, i);
   }
   WSContentSend_P(PSTR("</select>"));
-#if defined(ESP32) && defined(USE_BINPLUGINS)
+#if defined(TC_XTCB)
   // Target of this upload, preselected by the TinyCFlash setting. Plugin flash = runs from flash, saves RAM.
   WSContentSend_P(PSTR("<select name='uflash' style='width:auto' title='Target'>"
     "<option value='0'%s>File system</option><option value='1'%s>Plugin flash</option></select>"),
@@ -4674,7 +4697,7 @@ static void HandleTinyCUpload(void) {
     uint8_t slot_num = Tinyc->upload_slot;
     TcSlot *s = (slot_num < TC_MAX_VMS) ? Tinyc->slots[slot_num] : nullptr;
 
-#if defined(ESP32) && defined(USE_BINPLUGINS)
+#if defined(TC_XTCB)
     // Target "plugin flash": store the program as an xtcb module and load it from there. Anything that goes wrong (no
     // plugin partition, no room, name does not fit) falls through to the file system path below, as if it was not asked for.
     if (s && Tinyc->upload_to_flash && Tinyc->upload_buf && Tinyc->upload_received > 0 && !Web.upload_error) {

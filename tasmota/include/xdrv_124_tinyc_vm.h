@@ -524,6 +524,23 @@ extern uint32_t Touch_Status(int32_t sel);   // xdrv_55_touch: 0=pressed,1=x,2=y
   #define TC_MEMCPY(dst, src, len) memcpy(dst, src, len)
 #endif
 
+// TC_XTCB: programs stored in the plugin flash (module type xtcb) run straight from there.
+// ESP32: the loader maps the partition a second time as DATA, byte reads are fine.
+// ESP8266: the program sits in the iROM cache window, where only aligned 32-bit loads work
+// (a byte load is Exception 3), so it is only allowed together with USE_TINYC_FLASH_EXEC.
+#if defined(USE_BINPLUGINS) && (defined(ESP32) || (defined(ESP8266) && defined(USE_TINYC_FLASH_EXEC)))
+  #define TC_XTCB
+#endif
+// Largest program that may run from the plugin flash. On ESP8266 the RAM limit TC_MAX_PROGRAM
+// does not apply there (the body costs no RAM); 64 KB keeps pc and jump targets 16-bit.
+#ifndef TC_MAX_FLASH_PROGRAM
+  #if defined(ESP8266) && defined(USE_TINYC_FLASH_EXEC)
+    #define TC_MAX_FLASH_PROGRAM 65536
+  #else
+    #define TC_MAX_FLASH_PROGRAM TC_MAX_PROGRAM
+  #endif
+#endif
+
 // Callback support — covers all 14 TcCallbackId well-known callbacks plus
 // the string-keyed ones (HomeKitWrite, TouchButton, UdpCall, WebOn, WebUI,
 // JsonCall, WebCall, WebPage, Command, Event). Must be ≥ TC_CB_COUNT (14)
@@ -2258,20 +2275,23 @@ static const char *tc_log_prefix(TcVM *vm, char *out, size_t osz) {
   if (!tc_log_name) return out;
   TcSlot *s = tc_slot_of_vm(vm);
   if (!s || !s->program || s->program_size < 44) return out;
+  // The program may live in the plugin flash (xtcb): read it through TC_READ_BYTE / TC_MEMCPY only.
   const uint8_t *p = s->program;
-  if ((((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3]) != TC_MAGIC) return out;
-  uint16_t hsize = (p[20] << 8) | p[21];
+  #define PB(i) ((uint32_t)TC_READ_BYTE(&p[i]))
+  if (((PB(0) << 24) | (PB(1) << 16) | (PB(2) << 8) | PB(3)) != TC_MAGIC) return out;
+  uint16_t hsize = (PB(20) << 8) | PB(21);
   if (hsize <= 40 || hsize > s->program_size) return out;
   for (uint16_t i = 40; i + 2 <= hsize; ) {
-    uint8_t tag = p[i], len = p[i + 1];
+    uint8_t tag = PB(i), len = PB(i + 1);
     if (i + 2 + len > hsize) break;
     if (tag == 1 && len > 0) {
       size_t n = (len < osz - 4) ? len : osz - 4;            // room for "[", "] " and the NUL
-      out[0] = '['; memcpy(out + 1, p + i + 2, n); out[1 + n] = ']'; out[2 + n] = ' '; out[3 + n] = 0;
+      out[0] = '['; TC_MEMCPY(out + 1, p + i + 2, n); out[1 + n] = ']'; out[2 + n] = ' '; out[3 + n] = 0;
       break;
     }
     i += 2 + len;
   }
+  #undef PB
   return out;
 }
 
