@@ -2568,6 +2568,36 @@ void TCSendCORS(const char *methods_ram) {
   strcpy_P(val, PSTR("Content-Type, Authorization"));
   Webserver->sendHeader(hdr, val);
 }
+// 06.12.2026 (Thomas, #146): the IDE is served from port TC_DLPORT, so its fetches carry the Referer
+// "http://<ip>:82/". The core check (HttpCheckPriviledgedAccess) only accepts "<host or ip>/" right after
+// "http://" and closes the connection without a reply -> the IDE sees "NetworkError" unless SO128 is set.
+// Accept our own port-82 origin here; web password and the HTTP_USER rule still apply as in the core.
+static bool tc_ide_referer_ok(void) {
+  String ref = Webserver->header(F("Referer"));
+  if (!ref.length()) { return false; }
+  ref.toUpperCase();
+  char suffix[8];
+  snprintf_P(suffix, sizeof(suffix), PSTR(":%d/"), TC_DLPORT);
+  String host = TasmotaGlobal.hostname;
+  host.toUpperCase();
+  if (ref.indexOf(host + suffix) == 7) { return true; }
+  if (ref.indexOf(WiFi.localIP().toString() + suffix) == 7) { return true; }
+#if defined(ESP32) && defined(USE_ETHERNET)
+  host = EthernetHostname();
+  host.toUpperCase();
+  if (ref.indexOf(host + suffix) == 7) { return true; }
+  if (ref.indexOf(EthernetLocalIP().toString() + suffix) == 7) { return true; }
+#endif
+  return false;
+}
+static bool tc_check_access(void) {
+  if (!Settings->flag5.disable_referer_chk && !WifiIsInManagerMode() && tc_ide_referer_ok()) {
+    if (HTTP_USER == Web.state) { HandleRoot(); return false; }
+    if (!WebAuthenticate()) { Webserver->requestAuthentication(); return false; }
+    return true;
+  }
+  return HttpCheckPriviledgedAccess();
+}
 // Shorthand for JSON responses
 #define WSSendJSON_P(code, body) WSSend_P(code, TC_CT_JSON, body)
 // Send JSON with pre-filled RAM buffer
@@ -3799,7 +3829,7 @@ static bool tc_upload_name_error = false;
 
 static void HandleTinyCUploadDone(void) {
   if (Webserver->hasArg(F("api"))) { TCSendCORS("POST, OPTIONS"); }   // 16.11.2026: also on the 401, so the IDE can read it and ask for the password
-  if (!HttpCheckPriviledgedAccess()) { return; }
+  if (!tc_check_access()) { return; }
 
   uint8_t slot_num = Tinyc ? Tinyc->upload_slot : 0;
   TcSlot *s = (Tinyc && slot_num < TC_MAX_VMS) ? Tinyc->slots[slot_num] : nullptr;
@@ -4883,7 +4913,7 @@ static void HandleTinyCUpload(void) {
 
 static void HandleTinyCApi(void) {
   TCSendCORS("GET, POST, OPTIONS");
-  if (!HttpCheckPriviledgedAccess()) { return; }   // 04.11.2026: web password (if set) also protects /tc_api, like /tc_ui and the file manager
+  if (!tc_check_access()) { return; }   // 04.11.2026: web password (if set) also protects /tc_api, like /tc_ui and the file manager
 
   if (!Tinyc) {
     WSSendJSON_P(500, PSTR("{\"ok\":false,\"error\":\"not initialized\"}"));

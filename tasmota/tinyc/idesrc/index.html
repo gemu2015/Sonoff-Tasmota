@@ -1564,6 +1564,10 @@ int main() {
                 // Async because of the HTTP fetch.
                 source = await tcResolveIncludes(source);
 
+                // 06.12.2026 (Thomas, #146): the version check runs only on load / IP change. If it failed
+                // then (device busy, SO128 changed since), ask again now so the build targets the device.
+                if (_deviceAbi === null && getDeviceIp()) { await checkDeviceVersion(getDeviceIp()); }
+
                 // No UI input for -D flags — all defines come from inside the .tc
                 // source via `#define X` directives or the `// @defines:` pragma
                 // (parsed inside preprocess()). Pass an empty initial set.
