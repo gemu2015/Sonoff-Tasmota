@@ -1,4 +1,4 @@
-SMGW-Leser Version 1.2.4 (Stand 06.12.2026) - alle Dateien als ein Download (Zip im Release), IDE-Hinweise
+SMGW-Leser Version 1.2.5 (Stand 06.12.2026) - alle Dateien als ein Download (Zip im Release), IDE-Hinweise
 ========================================================================================
 Auf die SD-Karte (Hauptverzeichnis, GENAU diese Namen, ohne Versionsnummer):
   smgw.html.gz           Leserseite                          Pflicht   (NEU 1.2.3: FTP-Knopf meldet das Ergebnis)
@@ -6,7 +6,7 @@ Auf die SD-Karte (Hauptverzeichnis, GENAU diese Namen, ohne Versionsnummer):
   tinyc_ide.html.gz      TinyC-IDE (mit Webpasswort-Abfrage) Pflicht   (NEU Release 1.6.83: Schliessen bei smgw.local)
 
 In die TinyC-IDE laden (bleiben auf dem PC):
-  slot0-smgw_1.1.6.tc         Slot 0, Autostart  (NEU 1.1.5: Logbuch; 1.1.6: Logbuch-Nachricht ungekuerzt)
+  slot0-smgw_1.1.7.tc         Slot 0, Autostart  (NEU 1.1.7: wartet bis 15 s auf die erste Antwort des Gateways)
   slot1-smgwweb_1.1.0.tc      Slot 1, Autostart  (unveraendert)
   slot2-smgwkosten_1.1.1.tc   Slot 2, Autostart  (unveraendert, nur mit Stromkosten)
 
@@ -18,6 +18,21 @@ Firmware: FERTIG im Release "testing" (ESP32-S3-ETH): tinyc32s3-eth-smgw.factory
 
 Download  : am einfachsten tinyc32s3-eth-smgw-dateien.zip aus dem Release "testing" (Ordner 1-SD-Karte,
             2-TinyC-IDE-Slots). Einzeln von GitHub: Windows haengt an .tc oft .txt an -> entfernen (Anleitung 5.1).
+
+Neu in 1.2.5 (06.12.2026) - Slot 0 und Anleitung (ANLEITUNG-SMGW-Leser_1.2.5.pdf ersetzt _1.2.4.pdf):
+  Slot 0: slot0-smgw_1.1.7.tc ersetzt slot0-smgw_1.1.6.tc
+  - wartet nach jeder Anfrage bis zu 15 s auf das erste Byte der Antwort (vorher gab tlsReadLine der
+    Firmware nach 3 s ohne Byte auf, TC_TLS_IDLE_MS). Anlass: ein Gateway im Forum antwortete langsamer;
+    der Leser meldete "Stufe 3" (keine Antwortzeile), obwohl tlsConnect ok war.
+  - Log: "SMG: Antwort nach ... ms", wenn das Gateway laenger als 2 s braucht; nach einer gescheiterten
+    Anfrage zweite Zeile "SMG: Diagnose <Schritt>: Wartezeit auf die Antwort ... ms" (eigene Zeile,
+    Logzeilen hoechstens 127 Zeichen).
+  - Kommentar zur Sperre berichtigt (beobachtet 5 min, nicht "50 s, dann 5 min").
+  - Getestet am PPC-Gateway 06.12.2026: Abruf, Auswertungsprofile und Logbuch ohne Fehler.
+  Anleitung 1.2.5: Kasten "Neu in Version 1.2.5", Dateinamen slot0-smgw_1.1.7 (5.1, 5.3), Startmeldung,
+  Haeufige Fragen "Diagnose": Wartezeit-Zeile.
+  Seiten, Slot 1, Slot 2, Firmware: unveraendert gegenueber 1.2.4 (slot1 1.1.0, slot2 1.1.1,
+  smgw.html 1.2.3, smgw_kosten.html 1.2.3).
 
 Neu in 1.2.4 (06.12.2026) - nur die Anleitung (ANLEITUNG-SMGW-Leser_1.2.4.pdf ersetzt _1.2.2.pdf):
   - Kasten "Das brauchst du" ganz vorn (Messsystem, nur PPC getestet; HAN-Zugang vom Messstellenbetreiber;
@@ -127,12 +142,12 @@ Kostenseite (smgw_kosten.html 1.2.0):
               5 neue Bilder 12-16, Reitername "Tarife & 14a Module").
 
 md5:
-  a97cee6dd04158165ca4af08963461e5 *slot0-smgw_1.1.6.tc
+  21c7efa06c88ed8c832ad29bf415ef0c *slot0-smgw_1.1.7.tc
   a1c82ca5160692ae4b84baf103764abe *slot1-smgwweb_1.1.0.tc
   eadffb021ac72046282fa94fda8cb3d6 *slot2-smgwkosten_1.1.1.tc
   740868355c48fc8416c90008ff001a1f *smgw.html
   bf5630feb09204cbe93be3a6c13de25a *smgw.html.gz
   03852ff081d5d56b9e4aee667e510e31 *smgw_kosten.html
   cf1b2b88ba220fcefe7c011b19e6a8a0 *smgw_kosten.html.gz
-  f4cc393f10e64bc3459004a7d7273e44 *ANLEITUNG-SMGW-Leser_1.2.4.pdf
+  020cdf53737f37b1056439b0ef26ab9e *ANLEITUNG-SMGW-Leser_1.2.5.pdf
   026fc5be9d110440eb76f394eb611273 *Muster-15min-Werte_1.0.1.xlsx

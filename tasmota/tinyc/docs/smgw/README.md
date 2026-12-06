@@ -1,14 +1,22 @@
-# SMGW reader 1.2.4: smart meter gateway over the HAN interface with TinyC
+# SMGW reader 1.2.5: smart meter gateway over the HAN interface with TinyC
 
 By Andreas (forum name meierchen006), taken over into the repository with his consent. Reads the official 15-minute meter
 readings (consumption 1.8.0, feed-in 2.8.0) from a PPC smart meter gateway over its HAN interface, keeps them as text on the SD card, shows day / month / year
 and offers CSV and an Excel query. Optional daily FTP backup. Optional electricity cost calculation from the same readings (slot 2 and `smgw_kosten.html`).
 
-**Version 1.2.4 (06.12.2026)** – replaces 1.2.3. The parts carry their own versions: slot 0 **1.1.6**, slot 1 **1.1.0**, slot 2 **1.1.1**, `smgw.html` and `smgw_kosten.html` **1.2.3**, the guide **1.2.4**.
+**Version 1.2.5 (06.12.2026)** – replaces 1.2.4. The parts carry their own versions: slot 0 **1.1.7**, slot 1 **1.1.0**, slot 2 **1.1.1**, `smgw.html` and `smgw_kosten.html` **1.2.3**, the guide **1.2.5**.
 The scripts and the guide have the version in their file names, the two pages keep their names (the firmware serves them as `/smgw.html.gz` and `/smgw_kosten.html.gz`) and show it inside.
-`VERSION-1.2.4.txt` lists what goes where on the device and the md5 sums of all files.
+`VERSION-1.2.5.txt` lists what goes where on the device and the md5 sums of all files.
 
-New in 1.2.4 (details in `VERSION-1.2.4.txt`) – only the guide, `ANLEITUNG-SMGW-Leser_1.2.4.pdf`:
+New in 1.2.5 (details in `VERSION-1.2.5.txt`) – slot 0 and the guide:
+- **`slot0-smgw_1.1.7.tc`** replaces `slot0-smgw_1.1.6.tc`: after each request it waits up to **15 s** for the first byte of the gateway's answer.
+  Before, `tlsReadLine` gave up after 3 s without a byte (`TC_TLS_IDLE_MS` of the firmware). A gateway in the forum answered more slowly; the reader
+  logged "Stufe 3" (no status line) although `tlsConnect` was ok. The log now shows `SMG: Antwort nach ... ms` when the gateway needs more than 2 s,
+  and after a failed request a second line `SMG: Diagnose <step>: Wartezeit auf die Antwort ... ms`. Tested on a PPC gateway on 06.12.2026.
+- **Guide 1.2.5** (`ANLEITUNG-SMGW-Leser_1.2.5.pdf`): box "Neu in Version 1.2.5", file names, FAQ on the diagnose line.
+- Pages, slot 1, slot 2 and firmware unchanged.
+
+New in 1.2.4 – only the guide:
 - Box "Das brauchst du" (what you need) at the very beginning; request for feedback from users of gateways by other manufacturers.
 - Section 1: consumption and feed-in depend on the evaluation profiles the metering point operator enables for the HAN access. How to check:
   tab TAF of the reader, and the gateway log book (event 10215 "Auswerteprofil ... wurde aktiviert", BEZUG / EINSP).
@@ -57,7 +65,7 @@ New in 1.2.0:
 - **Tariff variants** for the tariff comparison, **monthly advance payment per tariff sheet**, charts with a **scale** (kW per quarter hour, kWh or EUR per month / billing year).
 - `SMGWTestTag` stores the raw answer as `/smgw_testtag.secret` (it contains the meter number; port 82 blocks `.secret` files).
 
-- `slot0-smgw_1.1.6.tc`: the reader (TLS, digest login or client certificate, evaluation in 1 KB pieces, files, clock-driven schedule, FTP backup, console `SMGW...`).
+- `slot0-smgw_1.1.7.tc`: the reader (TLS, digest login or client certificate, evaluation in 1 KB pieces, files, clock-driven schedule, FTP backup, console `SMGW...`).
   The first fetch starts at 01.01.2024 (§14a EnWG) and takes everything the gateway has: days for which the gateway answers "Keine Zählerdaten vorhanden"
   before the first reading are skipped and not stored; any other answer without values stops the fetch with an error instead of skipping silently.
   Once a day it stores the validity of the gateway's TLS certificate in `/smgw_gateway.json` (needs the firmware command `TinyCTlsGueltig`, see below).
@@ -77,7 +85,7 @@ New in 1.2.0:
   version is kept as `/smgw_tarif.bak`, and saving is blocked if an existing sheet could not be read (so it is never overwritten with the example values).
   A recalculation without warranty; only the supplier's bill counts.
 - `Muster-15min-Werte_1.0.1.xlsx`: example workbook for the Excel import of 15-minute values (guide, picture 11).
-- `ANLEITUNG-SMGW-Leser_1.2.4.pdf` (+ `quellen/Anleitung-SMGW-Leser-quelle.html` and `quellen/bilder/`): where to get the files and where each one goes (section 5.1), hardware,
+- `ANLEITUNG-SMGW-Leser_1.2.5.pdf` (+ `quellen/Anleitung-SMGW-Leser-quelle.html` and `quellen/bilder/`): where to get the files and where each one goes (section 5.1), hardware,
   network, finding the reader again, ready-made firmware or build variant, commissioning, credentials, files, operation, FTP backup, certificate, FAQ, and in section 11 the optional cost
   calculation (slot 2) including "so wird gerechnet" (all formulas).
 

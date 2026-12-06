@@ -1,30 +1,33 @@
 // @name: SMGW-Leser
 // ============================================================================
-// slot0-smgw_1.1.6.tc - Smart Meter Gateway ueber die HAN-Schnittstelle auslesen
-// Version 1.1.6 (23.11.2026): Logbuch-Nachricht nicht mehr nach 230 Zeichen abgeschnitten (Andreas: Meldung 10165 endete bei
+// slot0-smgw_1.1.7.tc - Smart Meter Gateway ueber die HAN-Schnittstelle auslesen
+// Version 1.1.7 (06.12.2026): Bis 15 s auf die erste Antwort des Gateways warten (vorher 3 s = TC_TLS_IDLE_MS der Firmware).
+//                             Anlass: ein Gateway im Forum antwortet langsamer als 3 s -> Diagnose Stufe 3, obwohl tlsConnect ok.
+//                             Nach der Diagnosezeile neue Zeile mit der Wartezeit bis zum ersten Byte; ab 2 s Zeile 'Antwort nach .. ms'.
+// Version 1.1.6 (23.11.2026): Logbuch-Nachricht nicht mehr nach 230 Zeichen abgeschnitten (Meldung 10165 endete bei
 //                             "an den Marktteilnehmer m"). Nachricht jetzt bis 470 Zeichen (lbTxt 480, Auszug X 520, Zeile lbZ 620).
 //                             Bereits gespeicherte Tage bleiben gekuerzt; nur neu geladene Tage sind vollstaendig.
-// Version 1.1.5 (21.11.2026): Firmware-Verlauf /smgw_fw_verlauf.txt (je Versionswechsel Datum + Version). Logbuch des Gateways (Andreas: Luecke 20.11. 18:30 klaeren - war ein Neustart des Gateways).
+// Version 1.1.5 (21.11.2026): Firmware-Verlauf /smgw_fw_verlauf.txt (je Versionswechsel Datum + Version). Logbuch des Gateways (Luecke 20.11. 18:30 klaeren - war ein Neustart des Gateways).
 //                             SMGWLogbuch laedt es NUR bei Bedarf Tag fuer Tag (Gateway liefert je Abfrage hoechstens 100 Eintraege)
 //                             nach /smgw_logbuch.txt (+ _heute), ohne die Anmeldungen des Lesers; Stand in /smgw_logbuch_bis.txt,
 //                             Status "lbbis/lbzeit/lbn/lbaktiv/lbfehler". Rohabfrage "SMGWLogbuch action=..log..&.." nur mit "log"
 //                             im Aktionsnamen, nie logout, kein tkn.
 // Version 1.1.4 (19.11.2026): Rohantwort von SMGWTestTag heisst jetzt /smgw_testtag.secret statt /smgw_testtag.html - sie enthaelt die
-//                             Zaehlerkennung, und Port 82 gibt jede Datei ohne Anmeldung heraus ausser solchen auf .secret (Andreas).
+//                             Zaehlerkennung, und Port 82 gibt jede Datei ohne Anmeldung heraus ausser solchen auf .secret.
 //                             Ansehen nur noch angemeldet (Tasmota-Dateimanager) oder per Kartenleser. Eine alte /smgw_testtag.html
 //                             wird beim Start geloescht.
 // Version 1.1.3 (16.11.2026): Status "nach":1, solange Tage bis gestern fehlen (Erstabruf / Nachholen). Slot 2 (Boersenpreise)
 //                             wartet darauf - Ursache der verlorenen ersten Datentage am 16.11.: nur 4 offene Dateien fuer alle
 //                             Slots (TC_MAX_FILE_HANDLES), Slot 2 hielt 2 davon beim Preis-Download, Slot 0 bekam keine Monatsdatei
-//                             ("SD: Monatsdatei nicht beschreibbar") und hakte den Tag bis 1.1.1 trotzdem ab. Reihenfolge (Andreas):
+//                             ("SD: Monatsdatei nicht beschreibbar") und hakte den Tag bis 1.1.1 trotzdem ab. Reihenfolge:
 //                             erst Gateway-Daten (Slot 0), dann Boersenpreise/Kosten (Slot 2).
 // Version 1.1.2 (16.11.2026): SD-Schreibfehler: 3x nachfassen, Tag bei Fehler NICHT abhaken (vorher verloren).
 // Version 1.1.2 (16.11.2026): Suchstand im Status - vor dem ersten Messwert zeigt die Seite "sucht erste Daten, geprueft bis ..."
-//                             ("such" in /smgw_status.txt, alle 50 leeren Tage; Andreas: "ich sehe nicht wie weit der Abruf ist").
-// Version 1.1.1 (16.11.2026): keine 10-min-Pause mehr zwischen den Nachhol-Sitzungen (Andreas: "Das Gateway braucht die Pause nicht";
+//                             ("such" in /smgw_status.txt, alle 50 leeren Tage; Rueckmeldung: "ich sehe nicht wie weit der Abruf ist").
+// Version 1.1.1 (16.11.2026): keine 10-min-Pause mehr zwischen den Nachhol-Sitzungen (Rueckmeldung: "Das Gateway braucht die Pause nicht";
 //                             Erstabruf 16.11. lief 400 Tage am Stueck ohne Sperre). Der Leser holt ohne Unterbrechung weiter.
 // Version 1.1.0 (16.11.2026): zwei Zaehler (Zugang 2) - entstanden aus den Arbeitsstaenden v027/v028 (15.11.), Basis 1.0.0 (13.11.2026).
-// v028: neue Bezeichnung von Zaehler 2 sofort im Status (vorher erst beim naechsten Abruf - Andreas 15.11.: Reiter blieb "Test"). Teil des SMGW-Lesers (Slot 0 slot0-smgw, Slot 1 slot1-smgwweb, Erweiterung
+// v028: neue Bezeichnung von Zaehler 2 sofort im Status (vorher erst beim naechsten Abruf - 15.11.: Reiter blieb "Test"). Teil des SMGW-Lesers (Slot 0 slot0-smgw, Slot 1 slot1-smgwweb, Erweiterung
 // Slot 2 slot2-smgwkosten, Seiten smgw.html und smgw_kosten.html); Bau- und Bedienungsanleitung im selben Ordner.
 // ============================================================================
 //
@@ -46,7 +49,7 @@
 //   Nach der Anmeldung reicht das Cookie; jede Anfrage geht genau EINMAL raus.
 //
 // ⚠️ SPERRE: das Gateway sperrt nach "zu vielen fehlgeschlagenen Anmeldeversuchen"
-//    (beobachtet 50 s, dann 5 min). Deshalb: pro Sitzung genau eine Anmeldung,
+//    (beobachtet: 5 min Sperre). Deshalb: pro Sitzung genau eine Anmeldung,
 //    nach jedem Fehler mindestens 60 min Pause, nach abgelehnter Anmeldung 12 h.
 //
 // DATEIEN (SD-Karte):
@@ -158,6 +161,7 @@ int dNeu = 0;         // v015: 1 = Verbindung fuer diese Anfrage neu aufgebaut, 
 int dStand = 0;       // v015: tlsConnected() vor der Anfrage
 int dClose = 0;       // v015: vorige Antwort hatte Connection: close (oder war unvollstaendig)
 int dGel = 0;         // v015: gelesene Bytes des Rumpfs
+int dWart = 0;        // 1.1.7: Wartezeit in ms bis zum ersten Byte der Antwort
 int gotTkn = 0;
 int wantOpt = 0;
 int gotMid = 0;
@@ -589,6 +593,8 @@ void logDiag(char wo[]) {
     sprintf(X, "SMG: Diagnose %s: Stufe %d, tlsConnect %d, neu %d, stand %d, ", wo, dStufe, dTlsRc, dNeu, dStand);
     sprintfAppend(X, "vorher close %d, Status %d, Laenge %d, gelesen %d", dClose, st, clen, dGel);
     addLog(X);
+    sprintf(X, "SMG: Diagnose %s: Wartezeit auf die Antwort %d ms", wo, dWart);   // 1.1.7: eigene Zeile (Logzeilen max. 127 Zeichen)
+    addLog(X);
 }
 
 void trenne() {
@@ -802,8 +808,23 @@ int sendeGet(int mitAuth) {
     strcat(req, "Connection: keep-alive\r\n\r\n");
     if (tlsWrite(req) <= 0) { req[0] = 0; dStufe = 2; return 0; }
     req[0] = 0;                   // Anfrage mit Digest nicht im Speicher stehen lassen
+    if (warteAntwort() == 0) { dStufe = 3; return 0; }   // 1.1.7
     if (leseKopf() == 0) { dStufe = 3; return 0; }
     if (leseRumpf() == 0) { dStufe = 4; return 0; }   // v015
+    return 1;
+}
+
+// 1.1.7: bis 15 s auf das erste Byte der Antwort warten. Die Firmware gibt in tlsReadLine nach 3 s ohne Byte auf
+// (TC_TLS_IDLE_MS); manche Gateways brauchen laenger. Laeuft nur aus TaskLoop (delay erlaubt).
+int warteAntwort() {
+    int t0 = millis(); dWart = 0;
+    while (tlsAvailable() <= 0) {
+        if (tlsConnected() == 0) { dWart = millis() - t0; return 0; }
+        if (millis() - t0 > 15000) { dWart = millis() - t0; return 0; }
+        delay(20);
+    }
+    dWart = millis() - t0;
+    if (dWart > 2000) { sprintf(X, "SMG: Antwort nach %d ms", dWart); addLog(X); }
     return 1;
 }
 
@@ -818,6 +839,7 @@ int sendePost() {
     strcat(req, "Connection: keep-alive\r\n\r\n");
     if (tlsWrite(req) <= 0) { dStufe = 2; return 0; }
     if (tlsWrite(post) <= 0) { dStufe = 2; return 0; }
+    if (warteAntwort() == 0) { dStufe = 3; return 0; }   // 1.1.7
     if (leseKopf() == 0) { dStufe = 3; return 0; }
     if (leseRumpf() == 0) { dStufe = 4; return 0; }   // v015
     return 1;
@@ -914,7 +936,7 @@ void holeCert() {
     addLog("SMG: Gateway-Zertifikat gueltig bis %s UTC", gCertBis);
 }
 
-// 1.1.5 (Andreas 21.11.): Firmware-Verlauf /smgw_fw_verlauf.txt, je Zeile "JJJJ-MM-TT<TAB>bootstream<TAB>services".
+// 1.1.5 (21.11.): Firmware-Verlauf /smgw_fw_verlauf.txt, je Zeile "JJJJ-MM-TT<TAB>bootstream<TAB>services".
 // Neue Zeile nur, wenn sich die Version gegenueber der letzten Zeile geaendert hat (oder die Datei leer ist). Das Logbuch
 // nennt bei einem Update keine Version - die Seite ordnet den Updates damit "vorher -> danach" zu. Startwerte von Hand moeglich.
 void fwVerlauf() {
@@ -1020,7 +1042,7 @@ int speichereTag() {
     while (h < 0 && wv < 3) { wv = wv + 1; delay(500); h = fileOpen(fn, 2); }
     if (wv > 0) { addLog("SMG: Monatsdatei %s erst nach %d Wiederholung(en) offen (%d)", fn, wv, h); }
     // 1.1.2: -1 statt 0 - der Tag gilt dann NICHT als gespeichert, die naechste Sitzung holt ihn erneut
-    // (vorher wurde er trotzdem abgehakt und waere verloren gewesen; Andreas 16.11. "Monatsdatei nicht beschreibbar")
+    // (vorher wurde er trotzdem abgehakt und waere verloren gewesen; 16.11. "Monatsdatei nicht beschreibbar")
     if (h < 0) { setErr("SD: Monatsdatei nicht beschreibbar"); return -1; }
     int n = schreibeZeilen(h);
     fileClose(h);
@@ -2153,7 +2175,7 @@ int main() {
     z2Init();
     addCommand("SMGW");
     if (zugangOk == 0) { addLog("SMG: /smgw_zugang.secret fehlt oder unvollstaendig - kein Abruf"); }
-    sprintf(X, "SMG: SMGW-Leser 1.1.6 startet, gespeichert bis '%s', Takt %d min, Versatz %d min, FTP %02d:%02d", letzterTag, takt, versatz, ftpUm / 60, ftpUm % 60);
+    sprintf(X, "SMG: SMGW-Leser 1.1.7 startet, gespeichert bis '%s', Takt %d min, Versatz %d min, FTP %02d:%02d", letzterTag, takt, versatz, ftpUm / 60, ftpUm % 60);
     addLog(X);
     sprintf(X, "SMG: Gateway https://%s:%d%s", gwHost, gwPort, gwPfad);   // v018: eigene Zeile (Logzeilen max. 127 Zeichen)
     addLog(X);
