@@ -4147,6 +4147,13 @@ static int tc_fetch_ide_fs(FS *fs, uint32_t fstype, const char *url) {
   // bytes (error -5). Scripts get the adaptive size instead — see
   // tc_https_rx_bytes(); here we know the peer.
   http.setTlsRxBuffer(TC_HTTPS_RX_MAX);
+  // HTTPS with little TOTAL free heap was ~100x slower on a C6 (59 KB in 30 s at 53-56 KB free, 2.6 s at 76 KB free; http
+  // 1.2 s in both cases; the largest block did not matter -- Andreas, 06.12.2026). Cause not proven (lwIP/WiFi RX starved?).
+  // Say so up front instead of loading silently for 30 s. A log line only, never a precondition.
+  if (!strncasecmp_P(url, PSTR("https:"), 6) && ESP.getFreeHeap() < 64 * 1024) {
+    AddLog(LOG_LEVEL_INFO, PSTR("TCC: IDE fetch over https with only %u kB free heap - may be very slow and stop at 30 s; "
+           "stopping a slot or an http URL helps"), (unsigned)(ESP.getFreeHeap() / 1024));
+  }
   bool begun = http.begin(url);
 #else
   bool begun = http.begin(http_client, url);
@@ -4276,7 +4283,7 @@ static int tc_fetch_ide_fs(FS *fs, uint32_t fstype, const char *url) {
   }
   TinyCFsWritePause(0x40000, fs == ffsp);           // big write: quiesce VM tasks (flash only)
   File f = fs->open(target, "w");
-  int written = 0; bool magic = false; bool write_err = false;
+  int written = 0; bool magic = false; bool write_err = false; bool incomplete = false;
   if (f) {
     WiFiClient *stream = http.getStreamPtr();
     int32_t len = http.getSize();
@@ -4309,24 +4316,33 @@ static int tc_fetch_ide_fs(FS *fs, uint32_t fstype, const char *url) {
           delay(1);                                 // yield to WiFi/other tasks
         }
       }
+      // A download cut by the 30 s limit was stored as the new IDE ("IDE updated 10968 bytes" of 270695,
+      // Andreas 06.12.2026, slow HTTPS on a C6 with little heap). Known length: the rest must have arrived.
+      // Unknown length: the server must have closed the connection; still connected = left by the limit.
+      if (!unknown && len > 0) { incomplete = true; }
+      else if (unknown && http.connected() && (millis() - t0) >= 30000) { incomplete = true; }
       free(buf);
     }
-#ifdef ESP32
-    disableLoopWDT();                               // the cache-disabled close() can run multi-second
+#if defined(ESP32) && defined(USE_ESP32_WDT)
+    // The cache-disabled close() can run multi-second. Only with USE_ESP32_WDT: without it the loop-WDT
+    // is off and delay() does not feed it, so an unconditional enableLoopWDT() switched on a 5 s panic
+    // WDT that nothing fed -- the next long fetch rebooted the device (Andreas, 06.12.2026).
+    disableLoopWDT();
 #endif
     f.close();
-#ifdef ESP32
+#if defined(ESP32) && defined(USE_ESP32_WDT)
     feedLoopWDT(); enableLoopWDT();
 #endif
   }
   http.end();
   TinyCFsWriteResume();
-  if (written < 1000 || !magic) {                   // reject garbage/short downloads — keep the old IDE
-    AddLog(LOG_LEVEL_ERROR, PSTR("TCC: IDE fetch rejected (%d B, gzip=%d) — %s"),
-           written, magic,
+  // write_err is NOT handled here: it is the "write incomplete" case below (-7), which makes the caller retry on the flash FS.
+  if (written < 1000 || !magic || (incomplete && !write_err)) {   // reject garbage/short/cut downloads — keep the old IDE
+    AddLog(LOG_LEVEL_ERROR, PSTR("TCC: IDE fetch rejected (%d B, gzip=%d%s) — %s"),
+           written, magic, incomplete ? ", incomplete: download not finished within 30 s" : "",
            in_place ? "no IDE on the filesystem now, retry or upload it" : "kept old");
     fs->remove(target);
-    return -5;
+    return (incomplete && written >= 1000 && magic) ? -8 : -5;
   }
   // `written` counts what was DOWNLOADED, not what the FS actually persisted — an
   // SD/FAT backend can short-write a big file (return < requested, or even a wrong
@@ -4397,6 +4413,8 @@ static const char *tc_ide_fehler(int code) {
       return "no connection. Needs ~16.7 kB of RAM in one piece - "
              "idle slots were freed automatically; TinyCUnload a running slot, or reboot";
     case -5: return "download rejected - too short, or not a .gz";
+    case -8: return "download not finished within 30 s. Over https with little free heap this can be "
+                    "very slow: stop a slot (more free heap) or use an http URL, then try again";
     case -6: return "cannot replace the old IDE (rename failed)";
     case -7: {
       // The numbers decide what to say: "full" only when it really is (it was said every time before, although the SD card of
