@@ -1,14 +1,23 @@
-# SMGW reader 1.2.3: smart meter gateway over the HAN interface with TinyC
+# SMGW reader 1.2.4: smart meter gateway over the HAN interface with TinyC
 
 By Andreas (forum name meierchen006), taken over into the repository with his consent. Reads the official 15-minute meter
 readings (consumption 1.8.0, feed-in 2.8.0) from a PPC smart meter gateway over its HAN interface, keeps them as text on the SD card, shows day / month / year
 and offers CSV and an Excel query. Optional daily FTP backup. Optional electricity cost calculation from the same readings (slot 2 and `smgw_kosten.html`).
 
-**Version 1.2.3 (01.12.2026)** – replaces 1.2.2. The parts carry their own versions: slot 0 **1.1.6**, slot 1 **1.1.0**, slot 2 **1.1.1**, `smgw.html` and `smgw_kosten.html` **1.2.3**, the guide **1.2.2**.
+**Version 1.2.4 (06.12.2026)** – replaces 1.2.3. The parts carry their own versions: slot 0 **1.1.6**, slot 1 **1.1.0**, slot 2 **1.1.1**, `smgw.html` and `smgw_kosten.html` **1.2.3**, the guide **1.2.4**.
 The scripts and the guide have the version in their file names, the two pages keep their names (the firmware serves them as `/smgw.html.gz` and `/smgw_kosten.html.gz`) and show it inside.
-`VERSION-1.2.3.txt` lists what goes where on the device and the md5 sums of all files.
+`VERSION-1.2.4.txt` lists what goes where on the device and the md5 sums of all files.
 
-New in 1.2.3 (details in `VERSION-1.2.3.txt`):
+New in 1.2.4 (details in `VERSION-1.2.4.txt`) – only the guide, `ANLEITUNG-SMGW-Leser_1.2.4.pdf`:
+- Box "Das brauchst du" (what you need) at the very beginning; request for feedback from users of gateways by other manufacturers.
+- Section 1: consumption and feed-in depend on the evaluation profiles the metering point operator enables for the HAN access. How to check:
+  tab TAF of the reader, and the gateway log book (event 10215 "Auswerteprofil ... wurde aktiviert", BEZUG / EINSP).
+- Section 7: gateway lockout corrected – observed 5 minutes each time. Section 9.6: gateway self-test restart every 28 days, counted from the last restart.
+- FAQ "(1. Anfrage)": the first request carries no credentials, so the password is not the cause; cross-check with a laptop; a struck-out https in the browser
+  only means the gateway's own certificate.
+- Scripts, pages and firmware unchanged.
+
+New in 1.2.3:
 - **`smgw.html` 1.2.3**: the message next to the FTP button "Daten jetzt sichern" follows the result (red on failure, green with the result text).
   Before, it always said green "fertig" after 30 s, even when the row above showed an error.
 - **`smgw_kosten.html` 1.2.3** loads faster: the own values `/smgw_eigen_JJJJ.txt` of older years (about 1.3 MB each) come from the browser storage (IndexedDB)
@@ -68,7 +77,7 @@ New in 1.2.0:
   version is kept as `/smgw_tarif.bak`, and saving is blocked if an existing sheet could not be read (so it is never overwritten with the example values).
   A recalculation without warranty; only the supplier's bill counts.
 - `Muster-15min-Werte_1.0.1.xlsx`: example workbook for the Excel import of 15-minute values (guide, picture 11).
-- `ANLEITUNG-SMGW-Leser_1.2.2.pdf` (+ `quellen/Anleitung-SMGW-Leser-quelle.html` and `quellen/bilder/`): where to get the files and where each one goes (section 5.1), hardware,
+- `ANLEITUNG-SMGW-Leser_1.2.4.pdf` (+ `quellen/Anleitung-SMGW-Leser-quelle.html` and `quellen/bilder/`): where to get the files and where each one goes (section 5.1), hardware,
   network, finding the reader again, ready-made firmware or build variant, commissioning, credentials, files, operation, FTP backup, certificate, FAQ, and in section 11 the optional cost
   calculation (slot 2) including "so wird gerechnet" (all formulas).
 
