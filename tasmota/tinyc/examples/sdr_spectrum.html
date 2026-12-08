@@ -43,10 +43,14 @@ $('clr').onclick=function(){acc.fill(YMIN);wf=null};
 function color(v){var t=Math.max(0,Math.min(1,(v-YMIN)/(YMAX-YMIN)));
  var r=Math.round(255*Math.min(1,t*2)),g=Math.round(255*Math.max(0,Math.min(1,(t-.3)*2))),b=Math.round(255*(t<.5?t*1.2:Math.max(0,1-t)*1.2));
  return 'rgb('+r+','+g+','+b+')'}
-function snap(c,n){n=n||0;return fetch('/cm?cmnd=SdrSpec%20'+c).then(function(r){return r.json()}).then(function(j){
- var d=j.SdrSpec.dB;
+// plugin glue (sdr_plugin.tc): /sdrs?m=<MHz> = bins 80..175 as text; built-in firmware: /cm?cmnd=SdrSpec <MHz> = all 256 bins as JSON
+function snap(c,n){n=n||0;return fetch('/sdrs?m='+c).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+ if(t.indexOf('err')==0)throw 0;
+ var d=new Array(256).fill(-99),a=t.split(',');for(var k=0;k<a.length-1;k++)d[80+k]=+a[k];return d
+ }).catch(function(){return fetch('/cm?cmnd=SdrSpec%20'+c).then(function(r){return r.json()}).then(function(j){return j.SdrSpec.dB})})
+ .then(function(d){
  // an all-zero capture (engine did not finish) shows as ~-30 dB: retry up to 3 times
- if((!d||d[10]<0&&d[60]<0&&d[200]<0)&&n<3)return snap(c,n+1);return d||[]})}
+ if((!d||d[100]<0&&d[120]<0&&d[150]<0)&&n<3)return snap(c,n+1);return d||[]})}
 function place(c,db){
  // remove the DC spike: bins 127..129 from their neighbours
  var d=db.slice();for(var k=127;k<=129;k++)d[k]=(db[126]+db[130])/2;

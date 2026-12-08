@@ -2430,6 +2430,9 @@ int32_t tmod_ext_call(uint32_t sel, uint32_t a, uint32_t b, uint32_t c) {
     case 16: return tmod_mcpwm_enable(a, b);                              // 0 = brake, 1 = release
     case 17: tmod_mcpwm_delete(a); return 0;
     case 18: tmod_i2c_clock(a, b); return 0;                              // I2C clock of bus a
+#if defined(ESP32) && defined(USE_ESP_SDR)
+    case 19: return SdrHostCall(a, b, c);                                 // SDR plugin: hardware primitives of xdrv_127_espsdr.ino (a = op)
+#endif
   }
   return 0;
 }

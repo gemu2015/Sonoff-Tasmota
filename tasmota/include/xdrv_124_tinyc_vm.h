@@ -17854,7 +17854,7 @@ static int tc_syscall_impl(TcVM *vm, uint16_t id) {
       }
       // Validate the locked spike signature.
       if (r->argc != 2 ||
-          r->arg_types[0] != TC_ARG_BUF ||
+          (r->arg_types[0] != TC_ARG_BUF && r->arg_types[0] != TC_ARG_BUF_RW) ||
           r->arg_types[1] != TC_ARG_INT ||
           r->ret_type != TC_RET_INT) {
         TC_PUSH(vm, -2);
@@ -17882,6 +17882,9 @@ static int tc_syscall_impl(TcVM *vm, uint16_t id) {
       // Cast to the (BUF, INT) -> INT shape and invoke.
       typedef int (*tc_blib_buf_int_fn)(uint8_t *, int);
       int32_t result = ((tc_blib_buf_int_fn)r->fn)(call_buf, (int)len);
+      if (r->arg_types[0] == TC_ARG_BUF_RW && buf_base) {          // result buffer: hand the bytes back to the script
+        for (int32_t k = 0; k < len; k++) buf_base[k] = call_buf[k];
+      }
       if (call_buf != stack_buf) free(call_buf);
       TC_PUSH(vm, result);
       break;

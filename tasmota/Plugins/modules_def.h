@@ -80,6 +80,7 @@ typedef enum {
   TC_ARG_BUF   = 3,    // char[] / int[] — passed as (void *ptr, int len)
                        // counts as TWO args at the TinyC call site.
   TC_ARG_REF   = 4,    // int& / float& — out-param, callee writes through.
+  TC_ARG_BUF_RW = 5,   // like TC_ARG_BUF, but the (byte) contents are copied back into the TinyC array after the call (result buffer)
 } TC_ARG_TYPE;
 
 #define TC_MAX_ARGS 8

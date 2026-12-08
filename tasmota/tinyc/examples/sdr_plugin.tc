@@ -1,0 +1,226 @@
+// @name: SDR plugin glue (ESP32-S3 radio: spectrum + GFSK transmit)
+// Drives the SDR BLIB plugin (xblib_07_sdr.cpp, SDR_32.bin) from TinyC, so the S3 radio needs no special firmware build:
+// a normal S3 image with USE_ESP_SDR + USE_ESP_SDR_NO_CMDS (host primitives only), the plugin in the plugin partition and
+// an (empty) /sdr.cfg on the file system, which makes the host keep the 128 KiB DRAM window it reserves at boot.
+//
+// Provides
+//   console   SdrTx <MHz>,<hex air bytes>[,<reps>]   GFSK frame as it goes on the air (gm24g_lamp.tc uses this)
+//             SdrTxCfg [if_kHz,dev_kHz,BT*100,amp,gain,corr_kHz,pad,gap_us]   (empty fields keep their value)
+//             SdrTxCw <MHz>,<ms>                      unmodulated carrier at +IF
+//             SdrInfo                                  window state
+//   web       /sdr   the spectrum / waterfall page (file /sdr.html = examples/sdr_spectrum.html)
+//             /sdrs?m=<MHz>   96 bins (dB, relative) around the centre, comma separated, first bin is #80
+//
+// Plugin byte buffers are little-endian int32 fields; a TinyC char[] holds one byte per slot.
+
+#define SDR_BINS_LO 80
+#define SDR_BINS_N  96
+
+char op[9];
+char cfgb[20];
+char fb[256];
+char hexs[200];
+char frame[100];
+int  if_khz = 4000;
+int  dev_khz = 160;
+int  bt100 = 50;
+int  amp = 300;
+int  gain = 10;
+int  corr_khz = 0;
+int  pad = 8;
+int  gap_us = 1000;
+int  last_n = 0;
+int  last_err = 0;
+int  last_played = 0;
+int  busy = 0;
+
+void put32(char b[], int off, int v) {
+    b[off] = v & 255;
+    b[off + 1] = (v >> 8) & 255;
+    b[off + 2] = (v >> 16) & 255;
+    b[off + 3] = (v >> 24) & 255;
+}
+
+// host primitive: 10 tune(MHz), 11 capture(words), 12 restore Wi-Fi, 13 tune TX (LO kHz, gain), 14 play(samples), 15 TX end
+int hostop(int code, int a, int b) {
+    op[0] = code;
+    put32(op, 1, a);
+    put32(op, 5, b);
+    return bcall("sdr_op", op, 9);
+}
+
+void setcfg(int dev) {
+    put32(cfgb, 0, if_khz);
+    put32(cfgb, 4, dev);
+    put32(cfgb, 8, bt100);
+    put32(cfgb, 12, amp);
+    put32(cfgb, 16, pad);
+    bcall("sdr_cfg", cfgb, 20);
+}
+
+// spectrum: tune, discard 2 captures, take one, restore Wi-Fi, FFT in the plugin
+int specsnap(int mhz) {
+    int r = hostop(10, mhz, 0);
+    if (r < 0) return r;
+    hostop(11, 4096, 0);
+    hostop(11, 4096, 0);
+    r = hostop(11, 4096, 0);
+    hostop(12, 0, 0);
+    if (r != 0) return -10 - r;
+    fb[0] = 16;
+    return bcall("sdr_fft", fb, 256);
+}
+
+// burst: samples already in the window; reps times
+int burst(int mhz, int n, int reps, int ms) {
+    int lo = mhz * 1000 - if_khz + corr_khz;
+    int played = 0;
+    int t0 = millis();
+    hostop(13, lo, gain);
+    if (ms > 0) {
+        while (millis() - t0 < ms) {
+            if (hostop(14, n, 0) != 0) { break; }
+            played++;
+        }
+    } else {
+        int r;
+        for (r = 0; r < reps; r++) {
+            if (hostop(14, n, 0) != 0) { break; }
+            played++;
+            if (r + 1 < reps) { delay(gap_us / 1000 + 1); }
+        }
+    }
+    hostop(15, 0, 0);
+    return played;
+}
+
+int txframe(int mhz, int nbytes, int reps) {
+    setcfg(dev_khz);
+    int n = bcall("sdr_gfsk", frame, nbytes);
+    last_n = n;
+    if (n < 64) { last_err = 4; return 0; }
+    last_err = 0;
+    last_played = burst(mhz, n, reps, 0);
+    if (last_played < reps) { last_err = 1; }
+    return last_played;
+}
+
+void cfgjson(char name[], char resp[]) {
+    sprintf(resp, "{\"%s\":{\"IF\":%d,\"Dev\":%d,\"BT\":%d,\"Amp\":%d,\"Gain\":%d,\"Corr\":%d,\"Pad\":%d,\"Gap\":%d,\"Samples\":%d,\"Played\":%d,\"Err\":%d}}",
+            name, if_khz, dev_khz, bt100, amp, gain, corr_khz, pad, gap_us, last_n, last_played, last_err);
+}
+
+// value of field k (0-based) of a comma separated list; -99999 when empty
+int field(char s[], int k, int& v) {
+    char t[16];
+    if (strToken(t, s, ',', k + 1) <= 0) { return 0; }
+    v = strToInt(t);
+    return 1;
+}
+
+void Command(char cmd[]) {
+    char resp[400];
+    char args[240];
+    char head[16];
+    int sp = strFind(cmd, " ");
+    if (sp < 0) { strcpy(head, cmd); args[0] = 0; }
+    else { strSub(head, cmd, 0, sp); strSub(args, cmd, sp + 1, 0); }
+    strTrim(args);
+    strToUpper(head);
+    if (strcmp(head, "TXCFG") == 0) {
+        int v = 0;
+        if (args[0] != 0) {
+            if (field(args, 0, v)) { if_khz = v; }
+            if (field(args, 1, v)) { dev_khz = v; }
+            if (field(args, 2, v)) { bt100 = v; }
+            if (field(args, 3, v)) { amp = v; }
+            if (field(args, 4, v)) { gain = v; }
+            if (field(args, 5, v)) { corr_khz = v; }
+            if (field(args, 6, v)) { pad = v; }
+            if (field(args, 7, v)) { gap_us = v; }
+            if (amp < 1) { amp = 1; }
+            if (amp > 511) { amp = 511; }
+            if (bt100 < 20) { bt100 = 20; }
+            if (pad < 0) { pad = 0; }
+            if (pad > 40) { pad = 40; }
+        }
+        cfgjson("SdrTxCfg", resp);
+        responseCmnd(resp);
+    } else if (strcmp(head, "TX") == 0) {
+        // SdrTx <MHz>,<hex>[,<reps>]
+        char t[16];
+        int mhz = 0;
+        int reps = 1;
+        int hl = 0;
+        if (strToken(t, args, ',', 1) > 0) { mhz = strToInt(t); }
+        hl = strToken(hexs, args, ',', 2);
+        if (strToken(t, args, ',', 3) > 0) { reps = strToInt(t); }
+        if (mhz < 1900 || mhz > 2700 || hl < 2 || hl > 190) { responseCmnd("{\"SdrTx\":\"Error\"}"); return; }
+        if (reps < 1) { reps = 1; }
+        if (reps > 50) { reps = 50; }
+        int nb = hex2bin(hexs, hl, frame);
+        txframe(mhz, nb, reps);
+        cfgjson("SdrTx", resp);
+        responseCmnd(resp);
+    } else if (strcmp(head, "TXCW") == 0) {
+        // carrier: a frame of ones with the deviation set to 0 is a plain tone at +IF
+        char t[16];
+        int mhz = 0;
+        int ms = 100;
+        int i;
+        if (strToken(t, args, ',', 1) > 0) { mhz = strToInt(t); }
+        if (strToken(t, args, ',', 2) > 0) { ms = strToInt(t); }
+        if (ms < 1) { ms = 1; }
+        if (ms > 2000) { ms = 2000; }
+        for (i = 0; i < 20; i++) { frame[i] = 255; }
+        setcfg(0);
+        last_n = bcall("sdr_gfsk", frame, 20);
+        last_err = 0;
+        last_played = burst(mhz, last_n, 1, ms);
+        cfgjson("SdrTxCw", resp);
+        responseCmnd(resp);
+    } else if (strcmp(head, "INFO") == 0) {
+        sprintf(resp, "{\"SdrInfo\":{\"Window\":%d,\"Reserved\":%d}}", hostop(0, 0, 0), hostop(1, 0, 0));
+        responseCmnd(resp);
+    } else {
+        responseCmnd("{\"Sdr\":\"TxCfg|Tx|TxCw|Info; spectrum on /sdr\"}");
+    }
+}
+
+void WebPage() {
+    webSend("<p><form action='/sdr' method='get'>");
+    webSend("<button>SDR spectrum</button></form></p>");
+}
+
+void WebOn() {
+    int h = webHandler();
+    if (h == 1) {
+        webSendFile("sdr.html");
+        return;
+    }
+    if (h == 2) {
+        char a[16];
+        char num[12];
+        int mhz = 2437;
+        int i;
+        if (webArg("m", a) > 0) { mhz = strToInt(a); }
+        if (mhz < 100 || mhz > 6000) { webSend("err"); return; }
+        int r = specsnap(mhz);
+        if (r < 0) { sprintf(num, "err%d", r); webSend(num); return; }
+        for (i = SDR_BINS_LO; i < SDR_BINS_LO + SDR_BINS_N; i++) {
+            sprintf(num, "%d,", fb[i] - 50);
+            webSend(num);
+        }
+    }
+}
+
+int main() {
+    addCommand("Sdr");
+    webOn(1, "/sdr");
+    webOn(2, "/sdrs");
+    if (bcall("sdr_cfg", cfgb, 0) == -1 && hostop(0, 0, 0) == 0) {
+        printStr("SDR: no window (create /sdr.cfg, restart; plugin SDR_32.bin loaded?)\n");
+    }
+    printStr("SDR plugin glue active: SdrTx / SdrTxCfg / SdrTxCw / SdrInfo, page /sdr\n");
+    return 0;
+}

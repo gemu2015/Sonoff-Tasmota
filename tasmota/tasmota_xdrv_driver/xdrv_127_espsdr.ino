@@ -50,7 +50,37 @@
 
 // keep the capture window (DRAM and its IRAM alias) out of the heap
 #define SDR_TX_MAX            8192u                 // longest transmit burst in samples (40 MS/s: 205 us)
-SOC_RESERVE_MEMORY_REGION(SDR_WINDOW_BASE, SDR_WINDOW_BASE + SDR_TX_MAX * 4u, tc_sdr_dump);
+
+// Runtime reservation (experiment for the plugin variant): run in a static constructor, before anything else allocates, grab
+// the DRAM window by carving a pad block in front of it. Keeps the window out of the heap without a build-time reservation.
+#include "esp_heap_caps.h"
+static void *SdrWinBlk = nullptr;
+static uint32_t SdrWinInfo[4];                       // blk start, blk size, pad size, result (1 = window covered)
+
+__attribute__((constructor(150))) static void SdrEarlyReserve(void) {
+  const uint32_t T = SDR_WINDOW_BASE, W = SDR_TX_MAX * 4u;
+  uint32_t caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+  uint8_t *probe = (uint8_t *)heap_caps_malloc(32, caps);
+  if (!probe) return;
+  uint32_t a = (uint32_t)probe;
+  heap_caps_free(probe);
+  if (a + 4096 >= T) { SdrWinInfo[3] = 2; return; }
+  uint32_t slack = 512;
+  for (int attempt = 0; attempt < 5; attempt++) {
+    uint32_t pad = T - a - slack;
+    void *padp = heap_caps_malloc(pad, caps);
+    SdrWinInfo[2] = pad;
+    if (!padp) { SdrWinInfo[3] = 3; return; }
+    void *w = heap_caps_malloc(W + 2048, caps);
+    heap_caps_free(padp);
+    SdrWinInfo[0] = (uint32_t)w; SdrWinInfo[1] = W + 2048;
+    if (w && (uint32_t)w <= T && (uint32_t)w + W + 2048 >= T + W) { SdrWinBlk = w; SdrWinInfo[3] = 1; return; }
+    if (w) heap_caps_free(w);
+    if (!w) { SdrWinInfo[3] = 5; return; }
+    if ((uint32_t)w > T) slack += ((uint32_t)w - T) + 256; else slack = slack > 256 ? slack - 256 : 0;
+    SdrWinInfo[3] = 4;
+  }
+}
 
 extern "C" {
 void force_tx_gain(unsigned, unsigned, unsigned);   // librftest.a
@@ -68,6 +98,7 @@ void rom_chip_i2c_writeReg(unsigned, unsigned, unsigned, unsigned);
 
 static volatile uint32_t *const SdrIq = (volatile uint32_t *)SDR_WINDOW_BASE;
 
+static unsigned SdrCapN = SDR_SAMPLES;   // words of the next capture
 static uint32_t SdrDbg = 0;   // SdrDbg <mask>: 1 skip tuning, 2 skip restore, 4 skip set_channel in restore, 8 skip CPU stall, 16 skip tx_on
 
 struct {
@@ -75,7 +106,10 @@ struct {
   SemaphoreHandle_t req = nullptr;
   SemaphoreHandle_t done = nullptr;
   unsigned mhz = 2437;
-  int op = 0;                     // 0 spectrum, 1 transmit frame(s), 2 carrier
+  int op = 0;                     // 0 spectrum, 1 transmit frame(s), 2 carrier, 10.. primitives for the plugin (SdrHostCall)
+  uint32_t p[2] = {0, 0};         // arguments of a primitive
+  int32_t ret = 0;                // result of a primitive
+  SemaphoreHandle_t lock = nullptr;
   int err = 0;                    // 0 ok, 1 timeout, 2 stack in capture block, 3 no data
   uint32_t capture_us = 0;
   float db[SDR_FFT_N];
@@ -128,7 +162,7 @@ static void SdrRestoreWifi(void) {
 static bool SdrCapture(void) {
   uint32_t sp = (uint32_t)__builtin_frame_address(0);
   if (sp >= SDR_BLOCK_LO && sp < SDR_BLOCK_HI) { SdrCtx.err = 2; return false; }
-  for (unsigned j = 0; j < SDR_SAMPLES; j++) SdrIq[j] = 0xa5a0055au;
+  for (unsigned j = 0; j < SdrCapN; j++) SdrIq[j] = 0xa5a0055au;
   bool done = false;
   uint32_t t0 = 0;
   if (!(SdrDbg & 8)) esp_ipc_isr_stall_other_cpu();       // the other core must not touch the block
@@ -138,7 +172,7 @@ static bool SdrCapture(void) {
   REG_WRITE(SDR_DUMP_CTRL, 0);
   REG_WRITE(SDR_DUMP_LANES, 0u | (1u << 6) | (2u << 12) | (3u << 18));
   REG_WRITE(SDR_OWNER_REG, (owner & ~15u) | 4u);
-  uint32_t ctrl = 0x80000000u | SDR_SAMPLES;               // 80 MS/s
+  uint32_t ctrl = 0x80000000u | SdrCapN;                   // 80 MS/s
   REG_WRITE(SDR_DUMP_CTRL, ctrl);
   REG_WRITE(SDR_DUMP_CTRL, ctrl | (1u << 19));
   REG_WRITE(SDR_DUMP_CTRL, ctrl);
@@ -151,7 +185,7 @@ static bool SdrCapture(void) {
   if (!(SdrDbg & 8)) esp_ipc_isr_release_other_cpu();
   SdrCtx.capture_us = (uint32_t)esp_timer_get_time() - t0;
   if (!done) { SdrCtx.err = 1; return false; }
-  for (unsigned j = 0; j < SDR_SAMPLES; j++) if (SdrIq[j] == 0xa5a0055au) { SdrCtx.err = 3; return false; }
+  for (unsigned j = 0; j < SdrCapN; j++) if (SdrIq[j] == 0xa5a0055au) { SdrCtx.err = 3; return false; }
   return true;
 }
 
@@ -310,19 +344,20 @@ static bool SdrTxPlay(unsigned n) {
   return done;
 }
 
-static void SdrTxTune(unsigned mhz) {
-  int lo_khz = (int)mhz * 1000 - SdrTx.if_khz + SdrTx.corr_khz;
+static void SdrTxTuneKhz(int lo_khz, int gain) {
   SdrLoSelect(false);
   set_chanfreq(2412, 0);
   set_rf_freq_offset(0, (unsigned)(lo_khz / 1000), lo_khz % 1000);
   rom_pbus_workmode();
   rom_pbus_xpd_rx_on(0);
   rom_pbus_xpd_tx_on(1);
-  int g = SdrTx.gain < 0 ? 0 : (SdrTx.gain > 17 ? 17 : SdrTx.gain);
+  int g = gain < 0 ? 0 : (gain > 17 ? 17 : gain);
   force_tx_gain(SdrLadder[17 - g].gain, SdrLadder[17 - g].bb, 0);
   force_txon_mode(1, 0, 0);
   esp_rom_delay_us(3000);
 }
+
+static void SdrTxTune(unsigned mhz) { SdrTxTuneKhz((int)mhz * 1000 - SdrTx.if_khz + SdrTx.corr_khz, SdrTx.gain); }
 
 static void SdrTxEnd(void) {
   force_txon_mode(0, 0, 0);
@@ -357,6 +392,18 @@ static void SdrTask(void *) {
   for (;;) {
     xSemaphoreTake(SdrCtx.req, portMAX_DELAY);
     SdrCtx.err = 0;
+    if (SdrCtx.op >= 10) {                                   // primitives driven by the SDR plugin (parameters in SdrCtx.p)
+      SdrCtx.ret = 0;
+      switch (SdrCtx.op) {
+        case 10: SdrTune(SdrCtx.p[0]); break;
+        case 11: SdrCapN = SdrCtx.p[0] > SDR_TX_MAX ? SDR_TX_MAX : SdrCtx.p[0]; SdrCtx.ret = SdrCapture() ? 0 : (SdrCtx.err ? SdrCtx.err : 1); break;
+        case 12: SdrRestoreWifi(); break;
+        case 13: SdrTxTuneKhz((int)SdrCtx.p[0], (int)SdrCtx.p[1]); break;
+        case 14: SdrCtx.ret = SdrTxPlay(SdrCtx.p[0]) ? 0 : 1; break;
+        case 15: SdrTxEnd(); break;
+      }
+      xSemaphoreGive(SdrCtx.done); continue;
+    }
     if (SdrCtx.op) { SdrTxRun(SdrCtx.op == 2); xSemaphoreGive(SdrCtx.done); continue; }
     if (!(SdrDbg & 1)) SdrTune(SdrCtx.mhz);
     // the first captures after a retune are not settled yet (AGC): discard them
@@ -381,6 +428,34 @@ static bool SdrEnsureTask(void) {
 
 // --- commands ----------------------------------------------------------------------------------------------
 
+
+// --- host side of the SDR plugin: a few hardware primitives behind jt[219] (tmod_ext_call sel 19) --------------
+// op 0 window address (0 = not reserved), 1 info (reserve result), 10 tune RX (MHz), 11 capture n words, 12 restore Wi-Fi,
+// 13 tune TX (LO kHz, gain 0..17), 14 play n words, 15 end TX. Everything that touches the engine's 128 KiB block runs on the
+// task with the static stack, with the other CPU stalled and interrupts masked; the plugin only produces/consumes the samples.
+int32_t SdrHostCall(uint32_t op, uint32_t b, uint32_t c) {
+  if (op == 0) return SdrWinBlk ? (int32_t)SDR_WINDOW_BASE : 0;
+  if (op == 1) return (int32_t)SdrWinInfo[3];
+  if (op < 10 || !SdrWinBlk || !SdrEnsureTask()) return -1;
+  if (!SdrCtx.lock) SdrCtx.lock = xSemaphoreCreateMutex();
+  xSemaphoreTake(SdrCtx.lock, portMAX_DELAY);
+  SdrCtx.op = (int)op; SdrCtx.p[0] = b; SdrCtx.p[1] = c;
+  xSemaphoreTake(SdrCtx.done, 0);
+  xSemaphoreGive(SdrCtx.req);
+  int32_t r = (xSemaphoreTake(SdrCtx.done, pdMS_TO_TICKS(5000)) == pdTRUE) ? SdrCtx.ret : -2;
+  SdrCtx.op = 0;
+  xSemaphoreGive(SdrCtx.lock);
+  return r;
+}
+
+// the window is only kept when a plugin may need it: /sdr.cfg exists (or the built-in commands are compiled in)
+static void SdrWindowRelease(void) {
+#ifdef USE_ESP_SDR_NO_CMDS
+  if (SdrWinBlk && !TfsFileExists("/sdr.cfg")) { heap_caps_free(SdrWinBlk); SdrWinBlk = nullptr; SdrWinInfo[3] = 6; }
+#endif
+}
+
+#ifndef USE_ESP_SDR_NO_CMDS
 const char kEspSdrCommands[] PROGMEM = "Sdr|" "Spec|" "Info|" "Dbg|" "Tx|" "TxCfg|" "TxCw";
 void (* const EspSdrCommand[])(void) PROGMEM = { &CmndSdrSpec, &CmndSdrInfo, &CmndSdrDbg, &CmndSdrTx, &CmndSdrTxCfg, &CmndSdrTxCw };
 
@@ -462,8 +537,9 @@ void CmndSdrDbg(void) {
 }
 
 void CmndSdrInfo(void) {
-  Response_P(PSTR("{\"SdrInfo\":{\"Window\":\"0x%08x\",\"Samples\":%u,\"Bins\":%u,\"Rate\":80000000,\"StackOK\":%d}}"),
-             SDR_WINDOW_BASE, SDR_SAMPLES, SDR_FFT_N, SdrEnsureTask());
+  Response_P(PSTR("{\"SdrInfo\":{\"Window\":\"0x%08x\",\"Samples\":%u,\"Bins\":%u,\"Rate\":80000000,\"StackOK\":%d,"
+                  "\"Resv\":{\"Blk\":\"0x%08x\",\"Size\":%u,\"Pad\":%u,\"Res\":%u}}}"),
+             SDR_WINDOW_BASE, SDR_SAMPLES, SDR_FFT_N, SdrEnsureTask(), SdrWinInfo[0], SdrWinInfo[1], SdrWinInfo[2], SdrWinInfo[3]);
 }
 
 void CmndSdrSpec(void) {
@@ -482,11 +558,18 @@ void CmndSdrSpec(void) {
   ResponseAppend_P(PSTR("]}}"));
 }
 
+#endif  // USE_ESP_SDR_NO_CMDS
+
 bool Xdrv127(uint32_t function) {
   bool result = false;
   switch (function) {
+#ifndef USE_ESP_SDR_NO_CMDS
     case FUNC_COMMAND:
       result = DecodeCommand(kEspSdrCommands, EspSdrCommand);
+      break;
+#endif
+    case FUNC_INIT:
+      SdrWindowRelease();
       break;
     case FUNC_ACTIVE:
       result = true;
