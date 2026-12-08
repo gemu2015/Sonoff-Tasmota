@@ -1,0 +1,192 @@
+// ============================================================================
+// gm24g_lamp_lite.tc - GM2.4G ceiling lamp, six keys, TX via the ESP-SDR engine
+//
+// Slim sibling of gm24g_lamp.tc for chips with little RAM (ESP32-C3: ~42 KB heap
+// with the SDR block reserved). No nRF24, no learning, no ESP-NOW, no persist:
+// the remote ID is fixed below. Needs a firmware with SdrTx (xdrv_127_espsdr.ino).
+//   keys: ON all (5), OFF all (9), brighter (C), darker (4), warm (E), cold (F)
+//   console: LAMPKEY <nibble, decimal>  e.g. LAMPKEY 5 = ON
+// ============================================================================
+#define ID1 0x5A
+#define ID2 0x4B
+#define ID3 0x07
+
+int  ui_cmd;    // set by the web buttons: command nibble, 0 = nothing
+int  tx_pend;   // -1 = nothing to send
+int  tx_seq;    // counter VV, +1 per key press
+int  tx_total;
+char line[200];
+
+int bitrev(int b) {
+    int r = 0;
+    int i = 0;
+    while (i < 8) {
+        r = (r << 1) | ((b >> i) & 1);
+        i = i + 1;
+    }
+    return r & 0xFF;
+}
+
+int lt_crc(char d[], int n) {
+    int c = 0;
+    int i = 0;
+    while (i < n) {
+        c = c ^ ((d[i] & 0xFF) << 8);
+        int b = 0;
+        while (b < 8) {
+            if (c & 0x8000) { c = ((c << 1) ^ 0x1021) & 0xFFFF; }
+            else            { c = (c << 1) & 0xFFFF; }
+            b = b + 1;
+        }
+        i = i + 1;
+    }
+    return c & 0xFFFF;
+}
+
+void sdr_hex(char out[], int pos, int v) {
+    char t[4];
+    sprintf(t, "%02X", v & 0xFF);
+    out[pos] = t[0]; out[pos + 1] = t[1];
+}
+
+// air bytes of one frame as hex text (36 chars)
+void sdr_frame(int nib, int vv, int flag, char out[]) {
+    int cc = (nib & 0x0F);
+    if (flag) { cc = cc | 0x10; }
+    int sum = (0x07 + ID1 + ID2 + ID3 + 0 + cc + vv) & 0xFF;
+    char air8[10];
+    air8[0] = bitrev(0x07); air8[1] = bitrev(ID1); air8[2] = bitrev(ID2);
+    air8[3] = bitrev(ID3);  air8[4] = bitrev(0);
+    air8[5] = bitrev(cc);   air8[6] = bitrev(vv);  air8[7] = bitrev(sum);
+    int crc = lt_crc(air8, 8);
+    sdr_hex(out, 0, 0x55); sdr_hex(out, 2, 0x55); sdr_hex(out, 4, 0x55); sdr_hex(out, 6, 0x55);
+    sdr_hex(out, 8, 0x8A); sdr_hex(out, 10, 0x85); sdr_hex(out, 12, 0x5A); sdr_hex(out, 14, 0xAA);
+    int k = 0;
+    while (k < 8) { sdr_hex(out, 16 + 2 * k, air8[k]); k = k + 1; }
+    sdr_hex(out, 32, (crc >> 8) & 0xFF);
+    sdr_hex(out, 34, crc & 0xFF);
+    out[36] = 0;
+}
+
+// per channel 10 frames without and 40 with the repeat bit
+void send_button(int nib) {
+    int mhz[3];
+    mhz[0] = 2441; mhz[1] = 2406; mhz[2] = 2476;
+    char h0[40];
+    char h1[40];
+    char cmdb[80];
+    char resp[120];
+    sdr_frame(nib, tx_seq, 0, h0);
+    sdr_frame(nib, tx_seq, 1, h1);
+    int c = 0;
+    while (c < 3) {
+        sprintf(cmdb, "SdrTx %d,%s,10", mhz[c], h0);
+        tasmCmd(cmdb, resp);
+        sprintf(cmdb, "SdrTx %d,%s,40", mhz[c], h1);
+        tasmCmd(cmdb, resp);
+        tx_total = tx_total + 50;
+        c = c + 1;
+    }
+    tx_seq = (tx_seq + 1) & 0xFF;
+}
+
+void TaskLoop() {
+    if (ui_cmd != 0) {
+        tx_pend = ui_cmd & 0x0F;
+        ui_cmd = 0;
+    }
+    if (tx_pend >= 0) {
+        int nb = tx_pend;
+        tx_pend = -1;
+        send_button(nb);
+        addLog("gm24g lite: key %X sent (150 frames)", nb);
+        return;
+    }
+    delay(20);
+}
+
+void Command(char cmd[]) {
+    char num[16];
+    if (strStartsWith(cmd, "KEY ")) {
+        strSub(num, cmd, 4, 0);
+        tx_pend = strToInt(num) & 0x0F;
+        responseCmnd("queued");
+    } else {
+        responseCmnd("LAMPKEY <nibble>");
+    }
+}
+
+void WebCall() {
+    sprintf(line, "{s}Lamp frames sent{m}%d{e}", tx_total);
+    webSend(line);
+}
+
+// ── panel (same look as gm24g_lamp.tc, six keys) ──
+void panel_css() {
+    webSend("<style>#gmp div{box-sizing:border-box;padding:0}");
+    webSend("#gmp button{box-sizing:border-box;line-height:1;margin:0;");
+    webSend("display:inline-flex;align-items:center;justify-content:center}");
+    webSend("</style>");
+}
+
+void panel_js() {
+    webSend("<script>function gmb(e,v,i){seva(v,i);");
+    webSend("e.style.transform='scale(.85)';");
+    webSend("setTimeout(function(){e.style.transform='';},260);}</script>");
+}
+
+void top_btn(int nib, char sym[]) {
+    sprintf(line, "<button onclick='gmb(this,%d,%d)' style='", nib, varIdx(ui_cmd));
+    webSend(line);
+    webSend("border:0;cursor:pointer;font-family:inherit;color:#111;");
+    webSend("background:#fff;border-radius:24px;width:76px;height:44px;");
+    webSend("box-shadow:0 1px 3px rgba(0,0,0,.35);font-size:20px;");
+    webSend("display:flex;align-items:center;justify-content:center;margin:4px auto;");
+    sprintf(line, "'>%s</button>", sym);
+    webSend(line);
+}
+
+void ring_btn(int nib, int x, int y, char tip[]) {
+    sprintf(line, "<button title='%s' onclick='gmb(this,%d,%d)' style='",
+            tip, nib, varIdx(ui_cmd));
+    webSend(line);
+    webSend("border:0;cursor:pointer;background:transparent;padding:0;");
+    webSend("position:absolute;width:44px;height:44px;border-radius:50%;");
+    webSend("display:flex;align-items:center;justify-content:center;");
+    sprintf(line, "left:%dpx;top:%dpx;'>", x, y);
+    webSend(line);
+    webSend("<span style='width:10px;height:10px;border-radius:50%;");
+    webSend("background:#f2f2f2;display:block'></span></button>");
+}
+
+void WebPage() {
+    panel_css();
+    panel_js();
+    webSend("<div id='gmp'>");
+    webSend("<div style='max-width:246px;margin:10px auto;padding:16px 12px 14px;");
+    webSend("background:linear-gradient(#fdfdfd,#eeeeef);border-radius:118px 118px 96px 96px/150px 150px 110px 110px;");
+    webSend("box-shadow:0 2px 10px rgba(0,0,0,.25);text-align:center'>");
+    top_btn(0x5, "&#124;");
+    top_btn(0x9, "&#9675;");
+    webSend("<div style='position:relative;width:158px;height:158px;margin:12px auto 10px;");
+    webSend("border-radius:50%;background:radial-gradient(circle,#3a3a3a 0 34%,#1b1b1b 35% 100%);");
+    webSend("box-shadow:inset 0 1px 3px rgba(255,255,255,.15)'>");
+    webSend("<div style='position:absolute;left:47px;top:47px;width:64px;height:64px;");
+    webSend("border-radius:50%;background:linear-gradient(#fbfbfb,#e8e8e8);");
+    webSend("box-shadow:0 1px 3px rgba(0,0,0,.45)'></div>");
+    ring_btn(0xC, 57,  3, "heller");
+    ring_btn(0x4, 57, 111, "dunkler");
+    ring_btn(0xE,  3, 57, "warm");
+    ring_btn(0xF, 111, 57, "kalt");
+    webSend("</div>");
+    webSend("<div style='font-size:10px;color:#666;margin:0 0 10px'>");
+    webSend("oben/unten heller &amp; dunkler &middot; links/rechts warm &amp; kalt</div>");
+    webSend("</div></div>");
+}
+
+int main() {
+    tx_pend = -1;
+    tx_seq = 1;
+    addCommand("LAMP");
+    return 0;
+}
