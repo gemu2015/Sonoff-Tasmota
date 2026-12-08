@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SDR Spectrum</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#111;color:#ddd;margin:8px}
+canvas{width:100%;background:#000;display:block;border:1px solid #333}
+.row{margin:6px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select,input{background:#222;color:#ddd;border:1px solid #555;border-radius:4px;padding:5px 9px;font-size:14px}
+input{width:76px} button.on{background:#2a6;color:#fff}
+#st{font-size:13px;color:#8c8}
+</style></head><body>
+<div class="row">
+ <b>SDR spectrum</b>
+ <select id="pre">
+  <option value="2400,2490">2.4 GHz WLAN (2400-2490)</option>
+  <option value="2400,2420">WLAN ch 1-3 (2400-2420)</option>
+  <option value="1870,1910">DECT (1870-1910)</option>
+  <option value="2380,2500">2380-2500</option>
+ </select>
+ from <input id="f0" value="2400"> to <input id="f1" value="2490"> MHz
+ <button id="go" class="on">run</button>
+ <button id="mh">max-hold</button>
+ <button id="clr">clear</button>
+ <span id="st">-</span>
+</div>
+<canvas id="sp" width="1200" height="320"></canvas>
+<canvas id="wf" width="1200" height="220"></canvas>
+<script>
+// Snapshot = 256 bins * 0.3125 MHz = 80 MHz, centre bin 128 = LO (DC spike), spectrum MIRRORED:
+// f = centre - (bin-128)*0.3125. Each snapshot contributes only its inner +-10 MHz (64 bins).
+var RH=3,BIN=80/256, HALF=10, STEP=2*HALF;
+var $=function(i){return document.getElementById(i)};
+var run=true, hold=false, busy=false, acc=null, wf=null, fa=0, fb=0, N=0, sweeps=0, YMIN=15, YMAX=75;
+function setRange(){fa=parseFloat($('f0').value);fb=parseFloat($('f1').value);
+ if(!(fb>fa)){fb=fa+20}
+ N=Math.max(2,Math.round((fb-fa)/BIN));acc=new Float32Array(N).fill(YMIN);
+ wf=null;sweeps=0}
+$('pre').onchange=function(){var v=this.value.split(',');$('f0').value=v[0];$('f1').value=v[1];setRange()};
+$('f0').onchange=$('f1').onchange=setRange;
+$('go').onclick=function(){run=!run;this.textContent=run?'run':'stop';this.className=run?'on':'';if(run)loop()};
+$('mh').onclick=function(){hold=!hold;this.className=hold?'on':'';acc.fill(YMIN)};
+$('clr').onclick=function(){acc.fill(YMIN);wf=null};
+function color(v){var t=Math.max(0,Math.min(1,(v-YMIN)/(YMAX-YMIN)));
+ var r=Math.round(255*Math.min(1,t*2)),g=Math.round(255*Math.max(0,Math.min(1,(t-.3)*2))),b=Math.round(255*(t<.5?t*1.2:Math.max(0,1-t)*1.2));
+ return 'rgb('+r+','+g+','+b+')'}
+function snap(c,n){n=n||0;return fetch('/cm?cmnd=SdrSpec%20'+c).then(function(r){return r.json()}).then(function(j){
+ var d=j.SdrSpec.dB;
+ // an all-zero capture (engine did not finish) shows as ~-30 dB: retry up to 3 times
+ if((!d||d[10]<0&&d[60]<0&&d[200]<0)&&n<3)return snap(c,n+1);return d||[]})}
+function place(c,db){
+ // remove the DC spike: bins 127..129 from their neighbours
+ var d=db.slice();for(var k=127;k<=129;k++)d[k]=(db[126]+db[130])/2;
+ for(var i=128-32;i<128+32;i++){
+  var f=c-(i-128)*BIN; var x=Math.round((f-fa)/BIN);
+  if(x<0||x>=N)continue;
+  acc[x]=hold?Math.max(acc[x],d[i]):d[i]}}
+function draw(){
+ var s=$('sp'),g=s.getContext('2d'),W=s.width,H=s.height,L=44,B=22;
+ g.fillStyle='#000';g.fillRect(0,0,W,H);g.strokeStyle='#333';g.fillStyle='#999';g.font='12px sans-serif';
+ for(var y=YMIN;y<=YMAX;y+=10){var yy=H-B-(y-YMIN)/(YMAX-YMIN)*(H-B-6);g.beginPath();g.moveTo(L,yy);g.lineTo(W,yy);g.stroke();g.fillText(y,4,yy+4)}
+ var span=fb-fa,tick=span>60?10:5;
+ for(var f=Math.ceil(fa/tick)*tick;f<=fb;f+=tick){var xx=L+(f-fa)/span*(W-L);g.beginPath();g.moveTo(xx,6);g.lineTo(xx,H-B);g.stroke();g.fillText(f,xx-12,H-6)}
+ g.strokeStyle='#4f8';g.beginPath();
+ for(var i=0;i<N;i++){var x=L+i/(N-1)*(W-L),y=H-B-(acc[i]-YMIN)/(YMAX-YMIN)*(H-B-6);if(i)g.lineTo(x,y);else g.moveTo(x,y)}
+ g.stroke();
+ // waterfall: scroll down one line
+ var w=$('wf'),q=w.getContext('2d');
+ if(!wf){q.fillStyle='#000';q.fillRect(0,0,w.width,w.height);wf=1}
+ q.drawImage(w,0,0,w.width,w.height-RH,0,RH,w.width,w.height-RH);
+ for(var i=0;i<N;i++){var x0=L+i/N*(w.width-L);q.fillStyle=color(acc[i]);q.fillRect(x0,0,(w.width-L)/N+1,RH)}}
+function loop(){
+ if(!run||busy)return;busy=true;
+ var cs=[];for(var c=fa+HALF;c-HALF<fb;c+=STEP)cs.push(c);
+ var t0=Date.now(),k=0;
+ (function next(){
+  if(!run||k>=cs.length){draw();sweeps++;busy=false;
+   $('st').textContent='sweep '+sweeps+'  '+(Date.now()-t0)+' ms, '+cs.length+' snapshots';
+   if(run)setTimeout(loop,50);return}
+  snap(cs[k]).then(function(db){place(cs[k],db);k++;next()}).catch(function(e){
+   busy=false;$('st').textContent='error: '+e+' (retry)';if(run)setTimeout(loop,2000)})})()}
+setRange();loop();
+</script></body></html>

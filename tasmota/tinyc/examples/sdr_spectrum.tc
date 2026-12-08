@@ -1,0 +1,26 @@
+// @name: SDR Spectrum (ESP32-S3 radio)
+// Serves the spectrum / waterfall page of the experimental SdrSpec command.
+//
+// Needs a firmware built with -DUSE_ESP_SDR (env tinyc32s3-sdr, ESP32-S3 only, see xdrv_127_espsdr.ino) and the
+// file sdr.html (examples/sdr_spectrum.html) uploaded to the device's file system as /sdr.html.
+// Open http://<device>/sdr. The page calls the Tasmota command "SdrSpec <MHz>" itself, so this program only
+// serves the page and puts a button on the main page.
+//
+// Spectrum is mirrored (f = centre - (bin-128)*0.3125 MHz) and relative (not calibrated dBFS); the page handles both.
+
+void WebPage() {
+    webSend("<p><form action='/sdr' method='get'>");
+    webSend("<button>SDR spectrum</button></form></p>");
+}
+
+void WebOn() {
+    int h = webHandler();
+    if (h != 1) return;
+    webSendFile("sdr.html");
+}
+
+int main() {
+    webOn(1, "/sdr");
+    printStr("SDR spectrum page active: http://<device>/sdr\n");
+    return 0;
+}
