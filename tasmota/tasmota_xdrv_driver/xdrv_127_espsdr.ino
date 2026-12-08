@@ -522,8 +522,13 @@ static void SdrWindowRelease(void) {
 }
 
 #ifndef USE_ESP_SDR_NO_CMDS
+#ifdef USE_GM24G_LAMP
+const char kEspSdrCommands[] PROGMEM = "Sdr|" "Spec|" "Info|" "Dbg|" "Tx|" "TxCfg|" "TxCw|" "LampKey|" "LampId";
+void (* const EspSdrCommand[])(void) PROGMEM = { &CmndSdrSpec, &CmndSdrInfo, &CmndSdrDbg, &CmndSdrTx, &CmndSdrTxCfg, &CmndSdrTxCw, &CmndSdrLampKey, &CmndSdrLampId };
+#else
 const char kEspSdrCommands[] PROGMEM = "Sdr|" "Spec|" "Info|" "Dbg|" "Tx|" "TxCfg|" "TxCw";
 void (* const EspSdrCommand[])(void) PROGMEM = { &CmndSdrSpec, &CmndSdrInfo, &CmndSdrDbg, &CmndSdrTx, &CmndSdrTxCfg, &CmndSdrTxCw };
+#endif
 
 
 static void SdrTxCfgJson(const char *name) {
@@ -630,6 +635,106 @@ void CmndSdrSpec(void) {
 
 #endif  // USE_ESP_SDR_NO_CMDS
 
+
+#ifdef USE_GM24G_LAMP
+// --- GM2.4G ceiling lamp (LT8900 protocol) sent through the SDR engine, no TinyC needed ------------------------------------------
+// Keys: 5 on-all, 9 off-all, 0xC brighter, 4 darker, 0xE warm, 0xF cold (zones: 8/B 1, D/3 2, 7/A 3, 2/6 4).
+// Frame (air bytes): 55 55 55 55 | 8A 85 5A AA | bitrev(07,i1,i2,i3,zone,cmd,seq,sum) | CRC16/CCITT (init 0) over those 8 bytes.
+// A key press = 3 channels x (10 frames, then 40 frames with the repeat bit), one burst per 50 ms tick so the main loop never blocks long.
+static uint8_t LampId[3] = { 0x5A, 0x4B, 0x07 };
+static uint8_t LampSeq = 1;
+static int8_t  LampPend = -1;        // key waiting to be sent
+static uint8_t LampNib = 0;          // key being sent
+static uint8_t LampStep = 6;         // 0..5 bursts of the current key, 6 = idle
+static uint32_t LampTotal = 0;
+
+static uint8_t LampRev(uint8_t b) { uint8_t r = 0; for (int i = 0; i < 8; i++) r = (r << 1) | ((b >> i) & 1); return r; }
+
+static uint8_t LampZone(uint8_t n) {
+  switch (n) { case 0x8: case 0xB: return 1; case 0xD: case 0x3: return 2; case 0x7: case 0xA: return 3; case 0x2: case 0x6: return 4; }
+  return 0;
+}
+
+static void LampFrame(uint8_t nib, uint8_t flag) {
+  uint8_t cc = (nib & 0x0F) | (flag ? 0x10 : 0);
+  uint8_t z = LampZone(nib);
+  uint8_t sum = (uint8_t)(0x07 + LampId[0] + LampId[1] + LampId[2] + z + cc + LampSeq);
+  uint8_t a[18] = { 0x55, 0x55, 0x55, 0x55, 0x8A, 0x85, 0x5A, 0xAA };
+  uint8_t p[8] = { 0x07, LampId[0], LampId[1], LampId[2], z, cc, LampSeq, sum };
+  uint16_t crc = 0;
+  for (int i = 0; i < 8; i++) {
+    a[8 + i] = LampRev(p[i]);
+    crc ^= (uint16_t)a[8 + i] << 8;
+    for (int b = 0; b < 8; b++) crc = (crc & 0x8000) ? (uint16_t)((crc << 1) ^ 0x1021) : (uint16_t)(crc << 1);
+  }
+  a[16] = crc >> 8; a[17] = crc & 0xFF;
+  SdrNBits = 0;
+  for (int i = 0; i < 18; i++) for (int b = 7; b >= 0; b--) SdrBits[SdrNBits++] = (a[i] >> b) & 1;
+}
+
+static void LampTick(void) {                                  // called every 50 ms
+  if (LampStep >= 6) {
+    if (LampPend < 0) return;
+    LampNib = LampPend & 0x0F; LampPend = -1; LampStep = 0;
+  }
+  static const uint16_t mhz[3] = { 2441, 2406, 2476 };
+  uint8_t c = LampStep >> 1, flag = LampStep & 1;
+  LampFrame(LampNib, flag);
+  SdrTx.reps = flag ? 40 : 10;
+  if (SdrTxStart(1, mhz[c])) LampTotal += SdrTx.reps;
+  if (++LampStep >= 6) {
+    LampSeq++;
+    AddLog(LOG_LEVEL_INFO, PSTR("LMP: key %X sent (err %d)"), LampNib, SdrTx.err);
+  }
+}
+
+// SdrLampKey <nibble 0..15>   (decimal or 0x hex)
+void CmndSdrLampKey(void) {
+  if (!XdrvMailbox.data_len) { ResponseCmndError(); return; }
+  LampPend = (int8_t)(strtol(XdrvMailbox.data, nullptr, 0) & 0x0F);
+  ResponseCmndChar_P(PSTR("queued"));
+}
+
+// SdrLampId <i1>,<i2>,<i3>   remote ID bytes (hex like 5A,4B,07 or decimal)
+void CmndSdrLampId(void) {
+  if (XdrvMailbox.data_len) {
+    char *p = XdrvMailbox.data;
+    for (int i = 0; i < 3 && p; i++) {
+      char *c = strchr(p, ',');
+      if (c) *c = 0;
+      if (*p) LampId[i] = (uint8_t)strtol(p, nullptr, 16);
+      p = c ? c + 1 : nullptr;
+    }
+  }
+  Response_P(PSTR("{\"SdrLampId\":\"%02X,%02X,%02X\",\"Sent\":%u}"), LampId[0], LampId[1], LampId[2], (unsigned)LampTotal);
+}
+
+#ifdef USE_WEBSERVER
+static void LampHandle(void) {
+  if (!HttpCheckPriviledgedAccess()) { return; }
+  if (Webserver->hasArg(F("k"))) { LampPend = (int8_t)(Webserver->arg(F("k")).toInt() & 0x0F); }
+  WSContentBegin(200, CT_PLAIN);
+  WSContentSend_P(PSTR("ok"));
+  WSContentEnd();
+}
+
+static void LampButton(int nib, const char *txt) {
+  WSContentSend_P(PSTR("<button style='width:32%%;margin:1px' onclick=\"fetch('/lamp?k=%d')\">%s</button>"), nib, txt);
+}
+
+static void LampWebMain(void) {
+  WSContentSend_P(PSTR("<p style='text-align:center'>"));
+  LampButton(0x5, PSTR("Ein"));
+  LampButton(0x9, PSTR("Aus"));
+  LampButton(0xC, PSTR("heller"));
+  LampButton(0x4, PSTR("dunkler"));
+  LampButton(0xE, PSTR("warm"));
+  LampButton(0xF, PSTR("kalt"));
+  WSContentSend_P(PSTR("</p>"));
+}
+#endif  // USE_WEBSERVER
+#endif  // USE_GM24G_LAMP
+
 bool Xdrv127(uint32_t function) {
   bool result = false;
   switch (function) {
@@ -641,6 +746,19 @@ bool Xdrv127(uint32_t function) {
     case FUNC_INIT:
       SdrWindowRelease();
       break;
+#ifdef USE_GM24G_LAMP
+    case FUNC_EVERY_50_MSECOND:
+      LampTick();
+      break;
+#ifdef USE_WEBSERVER
+    case FUNC_WEB_ADD_HANDLER:
+      WebServer_on(PSTR("/lamp"), LampHandle);
+      break;
+    case FUNC_WEB_ADD_MAIN_BUTTON:
+      LampWebMain();
+      break;
+#endif
+#endif
     case FUNC_ACTIVE:
       result = true;
       break;
