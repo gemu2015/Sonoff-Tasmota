@@ -106,7 +106,7 @@ int txframe(int mhz, int nbytes, int reps) {
 }
 
 void cfgjson(char name[], char resp[]) {
-    sprintf(resp, "{\"%s\":{\"IF\":%d,\"Dev\":%d,\"BT\":%d,\"Amp\":%d,\"Gain\":%d,\"Corr\":%d,\"Pad\":%d,\"Gap\":%d,\"Samples\":%d,\"Played\":%d,\"Err\":%d}}",
+    sprintf(resp, "{\"%s\":{\"IfKHz\":%d,\"DevKHz\":%d,\"BT\":%d,\"Amp\":%d,\"Gain\":%d,\"CorrKHz\":%d,\"Pad\":%d,\"GapUs\":%d,\"Samples\":%d,\"Played\":%d,\"Err\":%d}}",
             name, if_khz, dev_khz, bt100, amp, gain, corr_khz, pad, gap_us, last_n, last_played, last_err);
 }
 
