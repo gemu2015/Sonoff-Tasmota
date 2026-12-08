@@ -49,9 +49,12 @@
 #define SDR_BLOCK_HI          0x3fce0000u
 
 // keep the capture window (DRAM and its IRAM alias) out of the heap
-SOC_RESERVE_MEMORY_REGION(SDR_WINDOW_BASE, SDR_WINDOW_BASE + SDR_SAMPLES * 4u, tc_sdr_dump);
+#define SDR_TX_MAX            8192u                 // longest transmit burst in samples (40 MS/s: 205 us)
+SOC_RESERVE_MEMORY_REGION(SDR_WINDOW_BASE, SDR_WINDOW_BASE + SDR_TX_MAX * 4u, tc_sdr_dump);
 
 extern "C" {
+void force_tx_gain(unsigned, unsigned, unsigned);   // librftest.a
+void force_txon_mode(unsigned, unsigned, unsigned);
 void stop_tx_tone(unsigned);
 void set_chanfreq(unsigned, unsigned);
 void set_rf_freq_offset(unsigned, unsigned, int);
@@ -72,12 +75,13 @@ struct {
   SemaphoreHandle_t req = nullptr;
   SemaphoreHandle_t done = nullptr;
   unsigned mhz = 2437;
+  int op = 0;                     // 0 spectrum, 1 transmit frame(s), 2 carrier
   int err = 0;                    // 0 ok, 1 timeout, 2 stack in capture block, 3 no data
   uint32_t capture_us = 0;
   float db[SDR_FFT_N];
 } SdrCtx;
 
-static StackType_t SdrStack[3072];
+static StackType_t SdrStack[4096];
 static StaticTask_t SdrTcb;
 
 // --- tuning (alternate LO for 1842..2209 MHz, plain channel tuning on Wi-Fi channels) ---------------------
@@ -204,10 +208,156 @@ static void SdrCompute(void) {
   }
 }
 
+
+// --- transmit: GFSK frames through the DAC of the dump engine (ESP-SDR on Zephyr, esp_sdr_tx*.c, gfsk_mod.c) ----------
+// All parameters of the waveform and of the radio are runtime values (SdrTxCfg), so they can be tuned from TinyC.
+
+#define SDR_DAC_REG           0x60033d64u
+#define SDR_TX_SPS            40u                   // 40 MS/s DAC rate, 1 Msym/s
+
+struct {
+  int if_khz = 4000;        // LO = channel - IF (the carrier sits +IF above the LO in the DAC words)
+  int dev_khz = 160;        // peak deviation
+  int bt_x100 = 50;         // Gaussian BT * 100
+  int amp = 300;            // digital amplitude, of 511
+  int gain = 10;            // power step 0 (weakest) .. 17
+  int corr_khz = 0;         // LO correction (crystal error)
+  int pad = 8;              // idle symbols before and after the frame (carrier at IF, ramped)
+  int reps = 1;             // frames per call
+  int gap_us = 1000;        // pause between frames
+  uint32_t samples = 0;     // last burst length
+  uint32_t played = 0;
+  int err = 0;
+} SdrTx;
+
+// vendor power ladder (strongest first), from esp_sdr_tx.c: gain memory index, baseband code
+static const struct { uint8_t gain; uint16_t bb; } SdrLadder[18] = {
+  {127, 0x0a0}, {127, 0x020}, {127, 0x100}, {127, 0x080}, {127, 0x000}, {111, 0x000}, {95, 0x000}, {107, 0x000},
+  {119, 0x000}, {87, 0x000}, {115, 0x000}, {82, 0x000}, {81, 0x000}, {49, 0x000}, {48, 0x000}, {32, 0x000},
+  {16, 0x000}, {0, 0x000} };
+
+static uint8_t SdrBits[256];      // symbols of the next frame, one per byte (0/1)
+static unsigned SdrNBits = 0;
+
+static inline uint32_t SdrWord(int i, int q) { return ((uint32_t)i & 0x3ffu) | (((uint32_t)q & 0x3ffu) << 10); }
+
+// fill the bank with the burst: pad idle symbols, the bits (Gaussian-filtered FSK), pad idle symbols; cw = plain carrier
+static unsigned SdrTxFill(bool cw) {
+  const int SPS = SDR_TX_SPS;
+  unsigned nsym = cw ? (SDR_TX_MAX / SPS) : (unsigned)SdrTx.pad * 2 + SdrNBits;
+  if (nsym * SPS > SDR_TX_MAX) nsym = SDR_TX_MAX / SPS;
+  unsigned n = nsym * SPS;
+  // Gaussian pulse of one symbol, three symbols long: h[d] = sum_{j=-20..19} gn(d-j)
+  static float h[3 * SDR_TX_SPS];
+  float sigma = sqrtf(logf(2.0f)) / (2.0f * (float)M_PI * (SdrTx.bt_x100 / 100.0f)) * SPS;
+  float gsum = 0;
+  for (int x = -80; x <= 80; x++) gsum += expf(-(float)(x * x) / (2.0f * sigma * sigma));
+  for (int d = -60; d < 60; d++) {
+    float a = 0;
+    for (int j = -20; j < 20; j++) { int x = d - j; a += expf(-(float)(x * x) / (2.0f * sigma * sigma)); }
+    h[d + 60] = a / gsum;
+  }
+  float amp = (float)SdrTx.amp;
+  float w_if = 2.0f * (float)M_PI * (float)SdrTx.if_khz * 1000.0f / 40e6f;
+  float w_dev = 2.0f * (float)M_PI * (float)SdrTx.dev_khz * 1000.0f / 40e6f;
+  volatile float *fr = (volatile float *)SdrIq;           // frequency track lives in the bank first (no big static arrays: the engine block is unreadable)
+  for (unsigned i = 0; i < n; i++) fr[i] = 0.0f;
+  if (!cw) {
+    for (unsigned k = 0; k < SdrNBits; k++) {
+      float b = SdrBits[k] ? 1.0f : -1.0f;
+      int c = (int)((SdrTx.pad + k) * SPS + SPS / 2);          // centre sample of the symbol
+      for (int d = -60; d < 60; d++) {
+        int idx = c + d;
+        if (idx >= 0 && idx < (int)n) fr[idx] += b * h[d + 60];
+      }
+    }
+  }
+  float ph = 0;
+  unsigned ramp = 2 * SPS;
+  for (unsigned i = 0; i < n; i++) {
+    float fi = fr[i];
+    float a = amp;
+    if (!cw) {
+      if (i < ramp) a *= 0.5f - 0.5f * cosf((float)M_PI * i / ramp);
+      else if (i >= n - ramp) a *= 0.5f - 0.5f * cosf((float)M_PI * (n - 1 - i) / ramp);
+    }
+    SdrIq[i] = SdrWord((int)lroundf(a * cosf(ph)), (int)lroundf(a * sinf(ph)));
+    ph += w_if + w_dev * fi;
+    if (ph > 2.0f * (float)M_PI) ph -= 2.0f * (float)M_PI;
+  }
+  return n;
+}
+
+static bool SdrTxPlay(unsigned n) {
+  bool done = false;
+  esp_ipc_isr_stall_other_cpu();
+  uint32_t ps = XTOS_SET_INTLEVEL(XCHAL_EXCM_LEVEL);
+  uint32_t owner = REG_READ(SDR_OWNER_REG);
+  REG_WRITE(SDR_DUMP_CTRL, 0);
+  REG_WRITE(SDR_OWNER_REG, (owner & ~15u) | 4u);
+  uint32_t ctrl = 0x80000000u | (n & 0x3fffu);               // 40 MS/s: rate bit 15 clear
+  REG_WRITE(SDR_DAC_REG, 0);
+  REG_WRITE(SDR_DAC_REG, ctrl);
+  REG_WRITE(SDR_DAC_REG, ctrl | (1u << 19));
+  REG_WRITE(SDR_DAC_REG, ctrl);
+  uint32_t guard = 0;
+  while (!(REG_READ(SDR_DAC_REG) & (1u << 18)) && ++guard < 2000000u) {}
+  done = (REG_READ(SDR_DAC_REG) & (1u << 18)) != 0;
+  REG_WRITE(SDR_DAC_REG, 0);
+  REG_WRITE(SDR_OWNER_REG, owner);
+  XTOS_RESTORE_INTLEVEL(ps);
+  esp_ipc_isr_release_other_cpu();
+  return done;
+}
+
+static void SdrTxTune(unsigned mhz) {
+  int lo_khz = (int)mhz * 1000 - SdrTx.if_khz + SdrTx.corr_khz;
+  SdrLoSelect(false);
+  set_chanfreq(2412, 0);
+  set_rf_freq_offset(0, (unsigned)(lo_khz / 1000), lo_khz % 1000);
+  rom_pbus_workmode();
+  rom_pbus_xpd_rx_on(0);
+  rom_pbus_xpd_tx_on(1);
+  int g = SdrTx.gain < 0 ? 0 : (SdrTx.gain > 17 ? 17 : SdrTx.gain);
+  force_tx_gain(SdrLadder[17 - g].gain, SdrLadder[17 - g].bb, 0);
+  force_txon_mode(1, 0, 0);
+  esp_rom_delay_us(3000);
+}
+
+static void SdrTxEnd(void) {
+  force_txon_mode(0, 0, 0);
+  rom_pbus_workmode();
+  rom_pbus_xpd_rx_on(1);
+  SdrRestoreWifi();
+}
+
+static void SdrTxRun(bool cw) {
+  SdrTx.err = 0; SdrTx.played = 0;
+  unsigned n = SdrTxFill(cw);
+  SdrTx.samples = n;
+  if (n < 64) { SdrTx.err = 4; return; }
+  SdrTxTune(SdrCtx.mhz);
+  if (cw) {                                                   // carrier: retrigger for SdrCtx.reps milliseconds
+    uint32_t t0 = (uint32_t)(esp_timer_get_time() / 1000);
+    while ((uint32_t)(esp_timer_get_time() / 1000) - t0 < (uint32_t)SdrTx.reps) {
+      if (!SdrTxPlay(n)) { SdrTx.err = 1; break; }
+      SdrTx.played++;
+    }
+  } else {
+    for (int r = 0; r < SdrTx.reps; r++) {
+      if (!SdrTxPlay(n)) { SdrTx.err = 1; break; }
+      SdrTx.played++;
+      if (r + 1 < SdrTx.reps) esp_rom_delay_us(SdrTx.gap_us);
+    }
+  }
+  SdrTxEnd();
+}
+
 static void SdrTask(void *) {
   for (;;) {
     xSemaphoreTake(SdrCtx.req, portMAX_DELAY);
     SdrCtx.err = 0;
+    if (SdrCtx.op) { SdrTxRun(SdrCtx.op == 2); xSemaphoreGive(SdrCtx.done); continue; }
     if (!(SdrDbg & 1)) SdrTune(SdrCtx.mhz);
     // the first captures after a retune are not settled yet (AGC): discard them
     for (unsigned w = 0; w < SDR_WARMUP; w++) { SdrCapture(); esp_rom_delay_us(300); }
@@ -231,8 +381,80 @@ static bool SdrEnsureTask(void) {
 
 // --- commands ----------------------------------------------------------------------------------------------
 
-const char kEspSdrCommands[] PROGMEM = "Sdr|" "Spec|" "Info|" "Dbg";
-void (* const EspSdrCommand[])(void) PROGMEM = { &CmndSdrSpec, &CmndSdrInfo, &CmndSdrDbg };
+const char kEspSdrCommands[] PROGMEM = "Sdr|" "Spec|" "Info|" "Dbg|" "Tx|" "TxCfg|" "TxCw";
+void (* const EspSdrCommand[])(void) PROGMEM = { &CmndSdrSpec, &CmndSdrInfo, &CmndSdrDbg, &CmndSdrTx, &CmndSdrTxCfg, &CmndSdrTxCw };
+
+
+static void SdrTxCfgJson(const char *name) {
+  Response_P(PSTR("{\"%s\":{\"IfKHz\":%d,\"DevKHz\":%d,\"BT\":%d,\"Amp\":%d,\"Gain\":%d,\"CorrKHz\":%d,\"Pad\":%d,\"Reps\":%d,\"GapUs\":%d,"
+                  "\"Samples\":%u,\"Played\":%u,\"Err\":%d}}"),
+             name, SdrTx.if_khz, SdrTx.dev_khz, SdrTx.bt_x100, SdrTx.amp, SdrTx.gain, SdrTx.corr_khz, SdrTx.pad, SdrTx.reps,
+             SdrTx.gap_us, SdrTx.samples, SdrTx.played, SdrTx.err);
+}
+
+// SdrTxCfg <if_kHz>,<dev_kHz>,<BT*100>,<amp>,<gain 0..17>,<corr_kHz>,<pad>,<gap_us>   (omitted/empty fields keep their value)
+void CmndSdrTxCfg(void) {
+  if (XdrvMailbox.data_len) {
+    int *f[8] = { &SdrTx.if_khz, &SdrTx.dev_khz, &SdrTx.bt_x100, &SdrTx.amp, &SdrTx.gain, &SdrTx.corr_khz, &SdrTx.pad, &SdrTx.gap_us };
+    char *p = XdrvMailbox.data;
+    for (int i = 0; i < 8 && p; i++) {
+      char *c = strchr(p, ',');
+      if (c) *c = 0;
+      if (*p) *f[i] = atoi(p);
+      p = c ? c + 1 : nullptr;
+    }
+    if (SdrTx.amp < 1) SdrTx.amp = 1;
+    if (SdrTx.amp > 511) SdrTx.amp = 511;
+    if (SdrTx.bt_x100 < 20) SdrTx.bt_x100 = 20;
+    if (SdrTx.pad < 0) SdrTx.pad = 0;
+    if (SdrTx.pad > 40) SdrTx.pad = 40;
+  }
+  SdrTxCfgJson("SdrTxCfg");
+}
+
+static bool SdrTxStart(int op, unsigned mhz) {
+  if (mhz < 1900 || mhz > 2700) { ResponseCmndError(); return false; }
+  if (!SdrEnsureTask()) { ResponseCmndChar_P(PSTR("StackInBlock")); return false; }
+  SdrCtx.mhz = mhz; SdrCtx.op = op;
+  xSemaphoreTake(SdrCtx.done, 0);
+  xSemaphoreGive(SdrCtx.req);
+  bool ok = xSemaphoreTake(SdrCtx.done, pdMS_TO_TICKS(5000)) == pdTRUE;
+  SdrCtx.op = 0;
+  if (!ok) SdrTx.err = 9;
+  return true;
+}
+
+// SdrTx <MHz>,<hex air bytes>[,<reps>]   frame as it goes on the air, MSB of each byte first
+void CmndSdrTx(void) {
+  char *c = strchr(XdrvMailbox.data, ',');
+  if (!XdrvMailbox.data_len || !c) { ResponseCmndError(); return; }
+  *c++ = 0;
+  unsigned mhz = atoi(XdrvMailbox.data);
+  SdrNBits = 0;
+  for (; c[0] && c[1] && SdrNBits + 8 <= sizeof(SdrBits); c += 2) {
+    char t[3] = { c[0], c[1], 0 };
+    char *e; unsigned v = strtoul(t, &e, 16);
+    if (*e) break;
+    for (int b = 7; b >= 0; b--) SdrBits[SdrNBits++] = (v >> b) & 1;
+    if (c[2] == ',') { SdrTx.reps = atoi(c + 3); break; }
+  }
+  if (!SdrNBits) { ResponseCmndError(); return; }
+  if (SdrTx.reps < 1) SdrTx.reps = 1;
+  if (SdrTx.reps > 50) SdrTx.reps = 50;
+  if (SdrTxStart(1, mhz)) SdrTxCfgJson("SdrTx");
+}
+
+// SdrTxCw <MHz>,<ms>   unmodulated carrier at channel (the DAC tone sits at +IF: tune the receiver there)
+void CmndSdrTxCw(void) {
+  char *c = strchr(XdrvMailbox.data, ',');
+  unsigned mhz = atoi(XdrvMailbox.data);
+  int ms = c ? atoi(c + 1) : 100;
+  if (ms < 1) ms = 1;
+  if (ms > 2000) ms = 2000;
+  SdrTx.reps = ms;
+  if (SdrTxStart(2, mhz)) SdrTxCfgJson("SdrTxCw");
+  SdrTx.reps = 1;
+}
 
 void CmndSdrDbg(void) {
   if (XdrvMailbox.data_len) SdrDbg = XdrvMailbox.payload;

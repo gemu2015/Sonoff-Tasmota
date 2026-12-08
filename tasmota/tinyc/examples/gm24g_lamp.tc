@@ -161,6 +161,7 @@ int  ui_rc;      // Fernbedienungswahl aus dem Web: 1 oder 2, 0 = nichts
 int  tx_pend;    // -1 = nichts zu senden, sonst Befehlsnibble
 int  last_sent;  // zuletzt gesendetes Nibble, -1 = noch nichts
 int  last_ms;    // millis() beim letzten Senden
+int  sdr_mode;   // 1 = Senden ueber den S3-DAC (Firmware mit SdrTx, kein nRF24 noetig), 0 = nRF24
 
 // ── ZWEI FERNBEDIENUNGEN ──────────────────────────────────────────────────
 // Jeder Rahmen fuehrt eine 3-Byte-Kennung des Fernbedienungspaars mit. Die
@@ -637,7 +638,64 @@ void en_poll() {
     }
 }
 
+// ── SENDEN OHNE nRF24: der S3 sendet die GFSK-Rahmen selbst (xdrv_127_espsdr.ino, SdrTx) ──
+// Luftbytes wie beim nRF24: 55 55 55 55 | 8A 85 5A AA | Nutzlast bitgedreht | CRC. Hub, ZF, Leistung usw.
+// stellt der Konsolenbefehl SdrTxCfg ein (Laufzeitwerte, kein Flashen). Gemessen 08.12.2026 mit HackRF + Lampe.
+void sdr_hex(char out[], int pos, int v) {
+    char t[4];
+    sprintf(t, "%02X", v & 0xFF);
+    out[pos] = t[0]; out[pos + 1] = t[1];
+}
+
+// Luftbytes eines Rahmens als Hex-Text (36 Zeichen) in out[]
+void sdr_frame(int nib, int vv, int b4, int flag, char out[]) {
+    int cc = (nib & 0x0F);
+    if (flag) { cc = cc | 0x10; }
+    int i1 = rc_i1[rc_sel];
+    int i2 = rc_i2[rc_sel];
+    int i3 = rc_i3[rc_sel];
+    int sum = (0x07 + i1 + i2 + i3 + b4 + cc + vv) & 0xFF;
+    char air8[10];
+    air8[0] = bitrev(0x07); air8[1] = bitrev(i1); air8[2] = bitrev(i2);
+    air8[3] = bitrev(i3);   air8[4] = bitrev(b4);
+    air8[5] = bitrev(cc);   air8[6] = bitrev(vv);   air8[7] = bitrev(sum);
+    int crc = lt_crc(air8, 8);
+    sdr_hex(out, 0, 0x55); sdr_hex(out, 2, 0x55); sdr_hex(out, 4, 0x55); sdr_hex(out, 6, 0x55);
+    sdr_hex(out, 8, 0x8A); sdr_hex(out, 10, 0x85); sdr_hex(out, 12, 0x5A); sdr_hex(out, 14, 0xAA);
+    int k = 0;
+    while (k < 8) { sdr_hex(out, 16 + 2 * k, air8[k]); k = k + 1; }
+    sdr_hex(out, 32, (crc >> 8) & 0xFF);
+    sdr_hex(out, 34, crc & 0xFF);
+    out[36] = 0;
+}
+
+// Je Kanal 10 Rahmen ohne und 40 mit Wiederholungsbit (wie die Fernbedienung, nur kanalweise statt rundum)
+void send_button_sdr(int nib) {
+    int mhz[3];
+    mhz[0] = 2441; mhz[1] = 2406; mhz[2] = 2476;
+    char h0[40];
+    char h1[40];
+    char cmdb[80];
+    char resp[120];
+    sdr_frame(nib, tx_seq, nib_zone(nib), 0, h0);
+    sdr_frame(nib, tx_seq, nib_zone(nib), 1, h1);
+    int c = 0;
+    while (c < 3) {
+        sprintf(cmdb, "SdrTx %d,%s,10", mhz[c], h0);
+        tasmCmd(cmdb, resp);
+        sprintf(cmdb, "SdrTx %d,%s,40", mhz[c], h1);
+        tasmCmd(cmdb, resp);
+        tx_total = tx_total + 50;
+        c = c + 1;
+    }
+    tx_seq = (tx_seq + 1) & 0xFF;
+    en_track(nib);
+    last_sent = nib;
+    last_ms = millis();
+}
+
 void send_button(int nib) {
+    if (sdr_mode) { send_button_sdr(nib); return; }
     int tx_ch[3];
     tx_ch[0] = 6; tx_ch[1] = 41; tx_ch[2] = 76;
     tx_setup();
@@ -1103,6 +1161,15 @@ void Command(char cmd[]) {
             return;
         }
     }
+    if (strStartsWith(cmd, "SDR")) {
+        char a0[8];
+        strToken(a0, cmd, ' ', 2);
+        if (a0[0] == '1') { sdr_mode = 1; }
+        if (a0[0] == '0') { sdr_mode = 0; }
+        sprintf(line, "Senden ueber %s (LAMPSDR 1 = S3-DAC, 0 = nRF24)", sdr_mode ? "S3-DAC (SdrTx)" : "nRF24");
+        responseCmnd(line);
+        return;
+    }
     if (strStartsWith(cmd, "TX")) {
         char a1[16];
         strToken(a1, cmd, ' ', 2);
@@ -1454,6 +1521,12 @@ int main() {
 	rgbLed(LED_PIN, 0x004000);  // green
 
     addCommand("LAMP");
+    // Firmware mit SdrTx (S3, -DUSE_ESP_SDR)? Dann braucht es keinen nRF24.
+    sdr_mode = 0;
+    char sr[160];
+    tasmCmd("SdrTxCfg", sr);
+    if (strContains(sr, "IfKHz")) { sdr_mode = 1; }
+    addLog("gm24g_lamp: Sendeweg %s", sdr_mode ? "S3-DAC (SdrTx)" : "nRF24");
     if (espnowBegin(0) == 1) { addLog("gm24g_lamp: ESP-NOW bereit"); }
     else { addLog("gm24g_lamp: ESP-NOW nicht verfuegbar (Firmware ohne ESP-NOW?)"); }
     addLog("gm24g_lamp: bereit, CONFIG=0x%02X (soll 0x02)", nrf_rd(N_CONFIG));
