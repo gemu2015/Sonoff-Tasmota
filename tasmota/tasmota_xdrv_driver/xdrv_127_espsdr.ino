@@ -24,7 +24,7 @@
 #ifdef ESP32
 #ifdef USE_ESP_SDR
 #include "sdkconfig.h"
-#if CONFIG_IDF_TARGET_ESP32S3
+#if CONFIG_IDF_TARGET_ESP32S3 || CONFIG_IDF_TARGET_ESP32C3
 
 #define XDRV_127              127
 
@@ -32,7 +32,9 @@
 #include "soc/soc.h"
 #include "esp_rom_sys.h"
 #include "esp_wifi.h"
+#if CONFIG_IDF_TARGET_ESP32S3
 #include "esp_ipc_isr.h"
+#endif
 #include "heap_memory_layout.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -41,12 +43,44 @@
 #define SDR_SAMPLES           4096u                 // 16 KiB of the dump window are overwritten
 #define SDR_FFT_N             256u
 #define SDR_WARMUP            2u                    // discarded captures after each retune
+#if CONFIG_IDF_TARGET_ESP32S3
 #define SDR_WINDOW_BASE       0x3fcd0000u           // DRAM address of the dump aperture (S3)
 #define SDR_OWNER_REG         0x600c101cu
+#define SDR_OWNER_VAL         4u                    // owner bit 2: block 0x3fcc0000
+#define SDR_BLOCK_LO          0x3fcc0000u           // 128 KiB block owned by the engine: no stack/static data in [LO, HI)
+#define SDR_BLOCK_HI          0x3fce0000u
+#define SDR_CORE              1
+#define SDR_DUAL_CORE         1
+#else   // ESP32-C3: ESP-SDR how.md, bits 0..2 = 128 KiB blocks from 0x3fc80000, bit 3 = upper 64 KiB half
+#define SDR_WINDOW_BASE       0x3fcb0000u
+#define SDR_OWNER_REG         0x600c1020u
+#define SDR_OWNER_VAL         10u                   // bit 1 | bit 3: block 0x3fca0000, upper half
+#define SDR_BLOCK_LO          0x3fca0000u
+#define SDR_BLOCK_HI          0x3fcc0000u
+#define SDR_CORE              0
+#define SDR_DUAL_CORE         0
+#endif
+#if CONFIG_IDF_TARGET_ESP32S3
+#define SDR_SPECTRUM          1                     // receive path (capture + FFT + SdrSpec): S3 only, the C3 build is transmit only
+#endif
+#ifndef SDR_SPECTRUM
+#define SDR_SPECTRUM          0
+#endif
 #define SDR_DUMP_CTRL         0x60033d5cu
 #define SDR_DUMP_LANES        0x60033d90u
-#define SDR_BLOCK_LO          0x3fcc0000u           // 128 KiB block owned by the engine (owner bit 2): no stack/static data in [LO, HI)
-#define SDR_BLOCK_HI          0x3fce0000u
+
+// interrupts off on this core, other core stalled (S3 only)
+#if CONFIG_IDF_TARGET_ESP32S3
+#define SDR_IRQ_OFF()         XTOS_SET_INTLEVEL(XCHAL_EXCM_LEVEL)
+#define SDR_IRQ_ON(ps)        XTOS_RESTORE_INTLEVEL(ps)
+#define SDR_STALL()           esp_ipc_isr_stall_other_cpu()
+#define SDR_UNSTALL()         esp_ipc_isr_release_other_cpu()
+#else
+#define SDR_IRQ_OFF()         portSET_INTERRUPT_MASK_FROM_ISR()
+#define SDR_IRQ_ON(ps)        portCLEAR_INTERRUPT_MASK_FROM_ISR(ps)
+#define SDR_STALL()           do {} while (0)
+#define SDR_UNSTALL()         do {} while (0)
+#endif
 
 // keep the capture window (DRAM and its IRAM alias) out of the heap
 #define SDR_TX_MAX            8192u                 // longest transmit burst in samples (40 MS/s: 205 us)
@@ -54,9 +88,14 @@
 // Runtime reservation (experiment for the plugin variant): run in a static constructor, before anything else allocates, grab
 // the DRAM window by carving a pad block in front of it. Keeps the window out of the heap without a build-time reservation.
 #include "esp_heap_caps.h"
+#if CONFIG_IDF_TARGET_ESP32S3
 static void *SdrWinBlk = nullptr;
-static uint32_t SdrWinInfo[4];                       // blk start, blk size, pad size, result (1 = window covered)
+#else
+static void *SdrWinBlk = (void *)1;                  // reserved at build time, never freed
+#endif
+static uint32_t SdrWinInfo[4] = {0, 0, 0, 1};                       // blk start, blk size, pad size, result (1 = window covered)
 
+#if CONFIG_IDF_TARGET_ESP32S3
 __attribute__((constructor(150))) static void SdrEarlyReserve(void) {
   const uint32_t T = SDR_WINDOW_BASE, W = SDR_TX_MAX * 4u;
   uint32_t caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
@@ -82,6 +121,12 @@ __attribute__((constructor(150))) static void SdrEarlyReserve(void) {
   }
 }
 
+#else
+// C3: fixed build-time reservation of the window (the runtime carving did not land on the address here)
+// the engine owns the whole 128 KiB block while it runs (the CPU loses it, DMA writes into it are lost): nothing else may live there
+SOC_RESERVE_MEMORY_REGION(SDR_BLOCK_LO, SDR_BLOCK_HI, tc_sdr_dump);
+#endif
+
 extern "C" {
 void force_tx_gain(unsigned, unsigned, unsigned);   // librftest.a
 void force_txon_mode(unsigned, unsigned, unsigned);
@@ -92,13 +137,17 @@ void rom_pbus_workmode(void);
 void rom_pbus_xpd_rx_on(unsigned);
 void rom_pbus_xpd_tx_on(unsigned);
 void rom_set_rxclk_en(unsigned);
+#if CONFIG_IDF_TARGET_ESP32S3
 unsigned rom_chip_i2c_readReg(unsigned, unsigned, unsigned);
 void rom_chip_i2c_writeReg(unsigned, unsigned, unsigned, unsigned);
+#endif
 }
 
 static volatile uint32_t *const SdrIq = (volatile uint32_t *)SDR_WINDOW_BASE;
 
+#if SDR_SPECTRUM
 static unsigned SdrCapN = SDR_SAMPLES;   // words of the next capture
+#endif
 static uint32_t SdrDbg = 0;   // SdrDbg <mask>: 1 skip tuning, 2 skip restore, 4 skip set_channel in restore, 8 skip CPU stall, 16 skip tx_on
 
 struct {
@@ -112,7 +161,9 @@ struct {
   SemaphoreHandle_t lock = nullptr;
   int err = 0;                    // 0 ok, 1 timeout, 2 stack in capture block, 3 no data
   uint32_t capture_us = 0;
+#if SDR_SPECTRUM
   float db[SDR_FFT_N];
+#endif
 } SdrCtx;
 
 static StackType_t SdrStack[4096];
@@ -121,12 +172,17 @@ static StaticTask_t SdrTcb;
 // --- tuning (alternate LO for 1842..2209 MHz, plain channel tuning on Wi-Fi channels) ---------------------
 
 static bool SdrLoSelect(bool alternate) {
+#if !CONFIG_IDF_TARGET_ESP32S3
+  (void)alternate; return false;
+#else
   unsigned old = rom_chip_i2c_readReg(0x65, 1, 0);
   unsigned value = (old & ~0x10u) | (alternate ? 0x10u : 0u);
   if (value != old) rom_chip_i2c_writeReg(0x65, 1, 0, value);
   return value != old;
+#endif
 }
 
+#if SDR_SPECTRUM
 static void SdrTune(unsigned mhz) {
   bool alternate = mhz >= 1842 && mhz < 2210;
   unsigned khz = mhz * (alternate ? 1200u : 1000u);
@@ -144,6 +200,8 @@ static void SdrTune(unsigned mhz) {
   esp_rom_delay_us(3000);
 }
 
+#endif
+
 static void SdrRestoreWifi(void) {
   SdrLoSelect(false);
   if (!(SdrDbg & 16)) rom_pbus_xpd_tx_on(1);
@@ -157,6 +215,7 @@ static void SdrRestoreWifi(void) {
   rom_set_rxclk_en(1);
 }
 
+#if SDR_SPECTRUM
 // --- capture ---------------------------------------------------------------------------------------------
 
 static bool SdrCapture(void) {
@@ -165,13 +224,13 @@ static bool SdrCapture(void) {
   for (unsigned j = 0; j < SdrCapN; j++) SdrIq[j] = 0xa5a0055au;
   bool done = false;
   uint32_t t0 = 0;
-  if (!(SdrDbg & 8)) esp_ipc_isr_stall_other_cpu();       // the other core must not touch the block
-  uint32_t ps = XTOS_SET_INTLEVEL(XCHAL_EXCM_LEVEL);       // mask interrupts on this core
+  if (!(SdrDbg & 8)) SDR_STALL();       // the other core must not touch the block
+  uint32_t ps = SDR_IRQ_OFF();       // mask interrupts on this core
   uint32_t owner = REG_READ(SDR_OWNER_REG);
   t0 = esp_rom_get_cpu_ticks_per_us() ? (uint32_t)esp_timer_get_time() : 0;
   REG_WRITE(SDR_DUMP_CTRL, 0);
   REG_WRITE(SDR_DUMP_LANES, 0u | (1u << 6) | (2u << 12) | (3u << 18));
-  REG_WRITE(SDR_OWNER_REG, (owner & ~15u) | 4u);
+  REG_WRITE(SDR_OWNER_REG, (owner & ~15u) | SDR_OWNER_VAL);
   uint32_t ctrl = 0x80000000u | SdrCapN;                   // 80 MS/s
   REG_WRITE(SDR_DUMP_CTRL, ctrl);
   REG_WRITE(SDR_DUMP_CTRL, ctrl | (1u << 19));
@@ -181,8 +240,8 @@ static bool SdrCapture(void) {
   done = (REG_READ(SDR_DUMP_CTRL) & (1u << 18)) != 0;
   REG_WRITE(SDR_DUMP_CTRL, 0);
   REG_WRITE(SDR_OWNER_REG, owner);
-  XTOS_RESTORE_INTLEVEL(ps);
-  if (!(SdrDbg & 8)) esp_ipc_isr_release_other_cpu();
+  SDR_IRQ_ON(ps);
+  if (!(SdrDbg & 8)) SDR_UNSTALL();
   SdrCtx.capture_us = (uint32_t)esp_timer_get_time() - t0;
   if (!done) { SdrCtx.err = 1; return false; }
   for (unsigned j = 0; j < SdrCapN; j++) if (SdrIq[j] == 0xa5a0055au) { SdrCtx.err = 3; return false; }
@@ -242,6 +301,7 @@ static void SdrCompute(void) {
   }
 }
 
+#endif  // SDR_SPECTRUM
 
 // --- transmit: GFSK frames through the DAC of the dump engine (ESP-SDR on Zephyr, esp_sdr_tx*.c, gfsk_mod.c) ----------
 // All parameters of the waveform and of the radio are runtime values (SdrTxCfg), so they can be tuned from TinyC.
@@ -324,11 +384,11 @@ static unsigned SdrTxFill(bool cw) {
 
 static bool SdrTxPlay(unsigned n) {
   bool done = false;
-  esp_ipc_isr_stall_other_cpu();
-  uint32_t ps = XTOS_SET_INTLEVEL(XCHAL_EXCM_LEVEL);
+  SDR_STALL();
+  uint32_t ps = SDR_IRQ_OFF();
   uint32_t owner = REG_READ(SDR_OWNER_REG);
   REG_WRITE(SDR_DUMP_CTRL, 0);
-  REG_WRITE(SDR_OWNER_REG, (owner & ~15u) | 4u);
+  REG_WRITE(SDR_OWNER_REG, (owner & ~15u) | SDR_OWNER_VAL);
   uint32_t ctrl = 0x80000000u | (n & 0x3fffu);               // 40 MS/s: rate bit 15 clear
   REG_WRITE(SDR_DAC_REG, 0);
   REG_WRITE(SDR_DAC_REG, ctrl);
@@ -339,8 +399,8 @@ static bool SdrTxPlay(unsigned n) {
   done = (REG_READ(SDR_DAC_REG) & (1u << 18)) != 0;
   REG_WRITE(SDR_DAC_REG, 0);
   REG_WRITE(SDR_OWNER_REG, owner);
-  XTOS_RESTORE_INTLEVEL(ps);
-  esp_ipc_isr_release_other_cpu();
+  SDR_IRQ_ON(ps);
+  SDR_UNSTALL();
   return done;
 }
 
@@ -395,8 +455,10 @@ static void SdrTask(void *) {
     if (SdrCtx.op >= 10) {                                   // primitives driven by the SDR plugin (parameters in SdrCtx.p)
       SdrCtx.ret = 0;
       switch (SdrCtx.op) {
+#if SDR_SPECTRUM
         case 10: SdrTune(SdrCtx.p[0]); break;
         case 11: SdrCapN = SdrCtx.p[0] > SDR_TX_MAX ? SDR_TX_MAX : SdrCtx.p[0]; SdrCtx.ret = SdrCapture() ? 0 : (SdrCtx.err ? SdrCtx.err : 1); break;
+#endif
         case 12: SdrRestoreWifi(); break;
         case 13: SdrTxTuneKhz((int)SdrCtx.p[0], (int)SdrCtx.p[1]); break;
         case 14: SdrCtx.ret = SdrTxPlay(SdrCtx.p[0]) ? 0 : 1; break;
@@ -405,12 +467,14 @@ static void SdrTask(void *) {
       xSemaphoreGive(SdrCtx.done); continue;
     }
     if (SdrCtx.op) { SdrTxRun(SdrCtx.op == 2); xSemaphoreGive(SdrCtx.done); continue; }
+#if SDR_SPECTRUM
     if (!(SdrDbg & 1)) SdrTune(SdrCtx.mhz);
     // the first captures after a retune are not settled yet (AGC): discard them
     for (unsigned w = 0; w < SDR_WARMUP; w++) { SdrCapture(); esp_rom_delay_us(300); }
     bool ok = SdrCapture();
     if (!(SdrDbg & 2)) SdrRestoreWifi();
     if (ok) SdrCompute();
+#endif
     xSemaphoreGive(SdrCtx.done);
   }
 }
@@ -422,7 +486,7 @@ static bool SdrEnsureTask(void) {
   SdrCtx.req = xSemaphoreCreateBinary();
   SdrCtx.done = xSemaphoreCreateBinary();
   SdrCtx.task = xTaskCreateStaticPinnedToCore(SdrTask, "sdr", sizeof(SdrStack) / sizeof(StackType_t), nullptr, 5,
-                                              SdrStack, &SdrTcb, 1);
+                                              SdrStack, &SdrTcb, SDR_CORE);
   return SdrCtx.task != nullptr;
 }
 
@@ -451,7 +515,9 @@ int32_t SdrHostCall(uint32_t op, uint32_t b, uint32_t c) {
 // the window is only kept when a plugin may need it: /sdr.cfg exists (or the built-in commands are compiled in)
 static void SdrWindowRelease(void) {
 #ifdef USE_ESP_SDR_NO_CMDS
+#if CONFIG_IDF_TARGET_ESP32S3
   if (SdrWinBlk && !TfsFileExists("/sdr.cfg")) { heap_caps_free(SdrWinBlk); SdrWinBlk = nullptr; SdrWinInfo[3] = 6; }
+#endif
 #endif
 }
 
@@ -543,6 +609,9 @@ void CmndSdrInfo(void) {
 }
 
 void CmndSdrSpec(void) {
+#if !SDR_SPECTRUM
+  ResponseCmndChar_P(PSTR("NotOnThisChip"));
+#else
   unsigned mhz = XdrvMailbox.payload;
   if (mhz < 100 || mhz > 6000) { ResponseCmndError(); return; }
   if (!SdrEnsureTask()) { ResponseCmndChar_P(PSTR("StackInBlock")); return; }
@@ -556,6 +625,7 @@ void CmndSdrSpec(void) {
   Response_P(PSTR("{\"SdrSpec\":{\"MHz\":%u,\"Rate\":80000000,\"Us\":%u,\"dB\":["), mhz, SdrCtx.capture_us);
   for (unsigned k = 0; k < SDR_FFT_N; k++) ResponseAppend_P(PSTR("%s%d"), k ? "," : "", (int)lroundf(SdrCtx.db[k]));
   ResponseAppend_P(PSTR("]}}"));
+#endif
 }
 
 #endif  // USE_ESP_SDR_NO_CMDS
@@ -578,6 +648,6 @@ bool Xdrv127(uint32_t function) {
   return result;
 }
 
-#endif  // CONFIG_IDF_TARGET_ESP32S3
+#endif  // CONFIG_IDF_TARGET_ESP32S3 || CONFIG_IDF_TARGET_ESP32C3
 #endif  // USE_ESP_SDR
 #endif  // ESP32
