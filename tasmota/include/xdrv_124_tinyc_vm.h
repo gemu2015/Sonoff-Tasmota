@@ -452,7 +452,7 @@ extern uint16_t tc_vm_stack_bytes;
 #include "xdrv_124_tinyc_espnow.h"   // ESP-NOW (USE_TINYC_ESPNOW): espnowBegin/Key/Peer/Send/Available/Recv/Rssi/End
 #include "xdrv_124_tinyc_pcnt.h"     // hardware pulse counter with glitch filter (USE_TINYC_PCNT, ESP32 PCNT): pcntBegin/Read/Clear/End
 
-#define TC_SYSCALL_ABI     35    // V35: pcnt* hardware pulse counter (577-580). V34: ESP-NOW (569-576). V33: sensorGetNaN/isNan (567-568). V32: FTP client (556-566). Every ABI step is listed in tasmota/tinyc/CHANGELOG.md
+#define TC_SYSCALL_ABI     36    // V36: bleAdvRaw/bleAdvBusy (581-582). V35: pcnt* hardware pulse counter (577-580). V34: ESP-NOW (569-576). V33: sensorGetNaN/isNan (567-568). V32: FTP client (556-566). Every ABI step is listed in tasmota/tinyc/CHANGELOG.md
 extern uint32_t Touch_Status(int32_t sel);   // xdrv_55_touch: 0=pressed,1=x,2=y, -1/-2=raw (SYS_TOUCH_GET); declared even on no-touch builds (call is guarded)
 // When bumping TC_RELEASE or TC_SYSCALL_ABI, add the entry to tasmota/tinyc/CHANGELOG.md
 // (and to its ABI table) -- the release text is taken from there. Keep these comments short.
@@ -1573,6 +1573,8 @@ enum TcSyscall {
   SYS_PCNT_READ        = 578, // (unit)                        -> int           32 bit count
   SYS_PCNT_CLEAR       = 579, // (unit)                        -> int 1 ok / 0  count := 0
   SYS_PCNT_END         = 580, // (unit)                        -> int 1 ok / 0  stop and release the unit and its pins
+  SYS_BLE_ADV_RAW      = 581, // (addr6_ref, data_ref, len, ms) -> int 1     send ADV_NONCONN_IND from a random address for ms (0 = stop)
+  SYS_BLE_ADV_BUSY     = 582, // ()                            -> int 1 while the last bleAdvRaw is still on air
   SYS_WEB_REPO_PULLDOWN = 280, // (gref, label_c, json_url_c, index_key_c, dest_path_c) -> void — Scripter smlpd()-style remote JSON directory picker
   SYS_SML_APPLY_PINS    = 281, // (path_c, rx, tx, smlf) -> int — idempotent SML descriptor pin substitution (%0?rxpin%/%0?txpin%/%0?smlf%, leading 0 optional). Inserts "; <template>" comment line above each active line on first call; rebuilds active line from template on subsequent calls. Values are substituted verbatim (e.g. tx=-1 becomes the literal "-1" which SML accepts as "no tx pin"); the original placeholder text is preserved only in the template comment. Returns # subs done, 0 = no change, -1 = err.
   SYS_SML_SCRIPTER_LOAD = 282, // (path_c) -> int — extract >F/>S sections from descriptor, compile to bytecode, run on EverySecond/Every100ms ticks. Subset: lnv0..lnv9, +=/-=/*=//=/=, +-*/% < <= > >= == !=, switch/case/ends, if/endif, sml(m,0,baud), sml(m,1,"HEX"). Returns # sections compiled (0..2), -1 = err.
@@ -7537,6 +7539,8 @@ int  tc_ble_spp_available(void);                         // queued notify bytes
 int  tc_ble_spp_read(uint8_t *out, int max);             // drain the ring
 int  tc_ble_spp_write(const char *chruuid, const uint8_t *buf, int len);  // write, keep the link up
 void tc_ble_spp_close(void);
+int  tc_ble_adv_raw(const uint8_t *addr_msb, const uint8_t *data, int len, int ms);  // raw ADV_NONCONN_IND
+int  tc_ble_adv_busy(void);
 int  tc_ble_gatt_dump(const uint8_t *mac, int addrtype, char *out, int max);  // one-shot: list services+chars
 // GATT server (peripheral) bridge — defined in xdrv_79_tinyc_ble_glue.ino. NimBLE server build +
 // notify run on the main task (tc_ble_srv_loop); these only set request flags / copy buffers.
@@ -18271,6 +18275,24 @@ static int tc_syscall_impl(TcVM *vm, uint16_t id) {
       TC_PUSH(vm, tc_ble_spp_write(uuid, tmp, n));
       break;
     }
+    case SYS_BLE_ADV_RAW: {              // bleAdvRaw(addr6, data, len, ms) -> 1; ms 0 = stop
+      int32_t ms   = TC_POP(vm);
+      int32_t n    = TC_POP(vm);
+      int32_t dref = TC_POP(vm);
+      int32_t aref = TC_POP(vm);
+      uint8_t atmp[6], dtmp[31];
+      int32_t alen = 0, dlen = 0;
+      uint8_t *a = tc_ref_bytes(vm, aref, 6, atmp, sizeof(atmp), &alen);
+      uint8_t *d = tc_ref_bytes(vm, dref, n, dtmp, sizeof(dtmp), &dlen);
+      if (!a || alen < 6 || (ms > 0 && (!d || dlen <= 0))) { TC_PUSH(vm, 0); break; }
+      if (dlen > 31) { dlen = 31; }
+      TC_PUSH(vm, tc_ble_adv_raw(a, d, dlen, ms));
+      break;
+    }
+    case SYS_BLE_ADV_BUSY: {             // bleAdvBusy() -> 1 while on air
+      TC_PUSH(vm, tc_ble_adv_busy());
+      break;
+    }
     case SYS_BLE_SPP_CLOSE: {            // bleSppClose() -> 1
       tc_ble_spp_close();
       TC_PUSH(vm, 1);
@@ -18382,6 +18404,8 @@ static int tc_syscall_impl(TcVM *vm, uint16_t id) {
     case SYS_BLE_SPP_READ:    TC_POP(vm); TC_POP(vm); TC_PUSH(vm, 0); break;
     case SYS_BLE_SPP_WRITE:   TC_POP(vm); TC_POP(vm); TC_POP(vm); TC_PUSH(vm, 0); break;
     case SYS_BLE_SPP_CLOSE:   TC_PUSH(vm, 1); break;
+    case SYS_BLE_ADV_RAW:     TC_POP(vm); TC_POP(vm); TC_POP(vm); TC_POP(vm); TC_PUSH(vm, 0); break;
+    case SYS_BLE_ADV_BUSY:    TC_PUSH(vm, 0); break;
     case SYS_BLE_GATT_DUMP:   TC_POP(vm); TC_POP(vm); TC_POP(vm); TC_PUSH(vm, 0); break;
     case SYS_BLE_SRV_INIT:    TC_POP(vm); TC_PUSH(vm, 0); break;
     case SYS_BLE_SRV_SERVICE: TC_POP(vm); TC_PUSH(vm, 0); break;

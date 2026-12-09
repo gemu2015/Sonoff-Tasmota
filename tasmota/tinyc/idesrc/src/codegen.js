@@ -65,6 +65,8 @@ const BUILTINS = {
     'bleSppRead':       { syscall: Syscall.BLE_SPP_READ,    args: 2, returns: true, strArgs: [0], intArgs: [1] },
     'bleSppWrite':      { syscall: Syscall.BLE_SPP_WRITE,   args: 3, returns: true, constArgs: [0], strArgs: [1], intArgs: [2] },
     'bleSppClose':      { syscall: Syscall.BLE_SPP_CLOSE,   args: 0, returns: true },
+    'bleAdvRaw':        { syscall: Syscall.BLE_ADV_RAW,     args: 4, returns: true, strArgs: [0, 1], intArgs: [2, 3] },
+    'bleAdvBusy':       { syscall: Syscall.BLE_ADV_BUSY,    args: 0, returns: true },
     'bleGattDump':      { syscall: Syscall.BLE_GATT_DUMP,   args: 3, returns: true, strArgs: [0, 2], intArgs: [1] },
 
     // BLE GATT server (peripheral): bleServer()/bleService()/bleChar()/bleServerStart() to set up,

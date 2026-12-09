@@ -5881,6 +5881,26 @@ proprietary serial service almost always uses.
 | `int bleSppClose()` | Disconnect |
 | `int bleGattDump(char mac[], int addrtype, char out[])` | One-shot: connect, list every service and characteristic with its properties (`R`/`W`/`w`/`N`/`I`) as text, disconnect. Returns the text length |
 
+#### Raw advertising (broadcast, no connection) — ABI 36
+
+Instead of connecting, *broadcast* a raw BLE advertising packet. This is a transmitter, not a
+client — use it to imitate a beacon or a BLE remote control.
+
+| Signature | Meaning |
+|---|---|
+| `int bleAdvRaw(byte addr[6], byte data[], int len, int ms)` | Advertise `data` (`len` ≤ 31 B of raw AD structures) as an `ADV_NONCONN_IND` from random address `addr` (MSB first) for `ms` ms (≤ 10000). `ms = 0` or `len = 0` stops. Returns 1 |
+| `int bleAdvBusy()` | 1 while the last `bleAdvRaw` is still on air, else 0 |
+
+⚠️ **`BLEMode 1` is required.** Tasmota's default continuous BLE scan holds the controller and the
+address change is refused with `BLE: bleAdvRaw failed rc=524` (HCI "command disallowed"). Set
+`BLEMode 1` (scan on demand) once — a program can do it itself with `tasmDefer("BLEMode 1")` in
+`main()`. Needs `SetOption115 1` and a `USE_TINYC_BLE` firmware.
+
+Sequence several packets with `Every50ms()` + `bleAdvBusy()`: start the next step only once the
+previous one has finished. `examples/ble_lamp_replay.tc` replays recorded presses of two HF1630E
+("HFKJ") ceiling-lamp remotes (the lamp ignores the rolling counter, so a recorded press replays
+indefinitely; each remote is bound to its own lamp).
+
 **Run `bleGattDump()` first on any unfamiliar device.** A proprietary UUID cannot be looked up in a
 datasheet — the device has to be asked. `examples/ble_gatt_explore.tc` wraps this in three console
 commands (scan → pick MAC → dump).

@@ -22,6 +22,7 @@ running.
 
 | ABI | Firmware | Change |
 |---|---|---|
+| 36 | (next) | Raw BLE advertising: `bleAdvRaw(addr6, data, len, ms)` sends an ADV_NONCONN_IND from a chosen random address, `bleAdvBusy()` (581–582). Needs USE_TINYC_BLE and `BLEMode 1` (the continuous scan blocks the address change, rc=524) |
 | 35 | 1.6.80 | Hardware pulse counter (ESP32 PCNT) with a glitch filter: `pcntBegin`, `pcntRead`, `pcntClear`, `pcntEnd` (577–580) |
 | 34 | 1.6.78 | ESP-NOW: `espnowBegin`, `espnowKey`, `espnowPeer`, `espnowSend`, `espnowAvailable`, `espnowRecv`, `espnowRssi`, `espnowEnd` (569–576) |
 | 33 | 1.6.76 | `sensorGetNaN`, `isNan` (567–568) |

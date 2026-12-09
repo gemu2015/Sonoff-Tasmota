@@ -1,0 +1,254 @@
+// ble_lamp_replay.tc - two HF1630E ("HFKJ") BLE ceiling-lamp remotes, replayed.
+// bleAdvRaw, firmware ABI 36, USE_TINYC_BLE + SetOption115 1, BLEMode 1.
+//
+// The remotes send BLE advertising only: ADV_NONCONN_IND from 01:02:03:04:05:06,
+// manufacturer data 0xFFFF, "HFKJ", 16 changing (scrambled/counter) bytes.
+// The lamp does NOT check the changing part - a recorded press replays any number
+// of times. Recorded 09.12.2026 with a HackRF at 2402 MHz.
+//
+// Both remotes: all six keys recorded (FB1's packets do NOT drive FB2's lamp -
+// each remote is bound to its own lamp, confirmed 09.12.2026).
+//
+// Console: LAMP[2]EIN|AUS|HELLER|DUNKLER|WARM|KALT  (2 = second remote)
+
+byte addr[6];
+byte pk[31];
+char hx[64];
+char line[200];
+int  code = 0;    // remote*10 + key, currently playing
+int  step = -1;   // -1 idle
+int  sent = 0;
+int  ui_cmd = 0;  // set by the web buttons (seva)
+
+// fill hx with the 16 varying bytes of code q, step s; returns ms, 0 = end
+// q = remote*10 + key (1 ein 2 aus 3 heller 4 dunkler 5 warm 6 kalt)
+int stepData(int q, int s) {
+    if (q == 11) {
+        if (s == 0) { sprintf(hx, "%s", "230fd3cb47a7d17584af96fbf0c20a55"); return 130; }
+        if (s == 1) { sprintf(hx, "%s", "1625e7b8549ac46077bd81cfe4bc6630"); return 130; }
+        if (s == 2) { sprintf(hx, "%s", "0735f9e7638bb551689fc8cb00da41f4"); return 820; }
+    }
+    if (q == 12) {
+        if (s == 0) { sprintf(hx, "%s", "e4edab0a866892af455567db5024b3ef"); return 175; }
+        if (s == 1) { sprintf(hx, "%s", "7b8f5363efff29dcdce11cb9be803f2d"); return 870; }
+    }
+    if (q == 13) {
+        if (s == 0) { sprintf(hx, "%s", "78ca9066f2fc26d8d9267f537a1bd254"); return 154; }
+        if (s == 1) { sprintf(hx, "%s", "9eebad40cc224cfaffa8d611f479aa90"); return 154; }
+        if (s == 2) { sprintf(hx, "%s", "99e9ad45d11d47f9fac5fcd4d78447b0"); return 154; }
+        if (s == 3) { sprintf(hx, "%s", "513e067d19d5ff21b2f0b6b7ae5961ab"); return 154; }
+        if (s == 4) { sprintf(hx, "%s", "69d79b5501ed17c9ca6037173e993e02"); return 154; }
+        if (s == 5) { sprintf(hx, "%s", "07561ae7638bb55368323ab96c1ff16d"); return 154; }
+        if (s == 6) { sprintf(hx, "%s", "16662cb8549ac46277c1caea0160c50f"); return 860; }
+    }
+    if (q == 14) {
+        if (s == 0) { sprintf(hx, "%s", "990bcf45d11d47f9fac5fef3d88c9cbc"); return 154; }
+        if (s == 1) { sprintf(hx, "%s", "1c8d4bc24ea0ca7c7d4d976d52c4ef8b"); return 154; }
+        if (s == 2) { sprintf(hx, "%s", "7828ee66f2fc26d8d926797479db2918"); return 154; }
+        if (s == 3) { sprintf(hx, "%s", "e453190a866892b4455eeac439e3598c"); return 154; }
+        if (s == 4) { sprintf(hx, "%s", "7b29ed63efff29d7dce132bf6470fe37"); return 154; }
+        if (s == 5) { sprintf(hx, "%s", "b26b451cb836607e137117f52a781f39"); return 154; }
+        if (s == 6) { sprintf(hx, "%s", "8f0fd32fdb133debf0e366d9bba6a542"); return 154; }
+        if (s == 7) { sprintf(hx, "%s", "e15a220d89658fb1427a503a220f045d"); return 830; }
+    }
+    if (q == 15) {
+        if (s == 0) { sprintf(hx, "%s", "694e165501ed17c7ca9573e30accfb96"); return 131; }
+        if (s == 1) { sprintf(hx, "%s", "51a76b7d19d5ff1fb2e07f48bbb18642"); return 131; }
+        if (s == 2) { sprintf(hx, "%s", "07dea2e7638bb55568da4a8ec59f87d6"); return 131; }
+        if (s == 3) { sprintf(hx, "%s", "16eeb4b8549ac46477c172ede0d8c98b"); return 131; }
+        if (s == 4) { sprintf(hx, "%s", "2304c8cb47a7d17184c36df1dcbe50a4"); return 131; }
+        if (s == 5) { sprintf(hx, "%s", "0aecb2b4608eb8686bb194c5f0b041e1"); return 131; }
+        if (s == 6) { sprintf(hx, "%s", "e140080d89658faf42f131b7ae00c226"); return 131; }
+        if (s == 7) { sprintf(hx, "%s", "ffdb9fdf6b83ad5d6062ab363d070c20"); return 131; }
+        if (s == 8) { sprintf(hx, "%s", "b211d31cb836608013fd5179a4e49111"); return 830; }
+    }
+    if (q == 16) {
+        if (s == 0) { sprintf(hx, "%s", "1614dab8549ac46477c1d8ea02c0bf42"); return 177; }
+        if (s == 1) { sprintf(hx, "%s", "9eaf6140cc224cfcff4610736943d2a9"); return 177; }
+        if (s == 2) { sprintf(hx, "%s", "99b57945d11d47f7fac5b8d4d8f420b3"); return 177; }
+        if (s == 3) { sprintf(hx, "%s", "517a427d19d5ff1fb2f0eab7ad6125e5"); return 177; }
+        if (s == 4) { sprintf(hx, "%s", "69a3675501ed17c7ca607b173dd919fd"); return 177; }
+        if (s == 5) { sprintf(hx, "%s", "e4edab0a866892b2455567da4ad485df"); return 177; }
+        if (s == 6) { sprintf(hx, "%s", "7b8f5363efff29d9dce11cb86408de3b"); return 830; }
+    }
+    if (q == 21) {
+        if (s == 0) { sprintf(hx, "%s", "235a16fdaba7d175843e46645933535e"); return 154; }
+        if (s == 1) { sprintf(hx, "%s", "0a521806b48eb86c6bb1facbf0b006ac"); return 154; }
+        if (s == 2) { sprintf(hx, "%s", "07783c198f8bb5516893b5d70ca68a11"); return 830; }
+    }
+    if (q == 22) {
+        if (s == 0) { sprintf(hx, "%s", "7bcb8f9503ff29dcdce1d8b9be806ac8"); return 154; }
+        if (s == 1) { sprintf(hx, "%s", "1c672df0aaa0ca777d2b578d725e5423"); return 154; }
+        if (s == 2) { sprintf(hx, "%s", "78ca909406fc26dbd9267f52775b2e15"); return 154; }
+        if (s == 3) { sprintf(hx, "%s", "9eebad7228224cf9ffa8d610f5d14e5a"); return 154; }
+        if (s == 4) { sprintf(hx, "%s", "99e9ad73251d47fafac5fcd5dabc9bb9"); return 830; }
+    }
+    if (q == 23) {
+        if (s == 0) { sprintf(hx, "%s", "07bc80198f8bb5536893f1d60d7ea774"); return 154; }
+        if (s == 1) { sprintf(hx, "%s", "168c520ac09ac46277c150ea01603ba0"); return 154; }
+        if (s == 2) { sprintf(hx, "%s", "692cf4a315ed17c9ca1d695c7f5c1131"); return 830; }
+    }
+    if (q == 24) {
+        if (s == 0) { sprintf(hx, "%s", "23b87cfdaba7d16f84c331f1e6ce0a31"); return 154; }
+        if (s == 1) { sprintf(hx, "%s", "0ab07606b48eb8666bb120c5eaa8971e"); return 154; }
+        if (s == 2) { sprintf(hx, "%s", "993c0473251d47f9fa39b57f6528f687"); return 154; }
+        if (s == 3) { sprintf(hx, "%s", "9e36fc7228224cfaffcb48efd556c1f2"); return 154; }
+        if (s == 4) { sprintf(hx, "%s", "690ad2a315ed17c9ca953fe3093c6a09"); return 154; }
+        if (s == 5) { sprintf(hx, "%s", "51f3b74bfdd5ff21b2e0c348bca938fb"); return 830; }
+    }
+    if (q == 25) {
+        if (s == 0) { sprintf(hx, "%s", "23e29efdaba7d171844beb6954364be7"); return 154; }
+        if (s == 1) { sprintf(hx, "%s", "0aca9006b48eb8686bb172c5f0b05708"); return 154; }
+        if (s == 2) { sprintf(hx, "%s", "0700c4198f8bb55568932dd90ca6bbad"); return 154; }
+        if (s == 3) { sprintf(hx, "%s", "16d0960ac09ac46477c194ede0d8bf5e"); return 154; }
+        if (s == 4) { sprintf(hx, "%s", "b22ff9ee5c36608013d260a0cb0f3e26"); return 154; }
+        if (s == 5) { sprintf(hx, "%s", "8f4b0f8137133dedf0e32ad9bc86b132"); return 830; }
+    }
+    if (q == 26) {
+        if (s == 0) { sprintf(hx, "%s", "e438feb8726892b24563a8c4399e4853"); return 154; }
+        if (s == 1) { sprintf(hx, "%s", "7863299406fc26d6d9de4ebbc0433525"); return 154; }
+        if (s == 2) { sprintf(hx, "%s", "1cfec4f0aaa0ca7a7d26df93787b3cc7"); return 830; }
+    }
+    return 0;
+}
+
+int startStep() {
+    int ms = stepData(code, step);
+    if (ms == 0) { step = -1; sent = sent + 1; return 0; }
+    // AD: len 0x1e, type 0xff, company 0xffff, 0xff, "HFKJ", 16 bytes, 6 x 0xff
+    pk[0] = 0x1e; pk[1] = 0xff; pk[2] = 0xff; pk[3] = 0xff; pk[4] = 0xff;
+    pk[5] = 0x48; pk[6] = 0x46; pk[7] = 0x4b; pk[8] = 0x4a;
+    byte v[16];
+    hex2bin(hx, 32, v);
+    for (int i = 0; i < 16; i++) { pk[9 + i] = v[i]; }
+    for (int i = 25; i < 31; i++) { pk[i] = 0xff; }
+    bleAdvRaw(addr, pk, 31, ms);
+    return 1;
+}
+
+void Every50ms() {
+    if (step < 0 && ui_cmd != 0) {
+        code = ui_cmd;
+        ui_cmd = 0;
+        step = 0;
+        startStep();
+        return;
+    }
+    if (step < 0) { return; }
+    if (bleAdvBusy() == 1) { return; }
+    step = step + 1;
+    startStep();
+}
+
+int keyOf(char cmd[]) {
+    if (strcmp(cmd, "EIN") == 0)     { return 1; }
+    if (strcmp(cmd, "AUS") == 0)     { return 2; }
+    if (strcmp(cmd, "HELLER") == 0)  { return 3; }
+    if (strcmp(cmd, "DUNKLER") == 0) { return 4; }
+    if (strcmp(cmd, "WARM") == 0)    { return 5; }
+    if (strcmp(cmd, "KALT") == 0)    { return 6; }
+    return 0;
+}
+
+void Command(char cmd[]) {
+    int remote = 1;
+    char key[16];
+    if (strStartsWith(cmd, "2")) { remote = 2; strSub(key, cmd, 1, 0); }
+    else { strcpy(key, cmd); }
+    int k = keyOf(key);
+    if (k == 0) {
+        sprintf(line, "LAMP[2]EIN|AUS|HELLER|DUNKLER|WARM|KALT, sent %d", sent);
+        responseCmnd(line);
+        return;
+    }
+    code = remote * 10 + k;
+    step = 0;
+    startStep();
+    responseCmnd("sending");
+}
+
+// --- web panel: two remotes, remote look of gm24g_lamp_lite.tc ---
+void WebCall() {
+    sprintf(line, "{s}Lampe (BLE) gesendet{m}%d{e}", sent);
+    webSend(line);
+}
+
+void panel_css() {
+    webSend("<style>#blp div{box-sizing:border-box;padding:0}");
+    webSend("#blp button{box-sizing:border-box;line-height:1;margin:0;");
+    webSend("display:inline-flex;align-items:center;justify-content:center}");
+    webSend("</style>");
+}
+
+void panel_js() {
+    webSend("<script>function blb(e,v,i){seva(v,i);");
+    webSend("e.style.transform='scale(.85)';");
+    webSend("setTimeout(function(){e.style.transform='';},260);}</script>");
+}
+
+void top_btn(int q, char sym[]) {
+    sprintf(line, "<button onclick='blb(this,%d,%d)' style='", q, varIdx(ui_cmd));
+    webSend(line);
+    webSend("border:0;cursor:pointer;font-family:inherit;color:#111;");
+    webSend("background:#fff;border-radius:24px;width:72px;height:42px;");
+    webSend("box-shadow:0 1px 3px rgba(0,0,0,.35);font-size:20px;");
+    webSend("display:flex;align-items:center;justify-content:center;margin:4px auto;");
+    sprintf(line, "'>%s</button>", sym);
+    webSend(line);
+}
+
+void ring_btn(int q, int x, int y, char tip[]) {
+    sprintf(line, "<button title='%s' onclick='blb(this,%d,%d)' style='",
+            tip, q, varIdx(ui_cmd));
+    webSend(line);
+    webSend("border:0;cursor:pointer;background:transparent;padding:0;");
+    webSend("position:absolute;width:42px;height:42px;border-radius:50%;");
+    webSend("display:flex;align-items:center;justify-content:center;");
+    sprintf(line, "left:%dpx;top:%dpx;'>", x, y);
+    webSend(line);
+    webSend("<span style='width:10px;height:10px;border-radius:50%;");
+    webSend("background:#f2f2f2;display:block'></span></button>");
+}
+
+void one_remote(int base, char name[]) {
+    webSend("<div style='display:inline-block;vertical-align:top;");
+    webSend("max-width:224px;margin:6px;padding:14px 10px 12px;");
+    webSend("background:linear-gradient(#fdfdfd,#eeeeef);border-radius:110px 110px 90px 90px/140px 140px 104px 104px;");
+    webSend("box-shadow:0 2px 10px rgba(0,0,0,.25);text-align:center'>");
+    sprintf(line, "<div style='font-size:12px;color:#444;font-weight:bold'>%s</div>", name);
+    webSend(line);
+    top_btn(base + 1, "&#124;");
+    top_btn(base + 2, "&#9675;");
+    webSend("<div style='position:relative;width:150px;height:150px;margin:10px auto 8px;");
+    webSend("border-radius:50%;background:radial-gradient(circle,#3a3a3a 0 34%,#1b1b1b 35% 100%);");
+    webSend("box-shadow:inset 0 1px 3px rgba(255,255,255,.15)'>");
+    webSend("<div style='position:absolute;left:45px;top:45px;width:60px;height:60px;");
+    webSend("border-radius:50%;background:linear-gradient(#fbfbfb,#e8e8e8);");
+    webSend("box-shadow:0 1px 3px rgba(0,0,0,.45)'></div>");
+    ring_btn(base + 3, 54,  2, "heller");
+    ring_btn(base + 4, 54, 106, "dunkler");
+    ring_btn(base + 5,  2, 54, "warm");
+    ring_btn(base + 6, 106, 54, "kalt");
+    webSend("</div></div>");
+}
+
+void WebPage() {
+    panel_css();
+    panel_js();
+    webSend("<div id='blp' style='text-align:center'>");
+    one_remote(10, "Fernbedienung 1");
+    one_remote(20, "Fernbedienung 2");
+    webSend("<div style='font-size:10px;color:#666;margin:4px 0 8px'>");
+    webSend("oben Ein/Aus &middot; Ring: oben/unten heller/dunkler, links/rechts warm/kalt</div>");
+    webSend("</div>");
+}
+
+int main() {
+    addr[0] = 0x01; addr[1] = 0x02; addr[2] = 0x03;
+    addr[3] = 0x04; addr[4] = 0x05; addr[5] = 0x06;
+    addCommand("LAMP");
+    // Tasmota's continuous BLE scan blocks changing the own address (rc=524):
+    // scan on demand only.
+    tasmDefer("BLEMode 1");
+    return 0;
+}

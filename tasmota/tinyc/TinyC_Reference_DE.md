@@ -5740,6 +5740,27 @@ adressieren kann — und genau die benutzt ein proprietärer serieller Dienst fa
 | `int bleSppClose()` | Trennen |
 | `int bleGattDump(char mac[], int addrtype, char out[])` | Einmalig: verbinden, alle Dienste und Charakteristiken mit ihren Eigenschaften (`R`/`W`/`w`/`N`/`I`) als Text auflisten, trennen. Liefert die Textlänge |
 
+#### Rohe Werbung (Broadcast, ohne Verbindung) — ABI 36
+
+Statt zu verbinden, ein rohes BLE-Werbepaket *senden*. Das ist ein Sender, kein Client — damit lässt
+sich ein Beacon oder eine BLE-Fernbedienung nachbilden.
+
+| Signatur | Bedeutung |
+|---|---|
+| `int bleAdvRaw(byte addr[6], byte data[], int len, int ms)` | `data` (`len` ≤ 31 B rohe AD-Strukturen) als `ADV_NONCONN_IND` von der Zufallsadresse `addr` (höchstwertiges Byte zuerst) für `ms` ms (≤ 10000) senden. `ms = 0` oder `len = 0` stoppt. Liefert 1 |
+| `int bleAdvBusy()` | 1 solange das letzte `bleAdvRaw` noch sendet, sonst 0 |
+
+⚠️ **`BLEMode 1` ist nötig.** Tasmotas voreingestellte Dauersuche hält den Controller, und der
+Adresswechsel wird mit `BLE: bleAdvRaw failed rc=524` (HCI „command disallowed") abgelehnt. Einmal
+`BLEMode 1` (Suche nur auf Anfrage) setzen — ein Programm kann das selbst mit `tasmDefer("BLEMode 1")`
+in `main()`. Braucht `SetOption115 1` und eine `USE_TINYC_BLE`-Firmware.
+
+Mehrere Pakete mit `Every50ms()` + `bleAdvBusy()` nacheinander senden: den nächsten Schritt erst
+starten, wenn der vorige fertig ist. `examples/ble_lamp_replay.tc` spielt aufgezeichnete Tastendrücke
+zweier HF1630E-Deckenlampen-Fernbedienungen („HFKJ") ab (die Lampe prüft den Zähler nicht, ein
+aufgezeichneter Druck lässt sich beliebig oft wiederholen; jede Fernbedienung ist an ihre eigene Lampe
+gebunden).
+
 **Bei jedem unbekannten Gerät zuerst `bleGattDump()` laufen lassen.** Eine proprietäre UUID
 steht in keinem Datenblatt — man muss das Gerät fragen. `examples/ble_gatt_explore.tc`
 verpackt das in drei Konsolenkommandos (scannen → MAC wählen → auslesen).
