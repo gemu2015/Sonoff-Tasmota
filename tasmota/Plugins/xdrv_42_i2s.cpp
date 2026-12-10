@@ -286,9 +286,9 @@ typedef struct {
 #define GPIO_BCK 7
 #define GPIO_WS 8
 #define GPIO_DIN 18
-#define GPIO_APWR 49
-#define GPIO_MC 49
-#define GPIO_PDMC 49      // PDM mic clock — referenced in MODULE_DESCRIPTOR10 below
+#define GPIO_APWR 255     // "none": above every chip's pin count (49 is a real pin on the P4 and S31)
+#define GPIO_MC 255
+#define GPIO_PDMC 255     // PDM mic clock — referenced in MODULE_DESCRIPTOR10 below
 #else
 
 #if 1
@@ -296,15 +296,15 @@ typedef struct {
 #define GPIO_DIN 16
 #define GPIO_BCK 10
 #define GPIO_WS 18
-#define GPIO_MC 49
-#define GPIO_PDMC 49
+#define GPIO_MC 255
+#define GPIO_PDMC 255
 #else
 #define GPIO_DOUT 15
 #define GPIO_BCK 17
 #define GPIO_WS 47
 #endif
 
-#define GPIO_APWR 49
+#define GPIO_APWR 255     // "none": above every chip's pin count (49 is a real pin on the P4 and S31)
 
 #endif
 
