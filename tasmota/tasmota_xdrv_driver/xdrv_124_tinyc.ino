@@ -2817,7 +2817,10 @@ static const char *TinyCMoveSlot(uint8_t slot_num, bool to_flash) {
   char mname[16];
   if (!TinyCModuleName(path, mname)) return "bad file name";
   if (!plugins.ready) return "no plugin partition";
-  const bool was_running = s && s->running;
+  // A slot whose main() has returned is idle and event driven (callbacks, web handlers, commands): s->running is false for it, but it
+  // is just as alive. `started` is true from TinyCStartVM() until TinyCStopVM(), i.e. exactly "was started and not stopped".
+  // With s->running alone such a program came back loaded but dead after the move (Hans, ESP32-C3, 25.11.2026).
+  const bool was_running = s && (s->running || s->started);
 
   if (to_flash) {
     if (s && s->program_in_flash) return "already in plugin flash";
@@ -2966,6 +2969,38 @@ static bool tc_tcb_meta(FS *fs, const char *path,
   }
   return ok;
 }
+
+#if defined(TC_XTCB)
+// The same TLV records as tc_tcb_meta(), read from a program that lies in memory: the plugin flash copy of a slot. After TinyCToFlash
+// the .tcb file is gone from the file system, and the slot row and the repository's update check need the name and version anyway.
+static bool tc_tcb_meta_mem(const uint8_t *bin, uint32_t size, char *name, size_t nsz, char *ver, size_t vsz) {
+  if (name && nsz) name[0] = 0;
+  if (ver && vsz) ver[0] = 0;
+  if (!bin || size < 40) return false;
+  uint32_t magic = ((uint32_t)TC_READ_BYTE(&bin[0]) << 24) | ((uint32_t)TC_READ_BYTE(&bin[1]) << 16) |
+                   ((uint32_t)TC_READ_BYTE(&bin[2]) << 8) | TC_READ_BYTE(&bin[3]);
+  uint16_t version = (TC_READ_BYTE(&bin[4]) << 8) | TC_READ_BYTE(&bin[5]);
+  uint16_t hsize   = (TC_READ_BYTE(&bin[20]) << 8) | TC_READ_BYTE(&bin[21]);
+  if (magic != TC_MAGIC || version < 6 || hsize <= 40 || hsize > 40 + 512 || hsize > size) return false;
+  bool ok = false;
+  uint16_t mlen = hsize - 40, i = 0;
+  while (i + 2 <= mlen) {
+    uint8_t tag = TC_READ_BYTE(&bin[40 + i]), len = TC_READ_BYTE(&bin[40 + i + 1]);
+    if (i + 2 + len > mlen) break;                 // truncated record: stop, don't guess
+    char *dst = nullptr; size_t dsz = 0;
+    if      (tag == 1) { dst = name; dsz = nsz; }
+    else if (tag == 3) { dst = ver;  dsz = vsz; }
+    if (dst && dsz) {
+      size_t n = (len < dsz - 1) ? len : dsz - 1;
+      for (size_t k = 0; k < n; k++) { dst[k] = (char)TC_READ_BYTE(&bin[40 + i + 2 + k]); }
+      dst[n] = 0;
+      ok = true;
+    }
+    i += 2 + len;
+  }
+  return ok;
+}
+#endif
 
 // A new VERSION of a script usually comes under a new file name (the IDE names a locally loaded file "slot<N>-<name>", so
 // slot0-steuve_v005.tcb -> slot0-steuve_v006.tcb) and with it a new, EMPTY .pvs: every saved setting seems to be gone, and the
@@ -3257,6 +3292,12 @@ static void HandleTinyCPage(void) {
         if (!tc_tcb_meta(ufsp, fname, mname, sizeof(mname), nullptr, 0, mver, sizeof(mver)) && ffsp && ffsp != ufsp) {
           tc_tcb_meta(ffsp, fname, mname, sizeof(mname), nullptr, 0, mver, sizeof(mver));
         }
+#if defined(TC_XTCB)
+        // a program moved to the plugin flash has no file any more: read name and version from the flash copy
+        if (!mname[0] && !mver[0] && s && s->program_in_flash && s->program) {
+          tc_tcb_meta_mem(s->program, s->program_size, mname, sizeof(mname), mver, sizeof(mver));
+        }
+#endif
       }
 #endif
       tc_version_display(mver, vshow, sizeof(vshow));

@@ -31,6 +31,10 @@
 #include <FS.h>
 
 extern FS *usbfsp;               // defined in xdrv_50, nullptr while no stick is mounted
+extern FS *dfsp;                 // file system the file manager (UfsList, UfsDirectory) works on
+extern FS *ufsp;
+extern FS *ffsp;
+extern uint8_t ufs_dir;          // 0 active, 1 SD, 2 flash, 3 USB, 4 USB2
 
 #define USBS31_START_DELAY_S    5
 
@@ -75,6 +79,10 @@ static void UsbS31MountTask(void *arg) {
 static void UsbS31Unmount(void) {
   if (UsbS31.mounted) {
     usbfsp = nullptr;            // nobody gets new access
+    if (dfsp == &UsbS31.fs) {    // the file manager was showing the stick: back to the card / flash, UfsList must not walk a dead volume
+      dfsp = ufsp ? ufsp : ffsp;
+      ufs_dir = (ufsp && ffsp && ufsp != ffsp) ? 1 : 0;
+    }
     UsbS31.fs.end();
     UsbS31.mounted = false;
     AddLog(LOG_LEVEL_INFO, PSTR("USB: /usb unmounted"));
