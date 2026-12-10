@@ -105,8 +105,14 @@ typedef signed char     picopal_int8;
 typedef signed short    picopal_int16;
 typedef signed int      picopal_int32;
 
+#if defined(__riscv) && !defined(__riscv_flen)
+#include "picotts_softfloat.h"
+typedef pico_sf         picopal_single;
+typedef pico_sf         picopal_double;
+#else
 typedef float           picopal_single;
 typedef float           picopal_double;
+#endif
 
 typedef unsigned char     picopal_char;
 

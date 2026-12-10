@@ -23,12 +23,26 @@
 #endif
 
 // float helpers through the jump table (picopal_double is float in the plugin build)
+#if defined(__riscv) && !defined(__riscv_flen)
+// soft-float RISC-V: the float type is pico_sf (picotts_softfloat.h); bit patterns in integer registers
+#define PICO_JT_F1(n, A)    (pico_sf((( uint32_t (*)(uint32_t) ) PICO_JT[n])(pico_sf(A).b), 0))
+#define PICO_FDIV(A, B)  (pico_sf((( uint32_t (*)(uint32_t, uint32_t) ) PICO_JT[39])(pico_sf(A).b, pico_sf(B).b), 0))
+#define PICO_SINF(A)     PICO_JT_F1(205, A)
+#define PICO_COSF(A)     PICO_JT_F1(206, A)
+#define PICO_SQRTF(A)    PICO_JT_F1(208, A)
+#define PICO_EXPF(A)     PICO_JT_F1(215, A)
+#define PICO_FABSF(A)    (pico_sf(pico_sf(A).b & 0x7FFFFFFFu, 0))
+// a float constant in a function body (gen_picotts.py wraps them): its bit pattern at compile time
+#define PICO_FK(x)       (pico_sf(x))
+#else
 #define PICO_FDIV(A, B)  ((( float (*)(float, float) ) PICO_JT[39])((A), (B)))
 #define PICO_SINF(A)     ((( float (*)(float) )        PICO_JT[205])((A)))
 #define PICO_COSF(A)     ((( float (*)(float) )        PICO_JT[206])((A)))
 #define PICO_SQRTF(A)    ((( float (*)(float) )        PICO_JT[208])((A)))
 #define PICO_EXPF(A)     ((( float (*)(float) )        PICO_JT[215])((A)))
 #define PICO_FABSF(A)    ((A) < 0.0f ? -(A) : (A))
+#define PICO_FK(x)       (x)
+#endif
 
 // ---- string functions ----------------------------------------------------------------------
 MODULE_PART picopal_int32 picopal_atoi(const picopal_char *s) {

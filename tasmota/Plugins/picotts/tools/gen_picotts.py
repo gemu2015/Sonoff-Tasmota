@@ -48,6 +48,14 @@ KEYWORDS = {"this": "thiz", "class": "klass"}
 
 # file specific textual edits: (file, old, new)  - each must match exactly once
 EDITS = [
+    # struct copies: RISC-V gcc emits a call of the firmware's memcpy for them (blib_audit CALL-OUT)
+    ("picopr.c", "pr->rbestpath.rele[li] = pr->ractpath.rele[li];",
+     "picopal_mem_copy(&pr->ractpath.rele[li], &pr->rbestpath.rele[li], sizeof(pr->rbestpath.rele[li]));"),
+    ("picospho.c", "spho->headx[i++] = spho->headx[j++];",
+     "picopal_mem_copy(&spho->headx[j], &spho->headx[i], sizeof(spho->headx[i])); i++; j++;"),
+    # int and float operands in one ?: are ambiguous for the soft-float class (picotts_softfloat.h); the
+    # cast gives the same code on Xtensa
+    ("picosig2.c", "E = (E > 5) ? 9 : (E > 1) ? 2 * E - 1 : E;", "E = (E > 5) ? (picoos_single)9 : (E > 1) ? 2 * E - 1 : E;"),
     # a function-local static counter that only feeds a debug message
     ("picosig.c", "static int nFrame = 0;", "int nFrame = 0;"),
     # C++ does not increment enums
@@ -375,11 +383,67 @@ def restore(src, code, strings, functions=False):
 
 def float_fix(text):
     """whatever double is left: casts, math functions, floating point constants"""
-    text = re.sub(r"\(\s*double\s*\)", "(float)", text)
+    text = re.sub(r"\(\s*double\s*\)", "(picoos_single)", text)
+    text = re.sub(r"\(\s*float\s*\)", "(picoos_single)", text)     # same type on Xtensa, the class on RISC-V
     text = re.sub(r"\bsqrt\s*\(", "PICO_SQRTF(", text)
     text = re.sub(r"\bexp\s*\(", "PICO_EXPF(", text)
     return re.sub(r"(?<![\w.])(\d+\.\d*(?:[eE][-+]?\d+)?|\.\d+(?:[eE][-+]?\d+)?|\d+[eE][-+]?\d+)(?![\w.])(?!f)",
                   lambda m: m.group(1) + "f", text)
+
+
+FLOAT_LIT = re.compile(r"(?<![\w.])((?:\d+\.\d*(?:[eE][-+]?\d+)?|\.\d+(?:[eE][-+]?\d+)?|\d+[eE][-+]?\d+)f)(?![\w.])")
+
+
+def wrap_float_consts(code):
+    """float constants inside function bodies -> PICO_FK(x)
+
+    On the soft-float RISC-V build (C3/C6/S31 plugin, _32r) GCC loads a float constant from the HOST .rodata
+    (lui+lw of an absolute address, blib_audit PTR-FW); PICO_FK makes it an integer immediate instead
+    (picotts_plugin_pal.h). On Xtensa PICO_FK(x) is (x): the compiled Xtensa plugin is unchanged.
+    Not wrapped: constants at file scope and in static initialisers (must stay constant expressions) and
+    `c * PICODSP_WGT_SHIFT`, which the compiler folds into an integer anyway."""
+    out = []
+    depth = 0
+    stmt = 0                          # start of the current statement in `code`
+    i, n = 0, len(code)
+    while i < n:
+        c = code[i]
+        if c == "\x03":                   # preprocessor line placeholder
+            j = code.find("\x04", i)
+            out.append(code[i:j + 1])
+            i = j + 1
+            stmt = i
+            continue
+        if c in "{};":
+            depth += (c == "{") - (c == "}")
+            out.append(c)
+            i += 1
+            stmt = i
+            continue
+        if depth > 0 and (c.isdigit() or c == "."):
+            m = FLOAT_LIT.match(code, i)
+            if m and (i == 0 or not (code[i - 1].isalnum() or code[i - 1] in "_.")):
+                after = code[m.end():m.end() + 40]
+                static = re.match(r"\s*static\b", code[stmt:i]) is not None
+                if static or re.match(r"\s*\*\s*PICODSP_WGT_SHIFT\b", after):
+                    out.append(m.group(1))
+                else:
+                    out.append("PICO_FK(%s)" % m.group(1))
+                i = m.end()
+                continue
+            # an integer or identifier part: copy the whole token so "1.5" inside "x1.5" is not split
+            m = re.match(r"[\w.]+", code[i:])
+            out.append(m.group(0))
+            i += len(m.group(0))
+            continue
+        if c.isalpha() or c == "_":
+            m = re.match(r"\w+", code[i:i + 200])
+            out.append(m.group(0))
+            i += len(m.group(0))
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
 
 
 def kb_arrays(pico_dir):
@@ -524,6 +588,7 @@ def transform(fname, text, strings, functions=True):
         code = float_fix(code)
         FUNC_NAMES.update(func_names(code))
         code, nfun = mark_functions(code)
+        code = wrap_float_consts(code)
         if WRAP_POINTERS:
             code = wrap_function_pointers(code, FUNC_NAMES - MACRO_NAMES)
     # macros defined in this file: undefine them at the end (several files reuse names)
@@ -545,6 +610,32 @@ def patch_header(name, text, strings):
         if n != 1:
             sys.exit("picopal.h: typedef double picopal_double not found")
         text = text.replace("typedef double          picopal_double;", "typedef float           picopal_double;")
+        # soft-float RISC-V plugin (_32r): the float type is a class whose operators go through the jump
+        # table (picotts_softfloat.h); Xtensa and the hard-float P4 keep plain float
+        sf_old = "typedef float           picopal_single;\ntypedef float           picopal_double;"
+        if text.count(sf_old) != 1:
+            sys.exit("picopal.h: float typedefs not found")
+        text = text.replace(sf_old, "#if defined(__riscv) && !defined(__riscv_flen)\n"
+                                    "#include \"picotts_softfloat.h\"\n"
+                                    "typedef pico_sf         picopal_single;\n"
+                                    "typedef pico_sf         picopal_double;\n"
+                                    "#else\n" + sf_old + "\n#endif")
+    if name == "picodsp.h":
+        # float constants used in float expressions: in the soft-float RISC-V plugin they must be the
+        # engine float type (PICO_FK), or the expression becomes native libgcc float code (no-op on Xtensa)
+        n_fk = 0
+        for nm in ("PICODSP_START_FLOAT_NORM", "PICODSP_ENVSPEC_K1", "PICODSP_FIXRESP_NORM",
+                   "PICODSP_END_FLOAT_NORM", "PICOSIG_NORM1", "PICODSP_M_PI", "PICODSP_FREQ_WARP_FACT"):
+            text, k = re.subn(r"(#define\s+" + nm + r"\s+)([^\n]*?)\s*$", r"\1PICO_FK(\2)", text, count=1, flags=re.M)
+            n_fk += k
+        if n_fk != 7:
+            sys.exit("picodsp.h: float constants not found")
+    if name == "picofftsg.h":
+        # the definition (picofftsg.c) returns picoos_single after float_fix; keep the prototype in step
+        o = "extern float norm_result("
+        if text.count(o) != 1:
+            sys.exit("picofftsg.h: norm_result prototype not found")
+        text = text.replace(o, "extern picoos_single norm_result(")
     if name == "picopltf.h":
         text = re.sub(r"#if defined\(__FreeBSD__\).*?#endif", "#define PICO_ENDIANNESS ENDIANNESS_LITTLE", text, count=1, flags=re.S)
         text = re.sub(r"#if __BYTE_ORDER == __BIG_ENDIAN.*?#endif", "", text, count=1, flags=re.S)

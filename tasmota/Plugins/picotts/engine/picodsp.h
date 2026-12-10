@@ -34,12 +34,12 @@
 
  
  
-#define PICODSP_START_FLOAT_NORM      0.41f
-#define PICODSP_ENVSPEC_K1            0.5f
+#define PICODSP_START_FLOAT_NORM      PICO_FK(0.41f)
+#define PICODSP_ENVSPEC_K1            PICO_FK(0.5f)
 #define PICODSP_ENVSPEC_K2            2
 #define PICODSP_GETEXC_K1             1024
-#define PICODSP_FIXRESP_NORM          4096.0f
-#define PICODSP_END_FLOAT_NORM        1.5f*16.0f
+#define PICODSP_FIXRESP_NORM          PICO_FK(4096.0f)
+#define PICODSP_END_FLOAT_NORM        PICO_FK(1.5f*16.0f)
 #define PICODSP_FIX_SCALE1            0x4000000
 #define PICODSP_FIX_SCALE2            0x4000
 #define PICODSP_SHIFT_FACT1           10
@@ -48,10 +48,10 @@
 #define PICODSP_SHIFT_FACT4           1
 #define PICODSP_SHIFT_FACT5           18
 #define PICODSP_SHIFT_FACT6           9
-#define PICOSIG_NORM1                 9.14f /100.0f  
+#define PICOSIG_NORM1                 PICO_FK(9.14f /100.0f  )
 #define PICOSIG_MAXAMP                (32767)
 #define PICOSIG_MINAMP                (-32768)
-#define PICODSP_M_PI        3.14159265358979323846
+#define PICODSP_M_PI        PICO_FK(3.14159265358979323846)
 #define PICODSP_MAX_EX      32
 #define PICODSP_WGT_SHIFT  (0x20000000)
 #define PICODSP_N_RAND_TABLE (760)
@@ -63,8 +63,7 @@
 #define PICODSP_V_CUTOFF_FREQ  4500
 #define PICODSP_UV_CUTOFF_FREQ 300
 #define PICODSP_SAMP_FREQ      16000
-#define PICODSP_FREQ_WARP_FACT 0.42f
-
+#define PICODSP_FREQ_WARP_FACT PICO_FK(0.42f)
  
 #define PICODSP_CEPORDER    25
 #define PICODSP_PHASEORDER  72

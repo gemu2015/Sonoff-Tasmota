@@ -183,18 +183,18 @@ MODULE_PART int32_t picotts_probe(void) {
   uint32_t ck = 2166136261u;
   for (uint32_t i = 0; i < PICO_STR_WORDS; i++) { ck = (ck ^ m->strs[i]) * 16777619u; }
   if (ck != PICO_STR_CHECKSUM) { bad |= 1; }
-  float a = PICO_FDIV(1.0f, 3.0f);
-  float b = PICO_SQRTF(2.0f);
-  float c = PICO_EXPF(1.0f);
-  float d = PICO_SINF(1.0f);
-  float e = PICO_COSF(1.0f);
+  picoos_single a = PICO_FDIV(1.0f, 3.0f);
+  picoos_single b = PICO_SQRTF(2.0f);
+  picoos_single c = PICO_EXPF(1.0f);
+  picoos_single d = PICO_SINF(1.0f);
+  picoos_single e = PICO_COSF(1.0f);
   // The firmware's sinf/cosf/sqrtf are approximations (sin(1) is off by 2.4e-5, measured), so compare at
   // 1e-3 (integer scaling, no float compare helpers). They do not matter for the engine (tested).
-  if ((int32_t)(a * 1000.0f) != 333)   { bad |= 2; }
-  if ((int32_t)(b * 1000.0f) != 1414)  { bad |= 4; }
-  if ((int32_t)(c * 1000.0f) != 2718)  { bad |= 8; }
-  if ((int32_t)(d * 1000.0f) != 841)   { bad |= 16; }
-  if ((int32_t)(e * 1000.0f) != 540)   { bad |= 32; }
+  if ((int32_t)(a * PICO_FK(1000.0f)) != 333)   { bad |= 2; }
+  if ((int32_t)(b * PICO_FK(1000.0f)) != 1414)  { bad |= 4; }
+  if ((int32_t)(c * PICO_FK(1000.0f)) != 2718)  { bad |= 8; }
+  if ((int32_t)(d * PICO_FK(1000.0f)) != 841)   { bad |= 16; }
+  if ((int32_t)(e * PICO_FK(1000.0f)) != 540)   { bad |= 32; }
   uint8_t buf[8];                                      // (an initialiser would be a copy from host .rodata)
   for (uint8_t i = 0; i < 8; i++) { buf[i] = (uint8_t)(i + 1); }
   picopal_mem_copy(buf, buf + 2, 6);                   // overlapping copy
@@ -205,7 +205,7 @@ MODULE_PART int32_t picotts_probe(void) {
 // Debug aid: the float bits of the jump table math results, one per call. blibtest hands the hex
 // string length in as `len`, so `blibtest picotts_pv 00` is index 1 ... `blibtest picotts_pv 0000000000` is 5.
 MODULE_PART int32_t picotts_pv(uint8_t *buf, int len) {
-  float v;
+  picoos_single v;
   switch (len) {
     case 1: v = PICO_FDIV(1.0f, 3.0f); break;
     case 2: v = PICO_SQRTF(2.0f); break;
@@ -217,9 +217,7 @@ MODULE_PART int32_t picotts_pv(uint8_t *buf, int len) {
     case 8: { uint32_t k = PICO_MEM->rd++; return (int32_t)(k < PICO_MEM->ndbg ? PICO_MEM->dbg[k] : 0xFFFFFFFFu); }  // next word
     default: PICO_MEM->ndbg = 0; PICO_MEM->rd = 0; return 0;   // 9: clear
   }
-  union { float f; int32_t i; } u;
-  u.f = v;
-  return u.i;
+  return (int32_t)__builtin_bit_cast(uint32_t, (float)v);
 }
 
 // ---- BLIB exports table --------------------------------------------------------------------

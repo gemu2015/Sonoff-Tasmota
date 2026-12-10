@@ -9256,10 +9256,10 @@ MODULE_PART picoos_single norm_result(picoos_int32 m2, PICOFFTSG_FFTTYPE *tmpX, 
     }
 
     if (E>0) {
-        return PICO_FDIV((picoos_single)PICO_SQRTF(PICO_FDIV((float)E, 16.0f)), m2);
+        return PICO_FDIV((picoos_single)PICO_SQRTF(PICO_FDIV((picoos_single)E, PICO_FK(16.0f))), m2);
     }
     else {
-        return 0.0f;
+        return PICO_FK(0.0f);
     }
 }
 
@@ -21082,9 +21082,9 @@ MODULE_PART static pico_status_t pam_initialize(register picodata_ProcessingUnit
     }
 
      
-    pam->pMod = 1.0f;
-    pam->dMod = 1.0f;
-    pam->dRest = 0.0f;
+    pam->pMod = PICO_FK(1.0f);
+    pam->dMod = PICO_FK(1.0f);
+    pam->dRest = PICO_FK(0.0f);
 
 
      
@@ -21991,16 +21991,16 @@ MODULE_PART static picoos_single f_round(picoos_single fIn)
     iVal = (picoos_int32) fIn;
     fVal = (picoos_single) iVal;
 
-    if (fIn > (picoos_single) 0.0f) {
-        if ((fIn - fVal) < (picoos_single) 0.5f)
+    if (fIn > (picoos_single) PICO_FK(0.0f)) {
+        if ((fIn - fVal) < (picoos_single) PICO_FK(0.5f))
             return fVal;
         else
-            return fVal + (picoos_single) 1.0f;
+            return fVal + (picoos_single) PICO_FK(1.0f);
     } else {
-        if ((fVal - fIn) < (picoos_single) 0.5f)
+        if ((fVal - fIn) < (picoos_single) PICO_FK(0.5f))
             return fVal;
         else
-            return fVal - (picoos_single) 1.0f;
+            return fVal - (picoos_single) PICO_FK(1.0f);
     }
 } 
 
@@ -22031,16 +22031,16 @@ MODULE_PART static pico_status_t pam_update_vector(register picodata_ProcessingU
 
 
     numstates = PICOPAM_NRSTPF;
-    f0quant = 30.0f;
-    minf0 = 90.0f;
-    maxf0 = 360.0f;
+    f0quant = PICO_FK(30.0f);
+    minf0 = PICO_FK(90.0f);
+    maxf0 = PICO_FK(360.0f);
 
-    durquant1 = 20.0f;
-    durquant2 = 100.0f;
-    mindur = 40.0f;
-    maxdur1 = 160.0f;
-    maxdur2 = 600.0f;
-    f0avg = 0.0f;
+    durquant1 = PICO_FK(20.0f);
+    durquant2 = PICO_FK(100.0f);
+    mindur = PICO_FK(40.0f);
+    maxdur1 = PICO_FK(160.0f);
+    maxdur2 = PICO_FK(600.0f);
+    f0avg = PICO_FK(0.0f);
     for (nI = 0; nI < numstates; nI++)
         f0avg += pam->phonF0[nI];
     f0avg = PICO_FDIV(f0avg, (picoos_single) numstates);
@@ -22065,8 +22065,8 @@ MODULE_PART static pico_status_t pam_update_vector(register picodata_ProcessingU
         if (fDur > maxdur2)
             fDur = maxdur2;
     }
-    pam->sPhFeats[DUR] = (picoos_uint8) PICO_FDIV(fDur, (picoos_single) 10.0f);
-    pam->sPhFeats[F0] = (picoos_uint8) PICO_FDIV(f0avg, (picoos_single) 10.0f);
+    pam->sPhFeats[DUR] = (picoos_uint8) PICO_FDIV(fDur, (picoos_single) PICO_FK(10.0f));
+    pam->sPhFeats[F0] = (picoos_uint8) PICO_FDIV(f0avg, (picoos_single) PICO_FK(10.0f));
 
     return PICO_OK;
 } 
@@ -22586,19 +22586,19 @@ MODULE_PART static pico_status_t pamDoCommand(register picodata_ProcessingUnit t
                 picoos_read_mem_pi_uint16(qItem, &nPos, &nValue);
                 if (qItem[2] == 'a') {
                      
-                    fValue = PICO_FDIV((picoos_single) nValue, (picoos_single) 100.0f);
+                    fValue = PICO_FDIV((picoos_single) nValue, (picoos_single) PICO_FK(100.0f));
                     if (qItem[1] == PICODATA_ITEMINFO1_CMD_PITCH)
                         pam->pMod = fValue;
                     if (qItem[1] == PICODATA_ITEMINFO1_CMD_SPEED)
-                        pam->dMod = PICO_FDIV(1.0f, fValue);
+                        pam->dMod = PICO_FDIV(PICO_FK(1.0f), fValue);
                 }
                 if (qItem[2] == 'r') {
                      
-                    fValue = PICO_FDIV((picoos_single) nValue, (picoos_single) 1000.0f);
+                    fValue = PICO_FDIV((picoos_single) nValue, (picoos_single) PICO_FK(1000.0f));
                     if (qItem[1] == PICODATA_ITEMINFO1_CMD_PITCH)
-                        pam->pMod *= PICO_FDIV(1.0f, fValue);
+                        pam->pMod *= PICO_FDIV(PICO_FK(1.0f), fValue);
                     if (qItem[1] == PICODATA_ITEMINFO1_CMD_SPEED)
-                        pam->dMod *= PICO_FDIV(1.0f, fValue);
+                        pam->dMod *= PICO_FDIV(PICO_FK(1.0f), fValue);
                 }
                 return PICOPAM_CONTINUE;
                 break;
@@ -23464,7 +23464,7 @@ MODULE_PART static pico_status_t pam_reset_processors(register picodata_Processi
     pam->nCurrSyllable = -1;
     pam->nTotalPhonemes = pam->nSyllPhoneme = pam->nCurrPhoneme
             = pam->nTotalSyllables = pam->sType = pam->pType = 0;
-    pam->dRest = 0.0f;
+    pam->dRest = PICO_FK(0.0f);
      
     pam->a3_overall_syllable    = pam->a3_primary_phrase_syllable   = pam->b4_b5_syllable =
         pam->b6_b7_syllable     = pam->b6_b7_state                  = pam->b8_b9_stressed_syllable =
@@ -28401,7 +28401,7 @@ MODULE_PART void pr_processToken (picodata_ProcessingUnit thiz, pr_subobj_t * pr
                                 pr->rbestpath.rlen = pr->ractpath.rlen;
                                 pr->rbestpath.rcost = pr->ractpath.rcost;
                                 for (li = 0; li < pr->ractpath.rlen; li++) {
-                                    pr->rbestpath.rele[li] = pr->ractpath.rele[li];
+                                    picopal_mem_copy(&pr->ractpath.rele[li], &pr->rbestpath.rele[li], sizeof(pr->rbestpath.rele[li]));
                                 }
                             }
                             with__0->rlState = PR_LSGetNextToken;
@@ -31021,9 +31021,9 @@ MODULE_PART static pico_status_t sigInitialize(register picodata_ProcessingUnit 
 
 
          
-        sig_subObj->pMod = 1.0f;
-        sig_subObj->vMod = 0.5f;
-        sig_subObj->sMod = 1.0f;
+        sig_subObj->pMod = PICO_FK(1.0f);
+        sig_subObj->vMod = PICO_FK(0.5f);
+        sig_subObj->sMod = PICO_FK(1.0f);
     } else {
         
 
@@ -31299,9 +31299,9 @@ MODULE_PART static pico_status_t sigProcess(register picodata_ProcessingUnit thi
 
                  
                 sig_subObj->sig_inner.F0_p
-                        = (tmp_uint16 ? PICO_FDIV((picoos_single) tmp_uint16, sig_subObj->scmeanLFZ) : (picoos_single) 0.0f);
+                        = (tmp_uint16 ? PICO_FDIV((picoos_single) tmp_uint16, sig_subObj->scmeanLFZ) : (picoos_single) PICO_FK(0.0f));
 
-                if (sig_subObj->sig_inner.F0_p != (picoos_single) 0.0f) {
+                if (sig_subObj->sig_inner.F0_p != (picoos_single) PICO_FK(0.0f)) {
                     sig_subObj->sig_inner.F0_p = (picoos_single) PICO_EXPF((picoos_single) sig_subObj->sig_inner.F0_p);
 
                 }
@@ -31314,7 +31314,7 @@ MODULE_PART static pico_status_t sigProcess(register picodata_ProcessingUnit thi
                 sig_subObj->sig_inner.VoicingBuff[CEPST_BUFF_SIZE-1] = (picoos_int16) tmp_uint16; 
                 tmp_uint16 = (picoos_int16) sig_subObj->sig_inner.VoicingBuff[0];                 
 
-                sig_subObj->sig_inner.voicing = PICO_FDIV((picoos_single) ((tmp_uint16 & 0x01) * 8 + (tmp_uint16 & 0x0e) / 2), (picoos_single) 15.0f);
+                sig_subObj->sig_inner.voicing = PICO_FDIV((picoos_single) ((tmp_uint16 & 0x01) * 8 + (tmp_uint16 & 0x0e) / 2), (picoos_single) PICO_FK(15.0f));
 
                  
                 picoos_mem_copy((void *) &(sig_subObj->inBuf[inReadPos
@@ -31326,7 +31326,7 @@ MODULE_PART static pico_status_t sigProcess(register picodata_ProcessingUnit thi
                 tmp_uint16 = (picoos_int16) sig_subObj->sig_inner.FuVBuff[0];                 
 
                 sig_subObj->sig_inner.Fuv_p = PICO_FDIV((picoos_single) tmp_uint16, sig_subObj->scmeanLFZ);
-                sig_subObj->sig_inner.Fuv_p = (picoos_single) EXP((float)sig_subObj->sig_inner.Fuv_p);
+                sig_subObj->sig_inner.Fuv_p = (picoos_single) EXP((picoos_single)sig_subObj->sig_inner.Fuv_p);
             }
              
             offset = inReadPos + sizeof(picodata_itemhead_t)
@@ -31364,7 +31364,7 @@ MODULE_PART static pico_status_t sigProcess(register picodata_ProcessingUnit thi
              
             sig_subObj->sig_inner.F0_p *= sig_subObj->pMod;
             sig_subObj->sig_inner.Fuv_p *= sig_subObj->pMod;
-            if (sig_subObj->sig_inner.F0_p > 0.0f) {
+            if (sig_subObj->sig_inner.F0_p > PICO_FK(0.0f)) {
                 sig_subObj->sig_inner.voiced_p = 1;
             } else {
                 sig_subObj->sig_inner.voiced_p = 0;
@@ -31834,12 +31834,12 @@ MODULE_PART static picodata_step_result_t sigStep(register picodata_ProcessingUn
                                     switch (sig_subObj->inBuf[sig_subObj->inReadPos + 2]) {
                                         case 'a' :
                                          
-                                        f_value = PICO_FDIV((picoos_single) n_value, (picoos_single) 100.0f);
+                                        f_value = PICO_FDIV((picoos_single) n_value, (picoos_single) PICO_FK(100.0f));
                                             b_res = TRUE;
                                             break;
                                         case 'r' :
                                              
-                                            f_value = PICO_FDIV((picoos_single) n_value, (picoos_single) 1000.0f);
+                                            f_value = PICO_FDIV((picoos_single) n_value, (picoos_single) PICO_FK(1000.0f));
                                             b_res = TRUE;
                                             break;
                                         default :
@@ -31988,7 +31988,7 @@ MODULE_PART static picodata_step_result_t sigStep(register picodata_ProcessingUn
                  
                  
                  
-                sf_mlt = (picoos_int32) ((sig_subObj->vMod) * 16.0f);
+                sf_mlt = (picoos_int32) ((sig_subObj->vMod) * PICO_FK(16.0f));
                 s_t1 = &(s_data[0]);
 
                 for (n_i = 0; n_i < n_samp; n_i++) {
@@ -32576,11 +32576,11 @@ MODULE_PART void sigDspInitialize(sig_innerobj_t *sig_inObj, picoos_int32 resetM
     sig_inObj->nextPeak_p = (((int) (PICODSP_FFTSIZE))
             / ((int) PICODSP_DISPLACE) - 1) * sig_inObj->hop_p;
     sig_inObj->phId_p = 0;  
-    sig_inObj->E_p = (picoos_single) 0.0f;
-    sig_inObj->F0_p = (picoos_single) 0.0f;
+    sig_inObj->E_p = (picoos_single) PICO_FK(0.0f);
+    sig_inObj->F0_p = (picoos_single) PICO_FK(0.0f);
     sig_inObj->voiced_p = 0;
     sig_inObj->nV = sig_inObj->nU = 0;
-    sig_inObj->sMod_p = (picoos_single) 1.0f;
+    sig_inObj->sMod_p = (picoos_single) PICO_FK(1.0f);
 
      
     for (i = 0; i < 2 * PICODSP_FFTSIZE; i++) {
@@ -32861,7 +32861,7 @@ MODULE_PART void env_spec(sig_innerobj_t *sig_inObj)
          
         for (nI = 0; nI < voxbnd; nI++) {
             get_trig(ang[nI], ctbl, &fcX, &fsX);
-            fExp = (picoos_int32) EXP((float)spect[nI]*mult);
+            fExp = (picoos_int32) EXP((picoos_single)spect[nI]*mult);
             Fr[nI] = fExp * fcX;
             Fi[nI] = fExp * fsX;
         }
@@ -32872,7 +32872,7 @@ MODULE_PART void env_spec(sig_innerobj_t *sig_inObj)
         for (nI = voxbnd; nI < PICODSP_HFFTSIZE_P1; nI++) {
             fcX = *co++;
             fsX = *so++;
-            fExp = (picoos_int32) EXP((float)spect[nI]*mult);
+            fExp = (picoos_int32) EXP((picoos_single)spect[nI]*mult);
             Fr[nI] = fExp * fcX;
             Fi[nI] = fExp * fsX;
         }
@@ -32883,7 +32883,7 @@ MODULE_PART void env_spec(sig_innerobj_t *sig_inObj)
         for (nI = 1; nI < PICODSP_HFFTSIZE_P1; nI++) {
             fcX = *co++;
             fsX = *so++;
-            fExp = (picoos_int32) EXP((float)spect[nI]*mult);
+            fExp = (picoos_int32) EXP((picoos_single)spect[nI]*mult);
 
             Fr[nI] = fExp * fcX;
             Fi[nI] = fExp * fsX;
@@ -36153,7 +36153,7 @@ MODULE_PART static void get_simple_excitation(sig_innerobj_t *sig_inObj,
     picoos_single E, F0;
     picoos_int16 voiced;
     picoos_single fact;  
-    picoos_single rounding = 0.5f;
+    picoos_single rounding = PICO_FK(0.5f);
 
      
     hop = sig_inObj->hop_p;
@@ -36163,7 +36163,7 @@ MODULE_PART static void get_simple_excitation(sig_innerobj_t *sig_inObj,
     F0 = sig_inObj->F0_p;
     voiced = sig_inObj->voiced_p;
 
-    E = (E > 5) ? 9 : (E > 1) ? 2 * E - 1 : E;
+    E = (E > 5) ? (picoos_single)9 : (E > 1) ? 2 * E - 1 : E;
 
 
      
@@ -36202,7 +36202,7 @@ MODULE_PART static void get_simple_excitation(sig_innerobj_t *sig_inObj,
     if (voiced == 0) {  
 
         Ti = (picoos_int32) (rounding + PICO_FDIV((picoos_single) Fs, (picoos_single) sig_inObj->Fuv_p));  
-        sqrtTi = (picoos_int32) (E * PICO_SQRTF(PICO_FDIV((float) Fs, (hop * sig_inObj->Fuv_p))) * fact * PICODSP_GETEXC_K1);
+        sqrtTi = (picoos_int32) (E * PICO_SQRTF(PICO_FDIV((picoos_single) Fs, (hop * sig_inObj->Fuv_p))) * fact * PICODSP_GETEXC_K1);
         while (k < winlen) {
             if (k < winlen) {
                 sig_inObj->LocU[sig_inObj->nU] = k;
@@ -36215,7 +36215,7 @@ MODULE_PART static void get_simple_excitation(sig_innerobj_t *sig_inObj,
         Ti
                 = (picoos_int32) (rounding + PICO_FDIV((picoos_single) Fs, (picoos_single) F0));  
         sqrtTi = (picoos_int32) (E
-                * PICO_SQRTF(PICO_FDIV((float) Fs, (hop * sig_inObj->F0_p))) * fact
+                * PICO_SQRTF(PICO_FDIV((picoos_single) Fs, (hop * sig_inObj->F0_p))) * fact
                 * PICODSP_GETEXC_K1);
         while (k < winlen) {
             sig_inObj->LocV[sig_inObj->nV] = k;
@@ -36677,7 +36677,7 @@ MODULE_PART static picoos_int16 shift_range_left_1(spho_subobj_t *spho, picoos_i
      
     while (j < writePos) {
         spho->headx[j].cind -= c_diff;
-        spho->headx[i++] = spho->headx[j++];
+        picopal_mem_copy(&spho->headx[j], &spho->headx[i], sizeof(spho->headx[i])); i++; j++;
     }
     spho->headxWritePos -= diff;
     *from = to;
