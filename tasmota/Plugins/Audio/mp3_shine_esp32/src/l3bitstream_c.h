@@ -202,7 +202,8 @@ SETMEMREGS
   }
 }
 
-static inline int32_t shine_abs_and_sign( int32_t *x ) {
+/* Must live in the module section: as a plain static inline the RISC-V build emits a CALL to it that leaves the plugin (blib_audit CALL-OUT) and crashes in I2SRec. */
+MODULE_PART int32_t p_shine_abs_and_sign( int32_t *x ) {
   if ( *x > 0 ) return 0;
   *x *= -1;
   return 1;
@@ -214,10 +215,10 @@ SETMEMREGS
   uint32_t code = 0;
   int32_t p, cbits = 0;
 
-  signv = shine_abs_and_sign( &v );
-  signw = shine_abs_and_sign( &w );
-  signx = shine_abs_and_sign( &x );
-  signy = shine_abs_and_sign( &y );
+  signv = p_shine_abs_and_sign( &v );
+  signw = p_shine_abs_and_sign( &w );
+  signx = p_shine_abs_and_sign( &x );
+  signy = p_shine_abs_and_sign( &y );
 
   p = v + (w << 1) + (x << 2) + (y << 3);
   p_shine_putbits( bs, GHUFF_TABLE(*h, p), GHUFF_HLEN(*h, p) );
@@ -252,8 +253,8 @@ SETMEMREGS
   // baked into the literal pool. Use a const pointer instead.
   const struct p_huffcodetab *hp;
 
-  signx = shine_abs_and_sign( &x );
-  signy = shine_abs_and_sign( &y );
+  signx = p_shine_abs_and_sign( &x );
+  signy = p_shine_abs_and_sign( &y );
 
   hp = &GHUFF(table_select);
   ylen = hp->ylen;

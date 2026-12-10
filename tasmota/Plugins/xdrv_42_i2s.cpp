@@ -67,6 +67,7 @@ codec settings access
 #include "Audio/es8156/src/es8156.h"
 #include "Audio/es7243e/src/es7243e.h"
 #include "Audio/es8311/src/es8311.h"
+#include "Audio/es8389/src/es8389.h"
 #include "Audio/es7210/src/es7210.h"
 int32_t pW8960_Init();
 #endif
@@ -146,6 +147,7 @@ typedef struct {
   uint8_t tx_ready;
   int8_t audio_pwr_pin;
   uint8_t codec_bus;
+  uint8_t codec_addr;   // I2C address the codec answered on (ES8389: 0x10 / 0x11)
 #ifdef USE_MP3
   MP3_MEM mp3m;
   int16_t *m_outBuff;
@@ -257,6 +259,7 @@ typedef struct {
 #define tx_ready mem->tx_ready
 #define cmd_param mem->cmd_param
 #define codec_bus mem->codec_bus
+#define codec_addr mem->codec_addr
 
 #ifdef USE_PICOTTS
 #define picotts_initialized   mem->picotts_initialized
@@ -309,7 +312,7 @@ typedef struct {
 #ifdef ESP8266
 MODULE_DESCRIPTOR(MODNAME, MODULE_TYPE_DRIVER, I2S_REV, "", 0, "", 0, "", 0, "", 0)
 #else
-MODULE_DESCRIPTOR10(MODNAME, MODULE_TYPE_DRIVER, I2S_REV, "DOUT", GPIO_DOUT, "DIN/PDD", GPIO_DIN, "BCK", GPIO_BCK, "WS", GPIO_WS, "MC", GPIO_MC,"MODE", 0x01000200,"CODEC", 0x01000501,"APWR", GPIO_APWR,"PDC",GPIO_PDMC,"",0)
+MODULE_DESCRIPTOR10(MODNAME, MODULE_TYPE_DRIVER, I2S_REV, "DOUT", GPIO_DOUT, "DIN/PDD", GPIO_DIN, "BCK", GPIO_BCK, "WS", GPIO_WS, "MC", GPIO_MC,"MODE", 0x01000200,"CODEC", 0x01000601,"APWR", GPIO_APWR,"PDC",GPIO_PDMC,"",0)
 #endif
 
 // all functions must be declared MUDULE_PART
@@ -715,6 +718,14 @@ int32_t I2SAudio_Init() {
       { uint8_t dac_bus = codec_bus;                       // bus of ES8311 AND of the expander (EXIO4 amplifier), see WsExioPa()
         pes7210_codec_init(&codec_bus);   // non-fatal, like case 4; tries the ES8311 bus first
         codec_bus = dac_bus; }
+      break;
+    case 6:   // ES8389 ADC + DAC (e.g. ESP32-S31 board, codec on I2C @ 0x10/0x11); the amplifier is the APWR pin
+      if (pes8389_codec_init(AUDIO_HAL_MODE_SLAVE, AUDIO_HAL_BIT_LENGTH_16BITS, &codec_bus) < 0) {
+        I2SAudio_Deinit();
+        AddLog(LOG_LEVEL_INFO, GSTR(S_JSON_WMERR));
+        return -2;
+      }
+      pes8389_codec_set_voice_volume(75);
       break;
   }
 #endif
@@ -1960,6 +1971,7 @@ void I2sTaskMP3(void) {
 #include "Audio/es8156/src/p_es8156_c.h"
 #include "Audio/es7243e/src/p_es7243e_c.h"
 #include "Audio/es8311/src/p_es8311_c.h"
+#include "Audio/es8389/src/p_es8389_c.h"
 #include "Audio/es7210/src/p_es7210_c.h"
 #endif
 
@@ -3069,6 +3081,9 @@ void I2SAudio_Deinit() {
     case 5:
       I2cResetActive(ES8311_ADDR, codec_bus);
       I2cResetActive(ES7210_ADDR, codec_bus);
+      break;
+    case 6:
+      I2cResetActive(codec_addr, codec_bus);
       break;
   }
 #endif

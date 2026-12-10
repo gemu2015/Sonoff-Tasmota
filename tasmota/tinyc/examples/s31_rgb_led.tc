@@ -1,0 +1,50 @@
+// s31_rgb_led.tc - onboard WS2812 of the ESP32-S31 CB V1.1 board.
+// WS2812 on GPIO37 (LED_CTR). Tested 10.12.2026: plain rgbLed(37, ...) works, NO inversion needed
+// (the FET stage on the schematic does not invert the data for the LED as I first read it).
+// Console:  LED <RRGGBB>   colour in hex, e.g. LED 200000 (dim red), LED 0 (off)
+//           LED            demo: red, green, blue, white, off
+int PIN = 37;
+
+int hex(char s[]) {
+    int v = 0;
+    int i = 0;
+    int c = s[0];
+    while (c != 0) {
+        v = v * 16;
+        if (c >= 48 && c <= 57) { v = v + c - 48; }
+        else if (c >= 97 && c <= 102) { v = v + c - 87; }
+        else if (c >= 65 && c <= 70) { v = v + c - 55; }
+        i++;
+        c = s[i];
+    }
+    return v;
+}
+
+void Command(char cmd[]) {
+    char a[16];
+    char c2[48];
+    char out[64];
+    // Tasmota hands over the text after the command name, including the separating blank
+    if (cmd[0] == 32) { strSub(c2, cmd, 1, 0); } else { strcpy(c2, cmd); }
+    if (strToken(a, c2, ' ', 1) == 0) {
+        rgbLed(PIN, 0x200000); delay(600);
+        rgbLed(PIN, 0x002000); delay(600);
+        rgbLed(PIN, 0x000020); delay(600);
+        rgbLed(PIN, 0x202020); delay(600);
+        rgbLed(PIN, 0);
+        responseCmnd("demo done");
+        return;
+    }
+    int col = hex(a);
+    char b[16];
+    int pn = PIN;
+    if (strToken(b, c2, ' ', 2) != 0) { pn = atoi(b); }   // optional 2nd arg: other pin
+    int ok = rgbLed(pn, col);
+    sprintf(out, "LED %x ok=%d", col, ok);
+    responseCmnd(out);
+}
+
+int main() {
+    addCommand("LED");
+    return 0;
+}
