@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SMGW-Leser</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2234%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%2337c871%22%20stroke-width%3D%226%22%2F%3E%3Cg%20transform%3D%22translate(32%2034)%20scale(1.5)%22%3E%3Cpath%20d%3D%22M2-9L-5%201H0L-2%209L6-2H1Z%22%20fill%3D%22%2337c871%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2213%22%20r%3D%2212%22%20fill%3D%22%23f5c518%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2249%22%20r%3D%2212%22%20fill%3D%22%2342a5f5%22%2F%3E%3Ccircle%20cx%3D%2252%22%20cy%3D%2249%22%20r%3D%2212%22%20fill%3D%22%23ff9800%22%2F%3E%3C%2Fsvg%3E">   <!-- v010 07.11.2026 (Andreas): Logo im Browser-Tab wie HEMS, Steuerbox, SteuVE -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2234%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%2337c871%22%20stroke-width%3D%226%22%2F%3E%3Cg%20transform%3D%22translate(32%2034)%20scale(1.5)%22%3E%3Cpath%20d%3D%22M2-9L-5%201H0L-2%209L6-2H1Z%22%20fill%3D%22%2337c871%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2213%22%20r%3D%2212%22%20fill%3D%22%23f5c518%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2249%22%20r%3D%2212%22%20fill%3D%22%2342a5f5%22%2F%3E%3Ccircle%20cx%3D%2252%22%20cy%3D%2249%22%20r%3D%2212%22%20fill%3D%22%23ff9800%22%2F%3E%3C%2Fsvg%3E">   <!-- v010 07.11.2026 (meierchen006): Logo im Browser-Tab wie HEMS, Steuerbox, SteuVE -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <style>
 :root{
@@ -13,7 +13,7 @@
   --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
   --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,0.10);
   --s-bez:#b3261e; --s-einb:#f5c518;
-  --s-bez-mark:#ffffff; --s-einb-mark:#2ecc40;   /* 1.2.0: Balken unter der Maus (Andreas 19.11.) */
+  --s-bez-mark:#ffffff; --s-einb-mark:#2ecc40;   /* 1.2.0: Balken unter der Maus (meierchen006 19.11.) */
   --good:#0ca30c; --warn:#fab219; --crit:#d03b3b;
 }
 :root[data-theme="light"]{
@@ -47,61 +47,61 @@ h1{font-size:22px;margin:0;font-weight:650}
 .dot.ok{background:var(--good)} .dot.wa{background:var(--warn)} .dot.no{background:var(--crit)}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;border-bottom:1px solid var(--ring);padding-bottom:8px;position:sticky;top:0;background:var(--page);z-index:5;padding-top:6px}
 .tabs button{background:var(--surface);color:var(--ink-2);border:1px solid var(--ring);border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
-/* v076 15.11.2026 (Andreas, Mockup 2026-11-15--1625 "so passt es"): zwei Zaehler - Karteireiter Hauptzaehler / Zaehler 2
+/* v076 15.11.2026 (meierchen006, Mockup 2026-11-15--1625 "so passt es"): zwei Zaehler - Karteireiter Hauptzaehler / Zaehler 2
    (Name aus den Einstellungen, blau, /smgw?z=2 laedt /smgwf...&z=2) / Stromkosten; Einstellungen, Status, TAF oben rechts
    neben den Karteireitern (gelten fuers Gateway), im Band nur Tag, Monat, Jahr, Jahre. */
-/* v075 15.11.2026 (Andreas, Mockup 2026-11-15--1600 Variante B in den Farben von A): Seitenwahl SMGW-Leser / Stromkosten
+/* v075 15.11.2026 (meierchen006, Mockup 2026-11-15--1600 Variante B in den Farben von A): Seitenwahl SMGW-Leser / Stromkosten
    als Karteireiter in eigener Zeile, Reiterleiste als gruenes Band darunter. */
-/* v077 16.11.2026 (Andreas): Excel / Power Query als Knopf "Excel" rechts in der Reiterzeile, Karte darunter (vorher unter Einstellungen) */
+/* v077 16.11.2026 (meierchen006): Excel / Power Query als Knopf "Excel" rechts in der Reiterzeile, Karte darunter (vorher unter Einstellungen) */
 /* SMGW-Leser smgw.html Version 1.2.6 (08.12.2026): Gateway ohne Einspeisung (nur 1.8.0) - Tage/Monate/Spitzen zeigen den Bezug, statt den Tag
    ganz zu verwerfen (Tagesende 00:00, Monats-Top, Spitzen je Tag). Gehoert zu slot0-smgw_1.1.8 (schreibt die Tageszeile dann ueberhaupt erst). */
-/* SMGW-Leser smgw.html Version 1.2.0 Nachtrag (21.11.2026, Andreas): Reiter "Logbuch" neben "Export zu Excel" - Knopf "Logbuch herunterladen"
+/* SMGW-Leser smgw.html Version 1.2.0 Nachtrag (21.11.2026, meierchen006): Reiter "Logbuch" neben "Export zu Excel" - Knopf "Logbuch herunterladen"
    (SMGWLogbuch, braucht slot0-smgw_1.1.5), letzte 12 Fehler und Fehltage, alle Eintraege, als .csv. */
-/* SMGW-Leser smgw.html Version 1.2.0 (19.11.2026, Andreas): Balken unter der Maus deutlich markiert - Bezug weiss (hell: schwarz),
+/* SMGW-Leser smgw.html Version 1.2.0 (19.11.2026, meierchen006): Balken unter der Maus deutlich markiert - Bezug weiss (hell: schwarz),
    Einspeisung gruen (--s-bez-mark/--s-einb-mark), in Tag, Monat, Jahr, Jahre; Info-Fenster behaelt Rot/Gelb. Sonst wie 1.1.3. */
 /* SMGW-Leser smgw.html Version 1.1.2 (16.11.2026): vor dem ersten Messwert "sucht erste Daten · geprueft bis" (Feld "such" aus slot0-smgw_1.1.2); 1.1.1: IDE-Knopf ohne :82.
    Version 1.1.0 (16.11.2026) - gehoert zu slot0-smgw_1.1.0, slot1-smgwweb_1.1.0, slot2-smgwkosten_1.1.0; entstanden aus v074-v077 (zwei Zaehler, Excel-Knopf), Basis 1.0.0 - gehoert zu slot0-smgw_v027, slot1-smgwweb_v010. */
-/* v073 15.11.2026 (Andreas, Mockup 2026-11-15--1500 freigegeben): Zugang 2 fuer einen zweiten Zaehler (z. B. Waermepumpe,
+/* v073 15.11.2026 (meierchen006, Mockup 2026-11-15--1500 freigegeben): Zugang 2 fuer einen zweiten Zaehler (z. B. Waermepumpe,
    §14a Modul 2) in der goldenen Kachel (Bezeichnung, Benutzer, Passwort; /smgw_zugang2.secret ueber Slot 1 v010);
    Kopfzeile und Reiter Status zeigen Zaehler 2 getrennt; Hinweis, wenn ein Zugang mehrere Zaehler anbietet ("mids"). */
-/* v074 15.11.2026 (Andreas, Bild): Empfehlungszeile "Passwort fuer Weboberflaeche" ragte zweizeilig ueber den Kachelrand -
+/* v074 15.11.2026 (meierchen006, Bild): Empfehlungszeile "Passwort fuer Weboberflaeche" ragte zweizeilig ueber den Kachelrand -
    engere Zeilenhoehe, darunter Platz fuer zwei Zeilen (zu- und aufgeklappt); betrifft HAN- und FTP-Kachel. */
-/* v072 13.11.2026 (Andreas): Zeitumstellung im Oktober - das Gateway liefert die Stunde 02:00-02:45 zweimal (100 Werte,
+/* v072 13.11.2026 (meierchen006): Zeitumstellung im Oktober - das Gateway liefert die Stunde 02:00-02:45 zweimal (100 Werte,
    geprueft 25.10.2026 per SMGWTestTag), gespeichert wird die erste; die gespeicherte Viertelstunde 02:45 umfasst darum
    75 Minuten (zweite 02-Uhr-Stunde + 02:45-03:00). Tagesansicht rechnet dort kW = kWh / 1,25 h statt x 4, Hinweis
    "75 min, Zeitumstellung"; Hoechstwert nach Leistung statt nach Energie. Maerz (Uhr vor, 92 Werte) ist richtig. */
-/* v071 13.11.2026 (Andreas): "jetzt abrufen" meldet sofort, wenn nichts zu holen ist (Takt aus, alle Tage da) bzw. eine
+/* v071 13.11.2026 (meierchen006): "jetzt abrufen" meldet sofort, wenn nichts zu holen ist (Takt aus, alle Tage da) bzw. eine
    Wartezeit/Pause laeuft (statt 2 min zu warten); offene Seite laedt neu, wenn neue Tage gespeichert wurden, ein neuer
    Tag beginnt oder (Takt, Reiter Tag) ein neuer Abruf kam - nicht im Reiter Einstellungen und nicht beim Drucken;
    Power Query ohne Monatsdateien bricht nicht mehr ab; Port-82-Adresse auch ueber IPv6; Druckansicht wird auch ohne
    "afterprint" wieder zurueckgesetzt (matchMedia). */
-/* v070 13.11.2026 (Andreas): Pruefung vor Veroeffentlichung - SEITE_VERSION stimmt wieder (stand auf v056); Pause beim
+/* v070 13.11.2026 (meierchen006): Pruefung vor Veroeffentlichung - SEITE_VERSION stimmt wieder (stand auf v056); Pause beim
    Nachholen heisst nicht mehr "Wartezeit nach Fehler" (nur mit Fehlertext); vor dem ersten Messwert (slot0 v024+: "bis"
    leer) nach gelungener Suche "morgen ab 00:20" statt dauerhaft "jetzt"; Hinweis ohne Status von Slot 0 bzw. ohne
    Zugangsdaten zeigt auf Slot 0 bzw. Einstellungen (nicht mehr auf eine Datei); Logo-Name; Excel-Start ohne Daten
    2024-01-01; FTP-Text ohne eigene Geraete, FRITZ!Box nur Beispiel, .secret-Hinweis richtig (Dateimanager Port 80). */
 /* v069 13.11.2026: Ueberschrift "Smart Meter Gateway Leser" statt "Smart Meter Gateway" (die Seite ist der Leser, nicht das Gateway);
-   Browser-Tab und Druck-Kopfzeile "SMGW-Leser" (Andreas). */
+   Browser-Tab und Druck-Kopfzeile "SMGW-Leser" (meierchen006). */
 /* v068 13.11.2026: aufgeraeumt - Reste der Balken-Markierung (Parameter akt, Farbe --akt-rand) entfernt; keine sichtbare Aenderung. */
-/* v067 13.11.2026: Knopf "Als PDF drucken" in Tag, Monat, Jahr und Jahre - Bildschirmansicht hell, auf eine A4-Seite verkleinert (Andreas). */
+/* v067 13.11.2026: Knopf "Als PDF drucken" in Tag, Monat, Jahr und Jahre - Bildschirmansicht hell, auf eine A4-Seite verkleinert (meierchen006). */
 /* v066 13.11.2026: Viertelstunde als Zeitspanne "08:45 – 09:00 Uhr" (Info-Fenster Tagesdiagramm, Tabelle, hoechste Leistung);
-   der Balken "08:45" ist 08:45 bis 09:00 (Andreas). Achsenbeschriftung bleibt der Anfang. */
+   der Balken "08:45" ist 08:45 bis 09:00 (meierchen006). Achsenbeschriftung bleibt der Anfang. */
 /* v065 12.11.2026: keine Markierung des aktuellen Balkens mehr (kein Rand, keine fette Beschriftung); bleibt: Info-Fenster ueber der Grafik,
-   nur wo Werte sind, Farbkaestchen ohne Rand, Bestwerte 12 (Andreas) */
-/* v064 12.11.2026: aktueller Balken nur mit kraeftigem orangem Rand (2 px), Farbe wie alle; kein Hintergrund-Streifen, keine Schraffur (Andreas) */
+   nur wo Werte sind, Farbkaestchen ohne Rand, Bestwerte 12 (meierchen006) */
+/* v064 12.11.2026: aktueller Balken nur mit kraeftigem orangem Rand (2 px), Farbe wie alle; kein Hintergrund-Streifen, keine Schraffur (meierchen006) */
 /* v063 12.11.2026: aktueller Balken deutlich auffaelliger - schraeg gestreift (kraeftige Farbe / hell) + heller Hintergrund-Streifen ueber die
-   ganze Hoehe der Spalte, damit auch kleine Balken auffallen; kein Info-Fenster ueber Zeiten ohne Werte (Zukunft) (Andreas) */
-/* v062 12.11.2026: aktueller Balken ohne weissen Rand und ohne gestrichelte Linie, dafuer kraeftigere Farbe (--s-bez-akt/--s-einb-akt); Beschriftung unten bleibt fett (Andreas) */
+   ganze Hoehe der Spalte, damit auch kleine Balken auffallen; kein Info-Fenster ueber Zeiten ohne Werte (Zukunft) (meierchen006) */
+/* v062 12.11.2026: aktueller Balken ohne weissen Rand und ohne gestrichelte Linie, dafuer kraeftigere Farbe (--s-bez-akt/--s-einb-akt); Beschriftung unten bleibt fett (meierchen006) */
 /* v061 12.11.2026: Diagramme - Info-Fenster steht in einem Streifen UEBER der Grafik (verdeckt keine Balken mehr), Legende unten;
    Bestwerte-Tabellen (Tag/Monat/Jahr) 12 statt 5 Eintraege;
-   aktuelle Viertelstunde / heutiger Tag / laufender Monat / laufendes Jahr kraeftig mit Rand + senkrechter Linie und Beschriftung (Andreas) */
-/* v060 11.11.2026: Zertifikatszeile - "bis zu diesem Tag ..." in eigener Zeile (Andreas) */
-/* v059 11.11.2026: Status - Zeile "Zertifikat der TLS-Verbindung" (gueltig von/bis in Ortszeit, Restzeit, Seriennummer, ausgestellt fuer nur 4 Stellen) aus /smgw_gateway.json (slot0 v021 + Firmware TinyCTlsGueltig); ab 6 Monaten vor Ablauf gelb, danach rot (Andreas) */
-/* v058 11.11.2026: Seitenfarben - SMGW-Leser gruen (gewaehlter Reiter + Link), Stromkosten orange; Gelb bleibt dem Hell/Dunkel-Umschalter (Andreas) */
+   aktuelle Viertelstunde / heutiger Tag / laufender Monat / laufendes Jahr kraeftig mit Rand + senkrechter Linie und Beschriftung (meierchen006) */
+/* v060 11.11.2026: Zertifikatszeile - "bis zu diesem Tag ..." in eigener Zeile (meierchen006) */
+/* v059 11.11.2026: Status - Zeile "Zertifikat der TLS-Verbindung" (gueltig von/bis in Ortszeit, Restzeit, Seriennummer, ausgestellt fuer nur 4 Stellen) aus /smgw_gateway.json (slot0 v021 + Firmware TinyCTlsGueltig); ab 6 Monaten vor Ablauf gelb, danach rot (meierchen006) */
+/* v058 11.11.2026: Seitenfarben - SMGW-Leser gruen (gewaehlter Reiter + Link), Stromkosten orange; Gelb bleibt dem Hell/Dunkel-Umschalter (meierchen006) */
 .tabs button[aria-selected="true"]{background:#a5e8a8;color:#14531a;border-color:#a5e8a8;font-weight:600}
-/* v057 10.11.2026: Seitenwahl nur, wenn Slot 2 (slot2-smgwkosten) geladen ist - /smgwb?n=status antwortet; sonst wie ohne Kostenrechnung (Andreas) */
-/* v056 10.11.2026: Seitenwahl mittig in der Reiterzeile: SMGW-Leser | Stromkosten, offene Seite hellgruen (Andreas) */
-/* v075/v053 15.11.2026 (Andreas): Seitenwahl als Karteireiter in eigener Zeile ueber der Reiterleiste; die
+/* v057 10.11.2026: Seitenwahl nur, wenn Slot 2 (slot2-smgwkosten) geladen ist - /smgwb?n=status antwortet; sonst wie ohne Kostenrechnung (meierchen006) */
+/* v056 10.11.2026: Seitenwahl mittig in der Reiterzeile: SMGW-Leser | Stromkosten, offene Seite hellgruen (meierchen006) */
+/* v075/v053 15.11.2026 (meierchen006): Seitenwahl als Karteireiter in eigener Zeile ueber der Reiterleiste; die
    gewaehlte Seite geht nahtlos in ein Band mit ihren Reitern ueber (Variante B in den Farben von Variante A). */
 :root{--pf:#a5e8a8;--pink:#14531a;--pb:rgba(165,232,168,.08)}
 .seitenzeile{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px;margin:6px 0 0}   /* v076 */
@@ -120,18 +120,18 @@ h1{font-size:22px;margin:0;font-weight:650}
 .seitenwahl a:not(.on):hover{opacity:1}
 .seitenzeile + .tabs{border:2px solid var(--pf);border-radius:0 10px 10px 10px;padding:8px;background:linear-gradient(var(--pb),var(--pb)),var(--page)}
 .tabs button[aria-selected="true"]{background:var(--pf)!important;color:var(--pink)!important;border-color:var(--pf)!important;font-weight:600}
-/* v055 10.11.2026: Knopf "Stromkosten" aus dem Kopf in die Reiterzeile, mittig zwischen den Reitergruppen (Andreas) */
+/* v055 10.11.2026: Knopf "Stromkosten" aus dem Kopf in die Reiterzeile, mittig zwischen den Reitergruppen (meierchen006) */
 .tabs a.kosten{margin-left:auto;background:#FFEB9C;color:#9C5700;border:0;border-radius:8px;padding:6px 14px;font-size:13px;font-weight:600;text-decoration:none;align-self:center}
 /* v054 10.11.2026: Knopf "Stromkosten" im Kopf -> /smgwkosten (Slot 2 slot2-smgwkosten, Seite smgw_kosten.html) */
-/* v053 09.11.2026: "jetzt abrufen" zeigt Ergebnis und ob neue Werte kamen (Andreas) */
+/* v053 09.11.2026: "jetzt abrufen" zeigt Ergebnis und ob neue Werte kamen (meierchen006) */
 /* v052 09.11.2026: Chart.js mit Pruefsumme (integrity sha512, crossorigin) wie node-forge (gemu); ohne Chart.js nur Diagramm weg, Tabellen bleiben */
 /* v051 08.11.2026: Hinweis Konsole: SYNC/RESTORE Schreibweise egal (slot0-smgw v014) */
-/* v050 08.11.2026: Excel-Kachel: Daten kommen vom Leser, nicht vom Gateway (Andreas) */
-/* v049 08.11.2026: Kachel "Excel / Power Query" unter Einstellungen, Abfrage mit der aktuellen Adresse des Lesers (Andreas) */
-/* v048 08.11.2026: Empfehlung Webpasswort neben "Beschreibung ansehen" bei HAN und FTP (Andreas), in der Beschreibung wieder normal */
+/* v050 08.11.2026: Excel-Kachel: Daten kommen vom Leser, nicht vom Gateway (meierchen006) */
+/* v049 08.11.2026: Kachel "Excel / Power Query" unter Einstellungen, Abfrage mit der aktuellen Adresse des Lesers (meierchen006) */
+/* v048 08.11.2026: Empfehlung Webpasswort neben "Beschreibung ansehen" bei HAN und FTP (meierchen006), in der Beschreibung wieder normal */
 /* v047 08.11.2026: Menuepfad laut de_DE.h: Einstellungen -> Erweitert, Feld "Passwort fuer Weboberflaeche" */
-/* v046 08.11.2026: Empfehlung Webpasswort als eigene Zeile, mittig, 2px groesser, fett (Andreas) */
-/* v045 08.11.2026: Fusszeile "Design by meierchen006" (Andreas) */
+/* v046 08.11.2026: Empfehlung Webpasswort als eigene Zeile, mittig, 2px groesser, fett (meierchen006) */
+/* v045 08.11.2026: Fusszeile "Design by meierchen006" (meierchen006) */
 /* v044 08.11.2026: Sync/Restore-Knoepfe senden SYNC/RESTORE gross (klein = Slot 0 machte nur normale Sicherung) */
 /* v043 08.11.2026: alle Beschreibungen gegen Slot 0 v013 / Slot 1 v007 geprueft und berichtigt; einklappbar (Beschreibung ansehen / einklappen) */
 /* v042 08.11.2026: Beschreibung Zertifikat ergaenzt (Passwort nirgends gespeichert, Felder geleert, Anzeige), Platzhalter im Passwortfeld */
@@ -161,7 +161,7 @@ h1{font-size:22px;margin:0;font-weight:650}
 .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:900px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:480px){.g4{grid-template-columns:1fr}}
-/* v009 07.11.2026 (Andreas): oben Bezug · Einspeisung · Tage, darunter Ø Bezug · Ø Einspeisung je Tag */
+/* v009 07.11.2026 (meierchen006): oben Bezug · Einspeisung · Tage, darunter Ø Bezug · Ø Einspeisung je Tag */
 .g5{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:480px){.g5{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* v024 08.11.2026: Knoepfe "akt. Monat" / "akt. Jahr" wie "Heute" */
@@ -191,7 +191,7 @@ td.leer{color:var(--muted)}
 .tblwrap{overflow-x:auto}
 details{margin-top:10px}
 summary{cursor:pointer;color:var(--ink-2);font-size:13px}
-/* v008 07.11.2026 (Andreas): Tabellen-Aufklapper als Knopf wie TinyC im Kopf */
+/* v008 07.11.2026 (meierchen006): Tabellen-Aufklapper als Knopf wie TinyC im Kopf */
 details>summary.btn{display:inline-block;list-style:none;user-select:none}
 details>summary.btn::-webkit-details-marker{display:none}
 details>summary.btn::before{content:'▸';margin-right:6px}
@@ -211,9 +211,9 @@ details.beschr{position:relative}
 .kv span:nth-child(odd){color:var(--ink-2)}
 .kv span:nth-child(even){font-variant-numeric:tabular-nums}
 .vz{border-top:1px solid var(--grid);margin-top:10px;padding-top:8px;text-align:center;color:var(--muted);font-size:11px}
-/* v020 07.11.2026 (Andreas): FTP-Kasten optisch wie am HEMS (hems.html .kv.anl / .ftpin / .anbtn) */
-/* v022 07.11.2026 (Andreas): nach Neuladen im Reiter Einstellungen/Status/TAF dessen Inhalt laden (start) */
-/* v021 07.11.2026 (Andreas): FTP-Kasten bei HEMS, SMGW und Datensammler gleich; Zeile "Sicherung taeglich um" (SMGWFtpZeit, slot0 ab v010) */
+/* v020 07.11.2026 (meierchen006): FTP-Kasten optisch wie am HEMS (hems.html .kv.anl / .ftpin / .anbtn) */
+/* v022 07.11.2026 (meierchen006): nach Neuladen im Reiter Einstellungen/Status/TAF dessen Inhalt laden (start) */
+/* v021 07.11.2026 (meierchen006): FTP-Kasten bei HEMS, SMGW und Datensammler gleich; Zeile "Sicherung taeglich um" (SMGWFtpZeit, slot0 ab v010) */
 .kv.anl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-top:8px;padding:6px 10px;border-radius:8px;background:rgba(250,178,25,.10);border:1px solid rgba(250,178,25,.40);font-size:13px;align-items:center}
 .kv.anl>span:nth-child(even){text-align:right}
 /* v073: Zaehler 1 / Zaehler 2 in der goldenen Kachel */
@@ -232,7 +232,7 @@ footer a{color:var(--ink-2)}
 </head>
 <body>
 <div class="wrap">
-<header>   <!-- v004 07.11.2026 (Andreas): Kopf wie HEMS, Steuerbox und SteuVE - Logo, Adresse darunter, Datum/Uhrzeit/Laufzeit daneben -->
+<header>   <!-- v004 07.11.2026 (meierchen006): Kopf wie HEMS, Steuerbox und SteuVE - Logo, Adresse darunter, Datum/Uhrzeit/Laufzeit daneben -->
   <div style="display:grid;grid-template-columns:auto auto;column-gap:14px;align-items:center;justify-items:start">
     <span style="justify-self:center;line-height:0"><svg width="36" height="36" role="img" aria-label="SMGW-Leser" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="none" stroke="#37c871" stroke-width="3"/><g transform="translate(32 32) scale(1.1)"><path d="M2-9L-5 1H0L-2 9L6-2H1Z" fill="#37c871"/></g><circle cx="32" cy="11" r="10.500" fill="#2a2600"/><circle cx="32" cy="11" r="3.7" fill="#f5c518"/><line x1="37.6" y1="11" x2="40.1" y2="11" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="35.9" y1="14.9" x2="37.7" y2="16.7" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="32" y1="16.6" x2="32" y2="19.1" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="28.1" y1="14.9" x2="26.3" y2="16.7" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="26.4" y1="11" x2="23.9" y2="11" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="28.1" y1="7.1" x2="26.3" y2="5.3" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="32" y1="5.4" x2="32" y2="2.9" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="35.9" y1="7.1" x2="37.7" y2="5.3" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><circle cx="13" cy="44" r="10.500" fill="#0a1a2a"/><g transform="translate(13 43.5) scale(0.56)"><path d="M-14 5V1L-10-6Q-9-8-6-8H6Q9-8 10-6L14 1V5Q14 6 13 6H-13Q-14 6-14 5Z" fill="#42a5f5"/><path d="M-8-5Q-7.500-6-6-6H-1V-1H-10ZM1-6H6Q7.500-6 8-5L10-1H1Z" fill="#fff" opacity=".85"/><circle cx="-8" cy="6" r="3.600" fill="#16202b" stroke="#42a5f5" stroke-width="1.400"/><circle cx="8" cy="6" r="3.600" fill="#16202b" stroke="#42a5f5" stroke-width="1.400"/></g><circle cx="51" cy="44" r="10.500" fill="#241a08"/><g transform="translate(51 44) scale(0.62)"><circle r="13" fill="none" stroke="#ff9800" stroke-width="2.600"/><path d="M0 0C-5-3-5-9 0-10.500C3.500-9 3.500-4 0 0Z" fill="#ff9800" transform="rotate(0)"/><path d="M0 0C-5-3-5-9 0-10.500C3.500-9 3.500-4 0 0Z" fill="#ff9800" transform="rotate(120)"/><path d="M0 0C-5-3-5-9 0-10.500C3.500-9 3.500-4 0 0Z" fill="#ff9800" transform="rotate(240)"/><circle r="2" fill="#ff9800"/></g></svg></span>
     <h1>Smart Meter Gateway Leser</h1>
@@ -253,10 +253,10 @@ footer a{color:var(--ink-2)}
   <button role="tab" data-t="monat">Monat</button>
   <button role="tab" data-t="jahr">Jahr</button>
   <button role="tab" data-t="jahre">Jahre</button>
-  <button role="tab" data-t="logbuch" class="rechts" title="Logbuch des Gateways: Neustarts, Fehler, fehlende Viertelstunden">📒 Logbuch</button>   <!-- 1.2.0 (Andreas 21.11.) -->
-  <button role="tab" data-t="excel" title="Alle 15-Minuten-Zählerstände direkt in Excel (Power Query)">📊 Export zu Excel</button>   <!-- v077; 1.1.2: Text "Export zu Excel" (Andreas 16.11.) -->
+  <button role="tab" data-t="logbuch" class="rechts" title="Logbuch des Gateways: Neustarts, Fehler, fehlende Viertelstunden">📒 Logbuch</button>   <!-- 1.2.0 (meierchen006 21.11.) -->
+  <button role="tab" data-t="excel" title="Alle 15-Minuten-Zählerstände direkt in Excel (Power Query)">📊 Export zu Excel</button>   <!-- v077; 1.1.2: Text "Export zu Excel" (meierchen006 16.11.) -->
 </nav>
-<!-- v006 07.11.2026 (Andreas): Beschreibung + Datenstand unter den Reitern, Statuszeile direkt unter dem Kopf wie HEMS -->
+<!-- v006 07.11.2026 (meierchen006): Beschreibung + Datenstand unter den Reitern, Statuszeile direkt unter dem Kopf wie HEMS -->
 <div id="druckKopf"></div>
 <div class="unterkopf"><div class="sub tasblau"><span id="zTitel"></span>Amtliche 15-Minuten-Zählerstände · <span style="color:var(--s-bez)">Bezug 1.8.0</span> · <span style="color:var(--s-einb)">Einspeisung 2.8.0</span></div>   <!-- v027: Bezug rot, Einspeisung gelb wie im Diagramm --><div class="sub" id="hdrStand">–</div></div>
 
@@ -350,7 +350,7 @@ footer a{color:var(--ink-2)}
   </div>
 </div>
 
-<!-- ================= Jahre (v005 07.11.2026, Andreas) ================= -->
+<!-- ================= Jahre (v005 07.11.2026, meierchen006) ================= -->
 <div class="pane" data-p="jahre">
   <div class="nav"><button class="btn druckBtn" data-druck="jahre" title="Druckdialog öffnen – dort „Als PDF speichern“ wählen; passt auf eine A4-Seite">Als PDF drucken</button></div>
   <div class="grid g5">
@@ -376,7 +376,7 @@ footer a{color:var(--ink-2)}
     <h2>Abruf</h2>
     <div class="kv" id="kvStatus"></div>
   </section>
-  <!-- v014/v015 07.11.2026 (Andreas): Gateway und Geraet (v015: Gateway zuerst) -->
+  <!-- v014/v015 07.11.2026 (meierchen006): Gateway und Geraet (v015: Gateway zuerst) -->
   <section class="card">
     <h2>Gateway (SMGW)</h2>
     <div class="kv">
@@ -391,8 +391,8 @@ footer a{color:var(--ink-2)}
   </section>
 </div>
 
-<!-- v018 07.11.2026 (Andreas): ohne geraetebezogene Festwerte (Firmware, Verlauf, Profile, Betreiber) - alles nur noch live -->
-<!-- ================= TAF (v017 07.11.2026, Andreas: eigener Reiter statt im Status) ================= -->
+<!-- v018 07.11.2026 (meierchen006): ohne geraetebezogene Festwerte (Firmware, Verlauf, Profile, Betreiber) - alles nur noch live -->
+<!-- ================= TAF (v017 07.11.2026, meierchen006: eigener Reiter statt im Status) ================= -->
 <div class="pane" data-p="taf">
   <section class="card" style="margin-top:0">
     <h2>Bei diesem Gateway freigeschaltet</h2>
@@ -404,7 +404,7 @@ footer a{color:var(--ink-2)}
       <span>Quelle</span><span id="gwQuelle">Gateway-Menü „Auswertungsprofil“, einmal am Tag gelesen (Skript slot0-smgw)</span>
     </div>
   </section>
-  <!-- v016 07.11.2026 (Andreas): Erklaerung aller TAF -->
+  <!-- v016 07.11.2026 (meierchen006): Erklaerung aller TAF -->
   <section class="card">
     <h2>Tarifanwendungsfälle (TAF) erklärt</h2>
     <div class="note" style="margin-bottom:8px">Ein TAF legt fest, welche Messwerte das Gateway bildet und an wen es sie sendet. Welche freigeschaltet sind, bestimmt der Messstellenbetreiber. Grün = bei diesem Gateway freigeschaltet. Kurzfassung nach inexogy (21.01.2022) und BSI TR-03109-1, nicht der Normtext. „PPC ab 1.x“ = ab dieser PPC-Gateway-Software möglich.</div>
@@ -412,7 +412,7 @@ footer a{color:var(--ink-2)}
   </section>
 </div>
 
-<!-- ================= Einstellungen (v012 07.11.2026, Andreas) ================= -->
+<!-- ================= Einstellungen (v012 07.11.2026, meierchen006) ================= -->
 <div class="pane" data-p="einst">
   <section class="card" style="margin-top:0">
     <h2>Abruf einstellen</h2>
@@ -496,7 +496,7 @@ footer a{color:var(--ink-2)}
       <b>Was sie nicht schützt:</b> Die Dateien sind auf der SD-Karte nicht verschlüsselt – wer die Karte in der Hand hat, kann sie lesen. Der eigene Dateimanager von Tasmota (Werkzeuge → Dateisystem) kann sie herunterladen, wenn kein Passwort für die Weboberfläche gesetzt ist. Die Übertragung im Heimnetz läuft über HTTP ohne Verschlüsselung. <b>Empfehlung:</b> in Tasmota unter Einstellungen → Erweitert ein „Passwort für Weboberfläche“ setzen.
     </div></details>
   </section>
-  <!-- v019 07.11.2026 (Andreas): FTP-Server wie am HEMS (gleiche Felder, Knoepfe und Farben) -->
+  <!-- v019 07.11.2026 (meierchen006): FTP-Server wie am HEMS (gleiche Felder, Knoepfe und Farben) -->
   <section class="card">
     <h2 class="ftph">FTP-Server <span class="note">— z. B. FTP-Add-on in Home Assistant oder USB-Stick am Router</span></h2>
     <div class="kv anl">
@@ -533,7 +533,7 @@ footer a{color:var(--ink-2)}
 </div>
 
 <!-- ================= v077: Excel ================= -->
-<!-- ================= Logbuch (1.2.0, 21.11.2026, Andreas) - braucht slot0-smgw_1.1.5 ================= -->
+<!-- ================= Logbuch (1.2.0, 21.11.2026, meierchen006) - braucht slot0-smgw_1.1.5 ================= -->
 <div class="pane" data-p="logbuch">
   <section class="card" style="margin-top:0">
     <h2>Logbuch des Gateways</h2>
@@ -544,14 +544,14 @@ footer a{color:var(--ink-2)}
     </div>
     <p class="note" style="margin:8px 0 0">Nur auf Knopfdruck, nicht beim täglichen Abruf. Kennungen (Benutzer, Zählernummer, Gateway) macht der Leser beim Speichern unkenntlich (***); die stündlichen Anmeldungen dieses Lesers stehen nicht in der Liste.</p>
   </section>
-  <section class="card">   <!-- 1.2.0 Nachtrag (Andreas 21.11.): Firmware-Updates des Gateways, die letzten 5 -->
+  <section class="card">   <!-- 1.2.0 Nachtrag (meierchen006 21.11.): Firmware-Updates des Gateways, die letzten 5 -->
     <h2>Firmware-Updates des Gateways (letzte 5)</h2>
     <div class="tblwrap"><table id="lbUpd"></table></div>
     <div class="note" style="margin-top:6px" id="lbUpdFw">&nbsp;</div>
   </section>
   <section class="card">
     <h2>Letzte 12 Fehler und Fehltage</h2>
-    <details open><summary class="btn">Tabelle der Fehler und Fehltage</summary>   <!-- 1.2.0 Nachtrag (Andreas 23.11.): ein-/ausklappbar -->
+    <details open><summary class="btn">Tabelle der Fehler und Fehltage</summary>   <!-- 1.2.0 Nachtrag (meierchen006 23.11.): ein-/ausklappbar -->
     <div class="tblwrap"><table id="lbFehl"></table></div>
     <div class="note" style="margin-top:6px">Fehltag = Tag mit weniger als 96 Viertelstunden vom Gateway (Zeitumstellung und erster Tag ausgenommen). Gateway = Neustart, Fehler oder „fehlgeschlagen“ im Logbuch. Zeile anklicken = Tag öffnen.</div>
     </details>
@@ -563,7 +563,7 @@ footer a{color:var(--ink-2)}
 </div>
 
 <div class="pane" data-p="excel">
-  <section class="card">   <!-- v049 (Andreas): Excel / Power Query -->
+  <section class="card">   <!-- v049 (meierchen006): Excel / Power Query -->
     <h2>Excel / Power Query</h2>
     <p class="note" style="margin:0 0 8px">Alle 15-Minuten-Zählerstände (alle Monate + laufender Tag) direkt in Excel. Die Adresse dieses Lesers ist schon eingesetzt: <code id="pqAdr">–</code></p>
     <textarea id="pqText" readonly spellcheck="false" style="width:100%;box-sizing:border-box;height:330px;font:12px/1.4 ui-monospace,Consolas,monospace;background:var(--surface);color:var(--ink);border:1px solid var(--ring);border-radius:8px;padding:8px;white-space:pre;overflow:auto"></textarea>
@@ -580,7 +580,7 @@ footer a{color:var(--ink-2)}
   <button class="btn" id="dlQ" title="alle Viertelstunden als CSV (UTF-8, Semikolon, Dezimalkomma) für Excel / Power Query">Viertelstunden als .csv</button>
   <button class="btn" id="dlT" title="alle Tage als CSV (UTF-8, Semikolon, Dezimalkomma) für Excel / Power Query">Tage als .csv</button>
   <span id="dlMsg"></span>
-  <span class="design" style="margin-left:auto">Design by meierchen006</span>   <!-- v045 (Andreas): immer unten rechts -->
+  <span class="design" style="margin-left:auto">Design by meierchen006</span>   <!-- v045 (meierchen006): immer unten rechts -->
 </footer>
 </div>
 
@@ -691,7 +691,7 @@ function zeigeKopf(){
   $('chips').innerHTML = ch.join('');
   $('hdrStand').textContent = ST.tage.length ? `${ST.tage.length} Tage · ${deDate(ST.tage[0].d)} – ${deDate(ST.tage[ST.tage.length - 1].d)}` : 'noch keine Tage gespeichert';
 }
-// v011 07.11.2026 (Andreas): wann holt das Skript automatisch? (wie TaskLoop in slot0-smgw: ab 00:20 alle fehlenden
+// v011 07.11.2026 (meierchen006): wann holt das Skript automatisch? (wie TaskLoop in slot0-smgw: ab 00:20 alle fehlenden
 // ganzen Tage bis gestern; nach einem Fehler erst nach der Wartezeit). Rueckgabe: kurzer Text fuer Statuszeile/Status.
 function naechsterAbruf(s){
   if (!s || !s.zugang) return 'keiner (Zugangsdaten fehlen)';
@@ -749,7 +749,7 @@ function balken(id, labels, bez, ein, xTitel, onClick, titel){
 }
 
 // ---------- Bestwerte je Kalenderjahr (v023 08.11.2026) ----------
-const TOP_N = 12;   // v061: Bestwerte-Tabellen je Reiter 12 Eintraege (vorher 5, Andreas)
+const TOP_N = 12;   // v061: Bestwerte-Tabellen je Reiter 12 Eintraege (vorher 5, meierchen006)
 // Jahresangabe fuer die Kachelkoepfe: "2026" oder "2026 (ab 30.1.)", wenn die Daten erst spaeter im Jahr beginnen
 function jahrText(y){
   const tj = ST.tage.filter(t => +t.d.slice(0, 4) === y);
@@ -1106,14 +1106,14 @@ setInterval(async () => {
   const s = ST.status || {}, p = document.querySelector('.pane.on'), reiter = p ? p.dataset.p : '';
   if (NEU_BIS === null) { NEU_BIS = s.bis || ''; NEU_OK = s.ok || ''; return; }
   // 1.1.2: waehrend eines laufenden Abrufs nur die Tagesliste nachladen (rechts stand sonst bis zum Ende
-  // "noch keine Tage gespeichert", obwohl oben schon "gespeichert bis" mitlief - Andreas 16.11.)
+  // "noch keine Tage gespeichert", obwohl oben schon "gespeichert bis" mitlief - meierchen006 16.11.)
   if (s.aktiv && (s.bis || '') !== (ST.tageBis || '')) { ST.tageBis = s.bis || ''; await ladeTage(); zeigeKopf(); }
   const neu = (s.bis || '') !== NEU_BIS || heuteIso() !== NEU_TAG || (s.takt > 0 && reiter === 'tag' && (s.ok || '') !== NEU_OK);
   if (neu && !s.aktiv && reiter !== 'einst' && !document.body.classList.contains('druck')) location.reload();
 }, 60000);
 start();
 
-// v004 07.11.2026 (Andreas): Kopf wie HEMS - Adresse, Datum · Uhrzeit · läuft seit x h (jede Sekunde),
+// v004 07.11.2026 (meierchen006): Kopf wie HEMS - Adresse, Datum · Uhrzeit · läuft seit x h (jede Sekunde),
 // Laufzeit aus Status 11 alle 60 s, dazwischen zählt der Browser weiter. Hell/Dunkel wird im Browser gemerkt.
 var UP_S = -1, UP_AT = 0;
 function kopfZeit(){
@@ -1137,7 +1137,7 @@ kopfZeit(); ladeLaufzeit();
 setInterval(() => { if (!document.hidden) { kopfZeit(); } }, 1000);
 setInterval(() => { if (!document.hidden) { ladeLaufzeit(); } }, 60000);
 
-// v012 07.11.2026 (Andreas): Einstellungen (SMGWTakt, SMGWAbruf ueber die Tasmota-HTTP-API) und Daten als CSV
+// v012 07.11.2026 (meierchen006): Einstellungen (SMGWTakt, SMGWAbruf ueber die Tasmota-HTTP-API) und Daten als CSV
 // fuer Excel / Power Query: UTF-8 mit BOM, Semikolon, Dezimalkomma, Kopfzeile, Zeilenende CRLF.
 async function smgwBefehl(c){
   try { const r = await fetch('/cm?cmnd=' + encodeURIComponent(c), {cache:'no-store'}); return await r.text(); }
@@ -1358,7 +1358,7 @@ async function zeigeGw(){
   if (document.activeElement !== $('gw_url')) $('gw_url').value = `https://${host}:${port}${pfad}`;
   if (s.host == null) gwMeldung('Gerät meldet noch keine Adresse – Skript slot0-smgw_1.1.0.tc laden (bis dahin gilt die Vorgabe).', 'var(--muted)');
   const a = await cmJson('EthIPAddress'), b = await cmJson('EthSubnetmask');
-  // 1.2.1 (Andreas 25.11.2026): ohne feste LAN-Adresse antwortet Tasmota "0.0.0.0 (<per DHCP vergeben>)". Nur den Teil vor
+  // 1.2.1 (meierchen006 25.11.2026): ohne feste LAN-Adresse antwortet Tasmota "0.0.0.0 (<per DHCP vergeben>)". Nur den Teil vor
   // der Klammer nehmen; 0.0.0.0 = keine feste Adresse -> Feld leer lassen (die Adresse in Klammern kommt aus dem Netz,
   // in dem das Kabel gerade steckt, und taugt nicht als Leser-Adresse am Gateway).
   const lanIp = String((a && a.EthIPAddress) || '').trim().split(/\s/)[0];
@@ -1415,7 +1415,7 @@ $('eTaktSet').onclick = async () => {
   $('eAntwort').textContent = await smgwBefehl('SMGWTakt ' + $('eTakt').value);
   await ladeStatus(); zeigeKopf(); zeigeStatus(); zeigeEinst();
 };
-// v053 09.11.2026 (Andreas): nach "jetzt abrufen" bis zum Ende des Abrufs nachfragen und das Ergebnis zeigen,
+// v053 09.11.2026 (meierchen006): nach "jetzt abrufen" bis zum Ende des Abrufs nachfragen und das Ergebnis zeigen,
 // auch ob neue Viertelstunden oder Tage dazugekommen sind (vorher blieb "Abruf vorgemerkt" stehen)
 const letzteVs = () => { const h = ST.heute || []; return h.length ? h[h.length - 1][0] : ''; };
 $('eAbruf').onclick = async () => {
@@ -1499,13 +1499,13 @@ $('dlQ').onclick = async () => {
   $('dlMsg').textContent = (out.length - 1) + ' Viertelstunden gespeichert';
 };
 
-// v014 07.11.2026 (Andreas): Karte "Geraet" - Firmware, Skripte, Speicher, SD, Netz (ueber die Tasmota-HTTP-API,
+// v014 07.11.2026 (meierchen006): Karte "Geraet" - Firmware, Skripte, Speicher, SD, Netz (ueber die Tasmota-HTTP-API,
 // nacheinander, nur wenn der Reiter Status offen ist). Bewusst NICHT: WLAN-Name, MAC, Hostname, Zaehlernummer.
 async function cmJson(c){
   try { const r = await fetch('/cm?cmnd=' + encodeURIComponent(c), {cache:'no-store'}); return await r.json(); }
   catch(e){ return null; }
 }
-const SEITE_VERSION = '1.2.3';   // 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (Andreas 21.11.)
+const SEITE_VERSION = '1.2.3';   // 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (meierchen006 21.11.)
 const gb = kb => (kb / 1048576).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' GB';
 const mb = kb => (kb / 1024).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' MB';
 const gr = kb => kb >= 1048576 ? gb(kb) : (kb >= 1024 ? mb(kb) : kb.toLocaleString('de-DE') + ' KB');   // passende Einheit
@@ -1519,7 +1519,7 @@ async function zeigeGeraet(){
   kv.push(['Tasmota-Firmware', F.Version ? `${F.Version} · Build ${String(F.BuildDateTime || '').replace('T', ' ')}` : '–']);
   kv.push(['Core / ESP-IDF', F.Core ? `${F.Core} / ${F.SDK}` : '–']);
   kv.push(['Prozessor', F.Hardware ? `${F.Hardware}, ${F.CpuFrequency} MHz` : '–']);
-  // 1.2.2 (27.11., Andreas): HostedMCU gibt es nur beim P4 (WLAN über einen eigenen ESP32-C6). Beim S3/ESP32 ist das WLAN im Prozessor eingebaut.
+  // 1.2.2 (27.11., meierchen006): HostedMCU gibt es nur beim P4 (WLAN über einen eigenen ESP32-C6). Beim S3/ESP32 ist das WLAN im Prozessor eingebaut.
   kv.push(['Funkchip (WLAN)', F.HostedMCU ? `${F.HostedMCU.Hardware} ${F.HostedMCU.Version}`
     : (F.Hardware && !/P4/i.test(F.Hardware) ? 'im Prozessor eingebaut (keine eigene Funk-Firmware)' : '–')]);
   const sl = (tc && tc.TinyC && tc.TinyC.Slots) || [];
@@ -1545,9 +1545,9 @@ const zeigeTabAlt = zeigeTab;
 zeigeTab = function(tab){ zeigeTabAlt(tab); if (tab === 'status') zeigeGeraet(); };
 if (document.querySelector('.pane.on[data-p="status"]')) zeigeGeraet();
 
-// v016 07.11.2026 (Andreas): Gateway-Firmware und Auswerteprofile (TAF) live aus den Seiten, die slot0-smgw v008
+// v016 07.11.2026 (meierchen006): Gateway-Firmware und Auswerteprofile (TAF) live aus den Seiten, die slot0-smgw v008
 // einmal am Tag mitliest (/smgwf?n=gwfw / gwtaf). Kennungen (IDs, Zaehlernummer) werden NICHT angezeigt.
-const TAF_TEXT = [   // Quelle: inexogy-Artikel "Was sind die Tarifanwendungsfaelle ..." 21.01.2022 (Andreas' Ablage), BSI TR-03109-1
+const TAF_TEXT = [   // Quelle: inexogy-Artikel "Was sind die Tarifanwendungsfaelle ..." 21.01.2022 (meierchen006s Ablage), BSI TR-03109-1
   [1,  'Datensparsame Tarife', 'Je Abrechnungszeitraum (mindestens ein Monat) ein Zählerstand – keine Rückschlüsse auf das Nutzerverhalten.', 'PPC ab 1.0'],
   [2,  'Zeitvariable Tarife', 'Preise wechseln nach festen Zeitabschnitten, ähnlich Hoch-/Niedertarif.', 'PPC ab 1.0'],
   [3,  'Lastvariable Tarife', 'Tarifstufe wechselt beim Überschreiten einer Lastschwelle (Ist- oder Mittelwert), vor allem Gewerbe/Industrie.', ''],
@@ -1617,7 +1617,7 @@ document.querySelector('button[role=tab][data-t="status"]').addEventListener('cl
 document.querySelector('button[role=tab][data-t="taf"]').addEventListener('click', zeigeGateway);   // v017
 // v022: beim Start ruft start() zeigeGateway auf, sobald der gemerkte Reiter wieder offen ist
 
-// ---------- Logbuch (1.2.0, 21.11.2026, Andreas) ----------
+// ---------- Logbuch (1.2.0, 21.11.2026, meierchen006) ----------
 // Slot 0 (ab 1.1.5) holt das Logbuch nur auf Knopfdruck (SMGWLogbuch) Tag fuer Tag und schreibt je Eintrag
 // "Zeit<TAB>Stufe<TAB>ID<TAB>Status<TAB>Nachricht" nach /smgw_logbuch.txt (+ _heute.txt), Kennungen schon als ***.
 // Status in /smgwj: lbbis, lbzeit, lbn, lbaktiv, lbfehler. Lesen ueber Port 82 (wie smgw_gateway.json).
@@ -1729,7 +1729,7 @@ $('lbCsv').onclick = () => {
   speichereCsv('smgw_logbuch.csv', ['Zeit;Stufe;ID;Status;Nachricht'].concat(LB.map(e => [e.t, e.lev, e.id, e.st, e.txt].map(q).join(';'))));
 };
 
-// v019 07.11.2026 (Andreas): FTP-Server wie am HEMS. Zugang ueber /smgwzugang (Slot 1 ab v004, POST, Antwort nie mit
+// v019 07.11.2026 (meierchen006): FTP-Server wie am HEMS. Zugang ueber /smgwzugang (Slot 1 ab v004, POST, Antwort nie mit
 // Passwort), Sicherung/Sync/Restore ueber SMGWFtp [sync|restore] (Slot 0 ab v009, laeuft in dessen TaskLoop).
 const ROT = 'var(--crit)', GRUEN = 'var(--good)';
 let FTPZIEL = '';
@@ -1799,7 +1799,7 @@ $('ftp_set').onclick = () => {
   }).then(z => ftpZeitSpeichern().then(u => knopfMeldung('✓ gespeichert' + z + u, GRUEN)))
     .catch(e => knopfMeldung('✗ nicht gespeichert (' + e + ')', ROT));
 };
-// 1.2.3 (01.12.2026, Andreas): Meldung neben dem Knopf nach dem ERGEBNIS - vorher stand nach 30 s immer gruen "fertig",
+// 1.2.3 (01.12.2026, meierchen006): Meldung neben dem Knopf nach dem ERGEBNIS - vorher stand nach 30 s immer gruen "fertig",
 // auch wenn die Zeile darueber rot "Fehler" zeigte (FRITZ!Box-Stick schrieb nicht mehr). Ergebnis = ftp/ftpzeit aus dem Status.
 function ftpLauf(befehl, text){
   knopfMeldung(text);
@@ -1900,7 +1900,7 @@ function druckVorbereiten(v){
   for (const c of Object.values(ST.charts)) if (c) c.resize();
   chartFarben();
   w.style.setProperty('--dz', 1);
-  // 1.1.2 (16.11.2026, Andreas): nur auf A4-Breite verkleinern - was laenger ist (z. B. aufgeklappte Tabelle), geht auf Seite 2 statt winzig
+  // 1.1.2 (16.11.2026, meierchen006): nur auf A4-Breite verkleinern - was laenger ist (z. B. aufgeklappte Tabelle), geht auf Seite 2 statt winzig
   const z = 718 / 1000;
   w.style.setProperty('--dz', z.toFixed(4));
   document.title = 'SMGW-Leser ' + T[v];
@@ -1921,7 +1921,7 @@ function druck(v){
 }
 document.querySelectorAll('.druckBtn').forEach(k => k.onclick = () => druck(k.dataset.druck));
 
-// ---------- Anmelden (1.2.0, Andreas 23.11.2026) ----------
+// ---------- Anmelden (1.2.0, meierchen006 23.11.2026) ----------
 // Die Seite ist ohne Anmeldung lesbar; Befehle (/cm), Speichern und Hochladen brauchen die Tasmota-Anmeldung (Webpasswort).
 // Knopf "Anmelden" nur sichtbar, wenn nicht angemeldet: oeffnet die Tasmota-Hauptseite in einem kleinen Fenster (dort fragt der
 // Browser nach Benutzer admin + Passwort) und schliesst es wieder, sobald die Anmeldung gilt. Ohne Webpasswort bleibt er unsichtbar.
@@ -1935,7 +1935,7 @@ async function anmeldungPruefen(){
   const a = document.getElementById('abmelden'); if (a) a.style.display = ANM_OK === true && ANM_PW === true ? '' : 'none';
   return ANM_OK;
 }
-// Abmelden (Andreas 23.11.): Basic-Anmeldung kennt kein Abmelden - die Anfrage mit absichtlich falschen Zugangsdaten an die
+// Abmelden (meierchen006 23.11.): Basic-Anmeldung kennt kein Abmelden - die Anfrage mit absichtlich falschen Zugangsdaten an die
 // Hauptseite ersetzt die vom Browser gemerkte Anmeldung. Behaelt der Browser sie trotzdem, Hinweis.
 document.getElementById('abmelden').onclick = () => {
   const x = new XMLHttpRequest();
@@ -1947,7 +1947,7 @@ document.getElementById('abmelden').onclick = () => {
   };
   x.send();
 };
-// Andreas 23.11.: ohne Zusatzfenster - die Seite ruft die geschuetzte Hauptseite im Hintergrund ab, dann zeigt der Browser seine
+// meierchen006 23.11.: ohne Zusatzfenster - die Seite ruft die geschuetzte Hauptseite im Hintergrund ab, dann zeigt der Browser seine
 // Anmeldeabfrage direkt ueber dieser Seite. Nur wenn er das nicht tut (Antwort 401 sofort, ohne Abfrage), das kleine Fenster als Notloesung.
 document.getElementById('anmelden').onclick = async () => {
   const t0 = Date.now(); let st = 0;

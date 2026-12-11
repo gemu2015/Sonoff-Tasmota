@@ -2,7 +2,7 @@
 ; platformio_override.ini, see the EEBUS images). Build: pio run -e tinyc32s3-eth-smgw ; afterwards `git checkout -- CMakeLists.txt sdkconfig.defaults`.
 ; Needs the TINYC_SMGW block of user_config_override_smgw.h.example in tasmota/user_config_override.h.
 
-; SMGW reader (Andreas, 25.11.2026): ready-made firmware for the Waveshare ESP32-S3-ETH (W5500 + SD over SPI), see docs/smgw/. Device block =
+; SMGW reader (meierchen006, 25.11.2026): ready-made firmware for the Waveshare ESP32-S3-ETH (W5500 + SD over SPI), see docs/smgw/. Device block =
 ; the TINYC_SMGW section at the end of the TINYC_TESTING part of user_config_override.h (his block `esp32S3_waveshare_ETH_SMGW_TinyC`, private values
 ; left out). NOT the EEBUS flag of the base env (it would set the SDIO template); no EEBUS driver, no FTP server (it would hand out the .secret files).
 ; Same SDK settings as the EEBUS images + CONFIG_MBEDTLS_SHA512_C (from his env). ⚠️ EXACTLY 24 columns of indent for the continuation lines.

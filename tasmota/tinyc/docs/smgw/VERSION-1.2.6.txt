@@ -161,10 +161,10 @@ Kostenseite (smgw_kosten.html 1.2.0):
 md5:
   b75605069f40f6af994518dd035aa52f *slot0-smgw_1.1.8.tc
   a1c82ca5160692ae4b84baf103764abe *slot1-smgwweb_1.1.0.tc
-  eadffb021ac72046282fa94fda8cb3d6 *slot2-smgwkosten_1.1.1.tc
-  1161deccb32b5d8bf402182ac20358f1 *smgw.html
-  622f75f222e5b3ccfd75aaaa629d45b0 *smgw.html.gz
-  929a54109e0fddb961c16c3da0bfc512 *smgw_kosten.html
-  dbaa91f3b0229e4ece492642000c5a63 *smgw_kosten.html.gz
+  da61c099aabf753c6fb2a88114819f33 *slot2-smgwkosten_1.1.1.tc
+  24c84b6047e7c2244ca97dcfec028228 *smgw.html
+  08a16960e15555ece619e61ba648671a *smgw.html.gz
+  9e23a997a9660c9620acbaa7fa8f291d *smgw_kosten.html
+  f2a29a82503abac70d752d97da65e86b *smgw_kosten.html.gz
   020cdf53737f37b1056439b0ef26ab9e *ANLEITUNG-SMGW-Leser_1.2.5.pdf
   026fc5be9d110440eb76f394eb611273 *Muster-15min-Werte_1.0.1.xlsx

@@ -4,93 +4,93 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Stromkosten</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2234%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%2337c871%22%20stroke-width%3D%226%22%2F%3E%3Cg%20transform%3D%22translate(32%2034)%20scale(1.5)%22%3E%3Cpath%20d%3D%22M2-9L-5%201H0L-2%209L6-2H1Z%22%20fill%3D%22%2337c871%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2213%22%20r%3D%2212%22%20fill%3D%22%23f5c518%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2249%22%20r%3D%2212%22%20fill%3D%22%2342a5f5%22%2F%3E%3Ccircle%20cx%3D%2252%22%20cy%3D%2249%22%20r%3D%2212%22%20fill%3D%22%23ff9800%22%2F%3E%3C%2Fsvg%3E">   <!-- v010 07.11.2026 (Andreas): Logo im Browser-Tab wie HEMS, Steuerbox, SteuVE -->
-<!-- smgw_kosten.html 1.2.3 Nachtrag (01.12.2026, Andreas): (1) laufender Monat "vorläufig, bis heute HH:MM" statt falsch "bis gestern"
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2234%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%2337c871%22%20stroke-width%3D%226%22%2F%3E%3Cg%20transform%3D%22translate(32%2034)%20scale(1.5)%22%3E%3Cpath%20d%3D%22M2-9L-5%201H0L-2%209L6-2H1Z%22%20fill%3D%22%2337c871%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2213%22%20r%3D%2212%22%20fill%3D%22%23f5c518%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2249%22%20r%3D%2212%22%20fill%3D%22%2342a5f5%22%2F%3E%3Ccircle%20cx%3D%2252%22%20cy%3D%2249%22%20r%3D%2212%22%20fill%3D%22%23ff9800%22%2F%3E%3C%2Fsvg%3E">   <!-- v010 07.11.2026 (meierchen006): Logo im Browser-Tab wie HEMS, Steuerbox, SteuVE -->
+<!-- smgw_kosten.html 1.2.3 Nachtrag (01.12.2026, meierchen006): (1) laufender Monat "vorläufig, bis heute HH:MM" statt falsch "bis gestern"
      (der heutige Tag ist mitgerechnet); (2) "1 Tag" statt "1 Tage" (nTage), damit auch "Grundpreis" ohne "anteilig" bei einem Tag;
      (3) EINE Liste statt 9 Einzelabfragen: welche /smgw_monat_JJJJ.txt und /smgw_ergaenzung.txt es gibt (mit Inhalt), steht im
      Browser-Speicher (IndexedDB, Schluessel <host>|optdateien) - Start ohne Port-82-Abfragen, einmal am Tag im Hintergrund nachgeprueft;
      Speichern/Loeschen der Monatswerte schreibt die Liste sofort neu. -->
-<!-- smgw_kosten.html 1.2.3 (30.11.2026, Andreas): schneller laden - Stufe 1 holt die eigenen Werte /smgw_eigen_JJJJ.txt nur noch fuer das
+<!-- smgw_kosten.html 1.2.3 (30.11.2026, meierchen006): schneller laden - Stufe 1 holt die eigenen Werte /smgw_eigen_JJJJ.txt nur noch fuer das
      laufende Jahr (+ Jahr des Vormonats); aeltere Jahre (je ~1,3 MB, 8-9 s ueber Port 82) laedt Stufe 2 im Hintergrund vor dem Neurechnen
      ihres Jahres, aus dem Browser-Speicher (IndexedDB) und hoechstens einmal am Tag nachgeprueft. Hochladen/Loeschen schreiben den Speicher neu. -->
-<!-- smgw_kosten.html 1.2.2 (24.11.2026, Andreas, Variante C mit HEMS-Chat): Speichern schreibt zusaetzlich /smgw_preisplan.json
+<!-- smgw_kosten.html 1.2.2 (24.11.2026, meierchen006, Variante C mit HEMS-Chat): Speichern schreibt zusaetzlich /smgw_preisplan.json
      (nur Hauptzaehler): Abschnitte ab/bis mit mw, basis, zonen, m3, ne, fenster, quart, dyn - aufgeloest wie rechneTag(), ohne Namen
      und Varianten. Andere Geraete (HEMS) rechnen damit den Arbeitspreis je Viertelstunde. Fehler beim Plan: Tarifblatt bleibt gespeichert.
      1.2.2b (24.11.2026, Wunsch HEMS-Chat): zusaetzlich /smgw_preisplan.txt = derselbe Plan als EINE Zeile Zahlen (Format "PP1", fuer TinyC).
-     1.2.2c (24.11.2026, Andreas): "So sieht ein Tag aus" als 96 gleich breite Viertelstunden-Kacheln, je Stunde eine 4er-Gruppe mit Spalt. -->
-<!-- smgw_kosten.html 1.2.1 (20.11.2026, Andreas): "Abrechnungsjahr beginnt im", "Abschlag je Monat" und "Abschläge im Jahr" je Tarifblatt
+     1.2.2c (24.11.2026, meierchen006): "So sieht ein Tag aus" als 96 gleich breite Viertelstunden-Kacheln, je Stunde eine 4er-Gruppe mit Spalt. -->
+<!-- smgw_kosten.html 1.2.1 (20.11.2026, meierchen006): "Abrechnungsjahr beginnt im", "Abschlag je Monat" und "Abschläge im Jahr" je Tarifblatt
      (Karte 1 Lieferant, gespeichert im Lieferanten-Abschnitt als jStart/abschl/anzAb); Stand "ab ..." kann den Abschlag mitten im Jahr aendern.
      Reiter Abrechnungsjahr ohne Eingabe (Zeile: links Jahr blaettern, rechts Speichern + PDF). Ohne Eintrag: bisherige gemeinsame Werte (einst). -->
-<!-- smgw_kosten.html v074 (19.11.2026, Andreas): Skala links an den Diagrammen - Tag in kW (Viertelstunde x 4, Bezug oben/Einspeisung unten),
+<!-- smgw_kosten.html v074 (19.11.2026, meierchen006): Skala links an den Diagrammen - Tag in kW (Viertelstunde x 4, Bezug oben/Einspeisung unten),
      Monat/Jahr in kWh oder EUR (Umschalter, gemerkt), runde Schritte automatisch, Hilfslinien. REPARATUR Tagesansicht: die Regel .q (v067,
      22 px hoch) griff auch auf die Viertelstunden-Balken -> .qchart .q setzt Hoehe/Hintergrund zurueck. -->
-<!-- smgw_kosten.html v073 (19.11.2026, Andreas): Reiter "Tarifvergleich" steht direkt hinter "Tarife & §14a Module". -->
-<!-- smgw_kosten.html v072 (19.11.2026, Andreas): Tarifblatt-Kopf - Speicherort/Statusmeldung in eigener Zeile unter den Knoepfen (Knoepfe springen nicht
+<!-- smgw_kosten.html v073 (19.11.2026, meierchen006): Reiter "Tarifvergleich" steht direkt hinter "Tarife & §14a Module". -->
+<!-- smgw_kosten.html v072 (19.11.2026, meierchen006): Tarifblatt-Kopf - Speicherort/Statusmeldung in eigener Zeile unter den Knoepfen (Knoepfe springen nicht
      mehr); "gespeichert …" verschwindet nach 15 s, Warnungen bleiben. -->
-<!-- smgw_kosten.html v071 (19.11.2026, Andreas): Varianten fuer das Folgejahr (Tarifblatt -> "+ Variante", Name, loeschen; in der Tarifdatei als "var").
+<!-- smgw_kosten.html v071 (19.11.2026, meierchen006): Varianten fuer das Folgejahr (Tarifblatt -> "+ Variante", Name, loeschen; in der Tarifdatei als "var").
      Nur fuer den Tarifvergleich: je Variante eine Zeile mit Differenz zum Grundblatt und zum laufenden Jahr. Lieferantenpreis wie Grundblatt,
      Netzentgelte/Abgaben/Steuern/§14a der Variante werden weitergegeben. Rechnungen und Abrechnung nutzen nie eine Variante. -->
-<!-- smgw_kosten.html v070 (16.11.2026, Andreas): Knopf "Viertelstunden als .csv" heisst "Kosten je Viertelstunde (.csv)" und steht rechts (Monat: neben "Als PDF drucken"). -->
-<!-- smgw_kosten.html v069 (16.11.2026, Andreas): Ruecksprung im Zaehlerstand (bis 25 kWh) = Stand der vorherigen Viertelstunde, bis der echte Stand
+<!-- smgw_kosten.html v070 (16.11.2026, meierchen006): Knopf "Viertelstunden als .csv" heisst "Kosten je Viertelstunde (.csv)" und steht rechts (Monat: neben "Als PDF drucken"). -->
+<!-- smgw_kosten.html v069 (16.11.2026, meierchen006): Ruecksprung im Zaehlerstand (bis 25 kWh) = Stand der vorherigen Viertelstunde, bis der echte Stand
      wieder darueber liegt (vorher: Viertelstunde 0, danach Wiederanstieg doppelt gezaehlt); > 25 kWh weiter Zaehlerwechsel/Luecke. -->
-<!-- smgw_kosten.html v068 (16.11.2026, Andreas, Mock-up 0915 Teil 2): eigene MONATSWERTE (/smgw_monat_JJJJ.txt, Stand am Monatsersten 00:00) -
+<!-- smgw_kosten.html v068 (16.11.2026, meierchen006, Mock-up 0915 Teil 2): eigene MONATSWERTE (/smgw_monat_JJJJ.txt, Stand am Monatsersten 00:00) -
      Karte 4 im Reiter Eigene Werte (Tabelle je Jahr + CSV); ein Monat zaehlt nur, wenn er KEINE 15-Minuten-Tage hat; nichts geschaetzt/verteilt:
      Menge x Arbeitspreis brutto + Grundpreis/MSB/Modul 1 tageweise + Einspeisung x Verguetung; kein Betrag bei Modul 3, zeitvariabel, dynamisch,
      Preis-/Verguetungswechsel im Monat, Ruecksprung, fehlendem Tarifblatt. Tag/Vergleich ohne Monatswerte. -->
-<!-- smgw_kosten.html v067 (16.11.2026, Andreas, Mock-up 0915): eigener Reiter "Eigene Werte" (Vorrang, Haken - vorher im Seitenkopf -, Uebersicht je Jahr
+<!-- smgw_kosten.html v067 (16.11.2026, meierchen006, Mock-up 0915): eigener Reiter "Eigene Werte" (Vorrang, Haken - vorher im Seitenkopf -, Uebersicht je Jahr
      mit Monatsbalken/Luecken/Datei-Loeschen, 15-Minuten-Import); Tarifblatt ohne Karte 4 und ohne lange Fusszeile; "÷12/tagesgenau" -> Reiter Abrechnungsjahr;
      im Seitenkopf nur ein Hinweis-Chip. Rechnung unveraendert. -->
-<!-- smgw_kosten.html v066 (16.11.2026, Andreas): Tarifblatt drucken ("Als PDF drucken" neben Speichern, gewaehltes Jahr, A4 hoch, eine Seite, Erklaertexte/0-Abgaben weg);
+<!-- smgw_kosten.html v066 (16.11.2026, meierchen006): Tarifblatt drucken ("Als PDF drucken" neben Speichern, gewaehltes Jahr, A4 hoch, eine Seite, Erklaertexte/0-Abgaben weg);
      im Druck ohne Jahresknoepfe, "Aenderung mitten im Jahr", Karte 4, nicht gewaehlte Modul-1-Art und nicht angehakte Haken. -->
-<!-- smgw_kosten.html v065 (15.11.2026, Andreas): Haken heisst "Eigene Werte vor dem ersten Gateway-Wert ... einbeziehen" (Ergaenzungsdatei geloescht, alles in smgw_eigen_JJJJ.txt);
+<!-- smgw_kosten.html v065 (15.11.2026, meierchen006): Haken heisst "Eigene Werte vor dem ersten Gateway-Wert ... einbeziehen" (Ergaenzungsdatei geloescht, alles in smgw_eigen_JJJJ.txt);
      Browser-Speicher haengt nie mehr (3 s / onblocked -> ohne Speicher weiter; Seite hing bei "Lade 2026-01"). -->
-<!-- smgw_kosten.html v064 (15.11.2026, Andreas): eigene Werte und Ergaenzung bis zu 3x holen, wenn Port 82 leer antwortet (vorher stillschweigend "keine Werte" - Januar 2026 fehlte). -->
-<!-- smgw_kosten.html v063 (15.11.2026, Andreas): Reiter Zaehler 2 und Name "Hauptzaehler" nur, wenn am Hauptzaehler Modul 2 gewaehlt ist. -->
-<!-- smgw_kosten.html v062 (15.11.2026, Andreas, Bild): Reiter "Tarife & Preise" heisst jetzt "Tarife & §14a Module" (auch in den Hinweisen). -->
-<!-- smgw_kosten.html v061 (15.11.2026, Andreas): Waermepumpe immer Modul 2 - keine Auswahl "keins" mehr im Blatt der Waermepumpe. -->
-<!-- smgw_kosten.html v060 (15.11.2026, Andreas 17:00 "Module gibt es nur so: 1 / 1+3 / 2, nicht 1+2, nicht 2+3"): Modul 2 wird
+<!-- smgw_kosten.html v064 (15.11.2026, meierchen006): eigene Werte und Ergaenzung bis zu 3x holen, wenn Port 82 leer antwortet (vorher stillschweigend "keine Werte" - Januar 2026 fehlte). -->
+<!-- smgw_kosten.html v063 (15.11.2026, meierchen006): Reiter Zaehler 2 und Name "Hauptzaehler" nur, wenn am Hauptzaehler Modul 2 gewaehlt ist. -->
+<!-- smgw_kosten.html v062 (15.11.2026, meierchen006, Bild): Reiter "Tarife & Preise" heisst jetzt "Tarife & §14a Module" (auch in den Hinweisen). -->
+<!-- smgw_kosten.html v061 (15.11.2026, meierchen006): Waermepumpe immer Modul 2 - keine Auswahl "keins" mehr im Blatt der Waermepumpe. -->
+<!-- smgw_kosten.html v060 (15.11.2026, meierchen006 17:00 "Module gibt es nur so: 1 / 1+3 / 2, nicht 1+2, nicht 2+3"): Modul 2 wird
      am Hauptzaehler gewaehlt ("Modul 2 - Waermepumpe an eigenem Zaehler"); erst dann Zeile "Rechnung:", Messkonzept und zweites
      Tarifblatt. Haushalt dann ohne Modul (Nachlass nur fuer den Zaehler der Waermepumpe). Blatt Waermepumpe: keins / Modul 2.
      Gesamt-Vergleich: zwei Zaehler gegen ein Zaehler mit Modul 1+3, mit Modul 1 und ohne §14a. -->
-<!-- smgw_kosten.html v059 (15.11.2026, Andreas, Teil 5): Rechnung "Gesamt" (/smgwkosten?r=g) - je Jahr Hauptzaehler (eigenes Blatt,
+<!-- smgw_kosten.html v059 (15.11.2026, meierchen006, Teil 5): Rechnung "Gesamt" (/smgwkosten?r=g) - je Jahr Hauptzaehler (eigenes Blatt,
      Kaskade wie eingestellt), Zaehler 2 (eigenes Blatt) und Summe; Vergleich: so wie jetzt (zwei Zaehler) gegen ein Zaehler mit
      dem Blatt des Hauptzaehlers (gesamter Verbrauch je Viertelstunde: Kaskade = Zaehler 1, parallel = Zaehler 1 + Zaehler 2)
      und gegen ein Zaehler ohne §14a. Nur Anzeige, nichts wird gespeichert. -->
-<!-- smgw_kosten.html v058 (15.11.2026, Andreas, Teil 4): Messkonzept bei zwei Zaehlern im Tarifblatt des Hauptzaehlers -
+<!-- smgw_kosten.html v058 (15.11.2026, meierchen006, Teil 4): Messkonzept bei zwei Zaehlern im Tarifblatt des Hauptzaehlers -
      "parallel" (Vorgabe, wie bisher) oder "Kaskade" (Zaehler 2 haengt hinter dem Hauptzaehler): Rechnung Hauptzaehler =
      Zaehler 1 - Zaehler 2 je Viertelstunde (Tage ohne Werte von Zaehler 2: nichts abgezogen), Einspeisung bleibt.
      Gespeichert in /smgw_tarif.json unter einst.kaskade. -->
-<!-- smgw_kosten.html v057 (15.11.2026, Andreas, Teil 3) + REPARATUR: 65 CSS-Regeln aus v052 wieder da (seit v053 versehentlich geloescht).
+<!-- smgw_kosten.html v057 (15.11.2026, meierchen006, Teil 3) + REPARATUR: 65 CSS-Regeln aus v052 wieder da (seit v053 versehentlich geloescht).
      Teil 3: § 14a Modul 2 (BK8-22/010-A Tenor Ziff. 2: eigener Zaehler, Netzentgelt-
      Arbeitspreis um einstellbaren Nachlass gesenkt, Vorgabe 60 %, kein Grundpreis, nicht mit Modul 1/3 an derselben Marktlokation).
      Lieferant: §14a-Wahl "Modul 2", Haken "Nachlass schon im Arbeitspreis enthalten" (dann nicht doppelt abziehen) und
      "§ 22 EnFG: KWKG- und Offshore-Umlage entfallen" (Abgaben, deren Name KWK/Offshore enthaelt). Preisblatt ③: Modul 2 gilt ab,
      Nachlass %. Netzentgelt-Kachel: Modul 2 gegen Standard. -->
-<!-- smgw_kosten.html v056 (15.11.2026, Andreas, Mockup 2026-11-15--1625 Teil 1+2): Zeile "Rechnung: Hauptzaehler / Zaehler 2 /
+<!-- smgw_kosten.html v056 (15.11.2026, meierchen006, Mockup 2026-11-15--1625 Teil 1+2): Zeile "Rechnung: Hauptzaehler / Zaehler 2 /
      Gesamt" im Band (nur bei zwei Zaehlern); /smgwkosten?r=2 rechnet Zaehler 2: Viertelstunden ueber /smgwf...&z=2, eigenes
      Tarifblatt /smgw_tarif2.json (+ .bak); fehlt es, vorlaeufig die Preise des Hauptzaehlers ohne Einspeisung. Ergaenzung und
      eigene Werte nur beim Hauptzaehler. "Gesamt" folgt (Teil 5). Kaskade folgt (Teil 4), Modul 2 folgt (Teil 3). -->
-<!-- smgw_kosten.html v055 (15.11.2026, Andreas, Bild): Reiter Zaehler 2 verrutscht - Klasse sb kollidierte mit .sb span{width:62px}, jetzt sz2. -->
-<!-- smgw_kosten.html v054 (15.11.2026, Andreas): Seitenwahl zeigt bei zwei Zaehlern "Hauptzaehler" und Zaehler 2 (Name aus dem
+<!-- smgw_kosten.html v055 (15.11.2026, meierchen006, Bild): Reiter Zaehler 2 verrutscht - Klasse sb kollidierte mit .sb span{width:62px}, jetzt sz2. -->
+<!-- smgw_kosten.html v054 (15.11.2026, meierchen006): Seitenwahl zeigt bei zwei Zaehlern "Hauptzaehler" und Zaehler 2 (Name aus dem
      Status, blau, /smgw?z=2) wie die Leserseite v076. -->
-<!-- smgw_kosten.html v053 (15.11.2026, Andreas, Mockup 2026-11-15--1600 Variante B in den Farben von A): Seitenwahl
+<!-- smgw_kosten.html v053 (15.11.2026, meierchen006, Mockup 2026-11-15--1600 Variante B in den Farben von A): Seitenwahl
      SMGW-Leser / Stromkosten als Karteireiter in eigener Zeile, Reiterleiste als orangenes Band; gewaehlter Reiter hellorange statt gelb. -->
-<!-- smgw_kosten.html v052 (15.11.2026, Andreas): eigene Werte als EINE Datei je Jahr /smgw_eigen_JJJJ.txt (statt je Monat).
+<!-- smgw_kosten.html v052 (15.11.2026, meierchen006): eigene Werte als EINE Datei je Jahr /smgw_eigen_JJJJ.txt (statt je Monat).
      Karte 4 unter "Tarife & Preise": Excel-CSV (Semikolon/Tab, deutsches Datum, Dezimalkomma, Ueberschrift) auswaehlen ->
      Vorschau (Zeitraum, Viertelstunden, Luecken, kWh je Monat, Warnungen) -> Uebernehmen schreibt smgw_eigen_JJJJ.txt ueber
      Port 83 und liest zurueck. Schreibt/loescht NUR Dateien smgw_eigen_JJJJ.txt - nie Gateway-Dateien. Ohne KI bedienbar. -->
-<!-- smgw_kosten.html v051 (15.11.2026, Andreas): eigene 15-Minuten-Werte als /smgw_eigen_JJJJ-MM.txt (eigener Name -> kann nie
+<!-- smgw_kosten.html v051 (15.11.2026, meierchen006): eigene 15-Minuten-Werte als /smgw_eigen_JJJJ-MM.txt (eigener Name -> kann nie
      eine Gateway-Datei ueberschreiben; nur diese Seite liest sie, Slot 0/1, /smgw, Excel-Abfrage kennen sie nicht). Behandelt wie die
      Ergaenzung: nicht amtlich, nur VOR dem ersten Gateway-Wert, gleicher Schalter; Gateway gewinnt immer. Nicht im Browser-Speicher. -->
-<!-- smgw_kosten.html v050 (15.11.2026, Andreas): Tarifblatt zeigt Netzentgelte zusaetzlich brutto (x MwSt aus 2):
+<!-- smgw_kosten.html v050 (15.11.2026, meierchen006): Tarifblatt zeigt Netzentgelte zusaetzlich brutto (x MwSt aus 2):
      Netzentgelt Standard in 2 und Hoch/Standard/Niedrig in 3, rechte Spalte "= x,xx ct brutto". -->
-<!-- smgw_kosten.html v049 (15.11.2026, Andreas): ohne Modul 3 (nur Modul 1 / kein Modul) statt 5 Kacheln EINE breite Kachel
+<!-- smgw_kosten.html v049 (15.11.2026, meierchen006): ohne Modul 3 (nur Modul 1 / kein Modul) statt 5 Kacheln EINE breite Kachel
      "Standard-Netzentgelt" (kWh x ct brutto, ct netto), rechts "mit § 14a Modul 3 waeren es ... (x € weniger/mehr)",
      sofern das Preisblatt Modul 3 fuer den Zeitraum hat (Stufen/Preise laut Tarifblatt, gleicher Verbrauch). -->
-<!-- smgw_kosten.html v048 (15.11.2026, Andreas): unter dem Saldo-Balken (Tag/Monat/Abrechnungsjahr/Zeitraum frei) 5 Kacheln
+<!-- smgw_kosten.html v048 (15.11.2026, meierchen006): unter dem Saldo-Balken (Tag/Monat/Abrechnungsjahr/Zeitraum frei) 5 Kacheln
      "Im Arbeitspreis enthalten: Netzentgelt nach § 14a Modul 3" NL | SL | HL | zusammen | Standard (+ gespart / draufgezahlt),
      im Abrechnungsjahr Tabelle "Netzentgelt § 14a Modul 3 je Monat". Nur wenn Modul 3 gerechnet wird. Brutto. -->
-<!-- smgw_kosten.html v038 (11.11.2026, Andreas): Stromkosten aus den amtlichen 15-Minuten-Zaehlerstaenden des SMGW-Lesers.
+<!-- smgw_kosten.html v038 (11.11.2026, meierchen006): Stromkosten aus den amtlichen 15-Minuten-Zaehlerstaenden des SMGW-Lesers.
      Gehoert auf die SD-Karte (wie smgw.html, auch als .gz); aufgerufen ueber /smgwkosten (slot2-smgwkosten).
      Nachrechnung ohne Gewaehr - verbindlich ist allein die Rechnung des Lieferanten. Design by meierchen006. -->
 <style>
@@ -286,7 +286,7 @@ table.matrix .vk{font-size:18px;font-weight:650}
 table.matrix td.best{background:rgba(12,163,12,.18);outline:2px solid var(--good)}
 .unterkopf{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin:0 0 12px}
 .sub.tasblau{color:var(--ink);font-weight:600}
-/* v075/v053 15.11.2026 (Andreas): Seitenwahl als Karteireiter in eigener Zeile ueber der Reiterleiste; die
+/* v075/v053 15.11.2026 (meierchen006): Seitenwahl als Karteireiter in eigener Zeile ueber der Reiterleiste; die
    gewaehlte Seite geht nahtlos in ein Band mit ihren Reitern ueber (Variante B in den Farben von Variante A). */
 :root{--pf:#ffd3ad;--pink:#8a3c00;--pb:rgba(255,211,173,.08)}
 .seitenwahl{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}
@@ -328,7 +328,7 @@ table.matrix .meinstag{display:inline-block;margin-top:3px;font-size:11px;backgr
 </head>
 <body>
 <div class="wrap">
-<header>   <!-- v004 07.11.2026 (Andreas): Kopf wie HEMS, Steuerbox und SteuVE - Logo, Adresse darunter, Datum/Uhrzeit/Laufzeit daneben -->
+<header>   <!-- v004 07.11.2026 (meierchen006): Kopf wie HEMS, Steuerbox und SteuVE - Logo, Adresse darunter, Datum/Uhrzeit/Laufzeit daneben -->
   <div style="display:grid;grid-template-columns:auto auto;column-gap:14px;align-items:center;justify-items:start">
     <span style="justify-self:center;line-height:0"><svg width="36" height="36" role="img" aria-label="HEMS-Logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="none" stroke="#37c871" stroke-width="3"/><g transform="translate(32 32) scale(1.1)"><path d="M2-9L-5 1H0L-2 9L6-2H1Z" fill="#37c871"/></g><circle cx="32" cy="11" r="10.500" fill="#2a2600"/><circle cx="32" cy="11" r="3.7" fill="#f5c518"/><line x1="37.6" y1="11" x2="40.1" y2="11" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="35.9" y1="14.9" x2="37.7" y2="16.7" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="32" y1="16.6" x2="32" y2="19.1" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="28.1" y1="14.9" x2="26.3" y2="16.7" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="26.4" y1="11" x2="23.9" y2="11" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="28.1" y1="7.1" x2="26.3" y2="5.3" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="32" y1="5.4" x2="32" y2="2.9" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="35.9" y1="7.1" x2="37.7" y2="5.3" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><circle cx="13" cy="44" r="10.500" fill="#0a1a2a"/><g transform="translate(13 43.5) scale(0.56)"><path d="M-14 5V1L-10-6Q-9-8-6-8H6Q9-8 10-6L14 1V5Q14 6 13 6H-13Q-14 6-14 5Z" fill="#42a5f5"/><path d="M-8-5Q-7.500-6-6-6H-1V-1H-10ZM1-6H6Q7.500-6 8-5L10-1H1Z" fill="#fff" opacity=".85"/><circle cx="-8" cy="6" r="3.600" fill="#16202b" stroke="#42a5f5" stroke-width="1.400"/><circle cx="8" cy="6" r="3.600" fill="#16202b" stroke="#42a5f5" stroke-width="1.400"/></g><circle cx="51" cy="44" r="10.500" fill="#241a08"/><g transform="translate(51 44) scale(0.62)"><circle r="13" fill="none" stroke="#ff9800" stroke-width="2.600"/><path d="M0 0C-5-3-5-9 0-10.500C3.500-9 3.500-4 0 0Z" fill="#ff9800" transform="rotate(0)"/><path d="M0 0C-5-3-5-9 0-10.500C3.500-9 3.500-4 0 0Z" fill="#ff9800" transform="rotate(120)"/><path d="M0 0C-5-3-5-9 0-10.500C3.500-9 3.500-4 0 0Z" fill="#ff9800" transform="rotate(240)"/><circle r="2" fill="#ff9800"/></g></svg></span>
     <h1>Stromkosten</h1>
@@ -349,9 +349,9 @@ table.matrix .meinstag{display:inline-block;margin-top:3px;font-size:11px;backgr
   <button role="tab" data-t="jahr">Abrechnungsjahr</button>
   <button role="tab" data-t="frei">Zeitraum frei</button>
   <button role="tab" data-t="tarif" class="rechts">Tarife &amp; §14a Module</button>
-  <button role="tab" data-t="vergl">Tarifvergleich</button>   <!-- v073: direkt hinter "Tarife & §14a Module" (Andreas 19.11.) -->
+  <button role="tab" data-t="vergl">Tarifvergleich</button>   <!-- v073: direkt hinter "Tarife & §14a Module" (meierchen006 19.11.) -->
   <button role="tab" data-t="einsp">Einspeisevergütung</button>
-  <button role="tab" data-t="eigen">📥 Import aus Excel</button>   <!-- v067; 1.1.2: Text "Import aus Excel" (Andreas 16.11.) -->
+  <button role="tab" data-t="eigen">📥 Import aus Excel</button>   <!-- v067; 1.1.2: Text "Import aus Excel" (meierchen006 16.11.) -->
 </nav>
 
 <!-- ============ TAG ============ -->
@@ -407,7 +407,7 @@ table.matrix .meinstag{display:inline-block;margin-top:3px;font-size:11px;backgr
 <!-- ============ ABRECHNUNGSJAHR ============ -->
 <div class="pane" data-p="jahr">
   <div class="nav">
-    <!-- 1.2.1 (Andreas 20.11.): Eingabe im Tarifblatt; Zeile: links Jahr blaettern, rechts Speichern + PDF -->
+    <!-- 1.2.1 (meierchen006 20.11.): Eingabe im Tarifblatt; Zeile: links Jahr blaettern, rechts Speichern + PDF -->
     <span class="blaettern"><button id="jPrev">◀</button><span class="lbl" id="jLbl"></span><button id="jNext">▶</button></span>
     <span style="flex:1"></span>
     <span class="note spMsg2"></span><button class="btn tas spBtn2" style="background:#2e7d32">Speichern</button><button class="btn druckBtn" data-druck="jahr" style="margin-left:6px" title="Druckdialog öffnen – dort „Als PDF speichern“ wählen; passt auf eine A4-Seite">Als PDF drucken</button>
@@ -565,68 +565,68 @@ table.matrix .meinstag{display:inline-block;margin-top:3px;font-size:11px;backgr
 //   Datei als /smgw_tarif.bak gesichert und zurueckgelesen; klappt das nicht, wird nicht gespeichert. Sonst wie v045.
 // smgw_kosten.html v045 (13.11.2026): Hinweis "Slot 2 holt die uebrigen Tage nach" nennt jetzt "ein Monat etwa alle 20 Sekunden" (war "ein Tag je Minute", seit slot2 v003 falsch). Sonst wie v044.
 // smgw_kosten.html v044 (12.11.2026): Tarifvergleich - Vorjahr-Zeilen sind abgerechnete Jahre: eigener gemessener Verbrauch
-// des Jahres, eigene Preise, nie geschaetzt (Schaetzen nur laufendes Jahr/Vorausplanung/Angebote); keine Vergleiche mit Vorjahren (Andreas).
+// des Jahres, eigene Preise, nie geschaetzt (Schaetzen nur laufendes Jahr/Vorausplanung/Angebote); keine Vergleiche mit Vorjahren (meierchen006).
 // smgw_kosten.html v043 (12.11.2026): Tarifvergleich - je Vorjahr mit Tarifblatt ein Haekchen; angehakte Vorjahre oben,
-// chronologisch (aeltestes zuerst); jede Vorjahr-Zeile vergleicht mit der Zeile davor (Andreas).
+// chronologisch (aeltestes zuerst); jede Vorjahr-Zeile vergleicht mit der Zeile davor (meierchen006).
 // smgw_kosten.html v042 (12.11.2026): Tarifvergleich - Jahr + "fehlende Tage schaetzen" = Hochrechnung bis 31.12. (vorher endete der
-// Zeitraum beim laufenden Monat, der Dezember fehlte) (Andreas).
+// Zeitraum beim laufenden Monat, der Dezember fehlte) (meierchen006).
 // smgw_kosten.html v041 (12.11.2026): Balken im Saldo-/Abschlag-Streifen an derselben Nulllinie - Beschriftung feste Breite,
-// Balken in eigener Spur (vorher drueckte der 100-%-Balken seine Beschriftung zusammen und begann weiter links) (Andreas).
+// Balken in eigener Spur (vorher drueckte der 100-%-Balken seine Beschriftung zusammen und begann weiter links) (meierchen006).
 // smgw_kosten.html v040 (12.11.2026): Saldo-Streifen: Grundgebuehr + Strom (Arbeitspreis) - §14a-Pauschale - Einspeiseverguetung = Saldo,
-// Grundgebuehr also getrennt vom Strom; der Gesamtbetrag heisst ueberall "Kosten gesamt" (Andreas).
+// Grundgebuehr also getrennt vom Strom; der Gesamtbetrag heisst ueberall "Kosten gesamt" (meierchen006).
 // smgw_kosten.html v039 (12.11.2026): Saldo-Streifen Tag/Monat/Abrechnungsjahr: vorne "Grundgebuehr <Zeitraum>" (Grundpreis +
-// Messstellenbetrieb, in Kosten Strom enthalten), darunter "Kosten Strom brutto, inkl. x % MwSt (darin y EUR)" (Andreas, Variante A).
-// smgw_kosten.html v038 (11.11.2026): ◀ Datum ▶ (Tag, Monat, Abrechnungsjahr) als feste Gruppe - bricht nur gemeinsam um (Andreas).
+// Messstellenbetrieb, in Kosten Strom enthalten), darunter "Kosten Strom brutto, inkl. x % MwSt (darin y EUR)" (meierchen006, Variante A).
+// smgw_kosten.html v038 (11.11.2026): ◀ Datum ▶ (Tag, Monat, Abrechnungsjahr) als feste Gruppe - bricht nur gemeinsam um (meierchen006).
 // smgw_kosten.html v037 (11.11.2026): Abrechnungsjahr - Zeile "§14a EnWG - berechneter Vorteil": Modul 1 = Pauschale anteilig ab
 // "gilt ab", Modul 3 = Kosten mit Modul 1 - Kosten mit Modul 1 + 3 (eigene Viertelstunden, Tarifblatt des Jahres), unabhaengig
-// davon, was beim Lieferanten gebucht ist; nicht verfuegbar = leeres "gilt ab". Steht auch im PDF (Andreas).
+// davon, was beim Lieferanten gebucht ist; nicht verfuegbar = leeres "gilt ab". Steht auch im PDF (meierchen006).
 // smgw_kosten.html v036 (11.11.2026): Tarifvergleich neu - "Verbrauch aus" (Jahr mit Tagen/kWh, letzte 12 Monate, frei), Zeilen
 // Vorjahr (Haken) -> aktuelles Jahr -> Vorausplanung (Tarifblatt Folgejahr) -> angehakte Angebote; alle mit demselben Verbrauch, jede
-// Zeile mit den Preisen ihres Jahres; Angebote mit den Gebuehren des Vorausplanungsjahres; Angebotskarten auf-/zuklappbar (PDF) (Andreas).
+// Zeile mit den Preisen ihres Jahres; Angebote mit den Gebuehren des Vorausplanungsjahres; Angebotskarten auf-/zuklappbar (PDF) (meierchen006).
 // smgw_kosten.html v035 (11.11.2026): erst zeigen, dann nachladen - laufendes Jahr zuerst, aeltere Monate und Boersenpreise im
-// Hintergrund; abgeschlossene Monate aus dem Browser-Speicher (IndexedDB), hoechstens einmal am Tag nachgeprueft (Andreas).
+// Hintergrund; abgeschlossene Monate aus dem Browser-Speicher (IndexedDB), hoechstens einmal am Tag nachgeprueft (meierchen006).
 // smgw_kosten.html v034 (11.11.2026): Modul 1 zeigt zusaetzlich den Anteil im Jahr ab "gilt ab" (Tage, brutto/netto, wie gerechnet).
 // smgw_kosten.html v033 (11.11.2026): Zaehlerstaende ab dem ersten Tarifblatt laden (hoechstens 7 Jahre), damit z. B. 2024 rechnet.
 // smgw_kosten.html v032 (11.11.2026): "Tarife & Preise" als Tarifblatt je Jahr (Knoepfe je Jahr, + naechstes Jahr): (1) Lieferant,
 // (2) Netzentgelte/Abgaben/Steuern, (3) §14a mit "Modul 1 gilt ab" / "Modul 3 gilt ab" (vorher ohne das Modul; leer = nicht
 // verfuegbar); Aenderung mitten im Jahr nur innerhalb des Jahres; Einspeiseverguetung eigener Reiter; Zeitfenster "bis"
-// ausschliesslich in Viertelstunden (alte Werte hh:59 werden beim Laden zu hh+1:00) (Andreas).
+// ausschliesslich in Viertelstunden (alte Werte hh:59 werden beim Laden zu hh+1:00) (meierchen006).
 // smgw_kosten.html v031 (11.11.2026): Ergaenzung verschwand, weil die Vorjahresdatei mit dem Stand 01.01. 00:00 endet (= Beginn der
 // Ergaenzung) und als "erster Gateway-Wert" galt; jetzt zaehlt erst ein Stand NACH dem Beginn der Ergaenzung.
 // smgw_kosten.html v030 (11.11.2026): mehr als 25 kWh in einer Viertelstunde (= 100 kW) gilt als Sprung (z. B. anderer Nullpunkt
 // beim Uebergang von eigenen Werten zu Gateway-Werten) und wird wie eine Luecke behandelt.
 // smgw_kosten.html v029 (11.11.2026): "Vorjahr" ist ein Schalter (vor "dieses Jahr bis heute"), unabhaengig von der Zeitwahl:
-// an = Zeile mit dem GANZEN Vorjahr (abgeschlossen) ueber deinem Tarif, aus = ohne; "dieses Jahr bis heute" vorausgewaehlt (Andreas).
+// an = Zeile mit dem GANZEN Vorjahr (abgeschlossen) ueber deinem Tarif, aus = ohne; "dieses Jahr bis heute" vorausgewaehlt (meierchen006).
 // smgw_kosten.html v028 (11.11.2026): "Vorjahr" zeigt EINE Tabelle (dieses Jahr bis heute) und darueber eine blasse Zeile
-// "dein Tarif - Vorjahr" mit den Vorjahreswerten; keine zweite Tabelle (Andreas).
+// "dein Tarif - Vorjahr" mit den Vorjahreswerten; keine zweite Tabelle (meierchen006).
 // smgw_kosten.html v027 (11.11.2026): Zaehlerstaende auch des Vorjahres laden (ab 01.01. Vorjahr, fehlende Monate = leer);
-// Tarifvergleich bei "Vorjahr": oben Block Vorjahr, darunter Block dieses Jahr bis heute - gleiche Angebote, beide Jahre untereinander (Andreas).
+// Tarifvergleich bei "Vorjahr": oben Block Vorjahr, darunter Block dieses Jahr bis heute - gleiche Angebote, beide Jahre untereinander (meierchen006).
 // smgw_kosten.html v026 (11.11.2026): Tarifvergleich - Ueberschrift nennt die gewaehlte Grundlage vorn ("Vorjahr 2025",
-// "Dieses Jahr 2026 bis heute", "Letzte 12 Monate", "Zeitraum frei"), auch in der Meldung ohne Messwerte (Andreas).
+// "Dieses Jahr 2026 bis heute", "Letzte 12 Monate", "Zeitraum frei"), auch in der Meldung ohne Messwerte (meierchen006).
 // smgw_kosten.html v025 (11.11.2026): Tarifvergleich - Zeitraum als Ueberschrift ueber der Tabelle (gross, eine Zeile), mit Hinweis
-// "Grundpreis und §14a anteilig fuer diese Tage" (Andreas).
+// "Grundpreis und §14a anteilig fuer diese Tage" (meierchen006).
 // smgw_kosten.html v024 (11.11.2026): Tarifvergleich - in jeder Zeile Ersparnis Modul 1 und Modul 1 + 3 gegenueber "ohne §14a",
-// bei Modul 1 + 3 zusaetzlich "davon Modul 3" gegenueber Modul 1 (Variante A); gruener Rahmen "am guenstigsten" nach innen (rechte Linie fehlte) (Andreas).
+// bei Modul 1 + 3 zusaetzlich "davon Modul 3" gegenueber Modul 1 (Variante A); gruener Rahmen "am guenstigsten" nach innen (rechte Linie fehlte) (meierchen006).
 // smgw_kosten.html v023 (11.11.2026): Druck/PDF-Kopf nennt die Datenherkunft: amtliche 15-Minuten-Zaehlerstaende des
-// Smart Meter Gateways, bei eingeschalteter Ergaenzung zusaetzlich deren Zeitraum "nicht amtlich" (Andreas).
+// Smart Meter Gateways, bei eingeschalteter Ergaenzung zusaetzlich deren Zeitraum "nicht amtlich" (meierchen006).
 // smgw_kosten.html v022 (11.11.2026): Unterreiter, Aktionsknoepfe ("+ Aenderung ab diesem Tag" u.a.) und gewaehlter Abschnitt orange
-// statt Tasmota-blau/gelb; "<- Tasmota" bleibt blau, Speichern gruen (Andreas).
-// smgw_kosten.html v021 (11.11.2026): Seitenfarben - Stromkosten orange (gewaehlter Reiter + Link), SMGW-Leser gruen (Andreas).
+// statt Tasmota-blau/gelb; "<- Tasmota" bleibt blau, Speichern gruen (meierchen006).
+// smgw_kosten.html v021 (11.11.2026): Seitenfarben - Stromkosten orange (gewaehlter Reiter + Link), SMGW-Leser gruen (meierchen006).
 // smgw_kosten.html v020 (10.11.2026): Diagramm "Alle Monate" ins Abrechnungsjahr (dessen 12 Monate, Klick = Monatsrechnung);
-// Monatsrechnung zeigt rechts die Tage des oben gewaehlten Monats (Klick = Tag) (Andreas).
+// Monatsrechnung zeigt rechts die Tage des oben gewaehlten Monats (Klick = Tag) (meierchen006).
 // smgw_kosten.html v019 (10.11.2026): Druck Tarifvergleich - je Tarifart eine Spalte (Festpreis | Zeitvariabel | Dynamisch,
-// jeweils 1 ueber 2), Spalten ohne angehaktes Angebot entfallen; Spaltenzahl beim Druck fest, A4 ist schmaler als 800 px (Andreas).
-// smgw_kosten.html v018 (10.11.2026): Knopf "Als PDF drucken" in Monatsrechnung, Abrechnungsjahr und Tarifvergleich (Andreas):
+// jeweils 1 ueber 2), Spalten ohne angehaktes Angebot entfallen; Spaltenzahl beim Druck fest, A4 ist schmaler als 800 px (meierchen006).
+// smgw_kosten.html v018 (10.11.2026): Knopf "Als PDF drucken" in Monatsrechnung, Abrechnungsjahr und Tarifvergleich (meierchen006):
 // Druckansicht hell, ohne Kopf/Reiter/Knoepfe, eigene Kopfzeile ohne Adresse, auf EINE A4-Seite verkleinert (zoom).
 // smgw_kosten.html v017 (10.11.2026): Ergaenzung neutral benannt ("vor dem ersten Gateway-Wert" statt "aus Excel"), damit
-// dieselbe Fassung bei Andreas und im Repo laeuft. Format /smgw_ergaenzung.txt: JJJJ-MM-TT HH:MM<TAB>Bezug kWh<TAB>Einspeisung kWh.
+// dieselbe Fassung bei meierchen006 und im Repo laeuft. Format /smgw_ergaenzung.txt: JJJJ-MM-TT HH:MM<TAB>Bezug kWh<TAB>Einspeisung kWh.
 // smgw_kosten.html v016 (10.11.2026): Quellenangabe der Boersenpreise (Bundesnetzagentur | SMARD.de ueber energy-charts.info,
 // CC BY 4.0) in Fusszeile und Hinweis; Abrufzeit richtig (Folgetag ab 14:00); neutraler Name bei Uebernahme alter Angebote.
 // smgw_kosten.html v015 (10.11.2026): Schalter "Ergaenzung aus Excel" - /smgw_ergaenzung.txt (gleiches Format wie die
 // Monatsdateien, nur Zeilen VOR dem ersten Gateway-Wert) ergaenzt fehlende Anfangstage; nicht amtlich, in Tag/Monat gekennzeichnet.
 // smgw_kosten.html v014 (10.11.2026): Modul 1 als zwei Zeilen untereinander (Formel / fester Betrag), jede mit eigenem
 // Ergebnis netto = brutto; die nicht gewaehlte Zeile blass.
-// smgw_kosten.html v013 (10.11.2026): Modul-1-Formel korrigiert (Andreas): 80 EUR BRUTTO + 3.750 kWh x Netzentgelt-Arbeitspreis
+// smgw_kosten.html v013 (10.11.2026): Modul-1-Formel korrigiert (meierchen006): 80 EUR BRUTTO + 3.750 kWh x Netzentgelt-Arbeitspreis
 // BRUTTO x 0,2 (BNetzA BK8-22/010-A); netto = 80/(1+MwSt) + 3.750 x AP netto x 0,2. Vorher 80 + ... netto -> 130,85 statt 118,08 EUR.
 // smgw_kosten.html v012 (10.11.2026): Vergleich in fester Reihenfolge - dein Tarif oben, dann Festpreis 1/2, Zeitvariabel 1/2,
 // Dynamisch 1/2 (nur angehakte); Angebote ohne Preise -> "Preise eintragen", nie "am guenstigsten".
@@ -638,9 +638,9 @@ table.matrix .meinstag{display:inline-block;margin-top:3px;font-size:11px;backgr
 // (Anbieter frei, Grundpreis, Messstellenbetrieb extra, "vergleichen" an/aus), Zeilen sortiert, +/- gegen deinen Tarif; Basis
 // nur echter Verbrauch: dieses Jahr / Vorjahr / letzte 12 Monate / frei (Schaetzen nur auf Wunsch). Angebote in einst.angebote2.
 // smgw_kosten.html v007 (10.11.2026): Tarifvergleich rechnet standardmaessig NUR mit gemessenem Verbrauch und den Gebuehren
-// der Tage mit Messwerten (Andreas: keine Fantasiewerte); Schaetzen fehlender Tage ist ein eigener Schalter (aus).
+// der Tage mit Messwerten (meierchen006: keine Fantasiewerte); Schaetzen fehlender Tage ist ein eigener Schalter (aus).
 // smgw_kosten.html v006 (10.11.2026): Netzentgelte im Lieferanten-Abschnitt als Ampel untereinander: Hochlast rot, Standard gelb (mit
-// Modul-1-Pauschale in derselben Zeile), Niedriglast gruen (Andreas).
+// Modul-1-Pauschale in derselben Zeile), Niedriglast gruen (meierchen006).
 // smgw_kosten.html v005 (10.11.2026): Netzentgelte (Standard, bei Modul 1 die Pauschale, bei Modul 1+3 Niedrig/Hoch) auch direkt
 // im Lieferanten-Abschnitt eingebbar - sie schreiben in den Abschnitt "Netzentgelte, Abgaben, Steuern", der am ab-Tag gilt;
 // Netzentgelt Standard wird automatisch als Modul-3-Standardstufe uebernommen (beide Eingabestellen).
@@ -652,13 +652,13 @@ table.matrix .meinstag{display:inline-block;margin-top:3px;font-size:11px;backgr
 // smgw_kosten.html v002 (10.11.2026): Tarifvergleich - die Spalte deiner Tarifart zeigt deinen eingetragenen Tarif
 // ("Dein Tarif", Tag fuer Tag mit deinen Abschnitten), die beiden anderen sind Vergleichsangebote; Lieferant: nur die
 // Felder der gewaehlten Tarifart; "Messstellenbetrieb extra" (nur bei eigenem Messstellenbetreiber, sonst 0).
-// smgw_kosten.html v001 (10.11.2026, Andreas/Claude) - Stromkosten aus den amtlichen 15-Minuten-Zaehlerstaenden.
+// smgw_kosten.html v001 (10.11.2026, meierchen006/Claude) - Stromkosten aus den amtlichen 15-Minuten-Zaehlerstaenden.
 // Drei Ebenen, jede als Abschnitte "ab Datum" (beliebiger Tag): (1) Netzentgelte/Abgaben/Steuern/§14a-Preise,
 // (2) Lieferant (Festpreis / zeitvariabel / dynamisch, Eingabe brutto, Energieanteil zurueckgerechnet am Stichtag,
 // §14a-Wahl keins / Modul 1 / Modul 1+3), (3) Einspeisung. Rechnung je Tag und Viertelstunde im Browser.
 // Daten: /smgwj, /smgwf?n=JJJJ-MM|heute (Slot 1), /smgwb?n=JJJJ-MM|tarif|status (Slot 2).
 // Tarife: /smgw_tarif.json, geschrieben ueber Port 83, zurueckgelesen ueber Port 82 (wie hems.html).
-// Gespeichert werden nur Rohdaten; alle Preise und Kosten rechnet die Seite (Andreas 10.11.).
+// Gespeichert werden nur Rohdaten; alle Preise und Kosten rechnet die Seite (meierchen006 10.11.).
 const pad = n => String(n).padStart(2, '0');
 const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const MON = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
@@ -952,7 +952,7 @@ document.getElementById('theme').onclick = () => { const r = document.documentEl
 
 // ---------- Tag ----------
 let ti = 0;
-// ---------- v074 (19.11.2026, Andreas): Skala links an den Diagrammen ----------
+// ---------- v074 (19.11.2026, meierchen006): Skala links an den Diagrammen ----------
 let BAL_MODUS = 'kwh'; try { BAL_MODUS = localStorage.getItem('smgw_balmodus') || 'kwh'; } catch (e) { }
 function schoen(max, n) {   // runde Schrittweite (1, 2, 2,5, 3, 5 x 10^k) und gerundetes Maximum
   if (!(max > 0)) max = 1;
@@ -1084,7 +1084,7 @@ const findR = (j, m) => RECH.find(r => r.j === j && r.m === m);
 const klickMonate = id => document.querySelectorAll('#' + id + ' tr[data-m]').forEach(tr => tr.onclick = () => { mi = +tr.dataset.m; document.querySelector('.tabs button[data-t="monat"]').click(); zeigeMonat(); });
 
 // ---------- Abrechnungsjahr ----------
-// 1.2.1 (20.11.2026, Andreas): Abrechnungsbeginn, Abschlag je Monat und Anzahl Abschlaege stehen JE TARIFBLATT im Lieferanten
+// 1.2.1 (20.11.2026, meierchen006): Abrechnungsbeginn, Abschlag je Monat und Anzahl Abschlaege stehen JE TARIFBLATT im Lieferanten
 // (Stand 01.01. des Jahres: jStart, abschl, anzAb). Das Abrechnungsjahr J beginnt im Monat jStart des Jahres J und nimmt die Werte
 // aus Tarifblatt J - auch fuer seine Monate im Folgejahr. Ein Stand "ab ..." im Jahr J kann den Abschlag ab diesem Monat aendern.
 // Ohne Eintrag gelten die frueheren gemeinsamen Werte aus einst (ABR_ALT), damit alte Tarifdateien weiter rechnen.
@@ -1109,7 +1109,7 @@ function zeigeJahr() {
   // Abschlag faellig in den letzten <anz> Monaten des Abrechnungsjahres (anz frei 1..12; bei 11 keiner im ersten Monat, 1.2.1);
   // gezaehlt nur Monate mit Werten, damit Kosten und Abschlaege denselben Zeitraum abdecken
   const anz = A.anz;
-  // 1.2.1 (Andreas 20.11.): fehlende Abschlaege entfallen am ANFANG - im ersten Monat kommt die Jahresabrechnung (oft erst Mitte
+  // 1.2.1 (meierchen006 20.11.): fehlende Abschlaege entfallen am ANFANG - im ersten Monat kommt die Jahresabrechnung (oft erst Mitte
   // Januar/Februar), dafuer verlangt der Lieferant keinen Abschlag; bei 11 also keiner im ersten Monat (vorher: im letzten)
   for (let k = 0; k < 12; k++) { const m = (sm + k) % 12, j = jJahr + Math.floor((sm + k) / 12), r = findR(j, m), faellig = k >= 12 - anz, rb = r && !r.ohneBetrag ? r : null, abm = abschlagMonat(jJahr, j, m); liste.push({ j, m, r, abm, ab: rb && faellig ? abm * rb.tage / new Date(j, m + 1, 0).getDate() : 0, faellig, anteilig: rb && faellig && rb.tage < new Date(j, m + 1, 0).getDate() }); }   // v068: rb; 1.2.1: abm je Monat
   const betr = [...new Set(liste.filter(e => e.faellig).map(e => e.abm))];
@@ -1121,7 +1121,7 @@ function zeigeJahr() {
   document.getElementById('jNext').disabled = !RECH.some(r => r.j * 12 + r.m > bis.j * 12 + bis.m);
   // 1.2.1: ohne Abschlaege (Anzahl 0) keine Spalte "Abschlag"
   const t = monatsTabelle(liste, anz > 0), s = t.s, abs = liste.reduce((a, e) => a + e.ab, 0), diff = s.kosten - abs, voll = liste.every(e => e.r && !e.r.vorl && !e.r.teil && !e.r.ohneBetrag);   // v068
-  // wie Tag und Monat: 4 Kacheln + Saldo-Streifen; dazu Abschlag-Streifen (Andreas 10.11.)
+  // wie Tag und Monat: 4 Kacheln + Saldo-Streifen; dazu Abschlag-Streifen (meierchen006 10.11.)
   document.getElementById('jKacheln').innerHTML =
     kachel('Bezug 1.8.0', kwh(s.bez), 'var(--s-bez)', nTage(s.tage) + ' mit Werten') +
     kachel('Kosten gesamt (brutto)', eur(s.kosten), null, 'darin Grundpreis ' + eur(s.gp) + ' · MwSt ' + eur(s.mwst)) +
@@ -1197,7 +1197,7 @@ function zeigeFrei() {
 fVon.onchange = zeigeFrei; fBis.onchange = zeigeFrei;
 
 // ---------- Tarife & Preise ----------
-// ---------- v032 (11.11.2026, Andreas): Tarife & Preise als TARIFBLATT JE JAHR ----------
+// ---------- v032 (11.11.2026, meierchen006): Tarife & Preise als TARIFBLATT JE JAHR ----------
 // Ein Jahr = eine Seite: (1) Lieferant, (2) Netzentgelte/Abgaben/Steuern, (3) §14a mit "Modul 1 gilt ab" und
 // "Modul 3 gilt ab". Datenmodell unveraendert (REG/LIEF = Abschnitte "ab Datum"); ein Tarifblatt bearbeitet die
 // Abschnitte, die in seinem Jahr beginnen. "Aenderung mitten im Jahr" legt in REG UND LIEF einen Abschnitt an.
@@ -1210,7 +1210,7 @@ function reserve(R) { const frei = R.abg.filter(a => !a.v && /^Reserve/.test(a.n
 
 const JETZT_J = new Date().getFullYear();
 let TBJ = JETZT_J, TBAB = JETZT_J + '-01-01';
-// v071 (19.11.2026, Andreas): Varianten des Folgejahres nur zum Vergleichen - je { j, name, reg, lief } (Kopie des Grundblatts 01.01.).
+// v071 (19.11.2026, meierchen006): Varianten des Folgejahres nur zum Vergleichen - je { j, name, reg, lief } (Kopie des Grundblatts 01.01.).
 // Rechnungen/Abrechnung nutzen nie eine Variante. Im Tarifvergleich je Variante eine Zeile; Lieferantenpreis wie im Grundblatt
 // (rueck() mit dem Grundblatt des Jahres), Netzentgelte/Abgaben/Steuern der Variante werden weitergegeben.
 const VAR = [];
@@ -1296,7 +1296,7 @@ function zeigeBlatt() {
     ${L.modus === 'energie' ? zeile('Energieanteil netto', fi('en', L.en, '0.0001', 'data-ln'), 'ct/kWh') : ''}
     ${zeile('Grundpreis brutto', fi('gp', L.gp, '0.01', 'data-ln'), '€/Jahr')}
     ${zeile('Messstellenbetrieb extra', fi('msb', L.msb, '0.01', 'data-ln'), '€/Jahr', 'nur bei eigenem Messstellenbetreiber, sonst 0')}
-    ${VV ? '' : (() => {   // 1.2.1 (Andreas 20.11.): Abrechnung je Tarifblatt - Beginn und Anzahl im Stand 01.01., Abschlag auch je Stand
+    ${VV ? '' : (() => {   // 1.2.1 (meierchen006 20.11.): Abrechnung je Tarifblatt - Beginn und Anzahl im Stand 01.01., Abschlag auch je Stand
       const A = abrJ(j), erst = TBAB === ersterTag(j), e2 = v => (+v).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const bisM = (A.sm + 11) % 12, bisJ = j + (A.sm ? 1 : 0);
       return zeile('Abrechnungsjahr beginnt im', erst ? `<select id="tbJStart">${MON.map((n, i) => `<option value="${i}"${i === A.sm ? ' selected' : ''}>${n}</option>`).join('')}</select>` : `<span>${MON[A.sm]}</span>`, '',
@@ -1304,7 +1304,7 @@ function zeigeBlatt() {
         zeile('Abschlag je Monat', `<input type="text" inputmode="decimal" id="tbAbschl" value="${e2(L.abschl != null ? L.abschl : abschlagMonat(j, +TBAB.slice(0, 4), +TBAB.slice(5, 7) - 1))}" style="width:90px;text-align:right" title="Betrag mit Cent, z. B. 85,50">`, '€/Monat',
           erst ? 'brutto, wie vom Lieferanten verlangt' : L.abschl == null ? 'wie im Stand davor' : 'gilt ab diesem Stand (geänderter Abschlag)') +
         zeile('Abschläge im Jahr', erst ? `<input type="number" id="tbAnzAb" value="${A.anz}" min="0" max="12" step="1" style="width:56px" title="Anzahl Abschläge je Abrechnungsjahr (0–12); fehlende entfallen in den ersten Monaten; 0 = kein Abschlag">` : `<span>${A.anz}</span>`, '',
-          erst ? '' : 'nur im Stand ab 01.01. änderbar');   // 1.2.1: kein Hinweistext (je Versorger verschieden, Andreas 20.11.)
+          erst ? '' : 'nur im Stand ab 01.01. änderbar');   // 1.2.1: kein Hinweistext (je Versorger verschieden, meierchen006 20.11.)
     })()}
     ${zeile('§14a gebucht', `<select id="tbL14">${RN === 2 ? `<option value="2" selected>Modul 2 (eigener Zähler, Netzentgelt −${R.m2proz == null ? 60 : R.m2proz} %) – fest</option>` : `<option value="0"${!L.m1 && !L.m2 ? ' selected' : ''}>keins</option><option value="1"${L.m1 && !L.m3 ? ' selected' : ''}>Modul 1</option><option value="3"${L.m1 && L.m3 ? ' selected' : ''}>Modul 1 + 3</option><option value="2"${!L.m1 && L.m2 ? ' selected' : ''}>Modul 2 – Wärmepumpe an eigenem Zähler</option>`}</select>`)}   <!-- v060 -->
     ${RN !== 2 && !L.m1 && L.m2 ? `<div class="note" style="margin:4px 0 6px">Mit <b>Modul 2</b> hat die Wärmepumpe einen <b>eigenen Zähler</b> und ein eigenes Tarifblatt (oben „Rechnung: ${escH(Z2NAME)}“, Netzentgelt −${R.m2proz == null ? 60 : R.m2proz} %). Der Haushalt am Hauptzähler läuft dann <b>ohne §14a-Modul</b> (Modul 1 + 2 und 2 + 3 gibt es nicht).${Z2DA ? '' : ' <b style="color:var(--warn)">Zugang 2 für den Zähler der Wärmepumpe fehlt noch – auf der Leserseite unter Einstellungen eintragen.</b>'}</div>` : ''}
@@ -1344,7 +1344,7 @@ function zeigeBlatt() {
     <table class="fen"><tr><th>von</th><th>bis (ausschließlich)</th><th>Stufe</th><th></th></tr>${R.fenster.map((f, k) => `<tr><td>${zeitWahl(f[0], 0, `data-f="${k}" data-x="0"`)}</td><td>${zeitWahl(f[1], 1, `data-f="${k}" data-x="1"`)}</td><td><select data-f="${k}" data-x="2">${[0, 2, 1].map(z => `<option value="${z}"${z === f[2] ? ' selected' : ''}>${['Niedrig', 'Standard', 'Hoch'][z]}</option>`).join('')}</select></td><td><button class="btn x" data-fx="${k}">×</button></td></tr>`).join('')}</table>
     <div style="text-align:center"><button class="btn" id="tbFNeu">+ Zeitfenster</button></div>
     <div class="sub" style="margin-top:10px">So sieht ein Tag aus</div>
-    <div class="tag24">${Array.from({ length: 24 }, (_, h) => '<b>' + Array.from({ length: 4 }, (_, k) => { const q = h * 4 + k, z = stufeQ(Object.assign({}, R, { quart: [true, true, true, true] }), j + '-01-01', q); return `<i style="background:${STUFE_F[z]}" title="${pad(Math.floor(q / 4))}:${pad(q % 4 * 15)} ${STUFE[z]}"></i>`; }).join('') + '</b>').join('')}</div>   <!-- 1.2.2c: 24 Stunden zu je 4 gleich breiten Viertelstunden-Kacheln (Andreas 24.11.) -->
+    <div class="tag24">${Array.from({ length: 24 }, (_, h) => '<b>' + Array.from({ length: 4 }, (_, k) => { const q = h * 4 + k, z = stufeQ(Object.assign({}, R, { quart: [true, true, true, true] }), j + '-01-01', q); return `<i style="background:${STUFE_F[z]}" title="${pad(Math.floor(q / 4))}:${pad(q % 4 * 15)} ${STUFE[z]}"></i>`; }).join('') + '</b>').join('')}</div>   <!-- 1.2.2c: 24 Stunden zu je 4 gleich breiten Viertelstunden-Kacheln (meierchen006 24.11.) -->
     <div class="achse24"><span>0</span><span>3</span><span>6</span><span>9</span><span>12</span><span>15</span><span>18</span><span>21</span><span>24</span></div>
     <div class="note tbErkl">Modul 3 rechnet nur, wenn beim Lieferanten „Modul 1 + 3“ gebucht ist.</div></div>
     <div class="tbM2"><div class="sub" style="margin-top:12px">Modul 2 – Nachlass auf den Arbeitspreis des Netzentgelts <span class="note tbErkl" style="font-weight:normal">(eigener Zähler für die steuerbare Verbrauchseinrichtung, z. B. Wärmepumpe – statt Modul 1, nicht mit Modul 3)</span></div>
@@ -1441,7 +1441,7 @@ function zeigeEinsp() {
   document.getElementById('eListe').innerHTML = EINSP.map((e, i) => {
     const akt = abschnittAm(EINSP, heuteT) === e;
     const bis = e.ab > heuteT ? 'noch nicht gültig' : EINSP[i + 1] ? (() => { const d = new Date(EINSP[i + 1].ab + 'T12:00:00'); d.setDate(d.getDate() - 1); return fmtDJ(iso(d)); })() : 'heute';
-    return `<div class="abschn${akt ? ' akt' : ''}"><h3>ab <input type="date" value="${e.ab}" data-ef="${i}" data-k="ab"> <span class="note">${bis.startsWith('noch') ? bis : 'bis ' + bis}</span> ${akt ? '<span class="tag">gilt heute</span>' : ''}<span style="flex:1"></span><input type="text" value="${escH(e.name)}" data-ef="${i}" data-k="name" style="width:320px">${i > 0 ? `<button class="btn x" data-edel="${i}" title="Abschnitt löschen">×</button>` : '<button class="btn x" style="visibility:hidden" tabindex="-1" aria-hidden="true">×</button>'}</h3>   <!-- 1.2.0: Platzhalter, damit die Namensfelder buendig stehen (Andreas 21.11.) -->
+    return `<div class="abschn${akt ? ' akt' : ''}"><h3>ab <input type="date" value="${e.ab}" data-ef="${i}" data-k="ab"> <span class="note">${bis.startsWith('noch') ? bis : 'bis ' + bis}</span> ${akt ? '<span class="tag">gilt heute</span>' : ''}<span style="flex:1"></span><input type="text" value="${escH(e.name)}" data-ef="${i}" data-k="name" style="width:320px">${i > 0 ? `<button class="btn x" data-edel="${i}" title="Abschnitt löschen">×</button>` : '<button class="btn x" style="visibility:hidden" tabindex="-1" aria-hidden="true">×</button>'}</h3>   <!-- 1.2.0: Platzhalter, damit die Namensfelder buendig stehen (meierchen006 21.11.) -->
     <div class="felder">
       <label>Vergütung<span><input type="number" data-e="${i}" value="${e.ev}" step="0.01"><span class="einh">ct/kWh</span></span></label>
       <label>Art<select data-ef="${i}" data-k="art">${ARTEN.map(a => `<option${a === e.art ? ' selected' : ''}>${a}</option>`).join('')}</select></label>
@@ -1458,7 +1458,7 @@ function zeigeEinsp() {
 // ---------- Vergleich: 3 Tarifarten x 3 Varianten §14a, je Viertelstunde ----------
 const vVon = document.getElementById('vVon'), vBis = document.getElementById('vBis');
 const ov = id => parseFloat(document.getElementById(id).value) || 0;
-// ---------- Angebote: je 3 pro Tarifart (1.1.3, Andreas 17.11.: dritte Zeile; vorher 2) ----------
+// ---------- Angebote: je 3 pro Tarifart (1.1.3, meierchen006 17.11.: dritte Zeile; vorher 2) ----------
 const ART_N = { brutto: 'Festpreis', zeit: 'Zeitvariabel', dyn: 'Dynamisch' };
 const ANGEBOTE = [
   { art: 'brutto', name: '', ap: 0, gp: 0, msb: 0, aktiv: false }, { art: 'zeit', name: '', nt: 0, von: '22:00', bis: '06:00', ap: 0, gp: 0, msb: 0, aktiv: false }, { art: 'dyn', name: '', auf: 0, gp: 0, msb: 0, aktiv: false },
@@ -1488,7 +1488,7 @@ function zeigeKarten() {
   document.querySelectorAll('[data-oa]').forEach(c => c.onchange = () => { ANGEBOTE[+c.dataset.oa].aktiv = c.checked; geaendert(); zeigeKarten(); zeigeVergl(); });
 }
 // Basis-Schnellwahl (Monatsnummern j*12+m)
-// ---------- v036 (11.11.2026, Andreas): Tarifvergleich ----------
+// ---------- v036 (11.11.2026, meierchen006): Tarifvergleich ----------
 // Ein Verbrauch fuer alle Zeilen ("Verbrauch aus": Jahr, letzte 12 Monate, frei). Zeilen fest: Vorjahr (Haken) ->
 // aktuelles Jahr -> Vorausplanung (sobald es ein Tarifblatt fuer das Folgejahr gibt) -> angehakte Angebote.
 // Jede Zeile rechnet mit den Preisen IHRES Jahres (Lieferant + Tarifblatt); Tage aus demselben Jahr exakt wie die
@@ -1660,7 +1660,7 @@ const zeilen = txt => txt.split('\n').map(z => z.replace(/^[ \r]+|[ \r]+$/g, '')
 const ymPlus = (j, m) => (m === 11 ? (j + 1) + '-01' : j + '-' + pad(m + 2));
 
 // Zaehlerstaende aller Monate ab Start -> TAGE
-// ---------- v035 (11.11.2026, Andreas): erst zeigen, dann nachladen; abgeschlossene Monate im Browser (IndexedDB) ----------
+// ---------- v035 (11.11.2026, meierchen006): erst zeigen, dann nachladen; abgeschlossene Monate im Browser (IndexedDB) ----------
 // Stufe 1: laufendes Jahr (+ Vormonat) holen, rechnen, anzeigen - die Seite ist sofort bedienbar.
 // Stufe 2 im Hintergrund: aeltere Monate (zuerst aus dem Browser-Speicher), Boersenpreise, dann neu rechnen.
 // Laufender und letzter Monat kommen immer frisch vom Geraet; aeltere hoechstens einmal am Tag im Hintergrund
@@ -1678,7 +1678,7 @@ const HEUTE_ISO = iso(new Date());
 const VORMONAT = (() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); })();
 const PRUEF = [];   // aus dem Speicher genommene Monate, die heute noch nicht nachgeprueft sind
 // Text eines Monats: ym < Vormonat = abgeschlossen -> Speicher; sonst immer frisch
-// 1.1.2 (16.11.2026, Andreas): gemerkter Monat nur, wenn er so viele Tage hat wie die Tagesliste des Geraets fuer diesen Monat -
+// 1.1.2 (16.11.2026, meierchen006): gemerkter Monat nur, wenn er so viele Tage hat wie die Tagesliste des Geraets fuer diesen Monat -
 // nach Aenderungen auf dem Geraet (z. B. zurueckgespielte Tage) zeigte die Seite sonst bis zu einem Tag lang den alten Monat.
 let TAGE_JE_MONAT = null;   // 'JJJJ-MM' -> Anzahl Tage laut /smgwf?n=tage (null = Liste nicht geladen -> wie bisher)
 async function ladeTageJeMonat() {
@@ -1749,7 +1749,7 @@ async function holeTextFest(url) {
   }
   throw new Error(url + ' → dreimal leere Antwort');
 }
-// 1.2.3 Nachtrag (01.12.2026, Andreas): EINE Liste statt 9 Einzelabfragen. Welche /smgw_monat_JJJJ.txt (letzte 8 Jahre) und
+// 1.2.3 Nachtrag (01.12.2026, meierchen006): EINE Liste statt 9 Einzelabfragen. Welche /smgw_monat_JJJJ.txt (letzte 8 Jahre) und
 // /smgw_ergaenzung.txt es gibt, steht samt Inhalt im Browser-Speicher; einmal am Tag nach dem Laden im Hintergrund nachgeprueft.
 const OPT_KEY = location.host + '|optdateien';
 let OPT_AKT = null, OPT_NACHPRUEF = false;
@@ -1774,7 +1774,7 @@ async function ladeMonatswerte(frisch) {   // v068 + Nachtrag: Monatswerte UND E
   OPT_AKT = o; optSetze(o); if (!o.fehler) optMerke();
   return alt !== JSON.stringify([o.mw, o.erg]);
 }
-// 1.2.3 (30.11.2026, Andreas): ausSpeicher = Text aus dem Browser-Speicher nehmen (aeltere Jahre, Stufe 2) und hoechstens einmal am Tag
+// 1.2.3 (30.11.2026, meierchen006): ausSpeicher = Text aus dem Browser-Speicher nehmen (aeltere Jahre, Stufe 2) und hoechstens einmal am Tag
 // nachpruefen (EIG_PRUEF); sonst frisch vom Geraet holen. Beides schreibt den Speicher neu ('' = keine Datei, 404).
 const EIG_PRUEF = [];   // aus dem Speicher genommene Jahre, heute noch nicht nachgeprueft
 const eigKey = j => location.host + '|eigen|' + j;
@@ -2172,7 +2172,7 @@ function baueTage() {
 function zeigeRwahl() {
   const an = z2Aktiv();
   $('rwahl').style.display = an ? '' : 'none';
-  const z2 = an && STATUS && STATUS.z2;   // v063: Reiter Zaehler 2 nur mit Modul 2 (Andreas: kein Modul 2 = kein zweiter Zaehler)
+  const z2 = an && STATUS && STATUS.z2;   // v063: Reiter Zaehler 2 nur mit Modul 2 (meierchen006: kein Modul 2 = kein zweiter Zaehler)
   $('swZ2').style.display = z2 ? '' : 'none'; $('swZ1t').textContent = z2 ? 'Hauptzähler' : 'SMGW-Leser';
   if (RN === 1) $('rTitel').textContent = an && Z2DA ? 'Hauptzähler' + (KASKADE ? ' (Kaskade: Zähler 1 − ' + Z2NAME + ')' : '') + ' · ' : '';
 }
@@ -2275,7 +2275,7 @@ async function ladeZ2Zeilen() {
 function tageAus(rows) {
   // Viertelstunden: Differenz zum naechsten Zaehlerstand, der Zeile des frueheren Stands zugeordnet
   const map = {};
-  let rB = null, rE = null;   // v069: Ruecksprung -> mit dem Stand der vorherigen Viertelstunde weiter (Andreas 16.11.)
+  let rB = null, rE = null;   // v069: Ruecksprung -> mit dem Stand der vorherigen Viertelstunde weiter (meierchen006 16.11.)
   for (let i = 0; i + 1 < rows.length; i++) {
     const a = rows[i], b = rows[i + 1], t = a[0].slice(0, 10), q = +a[0].slice(11, 13) * 4 + Math.floor(+a[0].slice(14, 16) / 15);
     // 1.2.6: Gateway ohne Einspeisung (nur 1.8.0) - leeres Feld zaehlt als 0 statt die ganze Viertelstunde zu verwerfen
@@ -2297,7 +2297,7 @@ function tageAus(rows) {
 }
 // Tarife
 function tarifDaten() {
-  // 1.2.1 (Andreas 20.11.): angezeigte Werte fest ins Tarifblatt (Stand 01.01.) schreiben - kein versteckter Rueckfallwert mehr
+  // 1.2.1 (meierchen006 20.11.): angezeigte Werte fest ins Tarifblatt (Stand 01.01.) schreiben - kein versteckter Rueckfallwert mehr
   LIEF.forEach(L => { if (L.ab.slice(5) !== '01-01') return; const A = abrJ(+L.ab.slice(0, 4));
     if (L.jStart == null) L.jStart = A.sm; if (L.anzAb == null) L.anzAb = A.anz; if (L.abschl == null) L.abschl = A.ab; });
   return { version: 1, gespeichert: new Date().toISOString(), reg: REG, lief: LIEF, einsp: EINSP, var: VAR,   // v071: Varianten
@@ -2354,7 +2354,7 @@ async function ladeTarif() {
   if (e.anzAbschlaege) ABR_ALT.anz = +e.anzAbschlaege;
   if (RN === 2 && TARIF2_NEU) EINSP.splice(0, EINSP.length, { ab: '2020-01-01', name: 'keine Einspeisung an diesem Zähler', ev: 0, ibn: '', ende: '', art: 'keine' });   // v056
   if (RN === 2 && TARIF2_NEU) LIEF.forEach(L => { L.m1 = false; L.m3 = false; L.m2 = true; L.m2inkl = false; L.enfg22 = false; });   // v060: Waermepumpe = Modul 2
-  if (RN === 2) LIEF.forEach(L => { L.m1 = false; L.m3 = false; L.m2 = true; });   // v061: Waermepumpe immer Modul 2 (Andreas)
+  if (RN === 2) LIEF.forEach(L => { L.m1 = false; L.m3 = false; L.m2 = true; });   // v061: Waermepumpe immer Modul 2 (meierchen006)
   if (Array.isArray(e.angebote2) && (e.angebote2.length === 6 || e.angebote2.length === 9)) e.angebote2.forEach((o, i) => {   // 1.1.3: alte Dateien mit 6, neue mit 9
     Object.assign(ANGEBOTE[i], o); if (ANGEBOTE[i].bis) ANGEBOTE[i].bis = endeAusschl(ANGEBOTE[i].bis); });
   else if (e.angebote) {   // v007 und frueher: das bisherige dynamische Angebot uebernehmen, Rest leer
@@ -2363,7 +2363,7 @@ async function ladeTarif() {
   }
   return !(RN === 2 && TARIF2_NEU);   // v056: Startwerte vom Hauptzaehler gelten als "noch nicht gespeichert"
 }
-// ---------- 1.2.2 (24.11.2026, Andreas): Preisplan fuer andere Geraete (HEMS) ----------
+// ---------- 1.2.2 (24.11.2026, meierchen006): Preisplan fuer andere Geraete (HEMS) ----------
 // /smgw_preisplan.json: je Abschnitt alles, was nicht je Viertelstunde wechselt, schon aufgeloest (Stichtag "brutto", "fest",
 // Zonen, Modul 1/3) - mit DERSELBEN Rechnung wie rechneTag(). Das Geraet rechnet nur noch:
 //   Preis brutto ct/kWh = (basis bzw. Zonenbasis + ne[stufe] + (dyn ? Boerse EUR/MWh / 10 : 0)) * mw
@@ -2620,7 +2620,7 @@ function druckVorbereiten(v) {
   }
   r.dataset.theme = 'light'; b.classList.add('druck');
   w.style.setProperty('--dz', 1);
-  // 1.1.2 (16.11.2026, Andreas): nur noch auf A4-Breite verkleinern, nicht auf eine Seite - das Abrechnungsjahr war 1,5 Seiten und
+  // 1.1.2 (16.11.2026, meierchen006): nur noch auf A4-Breite verkleinern, nicht auf eine Seite - das Abrechnungsjahr war 1,5 Seiten und
   // wurde auf 47 % gestaucht; jetzt Seite 2 ab der Tabelle "Netzentgelt nach 14a Modul 3 je Monat" (#jNe). Tarifblatt bleibt EINE Seite.
   const z = v === 'tarif' ? Math.min(718 / 1000, 1035 / w.scrollHeight) : 718 / 1000;
   w.style.setProperty('--dz', z.toFixed(4));
@@ -2638,7 +2638,7 @@ function druck(v) {
 document.querySelectorAll('.druckBtn').forEach(k => k.onclick = () => druck(k.dataset.druck));
 
 
-// ---------- Anmelden (1.2.0, Andreas 23.11.2026) ----------
+// ---------- Anmelden (1.2.0, meierchen006 23.11.2026) ----------
 // Die Seite ist ohne Anmeldung lesbar; Befehle (/cm), Speichern und Hochladen brauchen die Tasmota-Anmeldung (Webpasswort).
 // Knopf "Anmelden" nur sichtbar, wenn nicht angemeldet: oeffnet die Tasmota-Hauptseite in einem kleinen Fenster (dort fragt der
 // Browser nach Benutzer admin + Passwort) und schliesst es wieder, sobald die Anmeldung gilt. Ohne Webpasswort bleibt er unsichtbar.
@@ -2652,7 +2652,7 @@ async function anmeldungPruefen(){
   const a = document.getElementById('abmelden'); if (a) a.style.display = ANM_OK === true && ANM_PW === true ? '' : 'none';
   return ANM_OK;
 }
-// Abmelden (Andreas 23.11.): Basic-Anmeldung kennt kein Abmelden - die Anfrage mit absichtlich falschen Zugangsdaten an die
+// Abmelden (meierchen006 23.11.): Basic-Anmeldung kennt kein Abmelden - die Anfrage mit absichtlich falschen Zugangsdaten an die
 // Hauptseite ersetzt die vom Browser gemerkte Anmeldung. Behaelt der Browser sie trotzdem, Hinweis.
 document.getElementById('abmelden').onclick = () => {
   const x = new XMLHttpRequest();
@@ -2664,7 +2664,7 @@ document.getElementById('abmelden').onclick = () => {
   };
   x.send();
 };
-// Andreas 23.11.: ohne Zusatzfenster - die Seite ruft die geschuetzte Hauptseite im Hintergrund ab, dann zeigt der Browser seine
+// meierchen006 23.11.: ohne Zusatzfenster - die Seite ruft die geschuetzte Hauptseite im Hintergrund ab, dann zeigt der Browser seine
 // Anmeldeabfrage direkt ueber dieser Seite. Nur wenn er das nicht tut (Antwort 401 sofort, ohne Abfrage), das kleine Fenster als Notloesung.
 document.getElementById('anmelden').onclick = async () => {
   const t0 = Date.now(); let st = 0;

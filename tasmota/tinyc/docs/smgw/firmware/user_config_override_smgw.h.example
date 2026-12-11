@@ -1,7 +1,7 @@
-// Device block of the SMGW reader image tinyc32s3-eth-smgw (Andreas' block + the reset of everything personal). Paste it into tasmota/user_config_override.h
+// Device block of the SMGW reader image tinyc32s3-eth-smgw (meierchen006s block + the reset of everything personal). Paste it into tasmota/user_config_override.h
 // at the end of the `#ifdef TINYC_TESTING` part, i.e. before its `#endif  // TINYC_TESTING`. The file is git-ignored; this is the copy that is kept.
 
-// SMGW reader image (Andreas, 25.11.2026; docs/smgw/): Waveshare ESP32-S3-ETH (W5500, SD over SPI, 8 MB PSRAM). His device block
+// SMGW reader image (meierchen006, 25.11.2026; docs/smgw/): Waveshare ESP32-S3-ETH (W5500, SD over SPI, 8 MB PSRAM). His device block
 // `esp32S3_waveshare_ETH_SMGW_TinyC`, summarised with what it takes from his general user block. No private value in it: Wi-Fi, MQTT, mail
 // and location stay at the Tasmota defaults (empty); the unit is reached by LAN (HAN socket, PPC gateway 192.168.1.200) first.
 #ifdef TINYC_SMGW
@@ -17,14 +17,14 @@
 #define USE_TLS
 #define DISABLE_REFERER_CHK   // SetOption128 1 from the factory (fresh settings only)
 #define TINYC_INFO_WEBPWD     // main page: a note + button "set web password" while none is set
-// No fixed LAN address (25.11.2026, Andreas): not every gateway sits in 192.168.1.x. LAN and Wi-Fi stay on DHCP; the user sets the LAN address on the
+// No fixed LAN address (25.11.2026, meierchen006): not every gateway sits in 192.168.1.x. LAN and Wi-Fi stay on DHCP; the user sets the LAN address on the
 // reader page (tab settings) or with EthIPAddress. SetOption55 1 = mDNS (http://smgw.local/)
 #undef  USER_BACKLOG
 #define USER_BACKLOG "SetOption55 1; Restart 1"
 #undef  TELE_PERIOD
 #define TELE_PERIOD           60
 #undef  MQTT_TOPIC
-#define MQTT_TOPIC            "SMGW"   // not private; makes http://smgw.local/ work from the factory (Andreas' proposal, untested)
+#define MQTT_TOPIC            "SMGW"   // not private; makes http://smgw.local/ work from the factory (meierchen006s proposal, untested)
 #undef  MQTT_FULLTOPIC
 #define MQTT_FULLTOPIC        "%prefix%/%topic%/"
 #undef  FRIENDLY_NAME
@@ -56,7 +56,7 @@
 // gateway credentials) would be readable; port 82 blocks them, the FTP server does not. The nightly backup is the TinyC FTP client (ftpOpen ...).
 #undef  USE_FTP
 // Public image: nothing personal may come from the general part of this file (a local MQTT broker, FTP login, location). Same list as the
-// OEFFENTLICH switch of Andreas' own builds: MQTT off and empty, Tasmota default FTP login and location, project "tasmota".
+// OEFFENTLICH switch of meierchen006s own builds: MQTT off and empty, Tasmota default FTP login and location, project "tasmota".
 #undef  MQTT_USE
 #define MQTT_USE              0
 #undef  MQTT_HOST

@@ -1,6 +1,6 @@
 # Firmware image `tinyc32s3-eth-smgw`
 
-Ready-made firmware for the SMGW reader on the Waveshare ESP32-S3-ETH (W5500 + SD over SPI), device block by Andreas (25.11.2026).
+Ready-made firmware for the SMGW reader on the Waveshare ESP32-S3-ETH (W5500 + SD over SPI), device block by meierchen006 (25.11.2026).
 
 - `platformio_override_smgw.ini.example`: the build environment (copy it into your `platformio_override.ini`).
 - `user_config_override_smgw.h.example`: the device block (`#ifdef TINYC_SMGW`) for `tasmota/user_config_override.h`.

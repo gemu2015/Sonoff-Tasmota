@@ -1,6 +1,6 @@
 # SMGW reader 1.2.6: smart meter gateway over the HAN interface with TinyC
 
-By Andreas (forum name meierchen006), taken over into the repository with his consent. Reads the official 15-minute meter
+By meierchen006 (forum name), taken over into the repository with his consent. Reads the official 15-minute meter
 readings (consumption 1.8.0, feed-in 2.8.0) from a PPC smart meter gateway over its HAN interface, keeps them as text on the SD card, shows day / month / year
 and offers CSV and an Excel query. Optional daily FTP backup. Optional electricity cost calculation from the same readings (slot 2 and `smgw_kosten.html`).
 
