@@ -80,10 +80,15 @@
  * and the right channel's differential pair, as esp_codec_dev defaults. */
 #define ES8389_INSEL                    0x10
 
-/* initial microphone PGA step (see pes8389_codec_set_mic_gain): step 8 = code 0b1010 = +24.5 dB,
- * a normal value for an on-board MEMS microphone */
+/* initial microphone PGA step (see pes8389_codec_set_mic_gain): step 12 = code 0b1110 = +36.5 dB. The on-board
+ * MEMS microphones of the ESP32-S31 CB V1.1 deliver almost nothing at +24.5 dB / 0 dB (RMS 2); with
+ * +36.5 dB PGA and +24 dB ADC the room is at about -45 dBFS (measured 11.12.2026) */
 #ifndef ES8389_MIC_GAIN_INIT
-#define ES8389_MIC_GAIN_INIT            8
+#define ES8389_MIC_GAIN_INIT            12
+#endif
+/* initial ADC volume of the two mic channels: 0xBF = 0 dB, 0.5 dB per step, 0xEF = +24 dB. */
+#ifndef ES8389_ADC_VOL_INIT
+#define ES8389_ADC_VOL_INIT             0xEF
 #endif
 
 MODULE_PART esp_err_t pes8389_write_reg(uint8_t reg_addr, uint8_t data) {
@@ -211,9 +216,9 @@ MODULE_PART int32_t pes8389_codec_init(uint8_t amode, uint8_t bits, uint8_t *twi
     pes8389_write_reg(ES8389_RESET_REG00, 0x01);
     pes8389_write_reg(ES8389_DAC_CONTROL_REG4D, 0x00);
 
-    pes8389_write_reg(ES8389_ADC_SP_CONTROL_REG26, 0xBF);            // ADC volumes 0 dB
-    pes8389_write_reg(ES8389_ADC_SP_CONTROL_REG27, 0xBF);
-    pes8389_write_reg(ES8389_ADC_SP_CONTROL_REG28, 0xBF);
+    pes8389_write_reg(ES8389_ADC_SP_CONTROL_REG26, 0xBF);            // ADC volume 0 dB
+    pes8389_write_reg(ES8389_ADC_SP_CONTROL_REG27, ES8389_ADC_VOL_INIT);   // the two mic channels, see above
+    pes8389_write_reg(ES8389_ADC_SP_CONTROL_REG28, ES8389_ADC_VOL_INIT);
     pes8389_write_reg(ES8389_DAC_CONTROL_REG46, 0xBF);               // DAC volumes 0 dB
     pes8389_write_reg(ES8389_DAC_CONTROL_REG47, 0xBF);
     pes8389_write_reg(ES8389_DAC_CONTROL_REG48, 0xBE);
