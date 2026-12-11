@@ -1,0 +1,187 @@
+// @name: VM + file system benchmark
+// TinyC VM and file system benchmark (used to compare ESP32-S31 and ESP32-S3).
+// CPU: integer, float, array, call, string; RAM: 16 KB array pass; file system:
+// 64 KB write/read on flash (/ffs/), SD (/sdfs/) and USB stick (/usb/); -1 = drive missing.
+// Results are shown on the web page (WebCall). Note: printString lines may not
+// reach the log on some builds, so read the web page.
+
+int t_start = 0;
+int t_int = 0;
+int t_float = 0;
+int t_array = 0;
+int t_call = 0;
+int t_string = 0;
+int t_total = 0;
+
+// ── Integer arithmetic benchmark ──
+int bench_int() {
+    int sum = 0;
+    int i = 0;
+    while (i < 100000) {
+        sum = sum + i;
+        sum = sum - (i / 2);
+        sum = sum * 3;
+        sum = sum / 4;
+        sum = sum % 1000000;
+        i++;
+    }
+    return sum;
+}
+
+// ── Float arithmetic benchmark ──
+float bench_float() {
+    float sum = 0.0;
+    float x = 1.0;
+    int i = 0;
+    while (i < 50000) {
+        sum = sum + x;
+        x = x * 1.0001;
+        sum = sum - x * 0.5;
+        sum = sum * 1.001;
+        sum = sum / 1.001;
+        i++;
+    }
+    return sum;
+}
+
+// ── Array access benchmark ──
+int bench_array() {
+    int arr[200];
+    int i = 0;
+    // Fill
+    while (i < 200) {
+        arr[i] = i * 7;
+        i++;
+    }
+    // Random-ish access pattern
+    int sum = 0;
+    i = 0;
+    while (i < 100000) {
+        int idx = (i * 31 + 17) % 200;
+        sum = sum + arr[idx];
+        arr[idx] = sum & 0xFFFF;
+        i++;
+    }
+    return sum;
+}
+
+// ── Function call benchmark ──
+int add3(int a, int b, int c) {
+    return a + b + c;
+}
+
+int bench_call() {
+    int sum = 0;
+    int i = 0;
+    while (i < 100000) {
+        sum = add3(sum, i, 1);
+        sum = sum & 0x7FFFFFFF;
+        i++;
+    }
+    return sum;
+}
+
+// ── String operations benchmark ──
+int bench_string() {
+    char a[32];
+    char b[32];
+    char c[80];
+    int i = 0;
+    while (i < 10000) {
+        strcpy(a, "Hello");
+        strcpy(b, "World");
+        strcpy(c, a);
+        strcat(c, " ");
+        strcat(c, b);
+        int len = strlen(c);
+        i++;
+    }
+    return i;
+}
+
+
+int big[4096];
+
+// sequential write + read over a 16 KB int array (VM RAM)
+int bench_mem() {
+    int pass = 0;
+    int sum = 0;
+    while (pass < 40) {
+        int i = 0;
+        while (i < 4096) { big[i] = i + pass; i++; }
+        i = 0;
+        while (i < 4096) { sum = sum + big[i]; i++; }
+        pass++;
+    }
+    return sum;
+}
+
+int t_mem = 0;
+int t_fw = 0;
+int t_fr = 0;
+int t_sw = 0;
+int t_sr = 0;
+int t_uw = 0;
+int t_ur = 0;
+
+// write/read 64 KB (256 x 256 bytes); returns ms, -1 if the drive is missing
+int fs_w(int which) {
+    char b[256];
+    int i = 0;
+    while (i < 256) { b[i] = i; i++; }
+    int h = -1;
+    if (which == 0) h = fileOpen("/ffs/bench.bin", 1);
+    if (which == 1) h = fileOpen("/sdfs/bench.bin", 1);
+    if (which == 2) h = fileOpen("/usb/bench.bin", 1);
+    if (h < 0) return -1;
+    int t0 = millis();
+    i = 0;
+    while (i < 256) { fileWrite(h, b, 256); i++; }
+    fileClose(h);
+    return millis() - t0;
+}
+
+int fs_r(int which) {
+    char b[256];
+    int h = -1;
+    if (which == 0) h = fileOpen("/ffs/bench.bin", 0);
+    if (which == 1) h = fileOpen("/sdfs/bench.bin", 0);
+    if (which == 2) h = fileOpen("/usb/bench.bin", 0);
+    if (h < 0) return -1;
+    int t0 = millis();
+    int n = 0;
+    int c = 1;
+    while (c > 0) { c = fileRead(h, b, 256); n = n + c; }
+    fileClose(h);
+    if (n != 65536) return -2;
+    return millis() - t0;
+}
+
+void WebCall() {
+    char buf[96];
+    sprintf(buf, "{s}BENCH cpu{m}int=%d float=%d array=%d call=%d str=%d mem=%d{e}", t_int, t_float, t_array, t_call, t_string, t_mem);
+    webSend(buf);
+    sprintf(buf, "{s}BENCH fs{m}ffs w=%d r=%d sd w=%d r=%d usb w=%d r=%d{e}", t_fw, t_fr, t_sw, t_sr, t_uw, t_ur);
+    webSend(buf);
+}
+
+int main() {
+    char buf[96];
+    int t0 = 0;
+    printStr("=== BENCH START ===\n");
+    t0 = millis(); bench_int();    t_int = millis() - t0;
+    t0 = millis(); bench_float();  t_float = millis() - t0;
+    t0 = millis(); bench_array();  t_array = millis() - t0;
+    t0 = millis(); bench_call();   t_call = millis() - t0;
+    t0 = millis(); bench_string(); t_string = millis() - t0;
+    t0 = millis(); bench_mem();    t_mem = millis() - t0;
+    t_fw = fs_w(0); t_fr = fs_r(0); fileDelete("/ffs/bench.bin");
+    t_sw = fs_w(1); t_sr = fs_r(1); fileDelete("/sdfs/bench.bin");
+    t_uw = fs_w(2); t_ur = fs_r(2); fileDelete("/usb/bench.bin");
+    sprintf(buf, "BENCH int=%d float=%d array=%d call=%d str=%d mem=%d\n", t_int, t_float, t_array, t_call, t_string, t_mem);
+    printString(buf);
+    sprintf(buf, "BENCH flashfs w=%d r=%d  sd w=%d r=%d  usb w=%d r=%d\n", t_fw, t_fr, t_sw, t_sr, t_uw, t_ur);
+    printString(buf);
+    printStr("=== BENCH END ===\n");
+    return 0;
+}
