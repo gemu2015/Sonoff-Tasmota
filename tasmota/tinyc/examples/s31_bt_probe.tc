@@ -1,0 +1,11 @@
+// s31_bt_probe.tc - bring up Bluetooth Classic (SPP) on the ESP32-S31 and report what it costs in internal heap.
+// The driver itself logs every step ("SPP: ..."); this program only brackets it with heap readings.
+char buf[80];
+int main() {
+    sprintf(buf, "BTPROBE before: heap=%d", tasm_heap);
+    addLog(buf);
+    int r = sppInit();
+    sprintf(buf, "BTPROBE sppInit=%d state=%d heap=%d", r, sppState(), tasm_heap);
+    addLog(buf);
+    return 0;
+}
