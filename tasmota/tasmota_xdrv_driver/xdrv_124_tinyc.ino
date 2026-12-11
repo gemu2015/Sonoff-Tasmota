@@ -3308,13 +3308,31 @@ static void HandleTinyCPage(void) {
         "<span class='tc-info' title='%s'><b>%d</b> %s"),
         fbase, HtmlEscape(String(mver)).c_str(), si, sc, state, fname, si,
         mname[0] ? HtmlEscape(String(mname)).c_str() : fname);
-      if (mver[0]) { WSContentSend_P(PSTR(" <small style='opacity:.7'>%s</small>"), HtmlEscape(String(vshow)).c_str()); }
-      WSContentSend_P(PSTR(" (%dkB, RAM %dkB)"), s ? (int)((s->program_size + 512) / 1024) : 0, (int)((tc_slot_ram(si) + 512) / 1024));   // program size, then the RAM the slot holds
-
       if (s && s->vm.error != 0) {
         WSContentSend_P(PSTR(" <span class='tc-err'>%s</span>"), tc_error_str(s->vm.error));
       }
-      WSContentSend_P(PSTR("</span>"));
+      // Second line, small and grey (idea and patch: Hans, 11.12.2026): version, program size, RAM and
+      // where the program lives. "25.11.26 21:44 · ⚡ 41 kB / RAM 47 kB": the symbol (⚡ plugin flash,
+      // 💾 file system) is a link that moves the program, after a confirm(); it replaces the sixth
+      // button, so the button row stays narrow on a phone.
+      WSContentSend_P(PSTR("<br><small style='opacity:.7'>"));
+      if (mver[0]) { WSContentSend_P(PSTR("%s &middot; "), HtmlEscape(String(vshow)).c_str()); }
+#if defined(TC_XTCB) && defined(USE_UFILESYS)
+      if (s && s->loaded) {
+        bool in_flash = s->program_in_flash;
+        if (plugins.ready) {
+          WSContentSend_P(PSTR("<a href='/tc?slot=%d&cmd=%s' style='text-decoration:none' title='%s' onclick=\"return confirm('%s')\">%s</a> "), si,
+            in_flash ? "tofs" : "toflash",
+            in_flash ? "Runs from the plugin flash" : "Runs from the file system",
+            in_flash ? "Move the program back to the file system?" : "Move the program into the plugin flash? It then runs from there and needs less RAM.",
+            in_flash ? "&#x26A1;" : "&#x1F4BE;");
+        } else {
+          WSContentSend_P(PSTR("<span title='Runs from the file system (no plugin partition)'>&#x1F4BE;</span> "));
+        }
+      }
+#endif
+      WSContentSend_P(PSTR("%d kB / RAM %d kB"), s ? (int)((s->program_size + 512) / 1024) : 0, (int)((tc_slot_ram(si) + 512) / 1024));
+      WSContentSend_P(PSTR("</small></span>"));
 
       // Inline buttons: grey out Run when active, Stop when not active
       WSContentSend_P(PSTR(
@@ -3325,20 +3343,10 @@ static void HandleTinyCPage(void) {
         "<button name='cmd' value='reset' class='button' title='Reset the VM (keeps the program loaded)'>&#x21BB;</button>"
         "<button name='cmd' value='unload' class='button' title='Eject: give the bytecode and the VM RAM back and forget the filename - the slot is empty afterwards'>&#x23CF;</button>"
         "<button name='cmd' value='autoexec' class='button' style='background:%s' title='Auto-execute on boot'>A</button>"
-        "%s"
         "</form></div>"), si,
         active ? "#555" : "#47c266",    // Run: grey when active, green when idle
         active ? "#d43535" : "#555",     // Stop: red when active, grey when idle
-        Tinyc->slot_config[si].autoexec ? "#47c266" : "var(--c_btn)",
-#if defined(TC_XTCB) && defined(USE_UFILESYS)
-        !plugins.ready ? "" :
-        (s && s->program_in_flash)
-          ? "<button name='cmd' value='tofs' class='button' title='Move the program from the plugin flash back to the file system'>&#x1F4BE;</button>"
-          : "<button name='cmd' value='toflash' class='button' title='Move the program into the plugin flash (runs from flash, saves RAM)'>&#x26A1;</button>"
-#else
-        ""
-#endif
-        );
+        Tinyc->slot_config[si].autoexec ? "#47c266" : "var(--c_btn)");   // the move button became the symbol in the second line
 
       // Output log (compact)
       if (s && s->output_len > 0) {
