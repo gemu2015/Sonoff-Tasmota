@@ -445,6 +445,7 @@ const char S_JSON_FNF[] PROGMEM = "{\"File %s not found\"}";
 const char S_JSON_ILLF[] PROGMEM = "{\"Illegal File format\"}";
 const char S_JSON_BUSY[] PROGMEM = "{\"audio is busy\"}";
 const char S_JSON_STOPSND[] PROGMEM = "{\"audio stopped\"}";
+const char S_REC_FAILED[] PROGMEM = "rec failed (%d): %s";   // -1 config, -2 encoder, -3 file open, -4 memory
 
 // Named PROGMEM strings for the picotts code path. Inline PSTR("…")
 // inside a single command's call chain is unsafe in plugins — the
@@ -1503,6 +1504,7 @@ SETREGS
   uint32_t mp3_bytes_total = 0;
   uint32_t fwrite_calls = 0;
   uint32_t zero_reads = 0;
+  bool wr_failed = false;
 
   while (recording & 2) {
       bytes_read = i2s_read_samples_r(&i2sp);
@@ -1524,8 +1526,15 @@ SETREGS
         ucp = (uint8_t*)Shine_encode_buffer_interleaved(shine_ptr, shine_buffer, &written);
         if (written > 0) mp3_bytes_total += written;
         if (!mp3_stream) {
-          fwrite(ucp, 1, written, wf);
-          if (written > 0) fwrite_calls++;
+          if (written > 0) {
+            // a card that is removed or full returns fewer bytes; stop instead of writing on
+            if (fwrite(ucp, 1, written, wf) != (int32_t)written) {
+              AddLog(LOG_LEVEL_INFO, PSTR("I2S recording: write failed after %u bytes, stopping"), mp3_bytes_total);
+              wr_failed = true;
+              break;
+            }
+            fwrite_calls++;
+          }
         } else {
           if (client_connected(mp3_client)) {
             client_write(mp3_client, (const char*)ucp, written);
@@ -1550,7 +1559,9 @@ SETREGS
          loop_n, bytes_read_total, mp3_bytes_total, fwrite_calls, zero_reads, written);
 
   if (!mp3_stream) {
-    fwrite(ucp, 1, written, wf);
+    if (!wr_failed) {
+      fwrite(ucp, 1, written, wf);
+    }
     fclose(wf);
   } else {
     client_write(mp3_client, (const char*)ucp, written);
@@ -1659,9 +1670,12 @@ SETREGS
            tret, recording);
 
   } else {
-    recording = 1;
-    while (recording) {
-      delay(1);
+    // stop request; nothing to wait for when the task already ended on its own (write error)
+    if (recording) {
+      recording = 1;
+      while (recording) {
+        delay(1);
+      }
     }
   }
 
@@ -1723,7 +1737,14 @@ void StartMicRec(void) {
     while (*cp == ' ') {
       cp++;
     }
-    i2s_record_shine(cp, 0);
+    int32_t rerr = i2s_record_shine(cp, 0);
+    if (rerr < 0) {
+      char buf[96];
+      snprintf_P(buf, sizeof(buf), GSTR(S_REC_FAILED), (int)rerr, cp);
+      AddLog(LOG_LEVEL_INFO, PSTR("I2S: %s"), buf);
+      ResponseCmndChar(buf);
+      return;
+    }
     AddLog(LOG_LEVEL_INFO, PSTR("I2S: rec started to file: %s"), cp);
   } else {
     i2s_record_shine(0, 0);
