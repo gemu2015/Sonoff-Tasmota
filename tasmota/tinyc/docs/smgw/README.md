@@ -1,14 +1,25 @@
-# SMGW reader 1.2.5: smart meter gateway over the HAN interface with TinyC
+# SMGW reader 1.2.6: smart meter gateway over the HAN interface with TinyC
 
 By Andreas (forum name meierchen006), taken over into the repository with his consent. Reads the official 15-minute meter
 readings (consumption 1.8.0, feed-in 2.8.0) from a PPC smart meter gateway over its HAN interface, keeps them as text on the SD card, shows day / month / year
 and offers CSV and an Excel query. Optional daily FTP backup. Optional electricity cost calculation from the same readings (slot 2 and `smgw_kosten.html`).
 
-**Version 1.2.5 (06.12.2026)** – replaces 1.2.4. The parts carry their own versions: slot 0 **1.1.7**, slot 1 **1.1.0**, slot 2 **1.1.1**, `smgw.html` and `smgw_kosten.html` **1.2.3**, the guide **1.2.5**.
+**Version 1.2.6 (11.12.2026)** – replaces 1.2.5. The parts carry their own versions: slot 0 **1.1.8**, slot 1 **1.1.0**, slot 2 **1.1.1**, `smgw.html` and `smgw_kosten.html` **1.2.6**, the guide **1.2.5**.
 The scripts and the guide have the version in their file names, the two pages keep their names (the firmware serves them as `/smgw.html.gz` and `/smgw_kosten.html.gz`) and show it inside.
-`VERSION-1.2.5.txt` lists what goes where on the device and the md5 sums of all files.
+`VERSION-1.2.6.txt` lists what goes where on the device and the md5 sums of all files.
 
-New in 1.2.5 (details in `VERSION-1.2.5.txt`) – slot 0 and the guide:
+New in 1.2.6 (details in `VERSION-1.2.6.txt`) – slot 0 and both pages, for gateways that deliver only consumption 1.8.0 (no feed-in 2.8.0):
+- **`slot0-smgw_1.1.8.tc`** replaces `slot0-smgw_1.1.7.tc`: the day line in `/smgw_tage.txt` is written also when only one of the two values comes
+  (the missing field stays empty). Up to 1.1.7 a day needed both values – without feed-in the file was never created, the page stayed empty and every
+  restart fetched again from 01.01.2024. A day that is already in the month file is not appended a second time (only the day line is written).
+  Tested on a PPC gateway on 11.12.2026 (last day line removed, restart: same day line byte for byte, month file unchanged) and in the forum on a gateway without 2.8.0.
+- **`smgw.html` 1.2.6**: days, months and peaks show the consumption when feed-in is missing, instead of dropping the day.
+  FTP box: example Home Assistant FTP add-on (rights upload, download, dirlist, share; target folder below `/share`) or a USB stick on the router.
+- **`smgw_kosten.html` 1.2.6**: rows without feed-in are calculated (empty field = 0). Before, reading cut the empty last field and dropped the row,
+  so the page found no day at all. With both values it calculates as 1.2.3 (compared on real data).
+- Slot 1, slot 2, guide and firmware unchanged.
+
+New in 1.2.5 – slot 0 and the guide:
 - **`slot0-smgw_1.1.7.tc`** replaces `slot0-smgw_1.1.6.tc`: after each request it waits up to **15 s** for the first byte of the gateway's answer.
   Before, `tlsReadLine` gave up after 3 s without a byte (`TC_TLS_IDLE_MS` of the firmware). A gateway in the forum answered more slowly; the reader
   logged "Stufe 3" (no status line) although `tlsConnect` was ok. The log now shows `SMG: Antwort nach ... ms` when the gateway needs more than 2 s,
@@ -65,7 +76,7 @@ New in 1.2.0:
 - **Tariff variants** for the tariff comparison, **monthly advance payment per tariff sheet**, charts with a **scale** (kW per quarter hour, kWh or EUR per month / billing year).
 - `SMGWTestTag` stores the raw answer as `/smgw_testtag.secret` (it contains the meter number; port 82 blocks `.secret` files).
 
-- `slot0-smgw_1.1.7.tc`: the reader (TLS, digest login or client certificate, evaluation in 1 KB pieces, files, clock-driven schedule, FTP backup, console `SMGW...`).
+- `slot0-smgw_1.1.8.tc`: the reader (TLS, digest login or client certificate, evaluation in 1 KB pieces, files, clock-driven schedule, FTP backup, console `SMGW...`).
   The first fetch starts at 01.01.2024 (§14a EnWG) and takes everything the gateway has: days for which the gateway answers "Keine Zählerdaten vorhanden"
   before the first reading are skipped and not stored; any other answer without values stops the fetch with an error instead of skipping silently.
   Once a day it stores the validity of the gateway's TLS certificate in `/smgw_gateway.json` (needs the firmware command `TinyCTlsGueltig`, see below).
@@ -74,7 +85,7 @@ New in 1.2.0:
 - `slot2-smgwkosten_1.1.1.tc` (optional, needs TinyC 1.6.78 or later): fetches the day-ahead exchange prices DE-LU (15 min) from api.energy-charts.info, one request per month file
   (`/smgw_boerse_JJJJ-MM.txt`), from the first year with readings (at most six years back, seven calendar years kept), the next day from 14:00;
   never while slot 0 talks to the gateway. Serves `/smgwkosten` and `/smgwb`.
-- `smgw.html` (+ `.gz`, version 1.2.3 inside): the reader page. Only `smgw.html.gz` belongs on the SD card (the device always serves the `.gz` and falls back to the
+- `smgw.html` (+ `.gz`, version 1.2.6 inside): the reader page. Only `smgw.html.gz` belongs on the SD card (the device always serves the `.gz` and falls back to the
   plain `.html` only when no `.gz` exists); `smgw.html` is the readable source (repack with `gzip -9 -k -n`). The switch "SMGW-Leser | Stromkosten" appears only when slot 2 answers.
   Day chart: the tooltip shows the whole quarter hour ("16:45 – 17:00 Uhr"); on the October DST day the stored quarter 02:45 covers 75 minutes
   (the gateway sends 02:00–02:45 twice, the first one is kept) and is shown as such. Button "Als PDF drucken" (one A4 page) in day, month, year and all years.
@@ -91,7 +102,7 @@ New in 1.2.0:
 
 **Own use, own risk.** Ready-made firmware for the ESP32-S3-ETH in the release (see above); for the ESP32-P4 build it yourself (see the guide). Tested only with the hardware named in the guide (Waveshare ESP32-S3-ETH or
 ESP32-P4-WIFI6-POE-ETH, both with LAN to the HAN socket and WLAN to the home network), a PPC gateway and a meter with consumption and feed-in.
-Other gateways and meters without 2.8.0 are not tested.
+Other gateways are not tested; a gateway without 2.8.0 (consumption only) works since 1.2.6 (tested in the forum).
 
 **Firmware requirements when building it yourself** (the ready-made image already has all of this):
 - TinyC branch `universal` from 18.11.2026 (commit `dcf163558`, `TC_MAX_FILE_HANDLES` adjustable) with `#define TC_MAX_FILE_HANDLES 8` in the device block (guide 4.3).

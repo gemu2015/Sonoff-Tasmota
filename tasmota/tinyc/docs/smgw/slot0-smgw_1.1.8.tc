@@ -1,6 +1,13 @@
 // @name: SMGW-Leser
 // ============================================================================
-// slot0-smgw_1.1.7.tc - Smart Meter Gateway ueber die HAN-Schnittstelle auslesen
+// slot0-smgw_1.1.8.tc - Smart Meter Gateway ueber die HAN-Schnittstelle auslesen
+// Version 1.1.8 (08.12.2026): Tageszeile auch, wenn das Gateway nur EINEN der beiden Werte liefert (z. B. nur Bezug 1.8.0, keine
+//                             Einspeisung 2.8.0). Bis 1.1.7 kam eine Viertelstunde nur mit BEIDEN Werten in /smgw_tage.txt -
+//                             ohne Einspeisung entstand die Datei nie: "gespeichert bis" leer, Seite ohne Daten, und nach jedem
+//                             Neustart holte der Leser ab 01.01.2024 neu und schrieb die Tage ein zweites Mal in die Monatsdatei
+//                             (Anlass: Forum, Gateway ohne 2.8.0). Jetzt: Anfang/Ende bevorzugt aus Viertelstunden mit beiden
+//                             Werten, sonst aus denen mit einem Wert; fehlende Felder bleiben leer. Steht der Tag schon in der
+//                             Monatsdatei (letzte Zeile gleich oder spaeter), wird er dort nicht noch einmal angehaengt.
 // Version 1.1.7 (06.12.2026): Bis 15 s auf die erste Antwort des Gateways warten (vorher 3 s = TC_TLS_IDLE_MS der Firmware).
 //                             Anlass: ein Gateway im Forum antwortet langsamer als 3 s -> Diagnose Stufe 3, obwohl tlsConnect ok.
 //                             Nach der Diagnosezeile neue Zeile mit der Wartezeit bis zum ersten Byte; ab 2 s Zeile 'Antwort nach .. ms'.
@@ -248,6 +255,7 @@ int  zn = 1;           // Zaehler der Arbeitsvariablen (1 oder 2)
 char pre[8];           // Anfang der Dateinamen: "smgw" (Zaehler 1) oder "smgw2" (Zaehler 2)
 char zTag[4];          // Log-Zusatz: "" oder "2"
 char fnZ[32];          // Dateiname (global wegen TinyC-Falle lokales char[])
+char lzTag[12];        // 1.1.8: letzter Tag einer Monatsdatei (letzterTagIn)
 int  kette = 0;        // 1 = Zaehler 1 fertig, Zaehler 2 folgt (Status "aktiv" bleibt 1)
 int  nMid = 0;         // Eintraege der Zaehlerauswahl bei der letzten Anmeldung
 int  force2 = 0;       // SMGWAbruf fuer Zaehler 2
@@ -1031,27 +1039,58 @@ int schreibeZeilen(int h) {
     return n;
 }
 
-// ganzen Tag speichern: Monatsdatei + Tageszeile
-int speichereTag() {
-    char ym[8];
-    char fn[24];
-    strSub(ym, tagA, 0, 7);
-    sprintf(fn, "/%s_%s.txt", pre, ym);         // v027
-    int h = fileOpen(fn, 2);
-    int wv = 0;                                  // 1.1.2: SD kurz belegt -> bis zu 3x nachfassen
-    while (h < 0 && wv < 3) { wv = wv + 1; delay(500); h = fileOpen(fn, 2); }
-    if (wv > 0) { addLog("SMG: Monatsdatei %s erst nach %d Wiederholung(en) offen (%d)", fn, wv, h); }
-    // 1.1.2: -1 statt 0 - der Tag gilt dann NICHT als gespeichert, die naechste Sitzung holt ihn erneut
-    // (vorher wurde er trotzdem abgehakt und waere verloren gewesen; 16.11. "Monatsdatei nicht beschreibbar")
-    if (h < 0) { setErr("SD: Monatsdatei nicht beschreibbar"); return -1; }
-    int n = schreibeZeilen(h);
+// 1.1.8: letzter Tag in der Monatsdatei fnZ (Datum der letzten Zeile) -> lzTag; leer = Datei fehlt oder leer.
+// Liest die letzten 150 Byte nach X (X wird danach von wertQ ohnehin neu gefuellt).
+void letzterTagIn() {
+    lzTag[0] = 0;
+    if (fileExists(fnZ) == 0) { return; }
+    int h = fileOpen(fnZ, 0);
+    if (h < 0) { return; }
+    fileSeek(h, 0, 2);
+    int sz = fileTell(h);
+    int off = sz - 150;
+    if (off < 0) { off = 0; }
+    fileSeek(h, off, 0);
+    int n = fileRead(h, X, 150);
     fileClose(h);
-    // Anfang = erste vorhandene Viertelstunde (normal 00:00), Ende = 00:00 Folgetag
+    if (n <= 0) { X[0] = 0; return; }
+    X[n] = 0;
+    int i = 0;
+    while (i + 10 <= n) {                        // jede ganze Zeile, die mit JJJJ-MM-TT beginnt; die letzte gewinnt
+        int anf = 0;
+        if (i == 0 && off == 0) { anf = 1; }
+        if (i > 0) { if (X[i - 1] == '\n') { anf = 1; } }
+        if (anf == 1 && X[i + 4] == '-' && X[i + 7] == '-') { strSub(lzTag, X, i, 10); }
+        i = i + 1;
+    }
+    X[0] = 0;
+}
+
+// 1.1.8: Viertelstunden mit mindestens einem Wert (wie schreibeZeilen, ohne zu schreiben)
+int zaehleZeilen() {
+    int n = 0;
+    for (int q = 0; q < 96; q++) { if (hv18[q] == 1 || hv28[q] == 1) { n = n + 1; } }
+    return n;
+}
+
+// 1.1.8: Tageszeile nach /<pre>_tage.txt (vorher Teil von speichereTag), n = Viertelstunden des Tages, Rueckgabe n.
+// Anfang = erste Viertelstunde mit Werten (normal 00:00), Ende = letzte (normal 23:45). Bevorzugt Viertelstunden mit
+// BEIDEN Werten (wie bis 1.1.7); liefert das Gateway nur einen (z. B. keine Einspeisung), dann die mit einem Wert -
+// das fehlende Feld bleibt leer.
+int tageszeile(int n) {
     int qa = -1; int qe = -1;
     for (int q = 0; q < 97; q++) {
         if (hv18[q] == 1 && hv28[q] == 1) {
             if (qa < 0) { qa = q; }
             qe = q;
+        }
+    }
+    if (qa < 0) {
+        for (int q2 = 0; q2 < 97; q2++) {
+            if (hv18[q2] == 1 || hv28[q2] == 1) {
+                if (qa < 0) { qa = q2; }
+                qe = q2;
+            }
         }
     }
     if (qa < 0) { return n; }        // Tag ohne Werte: nichts in die Tagesliste
@@ -1062,14 +1101,40 @@ int speichereTag() {
     wertQ(2, qe); strcat(L, X);
     sprintfAppend(L, "\t%d\n", n);
     sprintf(fnZ, "/%s_tage.txt", pre);           // v027
-    h = fileOpen(fnZ, 2);
-    wv = 0;
+    int h = fileOpen(fnZ, 2);
+    int wv = 0;
     while (h < 0 && wv < 3) { wv = wv + 1; delay(500); h = fileOpen(fnZ, 2); }
     // Monatsdatei ist schon geschrieben -> Tag bleibt abgehakt (kein doppelter Eintrag beim Wiederholen)
     if (h < 0) { setErr("SD: Tagesliste nicht beschreibbar"); return n; }
     fileWrite(h, L, strlen(L));
     fileClose(h);
     return n;
+}
+
+// ganzen Tag speichern: Monatsdatei + Tageszeile
+int speichereTag() {
+    char ym[8];
+    char fn[24];
+    strSub(ym, tagA, 0, 7);
+    sprintf(fn, "/%s_%s.txt", pre, ym);         // v027
+    // 1.1.8: Tag steht schon in der Monatsdatei (z. B. Neuabruf, weil die Tagesliste fehlte) -> nicht doppelt anhaengen
+    scopy(fnZ, fn);
+    letzterTagIn();
+    if (lzTag[0] != 0 && strcmp(lzTag, tagA) >= 0) {
+        sprintf(X, "SMG: %s steht schon in %s (bis %s) - nur Tageszeile", tagA, fn, lzTag);
+        addLog(X);
+        return tageszeile(zaehleZeilen());
+    }
+    int h = fileOpen(fn, 2);
+    int wv = 0;                                  // 1.1.2: SD kurz belegt -> bis zu 3x nachfassen
+    while (h < 0 && wv < 3) { wv = wv + 1; delay(500); h = fileOpen(fn, 2); }
+    if (wv > 0) { addLog("SMG: Monatsdatei %s erst nach %d Wiederholung(en) offen (%d)", fn, wv, h); }
+    // 1.1.2: -1 statt 0 - der Tag gilt dann NICHT als gespeichert, die naechste Sitzung holt ihn erneut
+    // (vorher wurde er trotzdem abgehakt und waere verloren gewesen; 16.11. "Monatsdatei nicht beschreibbar")
+    if (h < 0) { setErr("SD: Monatsdatei nicht beschreibbar"); return -1; }
+    int n = schreibeZeilen(h);
+    fileClose(h);
+    return tageszeile(n);
 }
 
 void speichereHeute() {
@@ -2175,7 +2240,7 @@ int main() {
     z2Init();
     addCommand("SMGW");
     if (zugangOk == 0) { addLog("SMG: /smgw_zugang.secret fehlt oder unvollstaendig - kein Abruf"); }
-    sprintf(X, "SMG: SMGW-Leser 1.1.7 startet, gespeichert bis '%s', Takt %d min, Versatz %d min, FTP %02d:%02d", letzterTag, takt, versatz, ftpUm / 60, ftpUm % 60);
+    sprintf(X, "SMG: SMGW-Leser 1.1.8 startet, gespeichert bis '%s', Takt %d min, Versatz %d min, FTP %02d:%02d", letzterTag, takt, versatz, ftpUm / 60, ftpUm % 60);
     addLog(X);
     sprintf(X, "SMG: Gateway https://%s:%d%s", gwHost, gwPort, gwPfad);   // v018: eigene Zeile (Logzeilen max. 127 Zeichen)
     addLog(X);

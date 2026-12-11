@@ -1,0 +1,170 @@
+SMGW-Leser Version 1.2.6 (Stand 11.12.2026) - alle Dateien als ein Download (Zip im Release), IDE-Hinweise
+========================================================================================
+Auf die SD-Karte (Hauptverzeichnis, GENAU diese Namen, ohne Versionsnummer):
+  smgw.html.gz           Leserseite                          Pflicht   (NEU 1.2.6: Gateway ohne Einspeisung, FTP-Text)
+  smgw_kosten.html.gz    Kostenseite                         nur mit Stromkosten   (NEU 1.2.6: Gateway ohne Einspeisung)
+  tinyc_ide.html.gz      TinyC-IDE (mit Webpasswort-Abfrage) Pflicht   (NEU Release 1.6.83: Schliessen bei smgw.local)
+
+In die TinyC-IDE laden (bleiben auf dem PC):
+  slot0-smgw_1.1.8.tc         Slot 0, Autostart  (NEU 1.1.8: Gateway ohne Einspeisung, keine doppelten Tage)
+  slot1-smgwweb_1.1.0.tc      Slot 1, Autostart  (unveraendert)
+  slot2-smgwkosten_1.1.1.tc   Slot 2, Autostart  (unveraendert, nur mit Stromkosten)
+
+Firmware: FERTIG im Release "testing" (ESP32-S3-ETH): tinyc32s3-eth-smgw.factory.bin (erstes Flashen
+          per USB, vorher erase-flash) und tinyc32s3-eth-smgw.bin (Updates ueber "Firmwareupdate").
+          Ab Werk: Name SMGW (Hotspot + http://smgw.local/), KEINE feste Adresse (LAN + WLAN per DHCP),
+          KEIN FTP-Server, kein WLAN/MQTT/Standort. Selbst bauen nur fuer P4 oder eigene Aenderungen
+          (firmware/, Anleitung 4.1-4.3; Stand universal ab 18.11.2026, TC_MAX_FILE_HANDLES 8).
+
+Download  : am einfachsten tinyc32s3-eth-smgw-dateien.zip aus dem Release "testing" (Ordner 1-SD-Karte,
+            2-TinyC-IDE-Slots). Einzeln von GitHub: Windows haengt an .tc oft .txt an -> entfernen (Anleitung 5.1).
+
+Neu in 1.2.6 (11.12.2026) - Slot 0 und beide Seiten (Anlass: Forum, Gateway liefert nur Bezug 1.8.0, keine Einspeisung 2.8.0):
+  Slot 0: slot0-smgw_1.1.8.tc ersetzt slot0-smgw_1.1.7.tc
+  - Tageszeile in /smgw_tage.txt auch, wenn das Gateway nur EINEN der beiden Werte liefert; das fehlende Feld bleibt leer.
+    Bis 1.1.7 kam ein Tag nur mit BEIDEN Werten in die Tagesliste - ohne Einspeisung entstand die Datei nie:
+    "gespeichert bis" leer, Seite ohne Daten, und nach jedem Neustart holte der Leser ab 01.01.2024 neu.
+  - Steht ein Tag schon in der Monatsdatei (letzte Zeile gleich oder spaeter), wird er dort nicht noch einmal angehaengt,
+    nur die Tageszeile wird geschrieben (Log "SMG: JJJJ-MM-TT steht schon in /smgw_JJJJ-MM.txt ... - nur Tageszeile").
+  - Getestet am PPC-Gateway 11.12.2026: letzte Tageszeile entfernt, Neustart -> Tag neu geholt, Tageszeile byte-gleich,
+    Monatsdatei unveraendert (kein doppelter Tag). Im Forum an einem Gateway ohne 2.8.0 getestet.
+  Leserseite: smgw.html 1.2.6 - Tage, Monate und Spitzen zeigen bei fehlender Einspeisung den Bezug, statt den Tag zu verwerfen.
+    FTP-Kasten: Beispiel FTP-Add-on in Home Assistant (Rechte upload, download, dirlist, share; Zielordner unter /share)
+    oder USB-Stick am Router; "Zielordner muss auf dem Server vorhanden sein".
+  Kostenseite: smgw_kosten.html 1.2.6 - Zeilen ohne Einspeisung werden gerechnet (leeres Feld = 0). Vorher schnitt das Einlesen
+    das leere Feld am Zeilenende ab und verwarf die Zeile: kein einziger Tag, Seite wie "noch keine Zaehlerstaende".
+    Mit Bezug und Einspeisung rechnet sie wie 1.2.3 (gleiche Werte, an echten Daten verglichen).
+  Slot 1, Slot 2, Anleitung (1.2.5), Firmware: unveraendert.
+
+Neu in 1.2.5 (06.12.2026) - Slot 0 und Anleitung (ANLEITUNG-SMGW-Leser_1.2.5.pdf ersetzt _1.2.4.pdf):
+  Slot 0: slot0-smgw_1.1.7.tc ersetzt slot0-smgw_1.1.6.tc
+  - wartet nach jeder Anfrage bis zu 15 s auf das erste Byte der Antwort (vorher gab tlsReadLine der
+    Firmware nach 3 s ohne Byte auf, TC_TLS_IDLE_MS). Anlass: ein Gateway im Forum antwortete langsamer;
+    der Leser meldete "Stufe 3" (keine Antwortzeile), obwohl tlsConnect ok war.
+  - Log: "SMG: Antwort nach ... ms", wenn das Gateway laenger als 2 s braucht; nach einer gescheiterten
+    Anfrage zweite Zeile "SMG: Diagnose <Schritt>: Wartezeit auf die Antwort ... ms" (eigene Zeile,
+    Logzeilen hoechstens 127 Zeichen).
+  - Kommentar zur Sperre berichtigt (beobachtet 5 min, nicht "50 s, dann 5 min").
+  - Getestet am PPC-Gateway 06.12.2026: Abruf, Auswertungsprofile und Logbuch ohne Fehler.
+  Anleitung 1.2.5: Kasten "Neu in Version 1.2.5", Dateinamen slot0-smgw_1.1.7 (5.1, 5.3), Startmeldung,
+  Haeufige Fragen "Diagnose": Wartezeit-Zeile.
+  Seiten, Slot 1, Slot 2, Firmware: unveraendert gegenueber 1.2.4 (slot1 1.1.0, slot2 1.1.1,
+  smgw.html 1.2.3, smgw_kosten.html 1.2.3).
+
+Neu in 1.2.4 (06.12.2026) - nur die Anleitung (ANLEITUNG-SMGW-Leser_1.2.4.pdf ersetzt _1.2.2.pdf):
+  - Kasten "Das brauchst du" ganz vorn (Messsystem, nur PPC getestet; HAN-Zugang vom Messstellenbetreiber;
+    Netzwerkkabel; WLAN; Hardware; Einspeisung nur mit freigegebenem Profil). Bitte um Rueckmeldung bei
+    Gateways anderer Hersteller (Hersteller, Modell, Messstellenbetreiber) im Forum.
+  - Abschnitt 1: Bezug und Einspeisung haengen an den Auswerteprofilen, die der Messstellenbetreiber
+    freischaltet. Pruefen im Reiter TAF und im Logbuch (Ereignis 10215 "Auswerteprofil ... wurde aktiviert",
+    BEZUG / EINSP). Werte gibt es erst ab der Freischaltung.
+  - Abschnitt 5.4: LAN-Adresse - die .21 ist nur ein Beispiel, jede freie Adresse im Netz des Gateways geht.
+  - Abschnitt 7: Sperre des Gateways richtiggestellt - beobachtet jeweils 5 Minuten (vorher "erst 50 s, dann 5 min").
+  - Abschnitt 9.6: Selbsttest-Neustart des Gateways alle 28 Tage, gezaehlt ab dem letzten Neustart.
+  - Haeufige Fragen "(1. Anfrage)": erste Anfrage ohne Benutzer/Passwort -> am Passwort liegt es nicht, kein
+    Anmelde-Fehlversuch; Gegenprobe mit Laptop; durchgestrichenes https im Browser = nur das eigene Zertifikat
+    des Gateways, die Verbindung ist trotzdem verschluesselt.
+  - Kasten "Neu in Version 1.2.4"; ein liegengebliebener Rest des alten 1.0.0-Kastens entfernt.
+  Slots, Seiten, Firmware: unveraendert gegenueber 1.2.3 (slot0 1.1.6, slot1 1.1.0, slot2 1.1.1,
+  smgw.html 1.2.3, smgw_kosten.html 1.2.3).
+
+Neu in 1.2.3 (01.12.2026):
+  Leserseite: smgw.html 1.2.3 - Reiter Einstellungen, Knopf "Daten jetzt sichern" (FTP): die Meldung neben dem
+              Knopf richtet sich nach dem Ergebnis (rot "fehlgeschlagen" / gruen mit Ergebnistext). Vorher stand
+              nach 30 s immer gruen "fertig", auch wenn die Zeile darueber rot einen Fehler zeigte.
+  Kostenseite: smgw_kosten.html 1.2.3 - laedt schneller:
+              - eigene Werte /smgw_eigen_JJJJ.txt holt der erste Schritt nur noch fuer das laufende Jahr (und das
+                Jahr des Vormonats); aeltere Jahre (je ~1,3 MB, 8-9 s ueber Port 82) kommen im Hintergrund aus dem
+                Browser-Speicher (IndexedDB) und werden hoechstens einmal am Tag nachgeprueft.
+              - welche /smgw_monat_JJJJ.txt und ob /smgw_ergaenzung.txt es gibt, steht ebenfalls im Browser-Speicher:
+                beim Start keine 9 Einzelabfragen (meist 404) mehr, einmal am Tag im Hintergrund nachgeprueft.
+                Speichern/Loeschen auf der Seite schreibt den Speicher sofort neu. Eine Datei, die von Hand oder aus
+                einem anderen Browser auf die SD-Karte kommt, erscheint dort erst am naechsten Tag.
+              - laufender Monat: "vorlaeufig, bis heute HH:MM" statt falsch "bis gestern" (der heutige Tag ist
+                mitgerechnet); "1 Tag" statt "1 Tage" (bei einem Tag auch "Grundpreis" statt "Grundpreis anteilig").
+  Slots, Anleitung, Firmware: unveraendert (slot0 1.1.6, slot1 1.1.0, slot2 1.1.1, Anleitung 1.2.2).
+
+Nachtrag 27.11.2026:
+  Leserseite: smgw.html 1.2.2 - Reiter Status, Zeile "Funkchip (WLAN)": beim ESP32-S3 (WLAN im Prozessor
+              eingebaut) steht jetzt "im Prozessor eingebaut (keine eigene Funk-Firmware)" statt "-".
+              Nur der ESP32-P4 hat einen eigenen Funkchip (ESP32-C6) mit eigener Firmware-Version.
+
+Neu in 1.2.2 (25.11.2026):
+  Download  : Zip tinyc32s3-eth-smgw-dateien.zip im Release (seit 1.6.83) mit allen Dateien fuer SD-Karte und Slots.
+  IDE       : Release 1.6.83 - "Schliessen" auch bei smgw.local; nach Compile klare Meldung ("Device requires a
+              password (HTTP 401)", "No device address entered", "No device reachable at <Adresse>").
+              TinyCIde / "IDE aktualisieren" holen jetzt dieselbe IDE (mit Webpasswort-Abfrage).
+  Anleitung : 1.2.2 - Kasten "Version 1.2.2"; Abschnitt 4 + Schritt 7 + 5.1 mit der Zip; 5.2 Warnung zu
+              TinyCIde nur noch fuer aeltere IDE; 5.3 "Schliessen"-Hinweis nur aeltere IDE, neue Meldungen erklaert.
+  Firmware  : Image tinyc32s3-eth-smgw im Release getestet (25.11.), auch Kaltstart nach >3 min ohne Strom
+              (SD-Karte per SPI sofort gefunden, alle Slots gestartet).
+  Slots, Seiten: unveraendert (smgw.html 1.2.2 siehe Nachtrag 27.11.).
+
+Neu in 1.2.1 (25.11.2026):
+  Firmware  : fertiges Image tinyc32s3-eth-smgw (siehe oben).
+  Leserseite: smgw.html 1.2.1 - Feld "Leser im LAN: IP-Adresse" bleibt ohne feste LAN-Adresse leer
+              (Platzhalter "z. B. 192.168.1.xxx"); vorher stand dort "0.0.0.0 (<per DHCP vergeben>)".
+  Kostenseite: smgw_kosten.html 1.2.2 - Speichern schreibt zusaetzlich /smgw_preisplan.json und /smgw_preisplan.txt
+              (Preisplan fuer andere Geraete, z. B. Energiemanagement: je Abschnitt die aufgeloesten Preisteile,
+              nur Hauptzaehler, ohne Namen/Varianten; .txt = dieselben Zahlen als eine Zeile fuer TinyC).
+              "So sieht ein Tag aus": 96 gleich breite Viertelstunden, je Stunde eine Vierergruppe.
+  Anleitung : 1.2.1 - Kasten "Version 1.2.1"; Abschnitt 4 fertige Firmware zuerst; 4.3 Geraeteblock ohne feste
+              LAN-Adresse, MQTT_TOPIC "SMGW", #undef USE_FTP; Abschnitt 5 Inbetriebnahme in 13 Schritten wie
+              beim Test 25.11. (Hotspot SMGW, Webpasswort zuerst); 5.1 Dateien in Gruppen A (Werkzeuge -> SD),
+              B (TinyC-IDE -> Slots), C (nicht aufs Geraet) mit direkten Links; 5.3 alle drei Slots + Bild
+              Autostart "A" gruen, Hinweis IDE ohne "Schliessen" bei smgw.local; NEU 5.4 LAN-Adresse passend
+              zum Gateway; 8 Dateien: /smgw_preisplan.*; Bilder 4/6 in 1.1 frischer Leser ohne Slots, Schritt 13 vorher/nachher.
+  Slots     : unveraendert (slot0 1.1.6, slot1 1.1.0, slot2 1.1.1).
+
+Neu in 1.2.0 gegenueber 1.1.3:
+  Logbuch   : Slot 0 1.1.5 + Leserseite Reiter "Logbuch": Knopf "Logbuch herunterladen" (Konsole
+              SMGWLogbuch) holt das Letztverbraucher-Logbuch des Gateways NUR auf Knopfdruck, Tag
+              fuer Tag (Gateway liefert je Abfrage hoechstens 100 Eintraege), nach /smgw_logbuch.txt
+              (+ _heute.txt); Kennungen (Benutzer, Zaehlernummer, Gateway) als ***, Anmeldungen des
+              Lesers weggelassen. Seite: letzte 12 Fehler (Neustarts, Fehler) und Fehltage (Tage mit
+              weniger als 96 Viertelstunden), alle Eintraege, als .csv.
+  Leserseite: Balken unter der Maus weiss (hell: schwarz) bzw. gruen markiert. Reiter Logbuch: Liste
+              "Letzte 12 Fehler und Fehltage" ein-/ausklappbar (Knopf, beim Oeffnen offen; Nachtrag 23.11.).
+  Anmelden  : Leser- und Kostenseite oben ein Umschalter "Anmelden" (offenes Schloss, orange) /
+              "Abmelden" (geschlossenes Schloss) - nur wenn ein Webpasswort gesetzt ist. Anmelden zeigt die
+              Anmeldeabfrage des Browsers direkt ueber der Seite; Abmelden beendet die Anmeldung des Browsers.
+  Korrektur : Kostenseite Einspeiseverguetung - Namensfelder aller Abschnitte buendig (vorher versetzt,
+              weil nur ab dem 2. Abschnitt ein Loeschknopf da war).
+  Slot 0 1.1.6: Logbuch-Nachricht bis 470 statt 230 Zeichen (vorher z. B. Meldung 10165 abgeschnitten
+              bei "...an den Marktteilnehmer m"). Schon gespeicherte Tage bleiben gekuerzt; ganz neu
+              holen mit Konsole "SMGWLogbuch neu" (Test 23.11.: 297 Tage in 7 min, fehlerfrei).
+  Slot 0 1.1.4: Rohantwort von SMGWTestTag als /smgw_testtag.secret statt /smgw_testtag.html
+              (enthaelt die Zaehlerkennung; Port 82 gab .html ohne Anmeldung heraus, .secret sperrt er).
+              Alte /smgw_testtag.html wird beim Start geloescht.
+Kostenseite (smgw_kosten.html 1.2.0):
+  Varianten : Tarifblatt des Folgejahres -> "+ Variante" (Name, loeschen); gespeichert in
+              /smgw_tarif.json unter "var". Nur fuer den Tarifvergleich: je Variante eine Zeile
+              mit Unterschied zum Grundblatt und zum laufenden Jahr. Lieferantenpreis wie im
+              Grundblatt, Netzentgelte/Abgaben/Steuern/14a der Variante werden weitergegeben.
+              Tag/Monat/Abrechnungsjahr rechnen nie mit einer Variante.
+  Abschlag  : "Abrechnungsjahr beginnt im", "Abschlag je Monat" und "Abschlaege im Jahr" jetzt JE
+              TARIFBLATT (Karte 1 Lieferant) statt einmal fuer alle Jahre im Reiter Abrechnungsjahr
+              (dort keine Eingabe mehr; Zeile: links Jahr, rechts Speichern + PDF). Ein Stand "ab ..." kann den
+              Abschlag mitten im Jahr aendern. Alte Tarifdateien: bisherige Werte gelten weiter,
+              bis im Tarifblatt etwas eingetragen ist.
+  Skalen    : Diagramme mit Skala links und Hilfslinien. Tag in kW (Viertelstunde x 4,
+              Bezug oben, Einspeisung unten); Monat und Abrechnungsjahr in kWh oder EUR
+              (Umschalter "kWh | EUR", vom Browser gemerkt).
+  Korrektur : Tagesansicht - Viertelstunden waren in 1.1.3 nur ein schmaler Streifen
+              (CSS-Regel .q aus "Import aus Excel" griff auf die Balken).
+  Bedienung : Reiter "Tarifvergleich" direkt hinter "Tarife & 14a Module"; Speicherstatus
+              des Tarifblatts in eigener Zeile, "gespeichert ..." verschwindet nach 15 s.
+  Anleitung : 1.2.0 (Kasten "Version 1.2.0", NEU 9.6 Logbuch + Firmware-Verlauf, 11.3 Abschlag je Jahr,
+              Bilder 06/09 neu, 17 Reiter Logbuch neu; 11.3 Varianten, 11.4 Skalen, 11.5 Variantenzeilen,
+              5 neue Bilder 12-16, Reitername "Tarife & 14a Module").
+
+md5:
+  b75605069f40f6af994518dd035aa52f *slot0-smgw_1.1.8.tc
+  a1c82ca5160692ae4b84baf103764abe *slot1-smgwweb_1.1.0.tc
+  eadffb021ac72046282fa94fda8cb3d6 *slot2-smgwkosten_1.1.1.tc
+  1161deccb32b5d8bf402182ac20358f1 *smgw.html
+  622f75f222e5b3ccfd75aaaa629d45b0 *smgw.html.gz
+  929a54109e0fddb961c16c3da0bfc512 *smgw_kosten.html
+  dbaa91f3b0229e4ece492642000c5a63 *smgw_kosten.html.gz
+  020cdf53737f37b1056439b0ef26ab9e *ANLEITUNG-SMGW-Leser_1.2.5.pdf
+  026fc5be9d110440eb76f394eb611273 *Muster-15min-Werte_1.0.1.xlsx

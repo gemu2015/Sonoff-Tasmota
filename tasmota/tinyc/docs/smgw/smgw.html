@@ -53,6 +53,8 @@ h1{font-size:22px;margin:0;font-weight:650}
 /* v075 15.11.2026 (Andreas, Mockup 2026-11-15--1600 Variante B in den Farben von A): Seitenwahl SMGW-Leser / Stromkosten
    als Karteireiter in eigener Zeile, Reiterleiste als gruenes Band darunter. */
 /* v077 16.11.2026 (Andreas): Excel / Power Query als Knopf "Excel" rechts in der Reiterzeile, Karte darunter (vorher unter Einstellungen) */
+/* SMGW-Leser smgw.html Version 1.2.6 (08.12.2026): Gateway ohne Einspeisung (nur 1.8.0) - Tage/Monate/Spitzen zeigen den Bezug, statt den Tag
+   ganz zu verwerfen (Tagesende 00:00, Monats-Top, Spitzen je Tag). Gehoert zu slot0-smgw_1.1.8 (schreibt die Tageszeile dann ueberhaupt erst). */
 /* SMGW-Leser smgw.html Version 1.2.0 Nachtrag (21.11.2026, Andreas): Reiter "Logbuch" neben "Export zu Excel" - Knopf "Logbuch herunterladen"
    (SMGWLogbuch, braucht slot0-smgw_1.1.5), letzte 12 Fehler und Fehltage, alle Eintraege, als .csv. */
 /* SMGW-Leser smgw.html Version 1.2.0 (19.11.2026, Andreas): Balken unter der Maus deutlich markiert - Bezug weiss (hell: schwarz),
@@ -496,7 +498,7 @@ footer a{color:var(--ink-2)}
   </section>
   <!-- v019 07.11.2026 (Andreas): FTP-Server wie am HEMS (gleiche Felder, Knoepfe und Farben) -->
   <section class="card">
-    <h2 class="ftph">FTP-Server <span class="note">— z. B. ein eigener USB-Stick an der FRITZ!Box für den SMGW-Leser</span></h2>
+    <h2 class="ftph">FTP-Server <span class="note">— z. B. FTP-Add-on in Home Assistant oder USB-Stick am Router</span></h2>
     <div class="kv anl">
       <span>Server (IP, optional :Port)</span><span><input type="text" id="ftp_host" class="ftpin" placeholder="IP-Adresse eintragen" autocomplete="off"></span>
       <span>Benutzer</span><span><input type="text" id="ftp_user" class="ftpin" autocomplete="off"></span>
@@ -515,7 +517,8 @@ footer a{color:var(--ink-2)}
     <p class="note" style="line-height:1.6"><b>Daten</b> (smgw_tage.txt, smgw_<i>JJJJ-MM</i>.txt): jeden Tag ab der Uhrzeit unter „Sicherung täglich um“ (Vorgabe 02:00; der Tagesabruf läuft um 00:20) und mit „Daten jetzt sichern“ — nur Dateien, die sich geändert haben, jeweils ganz; dazu die Einstellungen (smgw_cfg.txt).<br>
       <b>ESP → FTP Sync</b>: alle Daten noch einmal, die Einstellungen und diese Seite (smgw.html + .gz) in den <i>Zielordner</i>.<br>
       <b>FTP → ESP Restore</b>: holt Daten und Einstellungen vom Server zurück — nur Dateien, die hier fehlen oder kürzer sind als auf dem Server (z. B. nach einem SD-Kartentausch). Vorhandene längere Dateien bleiben unangetastet.<br>
-      FRITZ!Box: unter Heimnetz → Speicher (NAS) FTP einschalten, Benutzer mit Schreibrecht auf den NAS-Inhalt; die IP angeben, nicht fritz.box (über IPv6 verweigert die Box den passiven Modus). Der Zielordner muss auf dem Stick vorhanden sein (sonst Fehlermeldung statt Ablage an fremder Stelle). Passwortfeld leer lassen = gespeichertes Passwort bleibt. „Speichern“ übernimmt Zugang und Uhrzeit. Sichern mehrere Geräte auf denselben Server, jedem eine eigene Uhrzeit geben (z. B. 01:00, 02:00, 04:20). Der Zugang liegt in /smgw_ftp.secret auf der SD-Karte; über die Seiten und Port 82/83 ist er gesperrt, der Dateimanager von Tasmota (Port 80) kann ihn aber herunterladen, solange kein Passwort für die Weboberfläche gesetzt ist.</p></details>
+      Home Assistant: Add-on „FTP“ installieren, dort einen Benutzer mit den Rechten upload, download, dirlist und share anlegen und den Zielordner unter /share anlegen (z. B. /share/SMGW-Leser); als Server die IP von Home Assistant angeben. So sichert das Gerät ganz ohne PC und ohne Stick.<br>
+      FRITZ!Box: unter Heimnetz → Speicher (NAS) FTP einschalten, Benutzer mit Schreibrecht auf den NAS-Inhalt; die IP angeben, nicht fritz.box (über IPv6 verweigert die Box den passiven Modus). Der Zielordner muss auf dem Server vorhanden sein (sonst Fehlermeldung statt Ablage an fremder Stelle). Passwortfeld leer lassen = gespeichertes Passwort bleibt. „Speichern“ übernimmt Zugang und Uhrzeit. Sichern mehrere Geräte auf denselben Server, jedem eine eigene Uhrzeit geben (z. B. 01:00, 02:00, 04:20). Der Zugang liegt in /smgw_ftp.secret auf der SD-Karte; über die Seiten und Port 82/83 ist er gesperrt, der Dateimanager von Tasmota (Port 80) kann ihn aber herunterladen, solange kein Passwort für die Weboberfläche gesetzt ist.</p></details>
   </section>
   <section class="card">
     <h2>Hinweise</h2>
@@ -640,7 +643,8 @@ async function ladeTage(){
   // Ende = Anfang des Folgetages (00:00); ohne Folgetag bleibt 23:45 (letzte Viertelstunde fehlt dann)
   ST.tage.forEach(t => {
     const f = ST.tageMap[addDays(t.d, 1)];
-    if (f && f.b0 != null && f.e0 != null){ t.b1 = f.b0; t.e1 = f.e0; t.ganz = true; } else { t.ganz = false; }
+    // 1.2.6: Einspeisung darf fehlen (Gateway ohne 2.8.0) - dann bleibt e1 leer, der Bezug zaehlt trotzdem bis 00:00
+    if (f && f.b0 != null){ t.b1 = f.b0; t.e1 = f.e0; t.ganz = true; } else { t.ganz = false; }
   });
 }
 async function ladeMonat(ym){
@@ -778,7 +782,8 @@ async function spitzenJahr(y){
   if (laufend && ST.monate[lfd]) delete ST.monate[lfd];
   let rows = [];
   for (const ym of monate) rows = rows.concat(await ladeMonat(ym));
-  rows = rows.filter(f => f.length >= 3 && f[1] !== '' && f[2] !== '').sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+  rows = rows.filter(f => f.length >= 2 && f[1] !== '').sort(   // 1.2.6: auch Zeilen ohne Einspeisung (vorher fiel alles weg)
+    (a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
   const ms = f => Date.UTC(+f[0].slice(0, 4), +f[0].slice(5, 7) - 1, +f[0].slice(8, 10), +f[0].slice(11, 13), +f[0].slice(14, 16));
   const tag = {};
   for (let i = 0; i + 1 < rows.length; i++){
@@ -813,7 +818,7 @@ async function zeigeTagTop(iso){
 function zeigeMonatTop(ym){
   const y = +ym.slice(0, 4), m = +ym.slice(5, 7);
   const mk = t => ({d:t.d, b:t.b1 - t.b0, e:t.e1 - t.e0});
-  const ok = t => t.b0 != null && t.b1 != null && t.e0 != null && t.e1 != null;
+  const ok = t => t.b0 != null && t.b1 != null;   // 1.2.6: Einspeisung darf fehlen (zaehlt dann 0)
   const mt = ST.tage.filter(t => t.d.startsWith(ym) && ok(t)).map(mk);
   const jt = ST.tage.filter(t => +t.d.slice(0, 4) === y && ok(t)).map(mk);
   $('tmBJ').textContent = $('tmEJ').textContent = jahrText(y);          // v028: ganzes Kalenderjahr

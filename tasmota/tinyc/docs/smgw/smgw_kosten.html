@@ -541,6 +541,11 @@ table.matrix .meinstag{display:inline-block;margin-top:3px;font-size:11px;backgr
 
 <script>
 'use strict';
+// SMGW-Leser smgw_kosten.html Version 1.2.6 (08.12.2026): Zaehlerstands-Zeilen ohne Einspeisung (Gateway liefert nur 1.8.0) werden gerechnet,
+//   Einspeisung = 0 (vorher fiel jede solche Viertelstunde weg -> keine Kosten). Gehoert zu slot0-smgw_1.1.8.
+//   Nachtrag 11.12.2026 (PVFanboy, Forum): zeilen() schnitt mit trim() den Tabulator am Zeilenende ab -> Zeile "Zeit<TAB>Bezug<TAB>"
+//   hatte nur 2 Felder und fiel durch den Filter "f.length >= 3" -> keine Tage, Seite blieb bei "Noch keine Zaehlerstaende".
+//   Jetzt werden nur Leerzeichen/CR am Rand entfernt, leere Felder bleiben erhalten.
 // SMGW-Leser smgw_kosten.html Version 1.1.0 (16.11.2026) - Erweiterung, gehoert zu slot2-smgwkosten_1.1.0 (entstanden aus v057-v070: Tarifblatt drucken, Eigene Werte, Monatswerte, Ruecksprung).
 // smgw_kosten.html v047 (13.11.2026): Pruefung vor Veroeffentlichung.
 //   - Tariffenster des Lieferanten und Zeiten der Angebote wie Modul 3 in Viertelstunden, "bis" gehoert nicht mehr dazu
@@ -1651,7 +1656,7 @@ let Z2NAME = 'Zähler 2';   // v056
 let STATUS = null, BSTAT = null, TARIF_GELADEN = false, TARIF_FEHLER = '', UP_S = -1, UP_AT = 0;
 function meldung(t, art) { const m = $('msg'); m.style.display = t ? 'block' : 'none'; m.innerHTML = t || ''; m.style.borderColor = art === 'fehler' ? 'var(--crit)' : art === 'warn' ? 'var(--warn)' : 'var(--muted)'; }
 async function holeText(url) { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(url + ' → ' + r.status); return r.text(); }
-const zeilen = txt => txt.split('\n').map(z => z.trim()).filter(z => z.length > 0).map(z => z.split('\t'));
+const zeilen = txt => txt.split('\n').map(z => z.replace(/^[ \r]+|[ \r]+$/g, '')).filter(z => z.trim().length > 0).map(z => z.split('\t'));   // 1.2.6 Nachtrag: Tab am Ende (leere Einspeisung) bleibt
 const ymPlus = (j, m) => (m === 11 ? (j + 1) + '-01' : j + '-' + pad(m + 2));
 
 // Zaehlerstaende aller Monate ab Start -> TAGE
@@ -2273,7 +2278,9 @@ function tageAus(rows) {
   let rB = null, rE = null;   // v069: Ruecksprung -> mit dem Stand der vorherigen Viertelstunde weiter (Andreas 16.11.)
   for (let i = 0; i + 1 < rows.length; i++) {
     const a = rows[i], b = rows[i + 1], t = a[0].slice(0, 10), q = +a[0].slice(11, 13) * 4 + Math.floor(+a[0].slice(14, 16) / 15);
-    const b0r = parseFloat(a[1]), b1r = parseFloat(b[1]), e0r = parseFloat(a[2]), e1r = parseFloat(b[2]);
+    // 1.2.6: Gateway ohne Einspeisung (nur 1.8.0) - leeres Feld zaehlt als 0 statt die ganze Viertelstunde zu verwerfen
+    const eL = v => v == null || v === '' ? 0 : parseFloat(v);
+    const b0r = parseFloat(a[1]), b1r = parseFloat(b[1]), e0r = eL(a[2]), e1r = eL(b[2]);
     if (!(q >= 0 && q < 96) || [b0r, b1r, e0r, e1r].some(isNaN)) continue;
     const b0 = rB === null ? b0r : rB, e0 = rE === null ? e0r : rE;
     const b1 = b1r < b0 && b0 - b1r <= 25 ? b0 : b1r, e1 = e1r < e0 && e0 - e1r <= 25 ? e0 : e1r;   // faellt der Stand (bis 25 kWh): vorherigen Stand behalten
