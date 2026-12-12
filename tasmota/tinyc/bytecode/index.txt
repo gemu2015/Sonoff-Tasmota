@@ -7,8 +7,10 @@ ads1115.tcb
 analog_clock.tcb
 arm_servos.tcb
 audio_io.tcb
+bench_s31_s3.tcb
 benchmark.tcb
 ble_gatt_explore.tcb
+ble_lamp_replay.tcb
 ble_scan.tcb
 ble_server.tcb
 ble_spp_probe.tcb
@@ -61,6 +63,7 @@ epaper_clock_test.tcb
 epd_compare_test.tcb
 epd_ssd1680_test.tcb
 eqmax_alarm.tcb
+es8389_reg.tcb
 esf37_probe.tcb
 esf37_scale.tcb
 esf37_speak.tcb
@@ -77,6 +80,7 @@ ftp_browse.tcb
 ftp_log.tcb
 gchart_demo.tcb
 gm24g_lamp.tcb
+gm24g_lamp_lite.tcb
 gpio_sweep.tcb
 gpio_toggle_test.tcb
 growatt_shine.tcb
@@ -153,7 +157,11 @@ rover.tcb
 rover_gateway.tcb
 rover_link_test.tcb
 rsa_test.tcb
+s31_bt_probe.tcb
+s31_rgb_led.tcb
 scd30.tcb
+sdr_plugin.tcb
+sdr_spectrum.tcb
 sensor_log87.tcb
 sensor_read.tcb
 sgp30.tcb
