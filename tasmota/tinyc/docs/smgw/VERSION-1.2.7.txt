@@ -1,12 +1,12 @@
-SMGW-Leser Version 1.2.6 (Stand 11.12.2026) - alle Dateien als ein Download (Zip im Release), IDE-Hinweise
+SMGW-Leser Version 1.2.7 (Stand 12.12.2026) - alle Dateien als ein Download (Zip im Release), IDE-Hinweise
 ========================================================================================
 Auf die SD-Karte (Hauptverzeichnis, GENAU diese Namen, ohne Versionsnummer):
-  smgw.html.gz           Leserseite                          Pflicht   (NEU 1.2.6: Gateway ohne Einspeisung, FTP-Text)
-  smgw_kosten.html.gz    Kostenseite                         nur mit Stromkosten   (NEU 1.2.6: Gateway ohne Einspeisung)
+  smgw.html.gz           Leserseite                          Pflicht   (NEU 1.2.7: Tabellen-Knoepfe gruen, Versionsanzeige)
+  smgw_kosten.html.gz    Kostenseite                         nur mit Stromkosten   (NEU 1.2.7: Werte nur in frueheren Jahren)
   tinyc_ide.html.gz      TinyC-IDE (mit Webpasswort-Abfrage) Pflicht   (NEU Release 1.6.83: Schliessen bei smgw.local)
 
 In die TinyC-IDE laden (bleiben auf dem PC):
-  slot0-smgw_1.1.8.tc         Slot 0, Autostart  (NEU 1.1.8: Gateway ohne Einspeisung, keine doppelten Tage)
+  slot0-smgw_1.1.8.tc         Slot 0, Autostart  (unveraendert seit 1.2.6)
   slot1-smgwweb_1.1.0.tc      Slot 1, Autostart  (unveraendert)
   slot2-smgwkosten_1.1.1.tc   Slot 2, Autostart  (unveraendert, nur mit Stromkosten)
 
@@ -18,6 +18,18 @@ Firmware: FERTIG im Release "testing" (ESP32-S3-ETH): tinyc32s3-eth-smgw.factory
 
 Download  : am einfachsten tinyc32s3-eth-smgw-dateien.zip aus dem Release "testing" (Ordner 1-SD-Karte,
             2-TinyC-IDE-Slots). Einzeln von GitHub: Windows haengt an .tc oft .txt an -> entfernen (Anleitung 5.1).
+
+Neu in 1.2.7 (12.12.2026) - nur die beiden Seiten (Anlass: Forum, Gateway ohne Werte im laufenden Jahr):
+  Kostenseite: smgw_kosten.html 1.2.7 - hat das laufende Jahr (und der Vormonat) keine Zaehlerstaende, aeltere Monate aber
+    schon, holt die Seite die aelteren Monate gleich mit. Bis 1.2.6 lud sie zuerst nur laufendes Jahr + Vormonat, fand dort
+    keinen Tag, meldete "Noch keine Zaehlerstaende" und hoerte auf - die aelteren Monate (sonst im Hintergrund) kamen nie.
+    Getestet mit echten Daten eines Lesers, um ein Jahr zurueckverschoben und ohne Einspeisung: 1.2.6 zeigte 0 Tage,
+    1.2.7 alle Tage, Monat/Tag/frei/Abrechnungsjahr bedienbar, kWh wie die Ausgangswerte. Mit normalen Daten wie 1.2.6
+    (gleiche Tage, kWh und Euro).
+  Leserseite: smgw.html 1.2.7 - die Knoepfe "Tabelle der Viertelstunden/Tage/Monate/Jahre" (Reiter Tag, Monat, Jahr, Jahre)
+    sind gruen wie der gewaehlte Reiter, damit man sie findet (dort stehen die Zaehlerstaende je Viertelstunde und je Tag).
+    Reiter Status, Zeile "Seite": zeigt jetzt 1.2.7 (stand seit 1.2.4 noch auf 1.2.3).
+  Slot 0, Slot 1, Slot 2, Anleitung (1.2.5), Firmware: unveraendert.
 
 Neu in 1.2.6 (11.12.2026) - Slot 0 und beide Seiten (Anlass: Forum, Gateway liefert nur Bezug 1.8.0, keine Einspeisung 2.8.0):
   Slot 0: slot0-smgw_1.1.8.tc ersetzt slot0-smgw_1.1.7.tc
@@ -162,9 +174,9 @@ md5:
   b75605069f40f6af994518dd035aa52f *slot0-smgw_1.1.8.tc
   a1c82ca5160692ae4b84baf103764abe *slot1-smgwweb_1.1.0.tc
   da61c099aabf753c6fb2a88114819f33 *slot2-smgwkosten_1.1.1.tc
-  24c84b6047e7c2244ca97dcfec028228 *smgw.html
-  08a16960e15555ece619e61ba648671a *smgw.html.gz
-  9e23a997a9660c9620acbaa7fa8f291d *smgw_kosten.html
-  f2a29a82503abac70d752d97da65e86b *smgw_kosten.html.gz
+  f9c32a2fa51242dcc39af048a0d85360 *smgw.html
+  e7f9a04bdd9e494ce2f0d21143ccc9d2 *smgw.html.gz
+  569efa63fc17f439cfcf91ad873d64a1 *smgw_kosten.html
+  b4ac5510ff001f5ceb750c92a62a4df3 *smgw_kosten.html.gz
   020cdf53737f37b1056439b0ef26ab9e *ANLEITUNG-SMGW-Leser_1.2.5.pdf
   026fc5be9d110440eb76f394eb611273 *Muster-15min-Werte_1.0.1.xlsx

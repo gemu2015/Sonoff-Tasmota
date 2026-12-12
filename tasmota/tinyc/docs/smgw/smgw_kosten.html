@@ -541,6 +541,9 @@ table.matrix .meinstag{display:inline-block;margin-top:3px;font-size:11px;backgr
 
 <script>
 'use strict';
+// SMGW-Leser smgw_kosten.html Version 1.2.7 (12.12.2026): hat das laufende Jahr (+ Vormonat) keine Zaehlerstaende (Gateway liefert z. B.
+//   seit Jahresbeginn nichts, aeltere Monate aber schon), holt die Seite die aelteren Monate gleich mit, statt nach Stufe 1 mit
+//   "Noch keine Zaehlerstaende" aufzuhoeren (Forum, PVFanboy: nur Werte 2025, Seite suchte nur in 2026).
 // SMGW-Leser smgw_kosten.html Version 1.2.6 (08.12.2026): Zaehlerstands-Zeilen ohne Einspeisung (Gateway liefert nur 1.8.0) werden gerechnet,
 //   Einspeisung = 0 (vorher fiel jede solche Viertelstunde weg -> keine Kosten). Gehoert zu slot0-smgw_1.1.8.
 //   Nachtrag 11.12.2026 (PVFanboy, Forum): zeilen() schnitt mit trim() den Tabulator am Zeilenende ab -> Zeile "Zeit<TAB>Bezug<TAB>"
@@ -2552,6 +2555,12 @@ async function start() {
   Z2DA = !!(STATUS && STATUS.z2);
   if (RN !== 2 && Z2DA) await ladeZ2Zeilen();   // v058: fuer die Kaskade
   setzeRows(); baueTage();
+  if (!TAGE.length && spaeter.length) {   // 1.2.7: laufendes Jahr + Vormonat ohne Werte - aeltere Monate gleich holen (neueste zuerst)
+    for (let i = 0; i < spaeter.length; i++) { meldung(`Lade Zählerstände ${spaeter[i]} (${i + 1} von ${spaeter.length}) …`); await ladeZaehlerMonat(spaeter[i]); }
+    zuerst.push(...spaeter); spaeter.length = 0;   // Boersenpreise unten fuer alle, keine Stufe 2 mehr
+    if (RN !== 2) for (const jj of [...new Set(zuerst.map(ym => ym.slice(0, 4)))]) if (!(jj in EIG_ROWS)) await ladeEigenJahr(jj, true);
+    setzeRows(); baueTage();
+  }
   if (!TAGE.length) {
     meldung('Noch keine Zählerstände (/smgwf) – läuft Slot 1 (slot1-smgwweb), gibt es schon einen Messwert? Tarife und Einspeisevergütung lassen sich trotzdem schon eintragen.', 'fehler');
     try { zeigeBlatt(); } catch (e) { } try { zeigeEinsp(); } catch (e) { }   // v047

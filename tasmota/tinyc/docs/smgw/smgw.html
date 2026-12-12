@@ -53,6 +53,8 @@ h1{font-size:22px;margin:0;font-weight:650}
 /* v075 15.11.2026 (meierchen006, Mockup 2026-11-15--1600 Variante B in den Farben von A): Seitenwahl SMGW-Leser / Stromkosten
    als Karteireiter in eigener Zeile, Reiterleiste als gruenes Band darunter. */
 /* v077 16.11.2026 (meierchen006): Excel / Power Query als Knopf "Excel" rechts in der Reiterzeile, Karte darunter (vorher unter Einstellungen) */
+/* SMGW-Leser smgw.html Version 1.2.7 (12.12.2026): Knoepfe "Tabelle der ..." in Tag/Monat/Jahr/Jahre gruen wie der gewaehlte Reiter;
+   SEITE_VERSION (Reiter Status) stand seit 1.2.4 noch auf 1.2.3. */
 /* SMGW-Leser smgw.html Version 1.2.6 (08.12.2026): Gateway ohne Einspeisung (nur 1.8.0) - Tage/Monate/Spitzen zeigen den Bezug, statt den Tag
    ganz zu verwerfen (Tagesende 00:00, Monats-Top, Spitzen je Tag). Gehoert zu slot0-smgw_1.1.8 (schreibt die Tageszeile dann ueberhaupt erst). */
 /* SMGW-Leser smgw.html Version 1.2.0 Nachtrag (21.11.2026, meierchen006): Reiter "Logbuch" neben "Export zu Excel" - Knopf "Logbuch herunterladen"
@@ -120,6 +122,8 @@ h1{font-size:22px;margin:0;font-weight:650}
 .seitenwahl a:not(.on):hover{opacity:1}
 .seitenzeile + .tabs{border:2px solid var(--pf);border-radius:0 10px 10px 10px;padding:8px;background:linear-gradient(var(--pb),var(--pb)),var(--page)}
 .tabs button[aria-selected="true"]{background:var(--pf)!important;color:var(--pink)!important;border-color:var(--pf)!important;font-weight:600}
+/* 1.2.7 12.12.2026 (meierchen006): Knoepfe "Tabelle der Viertelstunden/Tage/Monate/Jahre" gruen wie der gewaehlte Reiter, damit man sie findet */
+details>summary.btn.gruen{background:var(--pf);color:var(--pink);border-color:var(--pf);font-weight:600}
 /* v055 10.11.2026: Knopf "Stromkosten" aus dem Kopf in die Reiterzeile, mittig zwischen den Reitergruppen (meierchen006) */
 .tabs a.kosten{margin-left:auto;background:#FFEB9C;color:#9C5700;border:0;border-radius:8px;padding:6px 14px;font-size:13px;font-weight:600;text-decoration:none;align-self:center}
 /* v054 10.11.2026: Knopf "Stromkosten" im Kopf -> /smgwkosten (Slot 2 slot2-smgwkosten, Seite smgw_kosten.html) */
@@ -280,7 +284,7 @@ footer a{color:var(--ink-2)}
     <h2>Leistung je Viertelstunde</h2>
     <div class="chartbox"><canvas id="cTag"></canvas></div>
     <div class="vz"><b>Vorzeichen:</b> + = Netz-Bezug &nbsp;|&nbsp; − = Einspeisung · Leistung = Zählerdifferenz der Viertelstunde × 4</div>
-    <details><summary class="btn">Tabelle der Viertelstunden</summary>
+    <details><summary class="btn gruen">Tabelle der Viertelstunden</summary>
       <div class="tblwrap"><table id="tTag"></table></div>
     </details>
   </section>
@@ -310,7 +314,7 @@ footer a{color:var(--ink-2)}
     <h2>Energie je Tag</h2>
     <div class="chartbox"><canvas id="cMonat"></canvas></div>
     <div class="vz"><b>Vorzeichen:</b> + = Netz-Bezug &nbsp;|&nbsp; − = Einspeisung · Klick auf einen Tag öffnet ihn im Reiter „Tag"</div>
-    <details><summary class="btn">Tabelle der Tage</summary>
+    <details><summary class="btn gruen">Tabelle der Tage</summary>
       <div class="tblwrap"><table id="tMonat"></table></div>
     </details>
   </section>
@@ -340,7 +344,7 @@ footer a{color:var(--ink-2)}
     <h2>Energie je Monat</h2>
     <div class="chartbox"><canvas id="cJahr"></canvas></div>
     <div class="vz"><b>Vorzeichen:</b> + = Netz-Bezug &nbsp;|&nbsp; − = Einspeisung · Klick auf einen Monat öffnet ihn im Reiter „Monat"</div>
-    <details><summary class="btn">Tabelle der Monate</summary>
+    <details><summary class="btn gruen">Tabelle der Monate</summary>
       <div class="tblwrap"><table id="tJahr"></table></div>
     </details>
   </section>
@@ -364,7 +368,7 @@ footer a{color:var(--ink-2)}
     <h2>Energie je Jahr</h2>
     <div class="chartbox"><canvas id="cJahre"></canvas></div>
     <div class="vz"><b>Vorzeichen:</b> + = Netz-Bezug &nbsp;|&nbsp; − = Einspeisung · Klick auf ein Jahr öffnet es im Reiter „Jahr"</div>
-    <details><summary class="btn">Tabelle der Jahre</summary>
+    <details><summary class="btn gruen">Tabelle der Jahre</summary>
       <div class="tblwrap"><table id="tJahre"></table></div>
     </details>
   </section>
@@ -1505,7 +1509,7 @@ async function cmJson(c){
   try { const r = await fetch('/cm?cmnd=' + encodeURIComponent(c), {cache:'no-store'}); return await r.json(); }
   catch(e){ return null; }
 }
-const SEITE_VERSION = '1.2.3';   // 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (meierchen006 21.11.)
+const SEITE_VERSION = '1.2.7';   // 1.2.7 (12.12.): Tabellen-Knoepfe gruen, Nummer stand seit 1.2.4 noch auf 1.2.3; 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (meierchen006 21.11.)
 const gb = kb => (kb / 1048576).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' GB';
 const mb = kb => (kb / 1024).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' MB';
 const gr = kb => kb >= 1048576 ? gb(kb) : (kb >= 1024 ? mb(kb) : kb.toLocaleString('de-DE') + ' KB');   // passende Einheit

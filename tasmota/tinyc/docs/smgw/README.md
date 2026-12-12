@@ -1,14 +1,22 @@
-# SMGW reader 1.2.6: smart meter gateway over the HAN interface with TinyC
+# SMGW reader 1.2.7: smart meter gateway over the HAN interface with TinyC
 
 By meierchen006 (forum name), taken over into the repository with his consent. Reads the official 15-minute meter
 readings (consumption 1.8.0, feed-in 2.8.0) from a PPC smart meter gateway over its HAN interface, keeps them as text on the SD card, shows day / month / year
 and offers CSV and an Excel query. Optional daily FTP backup. Optional electricity cost calculation from the same readings (slot 2 and `smgw_kosten.html`).
 
-**Version 1.2.6 (11.12.2026)** – replaces 1.2.5. The parts carry their own versions: slot 0 **1.1.8**, slot 1 **1.1.0**, slot 2 **1.1.1**, `smgw.html` and `smgw_kosten.html` **1.2.6**, the guide **1.2.5**.
+**Version 1.2.7 (12.12.2026)** – replaces 1.2.6. The parts carry their own versions: slot 0 **1.1.8**, slot 1 **1.1.0**, slot 2 **1.1.1**, `smgw.html` and `smgw_kosten.html` **1.2.7**, the guide **1.2.5**.
 The scripts and the guide have the version in their file names, the two pages keep their names (the firmware serves them as `/smgw.html.gz` and `/smgw_kosten.html.gz`) and show it inside.
-`VERSION-1.2.6.txt` lists what goes where on the device and the md5 sums of all files.
+`VERSION-1.2.7.txt` lists what goes where on the device and the md5 sums of all files.
 
-New in 1.2.6 (details in `VERSION-1.2.6.txt`) – slot 0 and both pages, for gateways that deliver only consumption 1.8.0 (no feed-in 2.8.0):
+New in 1.2.7 (details in `VERSION-1.2.7.txt`) – only the two pages:
+- **`smgw_kosten.html` 1.2.7**: when the current year (and the previous month) has no meter readings but older months do, the page now loads the
+  older months right away. Up to 1.2.6 it loaded only the current year first, found no day, showed "Noch keine Zählerstände" and stopped, so the
+  older months never came. Tested on real data shifted back by one year and without feed-in; with normal data it calculates as 1.2.6.
+- **`smgw.html` 1.2.7**: the buttons "Tabelle der Viertelstunden / Tage / Monate / Jahre" are green like the selected tab, so they are easy to find
+  (meter readings per quarter hour and per day). Tab Status, row "Seite", now shows 1.2.7 (it still said 1.2.3 since 1.2.4).
+- Slot 0, slot 1, slot 2, guide and firmware unchanged.
+
+New in 1.2.6 – slot 0 and both pages, for gateways that deliver only consumption 1.8.0 (no feed-in 2.8.0):
 - **`slot0-smgw_1.1.8.tc`** replaces `slot0-smgw_1.1.7.tc`: the day line in `/smgw_tage.txt` is written also when only one of the two values comes
   (the missing field stays empty). Up to 1.1.7 a day needed both values – without feed-in the file was never created, the page stayed empty and every
   restart fetched again from 01.01.2024. A day that is already in the month file is not appended a second time (only the day line is written).
