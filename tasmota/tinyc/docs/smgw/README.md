@@ -1,14 +1,29 @@
-# SMGW reader 1.2.7: smart meter gateway over the HAN interface with TinyC
+# SMGW reader 1.2.8: smart meter gateway over the HAN interface with TinyC
 
 By meierchen006 (forum name), taken over into the repository with his consent. Reads the official 15-minute meter
 readings (consumption 1.8.0, feed-in 2.8.0) from a PPC smart meter gateway over its HAN interface, keeps them as text on the SD card, shows day / month / year
 and offers CSV and an Excel query. Optional daily FTP backup. Optional electricity cost calculation from the same readings (slot 2 and `smgw_kosten.html`).
 
-**Version 1.2.7 (12.12.2026)** – replaces 1.2.6. The parts carry their own versions: slot 0 **1.1.8**, slot 1 **1.1.0**, slot 2 **1.1.1**, `smgw.html` and `smgw_kosten.html` **1.2.7**, the guide **1.2.5**.
+**Version 1.2.8 (13.12.2026)** – replaces 1.2.7. The parts carry their own versions: slot 0 **1.1.8**, slot 1 **1.1.0**, slot 2 **1.1.1**, `smgw.html` and `smgw_kosten.html` **1.2.8**, the guide **1.2.8**.
 The scripts and the guide have the version in their file names, the two pages keep their names (the firmware serves them as `/smgw.html.gz` and `/smgw_kosten.html.gz`) and show it inside.
-`VERSION-1.2.7.txt` lists what goes where on the device and the md5 sums of all files.
+`VERSION-1.2.8.txt` lists what goes where on the device and the md5 sums of all files.
 
-New in 1.2.7 (details in `VERSION-1.2.7.txt`) – only the two pages:
+New in 1.2.8 (details in `VERSION-1.2.8.txt`) – both pages and the guide:
+- **`smgw_kosten.html` 1.2.8**: §14a module 3 with time windows **per quarter**. Part 3 of the tariff sheet shows Q1 to Q4, each with a table
+  low load | standard load | high load and the day bar below; standard load is worked out by the page (all remaining times, also several windows).
+  Tick "Modul 3 gilt in Qn" (off = the whole quarter at standard), "Zeiten übernehmen von" copies the windows of another quarter. Per tariff sheet,
+  so each year has its own; calculated only with "Modul 1 + 3" at the supplier and from "Modul 3 gilt ab". `/smgw_tarif.json` gets `fensterQ`
+  (four lists); older files (one list `fenster` for all quarters) are taken into all four quarters on loading and calculate as before. `fenster`
+  stays in the file (windows of the first ticked quarter), so older pages still read it. The price plan starts a new section at a quarter
+  boundary when the next quarter has other windows. Tested on real data: with the old tariff file 1.2.8 calculates exactly as 1.2.7; with
+  windows per quarter 35,040 quarter hours of 2027 checked against the price plan, no difference; 1.2.7 reads a file saved by 1.2.8.
+- **Both pages**: the button "Als PDF drucken" is now "Drucken" (the print dialog offers paper or PDF, depending on the chosen printer);
+  tariff comparison "im Druck: …" instead of "im PDF: …". Tab Status, row "Seite", shows 1.2.8.
+- **Guide 1.2.8** (`ANLEITUNG-SMGW-Leser_1.2.8.pdf`): boxes "Neu in Version 1.2.8" and "Version 1.2.6 und 1.2.7", slot 0 file name 1.1.8,
+  11.3 module 3 per quarter (new picture 07b), "Drucken" (pictures 01, 06, 08, 09).
+- Slot 0, slot 1, slot 2 and firmware unchanged.
+
+New in 1.2.7 – only the two pages:
 - **`smgw_kosten.html` 1.2.7**: when the current year (and the previous month) has no meter readings but older months do, the page now loads the
   older months right away. Up to 1.2.6 it loaded only the current year first, found no day, showed "Noch keine Zählerstände" and stopped, so the
   older months never came. Tested on real data shifted back by one year and without feed-in; with normal data it calculates as 1.2.6.
@@ -93,18 +108,18 @@ New in 1.2.0:
 - `slot2-smgwkosten_1.1.1.tc` (optional, needs TinyC 1.6.78 or later): fetches the day-ahead exchange prices DE-LU (15 min) from api.energy-charts.info, one request per month file
   (`/smgw_boerse_JJJJ-MM.txt`), from the first year with readings (at most six years back, seven calendar years kept), the next day from 14:00;
   never while slot 0 talks to the gateway. Serves `/smgwkosten` and `/smgwb`.
-- `smgw.html` (+ `.gz`, version 1.2.6 inside): the reader page. Only `smgw.html.gz` belongs on the SD card (the device always serves the `.gz` and falls back to the
+- `smgw.html` (+ `.gz`, version 1.2.8 inside): the reader page. Only `smgw.html.gz` belongs on the SD card (the device always serves the `.gz` and falls back to the
   plain `.html` only when no `.gz` exists); `smgw.html` is the readable source (repack with `gzip -9 -k -n`). The switch "SMGW-Leser | Stromkosten" appears only when slot 2 answers.
   Day chart: the tooltip shows the whole quarter hour ("16:45 – 17:00 Uhr"); on the October DST day the stored quarter 02:45 covers 75 minutes
-  (the gateway sends 02:00–02:45 twice, the first one is kept) and is shown as such. Button "Als PDF drucken" (one A4 page) in day, month, year and all years.
+  (the gateway sends 02:00–02:45 twice, the first one is kept) and is shown as such. Button "Drucken" (one A4 page, paper or PDF) in day, month, year and all years.
 - `smgw_kosten.html` (+ `.gz`, optional extension, only the `.gz` on the SD card): costs per quarter hour, day, month and billing year, with a box "§14a EnWG – calculated benefit"
   (module 1 flat rate per BNetzA BK8-22/010-A Rn. 92/93, 80 EUR gross + 3,750 kWh × grid price gross × 0.2; module 3 = cost with module 1 minus cost with modules 1 + 3).
-  Tariffs as one **tariff sheet per year**. All time windows (supplier, module 3, offers) are quarter hours: "from" is included, "to" is not
+  Tariffs as one **tariff sheet per year**; module 3 time windows per quarter (since 1.2.8). All time windows (supplier, module 3, offers) are quarter hours: "from" is included, "to" is not
   (22:00–06:00 = 22:00:00 to 05:59:59). Tariffs are stored in `/smgw_tarif.json` (written over port 83, read back and compared); before every save the previous
   version is kept as `/smgw_tarif.bak`, and saving is blocked if an existing sheet could not be read (so it is never overwritten with the example values).
   A recalculation without warranty; only the supplier's bill counts.
 - `Muster-15min-Werte_1.0.1.xlsx`: example workbook for the Excel import of 15-minute values (guide, picture 11).
-- `ANLEITUNG-SMGW-Leser_1.2.5.pdf` (+ `quellen/Anleitung-SMGW-Leser-quelle.html` and `quellen/bilder/`): where to get the files and where each one goes (section 5.1), hardware,
+- `ANLEITUNG-SMGW-Leser_1.2.8.pdf` (+ `quellen/Anleitung-SMGW-Leser-quelle.html` and `quellen/bilder/`): where to get the files and where each one goes (section 5.1), hardware,
   network, finding the reader again, ready-made firmware or build variant, commissioning, credentials, files, operation, FTP backup, certificate, FAQ, and in section 11 the optional cost
   calculation (slot 2) including "so wird gerechnet" (all formulas).
 

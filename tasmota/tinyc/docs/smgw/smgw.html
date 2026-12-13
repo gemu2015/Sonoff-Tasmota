@@ -272,7 +272,7 @@ footer a{color:var(--ink-2)}
     <button id="dNext" aria-label="Folgetag">▶</button>
     <input type="date" id="dPick" aria-label="Tag wählen">
     <button id="dHeute" title="zum heutigen Tag springen">Heute</button>
-    <button class="btn druckBtn" data-druck="tag" title="Druckdialog öffnen – dort „Als PDF speichern“ wählen; passt auf eine A4-Seite">Als PDF drucken</button>
+    <button class="btn druckBtn" data-druck="tag" title="Druckdialog öffnen – auf Papier oder als PDF, je nach gewähltem Drucker; passt auf eine A4-Seite">Drucken</button>
   </div>
   <div class="grid g4">
     <div class="card"><h2><span class="sw" style="background:var(--s-bez)"></span>Bezug</h2><div class="hero" id="dBez">–</div><div class="note" id="dBezZ">&nbsp;</div></div>
@@ -301,7 +301,7 @@ footer a{color:var(--ink-2)}
     <span class="lbl" id="mLbl">–</span>
     <button id="mNext" aria-label="Folgemonat">▶</button>
     <button id="mHeute" title="zum aktuellen Monat springen">akt. Monat</button>
-    <button class="btn druckBtn" data-druck="monat" title="Druckdialog öffnen – dort „Als PDF speichern“ wählen; passt auf eine A4-Seite">Als PDF drucken</button>
+    <button class="btn druckBtn" data-druck="monat" title="Druckdialog öffnen – auf Papier oder als PDF, je nach gewähltem Drucker; passt auf eine A4-Seite">Drucken</button>
   </div>
   <div class="grid g5">
     <div class="card"><h2><span class="sw" style="background:var(--s-bez)"></span>Bezug</h2><div class="hero" id="mBez">–</div></div>
@@ -331,7 +331,7 @@ footer a{color:var(--ink-2)}
     <span class="lbl" id="yLbl">–</span>
     <button id="yNext" aria-label="Folgejahr">▶</button>
     <button id="yHeute" title="zum aktuellen Jahr springen">akt. Jahr</button>
-    <button class="btn druckBtn" data-druck="jahr" title="Druckdialog öffnen – dort „Als PDF speichern“ wählen; passt auf eine A4-Seite">Als PDF drucken</button>
+    <button class="btn druckBtn" data-druck="jahr" title="Druckdialog öffnen – auf Papier oder als PDF, je nach gewähltem Drucker; passt auf eine A4-Seite">Drucken</button>
   </div>
   <div class="grid g5">
     <div class="card"><h2><span class="sw" style="background:var(--s-bez)"></span>Bezug</h2><div class="hero" id="yBez">–</div></div>
@@ -356,7 +356,7 @@ footer a{color:var(--ink-2)}
 
 <!-- ================= Jahre (v005 07.11.2026, meierchen006) ================= -->
 <div class="pane" data-p="jahre">
-  <div class="nav"><button class="btn druckBtn" data-druck="jahre" title="Druckdialog öffnen – dort „Als PDF speichern“ wählen; passt auf eine A4-Seite">Als PDF drucken</button></div>
+  <div class="nav"><button class="btn druckBtn" data-druck="jahre" title="Druckdialog öffnen – auf Papier oder als PDF, je nach gewähltem Drucker; passt auf eine A4-Seite">Drucken</button></div>
   <div class="grid g5">
     <div class="card"><h2><span class="sw" style="background:var(--s-bez)"></span>Bezug gesamt</h2><div class="hero" id="jsBez">–</div></div>
     <div class="card"><h2><span class="sw" style="background:var(--s-einb)"></span>Einspeisung gesamt</h2><div class="hero" id="jsEin">–</div></div>
@@ -1509,7 +1509,7 @@ async function cmJson(c){
   try { const r = await fetch('/cm?cmnd=' + encodeURIComponent(c), {cache:'no-store'}); return await r.json(); }
   catch(e){ return null; }
 }
-const SEITE_VERSION = '1.2.7';   // 1.2.7 (12.12.): Tabellen-Knoepfe gruen, Nummer stand seit 1.2.4 noch auf 1.2.3; 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (meierchen006 21.11.)
+const SEITE_VERSION = '1.2.8';   // 1.2.8 (13.12.): Knopf "Als PDF drucken" heisst "Drucken" (Papier oder PDF je nach Drucker); 1.2.7 (12.12.): Tabellen-Knoepfe gruen, Nummer stand seit 1.2.4 noch auf 1.2.3; 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (meierchen006 21.11.)
 const gb = kb => (kb / 1048576).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' GB';
 const mb = kb => (kb / 1024).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' MB';
 const gr = kb => kb >= 1048576 ? gb(kb) : (kb >= 1024 ? mb(kb) : kb.toLocaleString('de-DE') + ' KB');   // passende Einheit
