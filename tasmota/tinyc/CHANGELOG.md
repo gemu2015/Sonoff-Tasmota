@@ -60,6 +60,15 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ---
 
+## 1.6.89 — 2026-12-13
+
+- **ESP32-S31: several USB drives behind a hub.** The TinyUSB host of the Arduino core serves one mass storage device (`CFG_TUH_MSC 1`), so the 2nd and 3rd device come from an own class driver (`lib/libesp32/USBHostMSC_S31`, bulk-only, LUN 0). Drives are `/usb`, `/usb2`, `/usb3` in the order they appear; `UsbS31Info` lists them (`Drives`), `UsbS31Mount [n]`, `UsbS31Ls [n]`, `UsbS31Test [n]` take a drive number. ⚠️ The core's FatFs has two drive slots and the SD card takes one, so only **one** USB drive is mounted at a time: opening another drive in the file manager unmounts the first (about 3 s, the page waits). No copy between two USB drives (go through flash or SD). A card reader with several slots shows LUN 0 only.
+- **File manager (Tasmota `/ufsd`):** all file systems side by side as buttons, the active one highlighted (before: one link to "the other").
+- **TinyC file manager** (`filemanager.tc` / `.html`): tabs USB2 and USB3, waits while a drive is being mounted; `/usb3/` is a valid path for TinyC file calls and port-83 uploads.
+- **Docs:** gallery page "Tools" with screenshots, `USB_HOST.md` section for the hub case.
+
+---
+
 ## 1.6.88 — 2026-12-13
 
 - **ESP32-S31 image `tinyc32s31`** (first test build; board ESP32-S31 CB V1.1, module WROOM-3 N16R16V, 16 MB flash, 16 MB OPI PSRAM, 320 MHz; platform espressif32 2026.11.60, ESP-IDF 6.1). Same TinyC feature set as the C5 build, without camera, Matter, HomeKit, LVGL and ESP-DL. Measured on hardware (10.–11.12.2026): the TinyC VM runs about 1.4 times faster than on an S3 (clock 320 against 240 MHz).

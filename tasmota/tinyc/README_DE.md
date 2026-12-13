@@ -2,17 +2,18 @@
 
 TinyC ist ein C-Subset-Compiler und eine VM, die auf ESP32/ESP8266 als Tasmota-Treiber `XDRV_124` laeuft. C-Code im Browser-IDE schreiben, zu Bytecode kompilieren, hochladen und ausfuehren — kein Firmware-Rebuild noetig.
 
-> **Aktuelle Firmware: v1.6.88** — vorgebaute `.bin` / `.factory.bin` fuer ESP32 / ESP32-S3 / ESP32-C3 / ESP32-C6 / ESP8266 sowie das passende `tinyc_ide.html.gz` haengen an jedem Release.
+> **Aktuelle Firmware: v1.6.89** — vorgebaute `.bin` / `.factory.bin` fuer ESP32 / ESP32-S3 / ESP32-C3 / ESP32-C6 / ESP8266 sowie das passende `tinyc_ide.html.gz` haengen an jedem Release.
 >
 > * [**Alle Releases**](https://github.com/gemu2015/Sonoff-Tasmota/releases) — je Bau ein eigenes `v<version>`-Release. Wer das Repository beobachtet (*Custom → Releases*), wird ueber neue benachrichtigt.
 > * [`testing`](https://github.com/gemu2015/Sonoff-Tasmota/releases/tag/testing) — ein rollender Zeiger, der immer die neuesten Dateien traegt, fuer gleichbleibende Download-Adressen. Er wird absichtlich wiederverwendet und loest deshalb **keine** Release-Benachrichtigung aus.
 >
 > Jede Version steht in [**CHANGELOG.md**](CHANGELOG.md) (englisch), samt Tabelle der Syscall-ABI (welche Firmware eine `.tcb` braucht).
 
-## Was ist neu (v1.6.29 – v1.6.88)
+## Was ist neu (v1.6.29 – v1.6.89)
 
 Die Highlights; Einzelheiten je Version in [CHANGELOG.md](CHANGELOG.md).
 
+- **1.6.89:** **ESP32-S31: mehrere USB-Laufwerke am Hub** (Stick + Kartenleser als `/usb`, `/usb2`, `/usb3`, eigener MSC-Treiber; wegen der zwei FatFs-Plaetze ist immer nur eines eingehaengt, Wechsel ueber den Reiter im Dateimanager). Dateimanager (Tasmota und TinyC): alle Quellen nebeneinander, aktive markiert; TinyC-Dateimanager mit USB2/USB3. Neue Galerie-Seite „Werkzeuge“.
 - **1.6.88:** erstes Image fuer den **ESP32-S31** (`tinyc32s31`, 16 MB, 320 MHz): Audio-Codec ES8389 (I2SAUDIO-Plugin `I2SAUDIO_32r.bin`, Mikrofon und Lautsprecher), USB-Stick als `/usb`, SD-Karte, Bluetooth Classic (SPP) nur in einem eigenen Bau; Kamera und USB-Audio fehlen noch. Dazu rohes BLE-Advertising (`bleAdvRaw`, ABI 36) und der SDR-Sender (GM2.4G-Lampe) fuer S3/C3.
 - **1.6.87:** ein `.tcb` kann **direkt aus dem Plugin-Flash laufen** (Plugin-Typ `xtcb`, `TinyCFlash 1`, `TinyCToFlash` / `TinyCToFs`, ein Knopf je Slot auf `/tc`): keine RAM-Kopie, der Heap behaelt die Programmgroesse (C3: 52 KB frei aus dem RAM, 107 KB aus dem Flash; S3 gleich schnell, C3 etwa 5 % langsamer). Braucht eine Plugin-Partition (`chkpt a<n>`, jederzeit). Der RAM je Slot steht im `TinyC`-Befehl (`Ram`), in der Telemetrie, auf der Hauptseite und im Plugin-Menue. ⚠️ Slots, deren Programm im Plugin-Flash liegt, ueberstehen jetzt einen Neustart (Boot-Pruefung korrigiert).
 - **1.6.86:** Upstream-Merge **Tasmota 16.0.0.7** (176 Commits, Plattform espressif32 2026.11.51, PlatformIO Core 6.2.0 oder neuer), Kameraseite mit Bildbox fester Groesse, die weisse Blitz-LED der AI-Thinker als Nachtlicht (`webcam_tinyc.tc`), das Audio-Plugin auf einem klassischen ESP32 mit Kamera nimmt I2S-Port 1, der SML-CRC-Modus (`=soC`) ueberspringt Eintraege am Telegrammende nicht mehr (Hans/ottelo).
