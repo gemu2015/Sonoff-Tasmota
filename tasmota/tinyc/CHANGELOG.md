@@ -22,7 +22,7 @@ running.
 
 | ABI | Firmware | Change |
 |---|---|---|
-| 36 | (next) | Raw BLE advertising: `bleAdvRaw(addr6, data, len, ms)` sends an ADV_NONCONN_IND from a chosen random address, `bleAdvBusy()` (581–582). Needs USE_TINYC_BLE and `BLEMode 1` (the continuous scan blocks the address change, rc=524) |
+| 36 | 1.6.88 | Raw BLE advertising: `bleAdvRaw(addr6, data, len, ms)` sends an ADV_NONCONN_IND from a chosen random address, `bleAdvBusy()` (581–582). Needs USE_TINYC_BLE and `BLEMode 1` (the continuous scan blocks the address change, rc=524) |
 | 35 | 1.6.80 | Hardware pulse counter (ESP32 PCNT) with a glitch filter: `pcntBegin`, `pcntRead`, `pcntClear`, `pcntEnd` (577–580) |
 | 34 | 1.6.78 | ESP-NOW: `espnowBegin`, `espnowKey`, `espnowPeer`, `espnowSend`, `espnowAvailable`, `espnowRecv`, `espnowRssi`, `espnowEnd` (569–576) |
 | 33 | 1.6.76 | `sensorGetNaN`, `isNan` (567–568) |
@@ -57,6 +57,22 @@ running.
 
 The bytecode **format** is separate from the ABI: format v6 (self-describing header
 with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
+
+---
+
+## 1.6.88 — 2026-12-13
+
+- **ESP32-S31 image `tinyc32s31`** (first test build; board ESP32-S31 CB V1.1, module WROOM-3 N16R16V, 16 MB flash, 16 MB OPI PSRAM, 320 MHz; platform espressif32 2026.11.60, ESP-IDF 6.1). Same TinyC feature set as the C5 build, without camera, Matter, HomeKit, LVGL and ESP-DL. Measured on hardware (10.–11.12.2026): the TinyC VM runs about 1.4 times faster than on an S3 (clock 320 against 240 MHz).
+- ⚠️ **No plugin partition in the S31 layout:** run `chkpt a4` once on the device (adds the 256 KB `custom` partition, no re-flash needed) before loading `I2SAUDIO_32r.bin` on `/modu`. Tick the module and "Autostart plugins at boot".
+- **Audio codec ES8389** (I2SAUDIO plugin, `CODEC 6`; `I2SAUDIO_32r.bin` is the RISC-V build for the S31): speaker (`I2SSay`, `I2SPlay`) and microphone (`I2SRec`, MP3 on SD/flash). The microphone starts with PGA +36.5 dB and ADC volume +24 dB. ⚠️ Fixes found on the way: the pin placeholder "none" was 49 in the plugin (a real pin on S31 and P4, it switched the input to PDM and gave broadband noise), it is 255 now; a failed recording start is reported, a write error stops the recording, a second stop no longer hangs; the RISC-V MP3 encoder no longer calls out of the plugin (`shine_abs_and_sign`). Pin setup by name: `s31_gpio_config.py`.
+- **USB flash drive as `/usb`** on the S31 (TinyUSB host from the Arduino core, driver `xdrv_98_usb_s31_msc.ino`, mounts 5 s after boot; commands `UsbS31Info`, `UsbS31Mount`, `UsbS31Ls`, `UsbS31Test`). FAT only, about 2.6 MB/s read. File manager `/ufsd?dir=3`. The SD card (4-bit SDIO) works as well; after a soft reset it sometimes needs a power cycle to mount.
+- **Bluetooth Classic (SPP) on the S31** (`USE_TINYC_SPP`, IDF 6.1 API): works with a special build (Bluedroid instead of NimBLE, custom SDK), costs about 130 KB of internal RAM even with PSRAM allocation. **Not in this release**; only the BLE build is shipped.
+- **Raw BLE advertising** (ABI 36): `bleAdvRaw(addr6, data, len, ms)` and `bleAdvBusy()` (581-582).
+- **ESP-SDR:** `SdrTx` sends GFSK frames through the S3 DAC, raw I/Q spectrum (`SdrSpec`, S3), native GM2.4G lamp driver (`USE_GM24G_LAMP`, six keys, no TinyC needed), C3 port (transmit only), SDR as plugin (`SDR_32.bin`).
+- **PicoTTS plugin for RISC-V** (`_32r`, soft float) builds and passes the plugin audit (not shipped yet).
+- **Plugin page:** a stored pin value >= pin count selects "-1" instead of GPIO 0.
+- **SMGW reader 1.2.4 - 1.2.7** (Andreas): slot 0 1.1.7 waits up to 15 s for the gateway, gateways without feed-in, cost page with readings only in earlier years, green table buttons.
+- `/tc` accepts the IDE's own port-82 Referer on `/tc_api` and `/tc_upload` (#146). Example `bench_s31_s3.tc` (VM and file system benchmark).
 
 ---
 

@@ -66,7 +66,17 @@ STD_TARGETS=(
   tinyc32s3-eth-guard   # ESP32-S3 16MB + Ethernet (W5500) + EEBUS Steuerbox (xdrv_126), for Andreas' users (docs/EEBUS_ETHERNET.md)
   tinyc32s3-eth-steuve  # same with the SteuVE driver (xdrv_128); the two drivers exclude each other
   tinyc32s3-eth-smgw    # ESP32-S3 16MB + Ethernet (W5500) + SD for the SMGW reader (Andreas, docs/smgw/); no EEBUS driver, no FTP server
+  tinyc32s31       # ESP32-S31 16MB + OPI PSRAM (first image 1.6.88); built with its own platform in an isolated PlatformIO core, see pio_cmd
 )
+
+# The S31 needs platform espressif32 2026.11.60 (IDF 6.1), which must not share a core directory with the other platforms
+# (it replaces their packages). It has its own core and venv, set up like the C5 build.
+pio_cmd() {
+  case "$1" in
+    tinyc32s31) echo "PLATFORMIO_CORE_DIR=$HOME/pio_c5_core $HOME/pio_c5_venv/bin/pio" ;;
+    *)          echo "pio" ;;
+  esac
+}
 
 # Build environment -> name of the shipped file. The plugin-only S3 build is THE tinyc32s3 for the testers (1.6.81: the built-in
 # Matter engine costs ~33 KB of static RAM on every S3); the one with Matter built in keeps its environment name tinyc32s3 locally
@@ -229,11 +239,12 @@ else
       printf '\033[2m[dry-run]\033[0m pio run -e %s\n' "$env"
     else
       # PlatformIO writes a final summary line; tail keeps the log readable.
-      if ! pio run -e "$env" 2>&1 | tail -8; then
+      PIO="$(pio_cmd "$env")"
+      if ! eval "$PIO run -e '$env'" 2>&1 | tail -8; then
         # After custom_sdkconfig rebuilt the Arduino libraries (or the platform package was refreshed) the first run can fail
         # (checkprogsize, "has been removed"); a second run passes. Try once more before giving up.
         warn "Build failed for env $env — trying once more"
-        if ! pio run -e "$env" 2>&1 | tail -8; then
+        if ! eval "$PIO run -e '$env'" 2>&1 | tail -8; then
           die "Build failed for env $env — see output above"
         fi
       fi
@@ -288,6 +299,10 @@ for plg in TENSILICA/MATTERF_32.bin RISC/MATTERF_32r.bin TENSILICA/I2SAUDIO_32.b
     || die "Missing $PLUGIN_DIR/$plg — build it: python3 tasmota/Plugins/build_plugin.py --plugin USE_MATTER_FULL_MOD --cpu esp32 / esp32_riscv"
   run "cp '$PLUGIN_DIR/$plg' '$STAGE_DIR/'"
 done
+
+# S31 audio plugin (RISC-V, hard float; build: tasmota/Plugins/build_plugin.py --plugin USE_I2S_MOD --cpu esp32_riscv --force)
+[[ -f "$PLUGIN_DIR/RISC/I2SAUDIO_32r.bin" ]] || $DRY_RUN || die "Missing $PLUGIN_DIR/RISC/I2SAUDIO_32r.bin"
+run "cp '$PLUGIN_DIR/RISC/I2SAUDIO_32r.bin' '$STAGE_DIR/'"
 
 # IDE + docs
 run "cp '$IDE_GZ' '$STAGE_DIR/'"
@@ -367,8 +382,10 @@ cat > "$COMBINED_NOTES" <<HEADER
 | \`tinyc32s3-eth-guard.bin\` / \`.factory.bin\` | **EEBUS Steuerbox** on an ESP32-S3 16MB with **Ethernet (W5500)**, e.g. Waveshare ESP32-S3-ETH — no camera / Matter / LVGL. Page \`steuerbox.html\` goes into the file system. See \`EEBUS_ETHERNET.md\` |
 | \`tinyc32s3-eth-steuve.bin\` / \`.factory.bin\` | **EEBUS SteuVE** (controllable consumer), same hardware; page \`steuve.html\`. The two EEBUS drivers exclude each other, hence two images |
 | \`tinyc32s3-eth-smgw.bin\` / \`.factory.bin\` | **SMGW reader** (smart meter gateway over the HAN socket) on the Waveshare ESP32-S3-ETH: SD card (SPI), web password note on the main page, mDNS \`smgw.local\`. **No fixed LAN or Wi-Fi address** (DHCP): connect over Wi-Fi first, then set the LAN address for your gateway on the reader page (tab settings) or with \`EthIPAddress\`. No MQTT or location preset, **no FTP server**. Scripts and pages: everything in one download, \`tinyc32s3-eth-smgw-dateien.zip\` (SD card folder, slot scripts, guide), see \`docs/smgw/\` README |
+| \`tinyc32s31.bin\` / \`.factory.bin\` | **ESP32-S31** (16 MB flash + OPI PSRAM, 320 MHz), first test image: ES8389 audio codec (plugin \`I2SAUDIO_32r.bin\`), USB flash drive as \`/usb\`, SD card, BLE; no camera yet. The layout has no plugin partition: run \`chkpt a4\` once before loading the plugin |
 | \`EEBUS_ETHERNET.md\`, \`steuerbox.html\`, \`steuve.html\`, \`xdrv_128_eebus_steuve.md\` | Guide (EN/DE), the two pages, SteuVE description |
 | \`MATTERF_32.bin\` / \`MATTERF_32r.bin\` | Matter plugin — \`_32\` for the S3, \`_32r\` for C3 / C6 / P4 |
+| \`I2SAUDIO_32r.bin\` | Audio plugin for the ESP32-S31 (RISC-V, ES8389 codec); same installation as \`I2SAUDIO_32.bin\` |
 | \`I2SAUDIO_32.bin\` | Audio plugin (S3/ESP32): audio I/O needs it, the built-in I2S audio is off in these builds. Load like the Matter plugin, tick "Autostart plugins at boot" — see tasmota/tinyc/dfrobot/ANLEITUNG.md |
 | \`PICOTTS_32.bin\` | Text-to-speech plugin (S3/ESP32): \`I2STTS\` speaks with it, no special firmware needed. Needs \`I2SAUDIO_32.bin\` and the voice files, see PICOTTS_PLUGIN.md |
 | \`MATTER_PLUGIN.md\` / \`_DE.md\` | How to install the Matter plugin, EN/DE |

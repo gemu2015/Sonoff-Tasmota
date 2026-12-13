@@ -458,7 +458,7 @@ extern uint32_t Touch_Status(int32_t sel);   // xdrv_55_touch: 0=pressed,1=x,2=y
 // (and to its ABI table) -- the release text is taken from there. Keep these comments short.
 // The IDE banner takes TC_RELEASE automatically (idesrc/bundle.py fills
 // __TC_RELEASE__ in index.html) -- rebundle the IDE after a bump.
-#define TC_RELEASE         "1.6.87"     // release notes: tasmota/tinyc/CHANGELOG.md
+#define TC_RELEASE         "1.6.88"     // release notes: tasmota/tinyc/CHANGELOG.md
 
 // Default malloc() PSRAM limit on every PSRAM build (TinyCPsram). The framework
 // bakes CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL = 4096 into its heap: every malloc()
@@ -2216,11 +2216,11 @@ struct TINYC {
   char     deferred_cmd[256];
   volatile bool deferred_pending;
   uint32_t deferred_since;         // millis() when queued — starvation-timeout fallback (see TC_DEFER_MAX_WAIT_MS)
+#ifndef TC_DLPORT
+#define TC_DLPORT 82               // also needed on ESP8266 (tc_ide_referer_ok)
+#endif
 #ifdef ESP32
   // Port 82 download server — background task for large file serving
-#ifndef TC_DLPORT
-#define TC_DLPORT 82
-#endif
   ESP8266WebServer *dl_server;       // download server on port TC_DLPORT
   volatile bool     dl_busy;         // download task is running
 #endif
