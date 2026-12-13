@@ -1773,29 +1773,33 @@ void UfsDirectory(void) {
   dtostrfd((float)UfsInfo(1, UfsDirInfoType()) / 1000, 3, fs);
   WSContentSend_PD(UFS_FORM_FILE_UPGc, WebColor(COL_TEXT), ts, fs);
 
-  // The SD/Flash switch needs two different file systems. Without an SD card ufsp IS ffsp: both links led to the same flash
-  // listing, and the view named "SDCard" showed flash files (S31 board without a card, 10.12.2026).
-  if (ufs_dir && (ufs_dir != 3) && (ufs_dir != 4) && ufsp && ffsp && (ufsp != ffsp)) {
-    WSContentSend_P(UFS_FORM_FILE_UPGc1, (ufs_dir == 1)?2:1, (ufs_dir == 1)?PSTR("SDCard"):PSTR("FlashFS"));
-  }
+  WSContentSend_P(UFS_FORM_FILE_UPGc2);
+
+  // 13.12.2026: source switch = all available file systems side by side, the active one highlighted (was: one link to "the other"
+  // one plus bracketed names). Flash is shown even when it is the only one, the row only when there is a choice (>= 2 sources).
+  // ufs_dir: 0/2 flash (0 = default without SD card), 1 SD card, 3 USB, 4 USB2.
+  {
+    struct { uint8_t id; const char *name; } src[4];
+    uint32_t n = 0;
+    uint32_t cur = (0 == ufs_dir) ? 2 : ufs_dir;
+    src[n].id = 2; src[n++].name = PSTR("FlashFS");
+    if (ufsp && ffsp && (ufsp != ffsp)) { src[n].id = 1; src[n++].name = PSTR("SDCard"); }
 #ifdef USE_USB_HOST_MSC
-  if (usbfsp || usb2fsp) {                                    // links between the file systems while a USB drive is mounted
-    if (ufs_dir >= 3) {
-      WSContentSend_P(UFS_FORM_FILE_UPGc1, 2, PSTR("FlashFS"));
-      if (ufsp != ffsp) { WSContentSend_P(UFS_FORM_FILE_UPGc1, 1, PSTR("SDCard")); }
-      if (usbfsp && usb2fsp) {
-        if (ufs_dir == 3) { WSContentSend_P(UFS_FORM_FILE_UPGc1, 4, PSTR("USB2")); WSContentSend_P(PSTR(" &nbsp;&nbsp;[USB]")); }
-        else              { WSContentSend_P(UFS_FORM_FILE_UPGc1, 3, PSTR("USB")); WSContentSend_P(PSTR(" &nbsp;&nbsp;[USB2]")); }
-      } else {
-        WSContentSend_P(PSTR(" &nbsp;&nbsp;[%s]"), (ufs_dir == 3) ? PSTR("USB") : PSTR("USB2"));
+    if (usbfsp)  { src[n].id = 3; src[n++].name = PSTR("USB"); }
+    if (usb2fsp) { src[n].id = 4; src[n++].name = PSTR("USB2"); }
+#endif  // USE_USB_HOST_MSC
+    if (n > 1) {
+      WSContentSend_P(PSTR("<div style='display:flex;gap:4px;margin:6px 0;'>"));
+      for (uint32_t i = 0; i < n; i++) {
+        bool act = (src[i].id == cur);
+        WSContentSend_P(PSTR("<a href='/ufsd?dir=%d' style='flex:1;text-align:center;text-decoration:none;padding:6px 2px;"
+                             "border-radius:4px;border:1px solid #%06x;background:#%06x;color:#%06x;%s'>%s</a>"),
+                        src[i].id, WebColor(COL_BUTTON), act ? WebColor(COL_BUTTON) : WebColor(COL_FORM),
+                        act ? WebColor(COL_BUTTON_TEXT) : WebColor(COL_TEXT), act ? PSTR("font-weight:bold;") : PSTR(""), src[i].name);
       }
-    } else {
-      if (usbfsp)  { WSContentSend_P(UFS_FORM_FILE_UPGc1, 3, PSTR("USB")); }
-      if (usb2fsp) { WSContentSend_P(UFS_FORM_FILE_UPGc1, 4, PSTR("USB2")); }
+      WSContentSend_P(PSTR("</div>"));
     }
   }
-#endif  // USE_USB_HOST_MSC
-  WSContentSend_P(UFS_FORM_FILE_UPGc2);
 
 #ifdef USE_TINYC
   // Inject the upload-redirect threshold live: core-count base, floored to 64 KB
