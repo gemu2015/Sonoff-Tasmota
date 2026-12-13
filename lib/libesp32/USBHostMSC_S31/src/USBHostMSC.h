@@ -37,7 +37,7 @@
  */
 class USBHostMSCClass {
 public:
-  USBHostMSCClass();
+  USBHostMSCClass(int8_t extra = -1);   // -1 = the device of TinyUSB's own MSC driver, 0..1 = additional device (USBHostMSCX)
 
   bool mounted() const {
     return _mounted;
@@ -62,6 +62,11 @@ public:
   /** FatFs CTRL_SYNC — intentionally a no-op (SYNCHRONIZE CACHE wedges some sticks). */
   bool sync(void);
 
+  /** Additional devices (class driver in USBHostMSC.cpp): present / address / read capacity (call from a task). */
+  bool extraAttached() const;
+  uint8_t extraAddr() const;
+  bool extraProbe(void);
+
   /** @internal TinyUSB mount / umount. */
   void onMscMount(uint8_t dev_addr);
   void onMscUnmount(uint8_t dev_addr);
@@ -70,6 +75,7 @@ private:
   bool cacheEndpoints(uint8_t dev_addr);
   bool recoverBot(const char *reason);
   bool xferBlocks(bool is_write, uint32_t lba, void *buffer, uint32_t blocks);
+  bool xferBlocksX(bool is_write, uint32_t lba, void *buffer, uint32_t blocks);
 
   /* All written together with _mounted from the TinyUSB worker, so a reader must not cache them. */
   volatile bool _mounted;
@@ -80,7 +86,11 @@ private:
   volatile uint8_t _ep_out;
   volatile uint32_t _block_count;
   volatile uint32_t _block_size;
+  int8_t _extra;
 };
+
+#define USBHOST_MSC_EXTRA 2
+extern USBHostMSCClass USBHostMSCX[USBHOST_MSC_EXTRA];
 
 extern USBHostMSCClass USBHostMSC;
 

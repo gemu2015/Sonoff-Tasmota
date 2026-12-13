@@ -41,8 +41,8 @@ body{background:#252525;margin:8px}
 </div>
 <script>
 (function(){
-var HOST=location.hostname, DIRNO={ffs:2,sdfs:1,usb:3}, NAMES={ffs:'Flash',sdfs:'SD',usb:'USB'};
-var avail={ffs:true,sdfs:false,usb:false}, panes=[], busy=Promise.resolve(), showHidden=false;
+var HOST=location.hostname, DIRNO={ffs:2,sdfs:1,usb:3,usb2:4,usb3:5}, NAMES={ffs:'Flash',sdfs:'SD',usb:'USB',usb2:'USB2',usb3:'USB3'};
+var avail={ffs:true,sdfs:false,usb:false,usb2:false,usb3:false}, panes=[], busy=Promise.resolve(), showHidden=false;
 function $(i){return document.getElementById(i)}
 function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
@@ -59,7 +59,9 @@ function job(fn){busy=busy.then(fn).catch(function(e){alert('Fehler: '+e)}).then
 /* ---- listing (parses the stock /ufsd page, which already knows all file systems) ---- */
 function list(fs,path){
   var u='/ufsd?dir='+DIRNO[fs]+(path==='/'?'':'&download='+encodeURIComponent(path));
-  return fetch(u).then(function(r){return r.text()}).then(function(t){
+  /* a drive that is attached but not mounted yet (ESP32-S31: one USB drive at a time) answers with a wait page that reloads itself: ask again */
+  function get(n){return fetch(u).then(function(r){return r.text()}).then(function(t){return(t.indexOf('location.reload()')>0&&n<8)?new Promise(function(ok){setTimeout(ok,3500)}).then(function(){return get(n+1)}):t})}
+  return get(0).then(function(t){
     var d=new DOMParser().parseFromString(t,'text/html'), out=[], info='';
     var fsx=d.querySelector('fieldset div');if(fsx){var m=fsx.textContent.match(/([\d.,]+)\s*MB.*?([\d.,]+)\s*MB/);if(m)info=m[2]+' MB frei von '+m[1]+' MB'}
     d.querySelectorAll('pre').forEach(function(pre){
@@ -70,7 +72,7 @@ function list(fs,path){
       out.push({name:name,dir:!tm,size:m2?parseInt(m2[1]):0,time:tm?tm[1].replace('T',' '):'',hid:pre.className==='hf'});
     });
     out.sort(function(a,b){return a.dir!==b.dir?(a.dir?-1:1):a.name.toLowerCase().localeCompare(b.name.toLowerCase())});
-    return {items:out,info:info,usb:/dir=3/.test(t)};
+    return {items:out,info:info,drv:{usb:/dir=3'/.test(t),usb2:/dir=4'/.test(t),usb3:/dir=5'/.test(t)}};
   });
 }
 function listR(fs,path){return list(fs,path).then(function(r){return r.items})}
@@ -254,8 +256,10 @@ Pane.prototype.load=function(){
   var P=this;
   return list(P.fs,P.path).then(function(r){
     P.items=r.items;P.info=r.info;
-    if(r.usb&&!avail.usb){avail.usb=true;panes.forEach(function(p){p.tabsDraw()})}
-    if(!r.usb&&avail.usb&&P.fs!=='usb'){avail.usb=false;panes.forEach(function(p){p.tabsDraw()})}
+    ['usb','usb2','usb3'].forEach(function(k){
+      if(r.drv[k]&&!avail[k]){avail[k]=true;panes.forEach(function(p){p.tabsDraw()})}
+      if(!r.drv[k]&&avail[k]&&P.fs!==k){avail[k]=false;panes.forEach(function(p){p.tabsDraw()})}
+    });
     P.draw();
   }).catch(function(){P.listEl.innerHTML='<div style="padding:10px;color:#ff5661">Keine Verbindung oder Dateisystem nicht vorhanden</div>'});
 };

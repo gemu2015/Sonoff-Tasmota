@@ -251,7 +251,7 @@ static bool wait_scsi(uint32_t timeout_ms, const char *op_tag) {
   return false;
 }
 
-USBHostMSCClass::USBHostMSCClass() : _mounted(false), _dev_addr(0), _lun(0), _itf_num(0), _ep_in(0), _ep_out(0), _block_count(0), _block_size(0) {}
+USBHostMSCClass::USBHostMSCClass(int8_t extra) : _mounted(false), _dev_addr(0), _lun(0), _itf_num(0), _ep_in(0), _ep_out(0), _block_count(0), _block_size(0), _extra(extra) {}
 
 bool USBHostMSCClass::cacheEndpoints(uint8_t dev_addr) {
   _itf_num = 0;
@@ -413,6 +413,7 @@ static bool msc_submit_rw(bool is_write, uint8_t dev, uint8_t lun, void *buf, ui
 }
 
 bool USBHostMSCClass::xferBlocks(bool is_write, uint32_t lba, void *buffer, uint32_t blocks) {
+  if (_extra >= 0) { return xferBlocksX(is_write, lba, buffer, blocks); }
   if (!_mounted || buffer == nullptr || blocks == 0 || _block_size == 0) {
     return false;
   }
@@ -536,6 +537,303 @@ void tuh_msc_umount_cb(uint8_t dev_addr) {
 }
 
 } /* extern "C" */
+
+
+
+/* ---- Additional mass storage devices (13.12.2026) ----------------------------------------------------------------------
+ * The prebuilt TinyUSB of the S31 core has CFG_TUH_MSC = 1: its own MSC driver serves ONE device (LUN 0 only). A hub with a stick
+ * and a card reader needs more, so this file adds an application class driver that takes the 2nd and 3rd MSC device (bulk-only
+ * transport, SCSI transparent command set, LUN 0). The first device stays with the built-in driver and USBHostMSC (unchanged
+ * path). The driver declines an MSC interface while the built-in one is free, so it works whichever of the two TinyUSB asks first. */
+#include "host/usbh_pvt.h"
+
+#define XMSC_MAX 2
+
+extern "C" volatile uint32_t usbx_diag[8];   // [0] stage at the last failure, [1] xfer result, [2] CSW status, [3] failures, [4] submit failures, [5] last cdb op
+volatile uint32_t usbx_diag[8];
+
+struct XMscDev {
+  volatile uint8_t addr;        /* 0 = free */
+  volatile bool cfgdone;
+  uint8_t itf, ep_in, ep_out;
+  uint8_t *cbw, *csw;           /* DMA buffers, kept for reuse */
+  SemaphoreHandle_t sem;
+  volatile uint8_t stage;       /* 1 CBW, 2 data, 3 CSW, 4 done */
+  volatile bool ok;
+  uint8_t *data;
+  uint32_t dlen;
+  bool din;
+  uint32_t tag;
+};
+static XMscDev s_x[XMSC_MAX];
+
+#define XMSC_SIG_CBW 0x43425355u
+#define XMSC_SIG_CSW 0x53425355u
+
+static void xmsc_done(XMscDev *x, bool ok) {
+  x->ok = ok;
+  x->stage = 4;
+  if (x->sem) { (void)xSemaphoreGive(x->sem); }
+}
+
+static bool xmsc_submit(XMscDev *x, uint8_t ep, uint8_t *buf, uint32_t len) {
+  if (usbh_edpt_xfer(x->addr, ep, buf, (uint16_t)len)) { return true; }
+  if (usbh_edpt_claim(x->addr, ep) && usbh_edpt_xfer(x->addr, ep, buf, (uint16_t)len)) { return true; }
+  return false;
+}
+
+extern "C" {
+
+static bool xmsc_init(void) { return true; }
+static bool xmsc_deinit(void) { return true; }
+
+static uint16_t xmsc_open(uint8_t rhport, uint8_t dev_addr, const tusb_desc_interface_t *itf, uint16_t max_len) {
+  (void)rhport;
+  if (itf->bInterfaceClass != 8 || itf->bInterfaceSubClass != 6 || itf->bInterfaceProtocol != 0x50) { return 0; }
+  /* The built-in driver is still free: leave this device to it (the first device keeps the old, proven path). */
+  if (!USBHostMSC.mounted()) { return 0; }
+  XMscDev *x = nullptr;
+  for (int i = 0; i < XMSC_MAX; i++) { if (s_x[i].addr == 0) { x = &s_x[i]; break; } }
+  if (x == nullptr) { return 0; }
+
+  const uint8_t *p = (const uint8_t *)itf + itf->bLength;
+  const uint8_t *end = (const uint8_t *)itf + max_len;
+  uint8_t ein = 0, eout = 0;
+  while (p + 2 <= end && (ein == 0 || eout == 0)) {
+    if (p[1] == TUSB_DESC_INTERFACE) { break; }
+    if (p[1] == TUSB_DESC_ENDPOINT) {
+      const tusb_desc_endpoint_t *ep = (const tusb_desc_endpoint_t *)p;
+      if (ep->bmAttributes.xfer == TUSB_XFER_BULK) {
+        if (!tuh_edpt_open(dev_addr, ep)) { return 0; }
+        if (tu_edpt_dir(ep->bEndpointAddress) == TUSB_DIR_IN) { ein = ep->bEndpointAddress; } else { eout = ep->bEndpointAddress; }
+      }
+    }
+    p += p[0];
+    if (p[0] == 0) { break; }
+  }
+  if (ein == 0 || eout == 0) { return 0; }
+  if (x->cbw == nullptr) { x->cbw = (uint8_t *)msc_dma_alloc(64); }
+  if (x->csw == nullptr) { x->csw = (uint8_t *)msc_dma_alloc(64); }
+  if (x->sem == nullptr) { x->sem = xSemaphoreCreateBinary(); }
+  if (x->cbw == nullptr || x->csw == nullptr || x->sem == nullptr) { return 0; }
+  x->itf = itf->bInterfaceNumber;
+  x->ep_in = ein;
+  x->ep_out = eout;
+  x->cfgdone = false;
+  x->stage = 0;
+  x->addr = dev_addr;
+  return (uint16_t)(p - (const uint8_t *)itf);
+}
+
+static bool xmsc_set_config(uint8_t dev_addr, uint8_t itf_num) {
+  for (int i = 0; i < XMSC_MAX; i++) { if (s_x[i].addr == dev_addr) { s_x[i].cfgdone = true; } }
+  usbh_driver_set_config_complete(dev_addr, itf_num);
+  return true;
+}
+
+static bool xmsc_xfer_cb(uint8_t dev_addr, uint8_t ep_addr, xfer_result_t result, uint32_t xferred) {
+  (void)ep_addr; (void)xferred;
+  XMscDev *x = nullptr;
+  for (int i = 0; i < XMSC_MAX; i++) { if (s_x[i].addr == dev_addr) { x = &s_x[i]; break; } }
+  if (x == nullptr) { return true; }
+  if (result != XFER_RESULT_SUCCESS) { usbx_diag[0] = x->stage; usbx_diag[1] = (uint32_t)result; usbx_diag[3]++; xmsc_done(x, false); return true; }
+  switch (x->stage) {
+    case 1:
+      if (x->dlen > 0) {
+        x->stage = 2;
+        if (!xmsc_submit(x, x->din ? x->ep_in : x->ep_out, x->data, x->dlen)) { usbx_diag[4] += 100; xmsc_done(x, false); }
+        break;
+      }
+      /* fall through: no data stage */
+    case 2:
+      x->stage = 3;
+      if (!xmsc_submit(x, x->ep_in, x->csw, 13)) { xmsc_done(x, false); }
+      break;
+    case 3: {
+#if CFG_TUH_DWC2_DMA_ENABLE
+      msc_dma_mem_to_cpu(x->csw, 13);
+#endif
+      uint32_t sig = x->csw[0] | (x->csw[1] << 8) | (x->csw[2] << 16) | ((uint32_t)x->csw[3] << 24);
+      uint32_t tag = x->csw[4] | (x->csw[5] << 8) | (x->csw[6] << 16) | ((uint32_t)x->csw[7] << 24);
+      if (!(sig == XMSC_SIG_CSW && tag == x->tag && x->csw[12] == 0)) { usbx_diag[0] = 3; usbx_diag[1] = 99; usbx_diag[2] = x->csw[12] | (sig == XMSC_SIG_CSW ? 0x100 : 0) | (tag == x->tag ? 0x200 : 0); usbx_diag[3]++; }
+      xmsc_done(x, sig == XMSC_SIG_CSW && tag == x->tag && x->csw[12] == 0);
+      break;
+    }
+    default: break;
+  }
+  return true;
+}
+
+static void xmsc_close(uint8_t dev_addr) {
+  for (int i = 0; i < XMSC_MAX; i++) {
+    if (s_x[i].addr == dev_addr) {
+      USBHostMSCX[i].onMscUnmount(dev_addr);
+      s_x[i].addr = 0;
+      s_x[i].cfgdone = false;
+      xmsc_done(&s_x[i], false);   /* wake a caller waiting on this device */
+    }
+  }
+}
+
+static const usbh_class_driver_t xmsc_drv = { "MSCX", xmsc_init, xmsc_deinit, xmsc_open, xmsc_set_config, xmsc_xfer_cb, xmsc_close };
+usbh_class_driver_t const *usbh_app_driver_get_cb(uint8_t *n) { *n = 1; return &xmsc_drv; }
+
+}  /* extern "C" */
+
+/* One SCSI command, blocking, from any task but the TinyUSB one (pumps tuh_task like the built-in path). */
+static bool xmsc_scsi(int i, const uint8_t *cdb, uint8_t cdb_len, bool din, void *dmabuf, uint32_t len, uint32_t timeout_ms) {
+  XMscDev *x = &s_x[i];
+  const uint8_t dev = x->addr;
+  if (dev == 0 || !x->cfgdone) { return false; }
+  uint8_t *c = x->cbw;
+  memset(c, 0, 32);
+  x->tag++;
+  c[0] = 'U'; c[1] = 'S'; c[2] = 'B'; c[3] = 'C';
+  c[4] = x->tag; c[5] = x->tag >> 8; c[6] = x->tag >> 16; c[7] = x->tag >> 24;
+  c[8] = len; c[9] = len >> 8; c[10] = len >> 16; c[11] = len >> 24;
+  c[12] = din ? 0x80 : 0;
+  c[13] = 0;
+  c[14] = cdb_len;
+  memcpy(c + 15, cdb, cdb_len);
+#if CFG_TUH_DWC2_DMA_ENABLE
+  msc_dma_cpu_to_mem(c, 31);
+#endif
+  x->data = (uint8_t *)dmabuf;
+  x->dlen = len;
+  x->din = din;
+  x->ok = false;
+  while (xSemaphoreTake(x->sem, 0) == pdTRUE) {}
+  x->stage = 1;
+  usbx_diag[5] = cdb[0];
+  if (!xmsc_submit(x, x->ep_out, c, 31)) { usbx_diag[4]++; return false; }
+  const uint32_t start = millis();
+  while ((millis() - start) <= timeout_ms) {
+    const TickType_t wait = USBHost.tuhBackgroundActive() ? pdMS_TO_TICKS(100) : 0;
+    if (xSemaphoreTake(x->sem, wait) == pdTRUE) { return x->ok && x->addr == dev; }
+    pump_tuh();
+  }
+  x->stage = 4;
+  return false;
+}
+
+/* Bulk-only reset recovery after a failed command. */
+static void xmsc_recover(int i) {
+  XMscDev *x = &s_x[i];
+  const uint8_t dev = x->addr;
+  if (dev == 0) { return; }
+  (void)tuh_edpt_abort_xfer(dev, x->ep_in);
+  (void)tuh_edpt_abort_xfer(dev, x->ep_out);
+  tusb_control_request_t reset_req = {};
+  reset_req.bmRequestType_bit.recipient = TUSB_REQ_RCPT_INTERFACE;
+  reset_req.bmRequestType_bit.type = TUSB_REQ_TYPE_CLASS;
+  reset_req.bmRequestType_bit.direction = TUSB_DIR_OUT;
+  reset_req.bRequest = 0xFF;
+  reset_req.wIndex = x->itf;
+  (void)msc_control_xfer(dev, &reset_req);
+  const uint8_t eps[2] = { x->ep_in, x->ep_out };
+  for (int k = 0; k < 2; k++) {
+    tusb_control_request_t clr = {};
+    clr.bmRequestType_bit.recipient = TUSB_REQ_RCPT_ENDPOINT;
+    clr.bmRequestType_bit.type = TUSB_REQ_TYPE_STANDARD;
+    clr.bmRequestType_bit.direction = TUSB_DIR_OUT;
+    clr.bRequest = TUSB_REQ_CLEAR_FEATURE;
+    clr.wValue = TUSB_REQ_FEATURE_EDPT_HALT;
+    clr.wIndex = eps[k];
+    (void)msc_control_xfer(dev, &clr);
+    (void)usbh_edpt_clear_stall(dev, eps[k]);
+  }
+}
+
+USBHostMSCClass USBHostMSCX[USBHOST_MSC_EXTRA] = { USBHostMSCClass(0), USBHostMSCClass(1) };
+
+uint8_t USBHostMSCClass::extraAddr() const {
+  return (_extra >= 0) ? s_x[_extra].addr : 0;
+}
+
+bool USBHostMSCClass::extraAttached() const {
+  return (_extra >= 0) && s_x[_extra].addr != 0 && s_x[_extra].cfgdone;
+}
+
+/* TEST UNIT READY until the medium answers, then READ CAPACITY(10). Call from a task (not the TinyUSB one), once per attach. */
+bool USBHostMSCClass::extraProbe(void) {
+  if (_extra < 0 || !extraAttached() || !ensure_msc_mutex()) { return false; }
+  if (xSemaphoreTakeRecursive(s_msc_io_mutex, pdMS_TO_TICKS(30000)) != pdTRUE) { return false; }
+  const int i = _extra;
+  bool ready = false;
+  const uint8_t tur[6] = { 0x00, 0, 0, 0, 0, 0 };
+  for (int t = 0; t < 12 && !ready && s_x[i].addr; t++) {
+    ready = xmsc_scsi(i, tur, 6, true, nullptr, 0, 3000);
+    if (!ready) {
+      xmsc_recover(i);
+      delay(250);
+    }
+  }
+  bool ok = false;
+  uint8_t *buf = ready ? (uint8_t *)msc_dma_alloc(64) : nullptr;
+  if (buf) {
+    const uint8_t rc[10] = { 0x25, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    memset(buf, 0, 64);
+    if (xmsc_scsi(i, rc, 10, true, buf, 8, 3000)) {
+#if CFG_TUH_DWC2_DMA_ENABLE
+      msc_dma_mem_to_cpu(buf, 8);
+#endif
+      const uint32_t last = ((uint32_t)buf[0] << 24) | (buf[1] << 16) | (buf[2] << 8) | buf[3];
+      const uint32_t bsz = ((uint32_t)buf[4] << 24) | (buf[5] << 16) | (buf[6] << 8) | buf[7];
+      if (bsz >= 512 && last != 0xFFFFFFFFu) {
+        _block_count = last + 1;
+        _block_size = bsz;
+        _dev_addr = s_x[i].addr;
+        _lun = 0;
+        _mounted = true;
+        ok = true;
+      }
+    }
+    msc_dma_free_safe(0, buf);
+  }
+  xSemaphoreGiveRecursive(s_msc_io_mutex);
+  return ok;
+}
+
+bool USBHostMSCClass::xferBlocksX(bool is_write, uint32_t lba, void *buffer, uint32_t blocks) {
+  const int i = _extra;
+  if (i < 0 || !_mounted || buffer == nullptr || blocks == 0 || _block_size == 0 || !ensure_msc_mutex()) { return false; }
+  if (xSemaphoreTakeRecursive(s_msc_io_mutex, pdMS_TO_TICKS(60000)) != pdTRUE) { return false; }
+  const uint32_t bsize = _block_size;
+  uint8_t *user = (uint8_t *)buffer;
+  bool ok = true;
+  while (blocks > 0 && ok) {
+    uint32_t chunk = blocks > (uint32_t)USBHOST_MSC_MAX_SECTORS ? (uint32_t)USBHOST_MSC_MAX_SECTORS : blocks;
+    const uint32_t nbytes = chunk * bsize;
+    uint8_t *dma = (uint8_t *)msc_dma_alloc(nbytes);
+    if (dma == nullptr) { ok = false; break; }
+    if (is_write) {
+      memcpy(dma, user, nbytes);
+#if CFG_TUH_DWC2_DMA_ENABLE
+      msc_dma_cpu_to_mem(dma, nbytes);
+#endif
+    }
+    uint8_t cdb[10] = { (uint8_t)(is_write ? 0x2A : 0x28), 0, (uint8_t)(lba >> 24), (uint8_t)(lba >> 16), (uint8_t)(lba >> 8), (uint8_t)lba, 0,
+                        (uint8_t)(chunk >> 8), (uint8_t)chunk, 0 };
+    bool done = false;
+    for (int t = 0; t < 2 && !done && _mounted; t++) {
+      done = xmsc_scsi(i, cdb, 10, !is_write, dma, nbytes, is_write ? 8000u : 10000u);
+      if (!done) { xmsc_recover(i); }
+    }
+    if (done && !is_write) {
+#if CFG_TUH_DWC2_DMA_ENABLE
+      msc_dma_mem_to_cpu(dma, nbytes);
+#endif
+      memcpy(user, dma, nbytes);
+    }
+    msc_dma_free_safe(0, dma);
+    if (!done) { ok = false; break; }
+    user += nbytes;
+    lba += chunk;
+    blocks -= chunk;
+  }
+  xSemaphoreGiveRecursive(s_msc_io_mutex);
+  return ok;
+}
 
 /* Unlike the HID handlers and USBHostSerial, this one stays a library global: the FatFs
  * diskio layer in USBMSCFS.cpp is a plain C callback interface with nowhere to hang a user

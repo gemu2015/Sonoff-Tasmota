@@ -68,6 +68,8 @@ Things the stick insists on (all handled in the driver; keep them when you touch
 * The transfer callbacks run in the USB client task: **never mount or wait for a transfer from that task**
   (own task, only one mount at a time).
 
+**ESP32-S31 behind a hub (13.12.2026):** the TinyUSB host of the core serves one mass storage device, so the 2nd and 3rd device (stick + card reader) come from an own class driver in `lib/libesp32/USBHostMSC_S31` (bulk-only, LUN 0). They are `/usb`, `/usb2`, `/usb3` in the order they appear. The core's FatFs has two drive slots and the SD card takes one, so only ONE USB drive is mounted at a time: the file manager (`/ufsd?dir=3..5`, TinyC file manager tabs USB, USB2, USB3) mounts the one you open and unmounts the other (about 3 s; the page waits). Copying between two USB drives is not possible, go through flash or SD. A multi-LUN reader shows LUN 0 only.
+
 ## TinyC file manager (`examples/filemanager.tc` + `filemanager.html`)
 
 Two panes (Flash / SD / USB), drag a row to the other pane to copy (Shift = move), drop files from the computer to

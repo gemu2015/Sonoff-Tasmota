@@ -38,6 +38,12 @@ Screenshots von TinyC-Programmen auf realer Tasmota-Hardware. Eigene PNGs gehoer
     EEBUS-Steuerbox und SteuVE für die Steuerung nach § 14a EnWG,
     dazu ein Leser für die 15-Minuten-Werte des Smart Meter Gateways.
 
+- :material-folder-multiple:{ .lg .middle } __[Werkzeuge](tools.md)__
+
+    ---
+    Der TinyC-Dateimanager: Flash, SD-Karte und USB-Laufwerke nebeneinander,
+    Kopieren per Drag and Drop.
+
 </div>
 
 Alle Bilder oeffnen sich in einer Lightbox — zum Vergroessern anklicken.

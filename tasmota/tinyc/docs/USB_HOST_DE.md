@@ -68,6 +68,8 @@ Was der Stick verlangt (alles im Treiber erledigt; beim Ändern beibehalten):
 * Die Rückrufe der Übertragungen laufen im USB-Klienten-Task: **dort nie einhängen oder auf eine Übertragung warten**
   (eigener Task, nur ein Einhängen zugleich).
 
+**ESP32-S31 am Hub (13.12.2026):** der TinyUSB-Host des Cores bedient ein Massenspeichergeraet; das 2. und 3. Geraet (Stick + Kartenleser) kommen aus einem eigenen Klassentreiber in `lib/libesp32/USBHostMSC_S31` (Bulk-Only, LUN 0). Sie heissen `/usb`, `/usb2`, `/usb3` in der Reihenfolge des Auftauchens. Das FatFs des Cores hat zwei Laufwerksplaetze und die SD-Karte belegt einen, deshalb ist nur EIN USB-Laufwerk eingehaengt: der Dateimanager (`/ufsd?dir=3..5`, TinyC-Dateimanager mit den Reitern USB, USB2, USB3) haengt das geoeffnete ein und das andere aus (etwa 3 s, die Seite wartet). Kopieren zwischen zwei USB-Laufwerken geht nicht, ueber Flash oder SD gehen. Ein Leser mit mehreren LUNs zeigt nur LUN 0.
+
 ## TinyC-Dateimanager (`examples/filemanager.tc` + `filemanager.html`)
 
 Zwei Fenster (Flash / SD / USB), eine Zeile auf das andere Fenster ziehen kopiert (Umschalt = verschieben), Dateien vom

@@ -90,6 +90,7 @@ plugins:
             Cameras: Kameras
             Sensors: Sensoren
             Energy Management: Energiemanagement
+            Tools: Werkzeuge
             Releases: Versionen
 
 markdown_extensions:
@@ -130,6 +131,7 @@ nav:
       - Cameras: gallery/cameras.md
       - Sensors: gallery/sensors.md
       - Energy Management: gallery/energy.md
+      - Tools: gallery/tools.md
   - Releases: releases.md
 
 extra:

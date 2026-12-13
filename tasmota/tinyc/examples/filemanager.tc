@@ -1,5 +1,5 @@
 // @name: File Manager (drag & drop)
-// Two-pane file manager for the device: flash (/ffs/), SD card (/sdfs/) and USB stick (/usb/).
+// Two-pane file manager for the device: flash (/ffs/), SD card (/sdfs/) and USB drives (/usb/, /usb2/, /usb3/).
 // Drag a file from one pane to the other to copy it (Shift = move), drop files from your
 // computer onto a pane to upload them, drag rows out of the page to download them.
 //
@@ -18,7 +18,7 @@
 //   /fm/op?c=cp&a=SRC&b=DST&o=N  copy one slice (64 kB) of SRC starting at byte N to DST.
 //                                -> {"n":bytes copied now,"o":next offset,"t":total,"done":0|1}
 //   /fm/op?c=size&a=PATH         -> {"size":N}  (-1 = not found)
-// Paths carry the prefix: /ffs/x, /sdfs/x, /usb/x. The copy is sliced so no single request blocks
+// Paths carry the prefix: /ffs/x, /sdfs/x, /usb/x, /usb2/x, /usb3/x. The copy is sliced so no single request blocks
 // the web server for long, and the browser can show progress.
 
 #define SLICE 65536

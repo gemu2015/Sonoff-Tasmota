@@ -260,12 +260,14 @@ extern FS *ufsp;
 #ifdef USE_USB_HOST_MSC
 extern FS *usbfsp;   // USB flash drive mounted by xdrv_99_usb_host, nullptr while none is mounted
 extern FS *usb2fsp;  // second USB drive (/usb2), nullptr while none is mounted
+extern FS *usb3fsp;  // third USB drive (/usb3, ESP32-S31 behind a hub)
 #endif
 // Resolve filesystem from path prefix (like Scripter's script_file_path):
 //   /ffs/xxx  → flash (ffsp), strip prefix
 //   /sdfs/xxx → SD card (ufsp), strip prefix
 //   /usb/xxx  → USB flash drive (usbfsp), strip prefix (nullptr when no stick is mounted)
 //   /usb2/xxx → second USB drive (usb2fsp), strip prefix
+//   /usb3/xxx → third USB drive (usb3fsp), strip prefix
 //   default   → ufsp (SD preferred), ensure leading /
 static FS *tc_file_path(char *path) {
 #ifdef USE_USB_HOST_MSC
@@ -276,6 +278,10 @@ static FS *tc_file_path(char *path) {
   if (!strncmp_P(path, PSTR("/usb2/"), 6)) {
     memmove(path, path + 5, strlen(path) - 4);
     return usb2fsp;
+  }
+  if (!strncmp_P(path, PSTR("/usb3/"), 6)) {
+    memmove(path, path + 5, strlen(path) - 4);
+    return usb3fsp;
   }
 #endif
   if (!strncmp_P(path, PSTR("/ffs/"), 5)) {

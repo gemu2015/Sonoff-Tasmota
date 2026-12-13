@@ -50,7 +50,11 @@ typedef struct {
   bool use_synth_mbr;      /**< true: disk_read(0) returns synthetic MBR for GPT→FAT */
   uint32_t gpt_part_lba;   /**< Absolute start LBA of FAT partition (GPT) */
   uint32_t gpt_part_count; /**< Partition sector count for synthetic PTE */
+  USBHostMSCClass *dev;    /**< block device behind this FatFs drive (several devices: 13.12.2026) */
 } usb_msc_slot_t;
+
+static USBHostMSCClass *g_probe_dev = &USBHostMSC;   // device the volume probe reads (set by begin(), mounts are serialized)
+#define SLOTDEV(p) (s_usbmsc_slots[p]->dev)
 
 static usb_msc_slot_t *s_usbmsc_slots[FF_VOLUMES] = {NULL};
 
@@ -124,12 +128,12 @@ static bool usbmsc_probe_volume(uint32_t *out_gpt_lba, uint32_t *out_gpt_count, 
   *out_gpt_count = 0;
   *out_exfat = false;
 
-  if (!USBHostMSC.mounted()) {
+  if (!g_probe_dev->mounted()) {
     return false;
   }
 
-  const uint32_t bsize = USBHostMSC.blockSize();
-  const uint32_t bcount = USBHostMSC.blockCount();
+  const uint32_t bsize = g_probe_dev->blockSize();
+  const uint32_t bcount = g_probe_dev->blockCount();
   if (bsize < 512 || bcount < 2) {
     log_e("USBMSCFS: bad MSC geometry blocks=%" PRIu32 " bsize=%" PRIu32, bcount, bsize);
     return false;
@@ -140,7 +144,7 @@ static bool usbmsc_probe_volume(uint32_t *out_gpt_lba, uint32_t *out_gpt_count, 
     return false;
   }
 
-  if (!USBHostMSC.readBlocks(0, sec, 1)) {
+  if (!g_probe_dev->readBlocks(0, sec, 1)) {
     log_e("USBMSCFS: failed to read LBA 0");
     free(sec);
     return false;
@@ -161,9 +165,9 @@ static bool usbmsc_probe_volume(uint32_t *out_gpt_lba, uint32_t *out_gpt_count, 
 
   if (sec[0x1BE + 4] == 0xEE) {
     /* Protective MBR → GPT header at LBA 1. */
-    if (!USBHostMSC.readBlocks(1, sec, 1) || memcmp(sec, "EFI PART", 8) != 0) {
+    if (!g_probe_dev->readBlocks(1, sec, 1) || memcmp(sec, "EFI PART", 8) != 0) {
       log_e("USBMSCFS: protective MBR but GPT header missing/invalid");
-      if (USBHostMSC.readBlocks(0, sec, 1)) {
+      if (g_probe_dev->readBlocks(0, sec, 1)) {
         usbmsc_log_sector0_diag(sec, bsize);
       }
       free(sec);
@@ -192,7 +196,7 @@ static bool usbmsc_probe_volume(uint32_t *out_gpt_lba, uint32_t *out_gpt_count, 
       const uint32_t lba = (uint32_t)pt_lba + (i / ents_per_sec);
       const uint32_t ofs = (i % ents_per_sec) * ent_sz;
       if ((i % ents_per_sec) == 0) {
-        if (lba >= bcount || !USBHostMSC.readBlocks(lba, sec, 1)) {
+        if (lba >= bcount || !g_probe_dev->readBlocks(lba, sec, 1)) {
           break;
         }
       }
@@ -206,7 +210,7 @@ static bool usbmsc_probe_volume(uint32_t *out_gpt_lba, uint32_t *out_gpt_count, 
       }
 
       /* Probe VBR in-place, then reload the partition-table sector for further entries. */
-      if (!USBHostMSC.readBlocks((uint32_t)first, sec, 1)) {
+      if (!g_probe_dev->readBlocks((uint32_t)first, sec, 1)) {
         continue;
       }
       if (sector_looks_exfat_vbr(sec)) {
@@ -222,7 +226,7 @@ static bool usbmsc_probe_volume(uint32_t *out_gpt_lba, uint32_t *out_gpt_count, 
         free(sec);
         return true;
       }
-      if (!USBHostMSC.readBlocks(lba, sec, 1)) {
+      if (!g_probe_dev->readBlocks(lba, sec, 1)) {
         break;
       }
     }
@@ -254,7 +258,7 @@ static bool usbmsc_probe_volume(uint32_t *out_gpt_lba, uint32_t *out_gpt_count, 
 }
 
 static DSTATUS ff_usbmsc_status(unsigned char pdrv) {
-  if (pdrv >= FF_VOLUMES || s_usbmsc_slots[pdrv] == nullptr || !USBHostMSC.mounted()) {
+  if (pdrv >= FF_VOLUMES || s_usbmsc_slots[pdrv] == nullptr || !SLOTDEV(pdrv)->mounted()) {
     return STA_NOINIT;
   }
   return 0;
@@ -268,15 +272,15 @@ static DRESULT ff_usbmsc_read(unsigned char pdrv, unsigned char *buff, uint32_t 
   if (pdrv >= FF_VOLUMES || s_usbmsc_slots[pdrv] == nullptr || buff == nullptr || count == 0) {
     return RES_PARERR;
   }
-  if (!USBHostMSC.mounted()) {
+  if (!SLOTDEV(pdrv)->mounted()) {
     return RES_NOTRDY;
   }
 
   const usb_msc_slot_t *slot = s_usbmsc_slots[pdrv];
-  const uint32_t bsize = USBHostMSC.blockSize();
+  const uint32_t bsize = SLOTDEV(pdrv)->blockSize();
   /* sector and count come from FatFs, driven by on-disk metadata the device supplies. Check
    * ahead of the synthetic-MBR branch, which reads LBA 1..count-1 out of the same range. */
-  const uint32_t bcount = USBHostMSC.blockCount();
+  const uint32_t bcount = SLOTDEV(pdrv)->blockCount();
   if (sector >= bcount || (uint32_t)count > bcount - sector) {
     log_e("[USBMSCFS] disk_read out of range sector=%" PRIu32 " count=%u blocks=%" PRIu32, sector, (unsigned)count, bcount);
     return RES_PARERR;
@@ -291,26 +295,26 @@ static DRESULT ff_usbmsc_read(unsigned char pdrv, unsigned char *buff, uint32_t 
     memset(buff, 0, (size_t)bsize * (size_t)count);
     usbmsc_fill_synth_mbr(buff, slot->gpt_part_lba, slot->gpt_part_count);
     if (count > 1) {
-      if (!USBHostMSC.readBlocks(1, buff + bsize, (uint32_t)count - 1u)) {
+      if (!SLOTDEV(pdrv)->readBlocks(1, buff + bsize, (uint32_t)count - 1u)) {
         return RES_ERROR;
       }
     }
     return RES_OK;
   }
 
-  return USBHostMSC.readBlocks(sector, buff, (uint32_t)count) ? RES_OK : RES_ERROR;
+  return SLOTDEV(pdrv)->readBlocks(sector, buff, (uint32_t)count) ? RES_OK : RES_ERROR;
 }
 
 static DRESULT ff_usbmsc_write(unsigned char pdrv, const unsigned char *buff, uint32_t sector, unsigned count) {
   if (pdrv >= FF_VOLUMES || s_usbmsc_slots[pdrv] == nullptr || buff == nullptr || count == 0) {
     return RES_PARERR;
   }
-  if (!USBHostMSC.mounted()) {
+  if (!SLOTDEV(pdrv)->mounted()) {
     return RES_NOTRDY;
   }
 
   const usb_msc_slot_t *slot = s_usbmsc_slots[pdrv];
-  const uint32_t bcount = USBHostMSC.blockCount();
+  const uint32_t bcount = SLOTDEV(pdrv)->blockCount();
   if (sector >= bcount || (uint32_t)count > bcount - sector) {
     log_e("[USBMSCFS] disk_write out of range sector=%" PRIu32 " count=%u blocks=%" PRIu32, sector, (unsigned)count, bcount);
     return RES_PARERR;
@@ -320,14 +324,14 @@ static DRESULT ff_usbmsc_write(unsigned char pdrv, const unsigned char *buff, ui
   if (slot->use_synth_mbr && sector == 0) {
     /* Do not overwrite the real protective GPT MBR with our synthetic table. */
     if (count > 1) {
-      if (!USBHostMSC.writeBlocks(1, buff + USBHostMSC.blockSize(), (uint32_t)count - 1u)) {
+      if (!SLOTDEV(pdrv)->writeBlocks(1, buff + SLOTDEV(pdrv)->blockSize(), (uint32_t)count - 1u)) {
         return RES_ERROR;
       }
     }
     return RES_OK;
   }
 
-  return USBHostMSC.writeBlocks(sector, buff, (uint32_t)count) ? RES_OK : RES_ERROR;
+  return SLOTDEV(pdrv)->writeBlocks(sector, buff, (uint32_t)count) ? RES_OK : RES_ERROR;
 }
 
 static DRESULT ff_usbmsc_ioctl(unsigned char pdrv, unsigned char cmd, void *buff) {
@@ -337,16 +341,16 @@ static DRESULT ff_usbmsc_ioctl(unsigned char pdrv, unsigned char cmd, void *buff
   switch (cmd) {
     case CTRL_SYNC: return RES_OK;
     case GET_SECTOR_COUNT:
-      if (!USBHostMSC.mounted() || buff == nullptr) {
+      if (!SLOTDEV(pdrv)->mounted() || buff == nullptr) {
         return RES_ERROR;
       }
-      *((unsigned long *)buff) = (unsigned long)USBHostMSC.blockCount();
+      *((unsigned long *)buff) = (unsigned long)SLOTDEV(pdrv)->blockCount();
       return RES_OK;
     case GET_SECTOR_SIZE:
-      if (!USBHostMSC.mounted() || buff == nullptr) {
+      if (!SLOTDEV(pdrv)->mounted() || buff == nullptr) {
         return RES_ERROR;
       }
-      *((WORD *)buff) = (WORD)USBHostMSC.blockSize();
+      *((WORD *)buff) = (WORD)SLOTDEV(pdrv)->blockSize();
       return RES_OK;
     case GET_BLOCK_SIZE:
       if (buff == nullptr) {
@@ -397,11 +401,13 @@ static void usbmsc_begin_cleanup(const char *mountpoint, uint8_t pdrv, bool vfs_
   usbmsc_free_slot(pdrv);
 }
 
-bool USBMSCFSClass::begin(const char *mountpoint, uint8_t max_files, bool format_if_empty) {
+bool USBMSCFSClass::begin(const char *mountpoint, uint8_t max_files, bool format_if_empty, USBHostMSCClass *dev) {
+  if (dev == nullptr) { dev = &USBHostMSC; }
+  g_probe_dev = dev;
   if (_pdrv != 0xFF) {
     return true;
   }
-  if (mountpoint == nullptr || !USBHostMSC.mounted()) {
+  if (mountpoint == nullptr || !dev->mounted()) {
     return false;
   }
 
@@ -434,6 +440,7 @@ bool USBMSCFSClass::begin(const char *mountpoint, uint8_t max_files, bool format
     free(slot);
     return false;
   }
+  slot->dev = dev;
   slot->use_synth_mbr = (gpt_lba != 0);
   slot->gpt_part_lba = gpt_lba;
   slot->gpt_part_count = gpt_count;
@@ -464,10 +471,10 @@ bool USBMSCFSClass::begin(const char *mountpoint, uint8_t max_files, bool format
   FRESULT res = f_mount(fs, drv, 1);
   if (res != FR_OK) {
     if (res == FR_NO_FILESYSTEM) {
-      uint8_t *sec0 = (uint8_t *)malloc(USBHostMSC.blockSize());
+      uint8_t *sec0 = (uint8_t *)malloc(dev->blockSize());
       const uint32_t diag_lba = (gpt_lba != 0) ? gpt_lba : 0;
-      if (sec0 && USBHostMSC.readBlocks(diag_lba, sec0, 1)) {
-        usbmsc_log_sector0_diag(sec0, USBHostMSC.blockSize());
+      if (sec0 && dev->readBlocks(diag_lba, sec0, 1)) {
+        usbmsc_log_sector0_diag(sec0, dev->blockSize());
       }
       free(sec0);
 #if FF_FS_EXFAT
@@ -537,25 +544,27 @@ void USBMSCFSClass::end() {
   _pdrv = 0xFF;
 }
 
+#define DEV_() (((_pdrv < FF_VOLUMES) && s_usbmsc_slots[_pdrv]) ? s_usbmsc_slots[_pdrv]->dev : &USBHostMSC)
+
 uint64_t USBMSCFSClass::cardSize() {
-  if (_pdrv == 0xFF || !USBHostMSC.mounted()) {
+  if (_pdrv == 0xFF || !DEV_()->mounted()) {
     return 0;
   }
-  return (uint64_t)USBHostMSC.blockCount() * (uint64_t)USBHostMSC.blockSize();
+  return (uint64_t)DEV_()->blockCount() * (uint64_t)DEV_()->blockSize();
 }
 
 size_t USBMSCFSClass::numSectors() {
-  if (_pdrv == 0xFF || !USBHostMSC.mounted()) {
+  if (_pdrv == 0xFF || !DEV_()->mounted()) {
     return 0;
   }
-  return (size_t)USBHostMSC.blockCount();
+  return (size_t)DEV_()->blockCount();
 }
 
 size_t USBMSCFSClass::sectorSize() {
-  if (_pdrv == 0xFF || !USBHostMSC.mounted()) {
+  if (_pdrv == 0xFF || !DEV_()->mounted()) {
     return 0;
   }
-  return (size_t)USBHostMSC.blockSize();
+  return (size_t)DEV_()->blockSize();
 }
 
 uint64_t USBMSCFSClass::totalBytes() {

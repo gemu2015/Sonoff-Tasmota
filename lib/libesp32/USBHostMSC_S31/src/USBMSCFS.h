@@ -30,6 +30,8 @@
 
 #include "FS.h"
 
+class USBHostMSCClass;   // block device (USBHostMSC.h)
+
 namespace fs {
 
 /**
@@ -49,7 +51,7 @@ public:
   USBMSCFSClass();
   ~USBMSCFSClass();
 
-  bool begin(const char *mountpoint = "/usb", uint8_t max_files = 5, bool format_if_empty = false);
+  bool begin(const char *mountpoint = "/usb", uint8_t max_files = 5, bool format_if_empty = false, USBHostMSCClass *dev = nullptr);
   void end();
 
   uint64_t cardSize();

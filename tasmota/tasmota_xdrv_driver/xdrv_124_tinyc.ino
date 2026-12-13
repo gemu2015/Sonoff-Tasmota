@@ -8087,7 +8087,8 @@ static void tc_ul_handle(WiFiClient &client) {
 #ifdef USE_USB_HOST_MSC
   extern FS *usbfsp;
   extern FS *usb2fsp;
-  uint32_t free_kb = UfsInfo(1, (fsp == ffsp) ? 1 : ((fsp == usbfsp) ? 2 : ((fsp == usb2fsp) ? 3 : 0)));
+  extern FS *usb3fsp;
+  uint32_t free_kb = UfsInfo(1, (fsp == ffsp) ? 1 : ((fsp == usbfsp) ? 2 : ((fsp == usb2fsp) ? 3 : ((fsp == usb3fsp) ? 4 : 0))));
 #else
   uint32_t free_kb = UfsInfo(1, (fsp == ffsp) ? 1 : 0);
 #endif

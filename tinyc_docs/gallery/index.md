@@ -37,6 +37,12 @@ Screenshots of TinyC programs running on real Tasmota hardware. Drop your own PN
     EEBUS control box and SteuVE for load control under § 14a EnWG,
     plus a reader for the 15-minute values of the smart meter gateway.
 
+- :material-folder-multiple:{ .lg .middle } __[Tools](tools.md)__
+
+    ---
+    The TinyC file manager: flash, SD card and USB drives side by side,
+    drag and drop copy.
+
 </div>
 
 All images open in a lightbox — click to zoom.
