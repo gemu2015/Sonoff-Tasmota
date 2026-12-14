@@ -53,6 +53,14 @@ h1{font-size:22px;margin:0;font-weight:650}
 /* v075 15.11.2026 (meierchen006, Mockup 2026-11-15--1600 Variante B in den Farben von A): Seitenwahl SMGW-Leser / Stromkosten
    als Karteireiter in eigener Zeile, Reiterleiste als gruenes Band darunter. */
 /* v077 16.11.2026 (meierchen006): Excel / Power Query als Knopf "Excel" rechts in der Reiterzeile, Karte darunter (vorher unter Einstellungen) */
+/* SMGW-Leser smgw.html Version 1.2.9 (13.12.2026, meierchen006, Mockup 2026-12-13 "so aendern"): Ladefehler sichtbar statt still
+   "keine Daten" - Kopf: roter Kasten, wenn die Tagesliste nicht ankommt (keine Antwort/HTTP-Fehler) oder leer ist, obwohl der Leser
+   "gespeichert bis" meldet (/smgwf liefert fuer eine fehlende Datei eine LEERE Antwort, kein 404); Reiter Tag: Monatsdatei/heute nicht
+   geladen + "Erneut versuchen", ein fehlgeschlagener Monat wird nicht mehr als leer gemerkt (auch nicht in den Jahres-Spitzen);
+   Reiter Logbuch: roter Kasten bei Abbruch, Knopf .csv sagt nicht mehr "erst herunterladen", wenn gerade heruntergeladen wurde. */
+.msg.fehl{border:1px solid var(--crit);border-style:solid;background:rgba(208,59,59,.10);color:var(--ink);gap:12px;align-items:center;flex-wrap:wrap}
+.msg.fehl .t{flex:1;min-width:260px}
+.msg.fehl b{color:var(--crit)}
 /* SMGW-Leser smgw.html Version 1.2.7 (12.12.2026): Knoepfe "Tabelle der ..." in Tag/Monat/Jahr/Jahre gruen wie der gewaehlte Reiter;
    SEITE_VERSION (Reiter Status) stand seit 1.2.4 noch auf 1.2.3. */
 /* SMGW-Leser smgw.html Version 1.2.6 (08.12.2026): Gateway ohne Einspeisung (nur 1.8.0) - Tage/Monate/Spitzen zeigen den Bezug, statt den Tag
@@ -274,6 +282,7 @@ footer a{color:var(--ink-2)}
     <button id="dHeute" title="zum heutigen Tag springen">Heute</button>
     <button class="btn druckBtn" data-druck="tag" title="Druckdialog öffnen – auf Papier oder als PDF, je nach gewähltem Drucker; passt auf eine A4-Seite">Drucken</button>
   </div>
+  <div class="msg fehl" id="dFehl"></div>   <!-- 1.2.9: Monatsdatei / heute nicht geladen -->
   <div class="grid g4">
     <div class="card"><h2><span class="sw" style="background:var(--s-bez)"></span>Bezug</h2><div class="hero" id="dBez">–</div><div class="note" id="dBezZ">&nbsp;</div></div>
     <div class="card"><h2><span class="sw" style="background:var(--s-einb)"></span>Einspeisung</h2><div class="hero" id="dEin">–</div><div class="note" id="dEinZ">&nbsp;</div></div>
@@ -546,6 +555,8 @@ footer a{color:var(--ink-2)}
       <span class="note" id="lbStand">–</span>
       <button class="btn" id="lbCsv" style="margin-left:auto" title="alle geladenen Einträge als CSV (UTF-8, Semikolon) für Excel">Logbuch als .csv</button>
     </div>
+    <div class="msg fehl" id="lbAbbr" style="margin:10px 0 0"></div>   <!-- 1.2.9: Abbruch beim Herunterladen -->
+    <div class="note" id="lbCsvMsg" style="margin-top:6px"></div>
     <p class="note" style="margin:8px 0 0">Nur auf Knopfdruck, nicht beim täglichen Abruf. Kennungen (Benutzer, Zählernummer, Gateway) macht der Leser beim Speichern unkenntlich (***); die stündlichen Anmeldungen dieses Lesers stehen nicht in der Liste.</p>
   </section>
   <section class="card">   <!-- 1.2.0 Nachtrag (meierchen006 21.11.): Firmware-Updates des Gateways, die letzten 5 -->
@@ -596,7 +607,8 @@ footer a{color:var(--ink-2)}
 //                   Tagesende = 00:00 des Folgetages (dessen Anfang); das Gateway liefert je Tag nur 00:00-23:45
 // /smgwf?n=JJJJ-MM  je Viertelstunde: "JJJJ-MM-TT hh:mm", Bezug, Einspeisung
 // /smgwf?n=heute    wie Monatsdatei, nur der laufende Tag
-const ST = { status:null, tage:[], tageMap:{}, monate:{}, heute:null, tag:null, monat:null, jahr:null, charts:{} };
+const ST = { status:null, tage:[], tageMap:{}, monate:{}, heute:null, tag:null, monat:null, jahr:null, charts:{},
+             tageFehler:'', monFehler:{}, heuteFehler:'' };   // 1.2.9: Ladefehler
 const MON = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const MONK = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
 
@@ -615,9 +627,13 @@ const ZQ = ZN === 2 ? '&z=2' : '';
 if (ZN === 2) { const r = document.documentElement.style; r.setProperty('--pf', '#bbdefb'); r.setProperty('--pink', '#0d3c61'); r.setProperty('--pb', 'rgba(187,222,251,.08)'); }
 async function holeText(url){
   const r = await fetch(url, {cache:'no-store'});
-  if (!r.ok) throw new Error(url + ' → ' + r.status);
+  if (!r.ok) { const e = new Error(url + ' → ' + r.status); e.http = r.status; throw e; }
   return r.text();
 }
+// 1.2.9: kurzer Grund fuer die Fehlermeldung (fetch ohne Antwort wirft TypeError ohne Status)
+const ladeGrund = e => (e && e.http) ? 'HTTP ' + e.http : 'keine Antwort vom Leser';
+// 1.2.9: "gespeichert bis" laut Slot 0 fuer den angezeigten Zaehler
+const statusBis = () => { const s = ST.status; if (!s) return ''; return (ZN === 2 ? (s.z2 && s.z2.bis) : s.bis) || ''; };
 function zeilen(txt){ return txt.split('\n').map(z => z.trim()).filter(z => z.length > 0).map(z => z.split('\t')); }
 const fl = s => (s == null || s === '') ? null : parseFloat(s);
 
@@ -637,11 +653,12 @@ function zeigeZaehlerReiter(){
   document.title = ZN === 2 ? 'SMGW-Leser · ' + name2 : 'SMGW-Leser';
 }
 async function ladeTage(){
+  ST.tageFehler = '';                            // 1.2.9: Grund, wenn die Tagesliste nicht ankam (Kopf zeigt ihn)
   try {
     ST.tage = zeilen(await holeText('/smgwf?n=tage' + ZQ)).filter(f => f.length >= 5).map(f => ({
       d:f[0], b0:fl(f[1]), b1:fl(f[2]), e0:fl(f[3]), e1:fl(f[4]), n:parseInt(f[5] || '0', 10)
     }));
-  } catch(e){ ST.tage = []; }
+  } catch(e){ ST.tage = []; ST.tageFehler = ladeGrund(e); }
   ST.tageMap = {};
   ST.tage.forEach(t => { ST.tageMap[t.d] = t; });
   // Ende = Anfang des Folgetages (00:00); ohne Folgetag bleibt 23:45 (letzte Viertelstunde fehlt dann)
@@ -651,21 +668,23 @@ async function ladeTage(){
     if (f && f.b0 != null){ t.b1 = f.b0; t.e1 = f.e0; t.ganz = true; } else { t.ganz = false; }
   });
 }
+// 1.2.9: ein fehlgeschlagener Monat wird NICHT als leer gemerkt (vorher bis zum Neuladen der Seite "keine Daten");
+// ST.monFehler[ym] = Grund, solange der letzte Versuch fehlschlug. Leere Antwort = Datei fehlt = wirklich keine Daten.
 async function ladeMonat(ym){
   if (ST.monate[ym]) return ST.monate[ym];
-  let rows = [];
-  try { rows = zeilen(await holeText('/smgwf?n=' + ym + ZQ)); } catch(e){ rows = []; }
-  ST.monate[ym] = rows;
-  return rows;
+  try { ST.monate[ym] = zeilen(await holeText('/smgwf?n=' + ym + ZQ)); delete ST.monFehler[ym]; return ST.monate[ym]; }
+  catch(e){ ST.monFehler[ym] = ladeGrund(e); return []; }
 }
 async function ladeHeute(){
-  try { ST.heute = zeilen(await holeText('/smgwf?n=heute' + ZQ)); } catch(e){ ST.heute = []; }
+  try { ST.heute = zeilen(await holeText('/smgwf?n=heute' + ZQ)); ST.heuteFehler = ''; }
+  catch(e){ ST.heute = null; ST.heuteFehler = ladeGrund(e); }   // 1.2.9: null = beim naechsten Mal neu versuchen
 }
 
 // ---------- Kopf + Chips ----------
 function zeigeKopf(){
   const s = ST.status, ch = [];
-  const msg = $('msg');
+  const msg = $('msg'), bis = statusBis();
+  msg.classList.remove('fehl');
   if (!s){
     msg.style.display = 'block';
     msg.textContent = 'Keine Verbindung zum Gerät (/smgwj).';
@@ -674,6 +693,20 @@ function zeigeKopf(){
     msg.textContent = (s.fehler === 'noch kein Status von Slot 0')
       ? 'Slot 0 (slot0-smgw) meldet keinen Status – läuft Slot 0? (/tc, Autostart)'
       : 'Zugangsdaten fehlen: unter Einstellungen → „Zugangsdaten der HAN-Schnittstelle“ eintragen (oder ein Zertifikat laden).';
+  } else if (ST.tageFehler || (bis && !ST.tage.length && !s.aktiv)) {   // waehrend eines Abrufs wird die Liste gerade nachgeladen
+    // 1.2.9: Tagesliste nicht angekommen, oder leer obwohl Slot 0 "gespeichert bis" meldet (fehlende Datei = leere Antwort).
+    // Ein neuer Leser ohne Daten (bis leer) bekommt keinen Kasten - dort bleibt "noch keine Tage gespeichert".
+    msg.classList.add('fehl');
+    msg.style.display = 'flex';
+    const datei = ZN === 2 ? 'smgw2_tage.txt' : 'smgw_tage.txt';
+    msg.innerHTML = ST.tageFehler
+      ? '<span class="t">⚠ <b>Tagesliste nicht geladen</b> (' + esc(datei) + ': ' + esc(ST.tageFehler) + ').' +
+        (bis ? ' Laut Leser sind Tage bis ' + esc(deDate(bis)) + ' gespeichert – die Seite kann sie gerade nur nicht anzeigen.' : '') +
+        ' Die Dateien auf der SD-Karte sind davon nicht betroffen.</span><button class="btn" id="msgNeu">↻ Erneut laden</button>'
+      : '<span class="t">⚠ <b>Tagesliste leer</b> (' + esc(datei) + ' fehlt oder ist leer), obwohl der Leser Tage bis ' + esc(deDate(bis)) +
+        ' als gespeichert meldet. Bitte die Datei prüfen: <a href="http://' + esc(location.hostname) + ':82/ufs/' + esc(datei) +
+        '" target="_blank" style="color:var(--ink)">' + esc(location.hostname) + ':82/ufs/' + esc(datei) + '</a></span><button class="btn" id="msgNeu">↻ Erneut laden</button>';
+    $('msgNeu').onclick = () => location.reload();
   } else { msg.style.display = 'none'; }
   if (s){
     const fehler = s.fehler && s.fehler.length > 0;
@@ -693,7 +726,9 @@ function zeigeKopf(){
     ch.push(`<span class="chip" title="${esc(TAKT_INFO)}" style="cursor:help">Takt heute <b>${s.takt > 0 ? 'alle ' + s.takt + ' min, +' + ((s.versatz == null) ? 2 : s.versatz) + ' min' : 'aus'}</b> ⓘ</span>`);
   }
   $('chips').innerHTML = ch.join('');
-  $('hdrStand').textContent = ST.tage.length ? `${ST.tage.length} Tage · ${deDate(ST.tage[0].d)} – ${deDate(ST.tage[ST.tage.length - 1].d)}` : 'noch keine Tage gespeichert';
+  const hs = $('hdrStand'), tf = !ST.tage.length && !!(ST.tageFehler || (s && s.zugang && !s.aktiv && bis));   // 1.2.9
+  hs.textContent = ST.tage.length ? `${ST.tage.length} Tage · ${deDate(ST.tage[0].d)} – ${deDate(ST.tage[ST.tage.length - 1].d)}` : (tf ? (ST.tageFehler ? 'Tagesliste nicht geladen' : 'Tagesliste leer') : 'noch keine Tage gespeichert');
+  hs.style.color = tf ? 'var(--crit)' : '';
 }
 // v011 07.11.2026 (meierchen006): wann holt das Skript automatisch? (wie TaskLoop in slot0-smgw: ab 00:20 alle fehlenden
 // ganzen Tage bis gestern; nach einem Fehler erst nach der Wartezeit). Rueckgabe: kurzer Text fuer Statuszeile/Status.
@@ -801,11 +836,12 @@ async function spitzenJahr(y){
     if (ke > t.e){ t.e = ke; t.eu = a[0].slice(11, 16); }
   }
   const liste = Object.keys(tag).map(d => ({d, ...tag[d]}));
-  const r = {zeit:Date.now(),
+  const fehlt = monate.filter(ym => ST.monFehler[ym]).length;   // 1.2.9: nicht geladene Monate
+  const r = {zeit:Date.now(), fehlt,
     bez:liste.filter(x => x.b > 0).sort((p, q) => q.b - p.b).slice(0, TOP_N),
     ein:liste.filter(x => x.e > 0).sort((p, q) => q.e - p.e).slice(0, TOP_N)};
   ST.spitzen = ST.spitzen || {};
-  ST.spitzen[y] = r;
+  if (!fehlt) ST.spitzen[y] = r;                 // 1.2.9: unvollstaendiges Ergebnis nicht merken
   return r;
 }
 async function zeigeTagTop(iso){
@@ -818,6 +854,7 @@ async function zeigeTagTop(iso){
   topTabelle('tkB', ['#', 'Tag', 'kW', 'um'], r.bez.map(x => ({go:x.d, zellen:[kurzTag(x.d), num(x.b, 2), x.bu]})), geh);
   topTabelle('tkE', ['#', 'Tag', 'kW', 'um'], r.ein.map(x => ({go:x.d, zellen:[kurzTag(x.d), num(x.e, 2), x.eu]})), geh);
   $('tkInfo').textContent = 'Viertelstundenmittel · Klick öffnet den Tag';
+  if (r.fehlt) $('tkInfo').innerHTML = `<span style="color:var(--crit)">⚠ unvollständig: ${r.fehlt} Monat${r.fehlt > 1 ? 'e' : ''} nicht geladen</span> · Viertelstundenmittel · Klick öffnet den Tag`;   // 1.2.9
 }
 function zeigeMonatTop(ym){
   const y = +ym.slice(0, 4), m = +ym.slice(5, 7);
@@ -847,12 +884,18 @@ function zeigeJahrTop(y, bez, ein, nt){
 // ---------- Tag ----------
 async function tagDaten(iso){
   // Zeilen des Tages: aus heute-Datei (laufender Tag) oder Monatsdatei
-  let rows = [];
+  let rows = [], fehler = null;                  // 1.2.9: fehler = {titel, grund}, wenn eine Datei nicht ankam
   if (ST.status && iso > (ST.status.bis || '')) {
     if (ST.heute === null) await ladeHeute();
     rows = (ST.heute || []).filter(f => f[0].startsWith(iso));
+    if (ST.heute === null && ST.heuteFehler) fehler = {titel:'Werte von heute nicht geladen', grund:ST.heuteFehler};
   }
-  if (!rows.length) rows = (await ladeMonat(iso.slice(0, 7))).filter(f => f[0].startsWith(iso));
+  if (!rows.length){
+    const ym = iso.slice(0, 7);
+    rows = (await ladeMonat(ym)).filter(f => f[0].startsWith(iso));
+    if (rows.length) fehler = null;
+    else if (ST.monFehler[ym]) fehler = {titel:`${MON[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)} nicht geladen`, grund:ST.monFehler[ym]};
+  }
   const q = new Array(97).fill(null).map(() => ({b:null, e:null}));
   rows.forEach(f => {
     const hh = +f[0].slice(11, 13), mm = +f[0].slice(14, 16);
@@ -862,14 +905,20 @@ async function tagDaten(iso){
   // 00:00 des Folgetages = Ende des Tages (nur wenn der Folgetag gespeichert ist)
   const t = ST.tageMap[iso];
   if (t && t.ganz) q[96] = {b:t.b1, e:t.e1};
-  return {q, n:rows.length, t};
+  return {q, n:rows.length, t, fehler};
 }
 
 async function zeigeTag(iso){
   ST.tag = iso;
   $('dLbl').textContent = `${wday(iso)} ${deDate(iso)}`;
   $('dPick').value = iso;
-  const {q, n, t} = await tagDaten(iso);
+  const {q, n, t, fehler} = await tagDaten(iso);
+  const df = $('dFehl');                         // 1.2.9: Ladefehler sichtbar statt "keine Werte für diesen Tag"
+  if (fehler){
+    df.style.display = 'flex';
+    df.innerHTML = `<span class="t">⚠ <b>${esc(fehler.titel)}</b> (${esc(fehler.grund)}) – die Werte dieses Tages können gerade nicht angezeigt werden. Die Dateien auf der SD-Karte sind davon nicht betroffen.</span><button class="btn" id="dNeu">↻ Erneut versuchen</button>`;
+    $('dNeu').onclick = () => zeigeTag(iso);
+  } else { df.style.display = 'none'; df.innerHTML = ''; }
   const labels = [], pb = [], pe = [];
   let sb = 0, se = 0, mb = -1, mbI = -1, me = -1, meI = -1;   // v072: mb/me = Leistung kW
   const herbst = dstHerbst(iso, 2);   // v072: letzter Sonntag im Oktober
@@ -895,7 +944,7 @@ async function zeigeTag(iso){
   if (t && t.b0 != null && t.b1 != null){ sb = t.b1 - t.b0; se = t.e1 - t.e0; }
   $('dBez').innerHTML = hatWerte ? kwh(sb) : '–';
   $('dEin').innerHTML = hatWerte ? kwh(se) : '–';
-  $('dBezZ').textContent = hatWerte && q[0].b != null ? `Zählerstand 00:00: ${num(q[0].b, 4)} kWh` : (hatWerte ? '' : 'keine Werte für diesen Tag');
+  $('dBezZ').textContent = hatWerte && q[0].b != null ? `Zählerstand 00:00: ${num(q[0].b, 4)} kWh` : (hatWerte ? '' : (fehler ? 'nicht geladen' : 'keine Werte für diesen Tag'));
   $('dEinZ').textContent = hatWerte && q[0].e != null ? `Zählerstand 00:00: ${num(q[0].e, 4)} kWh` : '';
   $('dPmax').innerHTML = mbI >= 0 ? num(mb, 2) + '<small>kW</small>' : '–';
   $('dPmaxZ').textContent = mbI >= 0 ? `${spanne(mbI)} (Viertelstundenmittel)` : 'Mittel einer Viertelstunde';
@@ -1509,7 +1558,7 @@ async function cmJson(c){
   try { const r = await fetch('/cm?cmnd=' + encodeURIComponent(c), {cache:'no-store'}); return await r.json(); }
   catch(e){ return null; }
 }
-const SEITE_VERSION = '1.2.8';   // 1.2.8 (13.12.): Knopf "Als PDF drucken" heisst "Drucken" (Papier oder PDF je nach Drucker); 1.2.7 (12.12.): Tabellen-Knoepfe gruen, Nummer stand seit 1.2.4 noch auf 1.2.3; 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (meierchen006 21.11.)
+const SEITE_VERSION = '1.2.9';   // 1.2.9 (13.12.): Ladefehler sichtbar (Kopf, Reiter Tag, Logbuch); 1.2.8 (13.12.): Knopf "Als PDF drucken" heisst "Drucken" (Papier oder PDF je nach Drucker); 1.2.7 (12.12.): Tabellen-Knoepfe gruen, Nummer stand seit 1.2.4 noch auf 1.2.3; 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (meierchen006 21.11.)
 const gb = kb => (kb / 1048576).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' GB';
 const mb = kb => (kb / 1024).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' MB';
 const gr = kb => kb >= 1048576 ? gb(kb) : (kb >= 1024 ? mb(kb) : kb.toLocaleString('de-DE') + ' KB');   // passende Einheit
@@ -1657,6 +1706,16 @@ function lbStand(){
     (s.lbfehler ? ` · <span style="color:var(--crit)">${esc(s.lbfehler)}</span>` : '');
   $('lbStand').innerHTML = h;
   $('lbLaden').disabled = !!s.lbaktiv || !!s.aktiv;
+  // 1.2.9: Abbruch beim Herunterladen als roter Kasten - "0 Einträge" heisst dann NICHT, dass das Logbuch leer ist
+  const lf = $('lbAbbr');
+  if (s.lbfehler && !s.lbaktiv){
+    const m = /^Tag (\d{4}-\d{2}-\d{2}) nicht gelesen/.exec(s.lbfehler);
+    const was = m ? `Abbruch am Tag ${deDate(m[1])}` : s.lbfehler;
+    lf.style.display = 'flex';
+    lf.innerHTML = `<span class="t">⚠ <b>Logbuch nicht ${s.lbn ? 'vollständig ' : ''}gelesen</b> – ${esc(was)}, ${s.lbn || 0} Einträge` +
+      (s.lbn ? '.' : ', nichts zu speichern. Das heißt nicht, dass das Logbuch leer ist.') +
+      ' Den Grund zeigt die Konsole (Zeilen mit „SMG: Logbuch“).</span>';
+  } else { lf.style.display = 'none'; lf.innerHTML = ''; }
 }
 // Fehltage aus der Tagesliste: weniger als 96 Viertelstunden, ohne ersten Tag, ohne Zeitumstellung (Maerz 92, Oktober 100)
 function lbFehltage(){
@@ -1728,7 +1787,15 @@ $('lbLaden').onclick = async () => {
   }, 4000);
 };
 $('lbCsv').onclick = () => {
-  if (!LB.length) { $('lbStand').textContent = 'erst herunterladen'; return; }
+  // 1.2.9: nicht mehr "erst herunterladen" in die Standzeile, wenn gerade heruntergeladen wurde (Forum 13.12.)
+  const s = ST.status || {}, cm = $('lbCsvMsg');
+  cm.textContent = '';
+  if (!LB.length) {
+    if (s.lbfehler) { lbStand(); cm.textContent = 'Nichts zu speichern – das Logbuch wurde nicht gelesen (siehe roter Kasten).'; }
+    else if (s.lbzeit) cm.textContent = 'Nichts zu speichern – das geladene Logbuch enthält keine Einträge.';
+    else cm.textContent = 'Nichts zu speichern – bitte zuerst „Logbuch herunterladen“.';
+    return;
+  }
   const q = s => '"' + String(s).replace(/"/g, '""') + '"';
   speichereCsv('smgw_logbuch.csv', ['Zeit;Stufe;ID;Status;Nachricht'].concat(LB.map(e => [e.t, e.lev, e.id, e.st, e.txt].map(q).join(';'))));
 };

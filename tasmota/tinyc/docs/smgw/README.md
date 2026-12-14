@@ -1,14 +1,29 @@
-# SMGW reader 1.2.8: smart meter gateway over the HAN interface with TinyC
+# SMGW reader 1.2.9: smart meter gateway over the HAN interface with TinyC
 
 By meierchen006 (forum name), taken over into the repository with his consent. Reads the official 15-minute meter
 readings (consumption 1.8.0, feed-in 2.8.0) from a PPC smart meter gateway over its HAN interface, keeps them as text on the SD card, shows day / month / year
 and offers CSV and an Excel query. Optional daily FTP backup. Optional electricity cost calculation from the same readings (slot 2 and `smgw_kosten.html`).
 
-**Version 1.2.8 (13.12.2026)** – replaces 1.2.7. The parts carry their own versions: slot 0 **1.1.8**, slot 1 **1.1.0**, slot 2 **1.1.1**, `smgw.html` and `smgw_kosten.html` **1.2.8**, the guide **1.2.8**.
+**Version 1.2.9 (14.12.2026)** – replaces 1.2.8. The parts carry their own versions: slot 0 **1.1.8**, slot 1 **1.1.0**, slot 2 **1.1.1**, `smgw.html` **1.2.9**, `smgw_kosten.html` **1.2.8**, the guide **1.2.9**.
 The scripts and the guide have the version in their file names, the two pages keep their names (the firmware serves them as `/smgw.html.gz` and `/smgw_kosten.html.gz`) and show it inside.
-`VERSION-1.2.8.txt` lists what goes where on the device and the md5 sums of all files.
+`VERSION-1.2.9.txt` lists what goes where on the device and the md5 sums of all files.
 
-New in 1.2.8 (details in `VERSION-1.2.8.txt`) – both pages and the guide:
+New in 1.2.9 (details in `VERSION-1.2.9.txt`) – the reader page and the guide:
+- **`smgw.html` 1.2.9** shows loading errors instead of a silent "keine Daten" (no data):
+  - Header: red box "Tagesliste nicht geladen" when `/smgw_tage.txt` does not arrive (no answer or an HTTP error), with "Erneut laden" (reload);
+    "Tagesliste leer" when it arrives empty although slot 0 reports days as stored ("gespeichert bis …") – `/smgwf` answers a missing file with an
+    empty body, not 404 – with a link to check the file over port 82. A new reader without data and a running fetch show no box.
+    Up to 1.2.8 the page only said "keine Daten" and the paging buttons were grey.
+  - Tab "Tag": red box "<month> nicht geladen" or "Werte von heute nicht geladen" with "Erneut versuchen" (retry). A month whose file did not
+    arrive is no longer remembered as empty until the page is reloaded; the yearly peaks then say "unvollständig" and are not cached.
+  - Tab "Logbuch": when the download stops (e.g. "Tag 2025-08-30 nicht gelesen"), a red box names the day and says that "0 Einträge" does not
+    mean an empty logbook; the console lines "SMG: Logbuch …" show the reason. The CSV button no longer says "erst herunterladen" right after a download.
+  - Tested on real data of a reader through a test server that fakes the errors (normal, list HTTP 500, list empty, month without answer + retry,
+    logbook stopped on the first day). Running on the author's reader since 13.12.2026.
+- **Guide 1.2.9** (`ANLEITUNG-SMGW-Leser_1.2.9.pdf`): box "Neu in Version 1.2.9", section 9.6 item "Abbruch", new FAQ on the red boxes.
+- `smgw_kosten.html`, slot 0, slot 1, slot 2 and firmware unchanged.
+
+New in 1.2.8 – both pages and the guide:
 - **`smgw_kosten.html` 1.2.8**: §14a module 3 with time windows **per quarter**. Part 3 of the tariff sheet shows Q1 to Q4, each with a table
   low load | standard load | high load and the day bar below; standard load is worked out by the page (all remaining times, also several windows).
   Tick "Modul 3 gilt in Qn" (off = the whole quarter at standard), "Zeiten übernehmen von" copies the windows of another quarter. Per tariff sheet,
@@ -108,7 +123,7 @@ New in 1.2.0:
 - `slot2-smgwkosten_1.1.1.tc` (optional, needs TinyC 1.6.78 or later): fetches the day-ahead exchange prices DE-LU (15 min) from api.energy-charts.info, one request per month file
   (`/smgw_boerse_JJJJ-MM.txt`), from the first year with readings (at most six years back, seven calendar years kept), the next day from 14:00;
   never while slot 0 talks to the gateway. Serves `/smgwkosten` and `/smgwb`.
-- `smgw.html` (+ `.gz`, version 1.2.8 inside): the reader page. Only `smgw.html.gz` belongs on the SD card (the device always serves the `.gz` and falls back to the
+- `smgw.html` (+ `.gz`, version 1.2.9 inside): the reader page. Only `smgw.html.gz` belongs on the SD card (the device always serves the `.gz` and falls back to the
   plain `.html` only when no `.gz` exists); `smgw.html` is the readable source (repack with `gzip -9 -k -n`). The switch "SMGW-Leser | Stromkosten" appears only when slot 2 answers.
   Day chart: the tooltip shows the whole quarter hour ("16:45 – 17:00 Uhr"); on the October DST day the stored quarter 02:45 covers 75 minutes
   (the gateway sends 02:00–02:45 twice, the first one is kept) and is shown as such. Button "Drucken" (one A4 page, paper or PDF) in day, month, year and all years.
@@ -119,7 +134,7 @@ New in 1.2.0:
   version is kept as `/smgw_tarif.bak`, and saving is blocked if an existing sheet could not be read (so it is never overwritten with the example values).
   A recalculation without warranty; only the supplier's bill counts.
 - `Muster-15min-Werte_1.0.1.xlsx`: example workbook for the Excel import of 15-minute values (guide, picture 11).
-- `ANLEITUNG-SMGW-Leser_1.2.8.pdf` (+ `quellen/Anleitung-SMGW-Leser-quelle.html` and `quellen/bilder/`): where to get the files and where each one goes (section 5.1), hardware,
+- `ANLEITUNG-SMGW-Leser_1.2.9.pdf` (+ `quellen/Anleitung-SMGW-Leser-quelle.html` and `quellen/bilder/`): where to get the files and where each one goes (section 5.1), hardware,
   network, finding the reader again, ready-made firmware or build variant, commissioning, credentials, files, operation, FTP backup, certificate, FAQ, and in section 11 the optional cost
   calculation (slot 2) including "so wird gerechnet" (all formulas).
 
