@@ -6453,7 +6453,7 @@ The TinyC console page at `/tc` shows a compact overview of all slots:
 - **A button**: toggles auto-execute on boot (green = enabled). Saved to `/tinyc.cfg` immediately
 - **Load Program**: file selector with slot dropdown to load any `.tcb` file into any slot
 - **Repository**: if `/tinyc_repo.cfg` exists on the filesystem, a remote program repository is shown (see below)
-- **Upload Program**: file upload with slot dropdown to upload and load a `.tcb` file directly
+- **Upload Program**: file upload with slot dropdown to upload and load a `.tcb` file directly. The small text field next to the slot is the folder on the device (e.g. `/module`); empty = main folder
 
 ### Program Repository
 
@@ -6605,6 +6605,24 @@ GET /tc_api?cmd=status         → status of all slots
 POST /tc_upload?slot=3&api=1   → upload .tcb to slot 3 (JSON response)
 POST /tc_upload?slot=3&api=1&dir=/module   → same, stored as /module/<name>.tcb (folder is created; .pvs follows)
 ```
+
+**Upload folder (`dir`).** `dir=/module` stores the program as `/module/<name>.tcb` and the persist file next to it; the folder is created on demand (several levels allowed). Without `dir` the program goes to the main folder as always. Only a plain absolute folder name is accepted: letters, digits, `_ - .` and `/`, at most 40 characters, no `..`, no relative name, no space, no part that starts with `.`, no empty part, no `/` at the end. Anything else answers HTTP 400 (`bad dir ...`) and the slot keeps its program. The protected-file list and the file name limit (64 characters on ESP32) apply to the whole path, so `/module/` takes 8 of them. The IDE has the same field next to the slot selector, `tc_deploy.mjs` takes `--dir /module`.
+
+### Interface for other drivers
+
+A Tasmota driver (e.g. the HEMS driver) that loads, starts and feeds TinyC slots uses only these functions. Their signature and meaning stay the same when TinyC is reworked inside; `TinyCLoadFile()`, `TinyCStartVM()`, `tc_slot_active()`, the share table and the slot struct are internal and may change. All return `false` for a bad slot number or a missing program.
+
+| Function | Meaning |
+|---|---|
+| `bool TinyCDrvLoad(uint8_t slot, const char *path)` | load a program file into the slot (stops what ran there, does not start) |
+| `bool TinyCDrvStart(uint8_t slot)` | start a loaded slot (`main()` runs on the slot's task) |
+| `bool TinyCDrvMainDone(uint8_t slot)` | `main()` has finished (a callback-only slot stays "halted but alive") |
+| `bool TinyCDrvActive(uint8_t slot)` | the slot runs, or is loaded and halted without error (the green dot on `/tc`) |
+| `void TinyCDrvSaveSettings(void)` | write `/tinyc.cfg` (slot file names, autoexec flags) |
+| `bool TinyCShareSetInt(const char *key, int32_t v)` | the share table, same keys as `shareSetInt()` in TinyC |
+| `bool TinyCShareGetInt(const char *key, int32_t *v)` | `false`: key missing, not an integer, or the table was busy for 50 ms (then `*v` is left alone) |
+
+The share functions exist only when the share table is built in (`TC_USE_SHARE`, the default on ESP32). Integers only; strings and floats can follow if a driver needs them.
 
 ### Variable Query — `_Q()` Macro (Google Charts)
 

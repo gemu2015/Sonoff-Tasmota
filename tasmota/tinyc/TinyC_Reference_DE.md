@@ -6157,7 +6157,7 @@ Die TinyC-Konsolenseite unter `/tc` zeigt eine kompakte Uebersicht aller Slots:
 - **A-Button**: schaltet Auto-Ausfuehrung beim Booten um (gruen = aktiviert). Wird sofort in `/tinyc.cfg` gespeichert
 - **Programm laden**: Dateiauswahl mit Slot-Dropdown um beliebige `.tcb`-Datei in beliebigen Slot zu laden
 - **Repository**: wenn `/tinyc_repo.cfg` auf dem Dateisystem existiert, wird ein entferntes Programm-Repository angezeigt (siehe unten)
-- **Programm hochladen**: Datei-Upload mit Slot-Dropdown um eine `.tcb`-Datei direkt hochzuladen
+- **Programm hochladen**: Datei-Upload mit Slot-Dropdown um eine `.tcb`-Datei direkt hochzuladen. Das kleine Textfeld neben dem Slot ist der Ordner auf dem Gerät (z. B. `/module`); leer = Hauptordner
 
 ### Programm-Repository
 
@@ -6315,6 +6315,24 @@ GET /tc_api?cmd=status         → Status aller Slots
 POST /tc_upload?slot=3&api=1   → .tcb in Slot 3 hochladen (JSON-Antwort)
 POST /tc_upload?slot=3&api=1&dir=/module   → dasselbe, abgelegt als /module/<name>.tcb (Ordner wird angelegt; .pvs folgt)
 ```
+
+**Upload-Ordner (`dir`).** `dir=/module` legt das Programm als `/module/<name>.tcb` ab und die Persist-Datei daneben; der Ordner wird bei Bedarf angelegt (mehrere Ebenen möglich). Ohne `dir` geht das Programm wie immer in den Hauptordner. Erlaubt ist nur ein einfacher absoluter Ordnername: Buchstaben, Ziffern, `_ - .` und `/`, höchstens 40 Zeichen, kein `..`, kein relativer Name, kein Leerzeichen, kein Teil, der mit `.` beginnt, kein leerer Teil, kein `/` am Ende. Alles andere antwortet mit HTTP 400 (`bad dir ...`), und der Slot behält sein Programm. Die Schutzliste und die Namensgrenze (64 Zeichen auf ESP32) gelten für den ganzen Pfad, `/module/` kostet davon 8. Die IDE hat dasselbe Feld neben der Slot-Auswahl, `tc_deploy.mjs` kennt `--dir /module`.
+
+### Schnittstelle für andere Treiber
+
+Ein Tasmota-Treiber (z. B. der HEMS-Treiber), der TinyC-Slots lädt, startet und mit Werten versorgt, nimmt nur diese Funktionen. Signatur und Bedeutung bleiben gleich, auch wenn TinyC innen umgebaut wird; `TinyCLoadFile()`, `TinyCStartVM()`, `tc_slot_active()`, die Share-Tabelle und das Slot-Struct sind intern und können sich ändern. Alle geben bei falscher Slot-Nummer oder fehlendem Programm `false` zurück.
+
+| Funktion | Bedeutung |
+|---|---|
+| `bool TinyCDrvLoad(uint8_t slot, const char *path)` | Programmdatei in den Slot laden (hält an, was dort lief, startet nicht) |
+| `bool TinyCDrvStart(uint8_t slot)` | geladenen Slot starten (`main()` läuft auf der Task des Slots) |
+| `bool TinyCDrvMainDone(uint8_t slot)` | `main()` ist fertig (ein reiner Callback-Slot bleibt „halted, aber lebendig“) |
+| `bool TinyCDrvActive(uint8_t slot)` | der Slot läuft, oder ist geladen und halted ohne Fehler (grüner Punkt auf `/tc`) |
+| `void TinyCDrvSaveSettings(void)` | `/tinyc.cfg` schreiben (Slot-Dateinamen, Autoexec-Flags) |
+| `bool TinyCShareSetInt(const char *key, int32_t v)` | die Share-Tabelle, dieselben Schlüssel wie `shareSetInt()` in TinyC |
+| `bool TinyCShareGetInt(const char *key, int32_t *v)` | `false`: Schlüssel fehlt, kein Integer, oder die Tabelle war 50 ms belegt (dann bleibt `*v` unverändert) |
+
+Die Share-Funktionen gibt es nur, wenn die Share-Tabelle eingebaut ist (`TC_USE_SHARE`, auf ESP32 der Normalfall). Nur Ganzzahlen; Strings und Floats können folgen, wenn ein Treiber sie braucht.
 
 ### Variablen-Abfrage — `_Q()` Makro (Google Charts)
 
