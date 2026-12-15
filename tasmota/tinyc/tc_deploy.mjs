@@ -45,12 +45,15 @@ let   noUpload   = false;       // --no-upload: compile only, write .tcb, skip d
 // zu fragen — und der Upload legt die Datei zusaetzlich in Slot 0 ab (?slot=N am
 // Endpunkt, Vorgabe 0). Deshalb muss der Slot mitgegeben werden koennen.
 let   slot       = 0;
+let   dir        = '';        // --dir /module: folder on the device (default: main folder). 15.12.2026, HEMS modules
 for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a.startsWith('-D')) defines.push(a.slice(2));
     else if (a === '--no-upload' || a === '-n') noUpload = true;
     else if (a === '--slot' || a === '-s') { slot = parseInt(args[++i], 10); }
     else if (a.startsWith('--slot=')) { slot = parseInt(a.slice(7), 10); }
+    else if (a === '--dir') { dir = args[++i] || ''; }
+    else if (a.startsWith('--dir=')) { dir = a.slice(6); }
     else positional.push(a);
 }
 if (!(slot >= 0 && slot < 6)) {
@@ -58,9 +61,10 @@ if (!(slot >= 0 && slot < 6)) {
     process.exit(2);
 }
 if (positional.length < 1) {
-    console.error('Usage: tc_deploy.mjs <file.tc> [<device-ip> [<remote-name>]] [-DDEFINE …] [--slot N] [--no-upload|-n]');
+    console.error('Usage: tc_deploy.mjs <file.tc> [<device-ip> [<remote-name>]] [-DDEFINE …] [--slot N] [--dir /folder] [--no-upload|-n]');
     console.error('       --slot N      target VM slot 0..5 (default 0) — REQUIRED on devices');
     console.error('                     that run several slots, or slot 0 is overwritten');
+    console.error('       --dir /module folder on the device for the .tcb and its .pvs (default: main folder)');
     console.error('       --no-upload   compile only, write .tcb to bytecode/, skip device push');
     process.exit(2);
 }
@@ -217,7 +221,7 @@ async function fetchRetry(url, opts = {}, { tries = 5, base = 400, label = 'requ
 async function uploadAndRun() {
     // ⚠️ slot=N muss MIT: der Upload-Endpunkt legt die Datei sonst in Slot 0 ab
     // (xdrv_124_tinyc.ino, "Determine target slot from ?slot=N parameter (default 0)").
-    const url = `http://${deviceIp}/tc_upload?api=1&fsz=${binary.length}&slot=${slot}`;
+    const url = `http://${deviceIp}/tc_upload?api=1&fsz=${binary.length}&slot=${slot}${dir ? '&dir=' + encodeURIComponent(dir) : ''}`;
     console.log(`Uploading to ${url} as ${remoteName} …`);
 
     // multipart/form-data, hand-built to avoid extra deps
@@ -259,7 +263,7 @@ async function uploadAndRun() {
     // small grace
     await new Promise(r => setTimeout(r, 200));
 
-    const runArg = '/' + remoteName.replace(/^\/+/, '');
+    const runArg = (dir ? dir.replace(/\/+$/, '') : '') + '/' + remoteName.replace(/^\/+/, '');
     console.log(`  TinyCRun ${slot} ${runArg} …`);
     const out = await cmnd(`TinyCRun ${slot} ${runArg}`);
     console.log('  device:', out.trim());

@@ -6603,6 +6603,7 @@ GET /tc_api?cmd=run&slot=2     → run slot 2
 GET /tc_api?cmd=stop&slot=1    → stop slot 1
 GET /tc_api?cmd=status         → status of all slots
 POST /tc_upload?slot=3&api=1   → upload .tcb to slot 3 (JSON response)
+POST /tc_upload?slot=3&api=1&dir=/module   → same, stored as /module/<name>.tcb (folder is created; .pvs follows)
 ```
 
 ### Variable Query — `_Q()` Macro (Google Charts)

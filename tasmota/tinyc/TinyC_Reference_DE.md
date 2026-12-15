@@ -6313,6 +6313,7 @@ GET /tc_api?cmd=run&slot=2     → Slot 2 starten
 GET /tc_api?cmd=stop&slot=1    → Slot 1 stoppen
 GET /tc_api?cmd=status         → Status aller Slots
 POST /tc_upload?slot=3&api=1   → .tcb in Slot 3 hochladen (JSON-Antwort)
+POST /tc_upload?slot=3&api=1&dir=/module   → dasselbe, abgelegt als /module/<name>.tcb (Ordner wird angelegt; .pvs folgt)
 ```
 
 ### Variablen-Abfrage — `_Q()` Makro (Google Charts)

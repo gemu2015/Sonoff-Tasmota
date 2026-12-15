@@ -636,7 +636,7 @@
             </button>
             <div class="wifi-upload-group">
                 <input type="text" id="deviceIp" placeholder="Device IP" value="" class="ip-input" title="Tasmota device IP address">
-                <select id="targetSlot" class="ip-input" style="width:95px;min-width:95px;margin-left:4px" title="Target VM slot (0-5, ESP32)"><option value="0">Slot 0</option><option value="1">Slot 1</option><option value="2">Slot 2</option><option value="3">Slot 3</option><option value="4">Slot 4</option><option value="5">Slot 5</option></select>
+                <select id="targetSlot" class="ip-input" style="width:95px;min-width:95px;margin-left:4px" title="Target VM slot (0-5, ESP32)"><option value="0">Slot 0</option><option value="1">Slot 1</option><option value="2">Slot 2</option><option value="3">Slot 3</option><option value="4">Slot 4</option><option value="5">Slot 5</option></select><input id="targetDir" class="ip-input" style="width:80px;min-width:80px;margin-left:4px" placeholder="/ (folder)" title="Folder on the device for the .tcb and its .pvs, e.g. /module. Empty = main folder (ESP32)" spellcheck="false">
                 <button class="btn btn-wifi" onclick="uploadWiFi()" title="Upload .tcb to Tasmota via WiFi">
                     Upload
                 </button>
@@ -1994,7 +1994,8 @@ int main() {
             // long-running devices where heap fragmentation may not have a
             // 64 KB contiguous block.
             const slot = (document.getElementById('targetSlot') || {value:'0'}).value || '0';
-            const url = `http://${ip}/tc_upload?api=1&slot=${slot}&fsz=${lastCompiled.binary.length}`;
+            const dir = ((document.getElementById('targetDir') || {value:''}).value || '').trim();
+            const url = `http://${ip}/tc_upload?api=1&slot=${slot}&fsz=${lastCompiled.binary.length}${dir ? '&dir=' + encodeURIComponent(dir) : ''}`;
             appendOutput(`Uploading ${getTcbFilename()} (${lastCompiled.binary.length} bytes) to ${ip}...`, 'info');
 
             try {
@@ -2021,8 +2022,8 @@ int main() {
                     }
                     // Save IP for next time
                     try { localStorage.setItem('tinyc_device_ip', ip); } catch(e) {}
-                try { localStorage.setItem('tinyc_target_slot', slot); } catch(e) {}
-                try { localStorage.setItem('tinyc_target_slot', slot); } catch(e) {}
+                try { localStorage.setItem('tinyc_target_slot', slot); } catch(e) {} try { localStorage.setItem('tinyc_target_dir', dir); } catch(e) {}
+                try { localStorage.setItem('tinyc_target_slot', slot); } catch(e) {} try { localStorage.setItem('tinyc_target_dir', dir); } catch(e) {}
                     // Refresh Device Files dropdown so the new/updated .tcb shows up,
                     // and select it so the label reflects what was just uploaded
                     refreshDeviceFiles().then(() => {
@@ -2070,7 +2071,8 @@ int main() {
                 formData.append('file', blob, getTcbFilename());
 
                 const slot = (document.getElementById('targetSlot') || {value:'0'}).value || '0';
-                const uploadResp = await fetch(`http://${ip}/tc_upload?api=1&slot=${slot}&fsz=${lastCompiled.binary.length}`, {
+                const dir = ((document.getElementById('targetDir') || {value:''}).value || '').trim();
+                const uploadResp = await fetch(`http://${ip}/tc_upload?api=1&slot=${slot}&fsz=${lastCompiled.binary.length}${dir ? '&dir=' + encodeURIComponent(dir) : ''}`, {
                     method: 'POST', body: formData, mode: 'cors',
                 });
 
@@ -2100,7 +2102,7 @@ int main() {
 
                 // Save IP
                 try { localStorage.setItem('tinyc_device_ip', ip); } catch(e) {}
-                try { localStorage.setItem('tinyc_target_slot', slot); } catch(e) {}
+                try { localStorage.setItem('tinyc_target_slot', slot); } catch(e) {} try { localStorage.setItem('tinyc_target_dir', dir); } catch(e) {}
 
                 // Refresh Device Files dropdown so the new/updated .tcb is listed,
                 // and select it so the label matches what just got uploaded + run.
@@ -2125,6 +2127,8 @@ int main() {
                 const sel = document.getElementById('targetSlot');
                 if (sel) sel.value = savedSlot;
             }
+            const savedDir = localStorage.getItem('tinyc_target_dir');
+            if (savedDir !== null) { const d = document.getElementById('targetDir'); if (d) d.value = savedDir; }
         } catch(e) {}
 
         // Restore device IP: served-from-device IP > ?device= param > localStorage
