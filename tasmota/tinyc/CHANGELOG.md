@@ -60,6 +60,15 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ---
 
+## Unreleased
+
+- ⚠️ **`byte[]` now works in every syscall that takes a text or byte buffer** (report from Andreas, 14.12.2026, plus a sweep of the whole syscall table). A packed `byte[]` counts its capacity in BYTES and holds one byte per element, but 24 syscalls still stepped through it in int32 slots. Two kinds of damage: *reading* syscalls saw only every 4th byte (`responseCmnd` printed `Sf-e` for `Set-from-byte`; `shareSetStr`, `bcall`, `hkInit`, the request of `tcpTransact`, `usbWrite`/`sppWrite`, `bleTarget`/`bleSppTarget`/`bleGattDump`, `bleWriteStart`, `bleSppWrite`, `bleCharSet`/`bleNotify`, `spiTransfer`), and *writing* syscalls stored one int32 per byte, **running up to four times past the end of the array and silently overwriting the globals behind it** (`shareGetStr`, the reply of `tcpTransact`, `usbRead`/`sppRead`, `udp(4)`, `i2cReadBuf0`, `bleMac`, `bleMfg`, `bleResult`, `bleSppRead`, `bleCharRead`, `owSearch`, `fileRange`). All now go through the byte-aware helpers (`tc_ref_to_cstr`, `tc_cstr_to_ref`, `tc_ref_put_bytes`, `tc_chr_get`/`tc_chr_put`); `char[]` behaviour is unchanged. Self-test `examples/byte_syscalls_selftest.tc` (canary behind each buffer): before 0 of 4 pass, after 4 of 4 on an ESP32-S3.
+- **`tcpTransact` also clamps the reply to the buffer** (it never did, even for `char[]`: a `resp_max` larger than the array overflowed it) and refuses a request longer than its buffer (-3). `bcall` and the BLE target/write calls likewise refuse a buffer that is too short instead of reading past it.
+- ⚠️ **`spiTransfer` refuses 16/24-bit modes on a `byte[]`** (returns 0): such values do not fit one byte; use an `int[]` there.
+- Not covered by the self-test (no hardware on the test board): `i2cReadBuf0`, `owSearch`, `bcall`, `hkInit`, USB, SPP, the BLE calls and `spiTransfer`; they use the same helpers and are verified by reading the code and by the compiler only.
+
+---
+
 ## 1.6.89 — 2026-12-13
 
 - **ESP32-S31: several USB drives behind a hub.** The TinyUSB host of the Arduino core serves one mass storage device (`CFG_TUH_MSC 1`), so the 2nd and 3rd device come from an own class driver (`lib/libesp32/USBHostMSC_S31`, bulk-only, LUN 0). Drives are `/usb`, `/usb2`, `/usb3` in the order they appear; `UsbS31Info` lists them (`Drives`), `UsbS31Mount [n]`, `UsbS31Ls [n]`, `UsbS31Test [n]` take a drive number. ⚠️ The core's FatFs has two drive slots and the SD card takes one, so only **one** USB drive is mounted at a time: opening another drive in the file manager unmounts the first (about 3 s, the page waits). No copy between two USB drives (go through flash or SD). A card reader with several slots shows LUN 0 only.

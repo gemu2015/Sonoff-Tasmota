@@ -1,0 +1,140 @@
+// @name: byte[] syscall self-test
+// byte_syscalls_selftest.tc - every syscall that takes a TEXT or BYTE buffer must work with a packed
+// byte[] exactly as with a char[] (Andreas, 14.12.2026: responseCmnd printed every 4th char, several
+// syscalls wrote one int32 per byte and ran past the end of a byte[]).
+// How it checks: a canary array sits right behind each small byte[]; after the call the canary must
+// still be 0xA5 and the buffer must hold the right text. Console:  BT <ip> <port>   (ip/port of the
+// TCP echo server for the tcpTransact test; "BT" alone skips that test). Reply: T1..T6 = 1 pass / 0 fail.
+//   server reply must be "PONG-ABCDEFGHIJKLMNOP" (21 bytes) to the 8-byte request "PING1234".
+
+byte A[8];    byte AC[8];      // shareGetStr into a byte[8] (text is longer)
+char B[8];    char BC[8];      // same into a char[8], control
+byte S[40];                    // source text for shareSetStr / responseCmnd
+byte U[8];    byte UC[8];      // udp(4) sender IP (14 chars, buffer 8)
+byte M1[24];  byte M1C[8];     // fileRange: first timestamp, buffer is big enough
+byte M2[8];   byte M2C[8];     // fileRange: last timestamp, buffer too small
+byte Q[12];                    // tcpTransact request
+byte R[8];    byte RC[8];      // tcpTransact reply buffer, smaller than resp_max
+char out[160];
+char tmp[64];
+
+void arm(byte c[]) {
+    int i = 0;
+    while (i < 8) { c[i] = 165; i++; }
+}
+
+int canary_ok(byte c[]) {
+    int i = 0;
+    while (i < 8) { if (c[i] != 165) { return 0; } i++; }
+    return 1;
+}
+
+int canary_okc(char c[]) {
+    int i = 0;
+    while (i < 8) { if (c[i] != 165) { return 0; } i++; }
+    return 1;
+}
+
+int t1_share() {
+    arm(AC);
+    int i = 0;
+    while (i < 8) { BC[i] = 165; i++; }
+    strcpy(S, "Set-from-byte");
+    shareSetStr("bt_k", S);
+    shareGetStr("bt_k", A);
+    shareGetStr("bt_k", B);
+    int ok = 1;
+    if (strcmp(A, "Set-fro") != 0) { ok = 0; }
+    if (strcmp(B, "Set-fro") != 0) { ok = 0; }
+    if (canary_ok(AC) == 0) { ok = 0; }
+    if (canary_okc(BC) == 0) { ok = 0; }
+    char big[40];
+    shareGetStr("bt_k", big);
+    if (strcmp(big, "Set-from-byte") != 0) { ok = 0; }   // shareSetStr read the byte[] correctly
+    addLog("BT T1 shareGet/SetStr: A='%s' B='%s' big='%s' canaryA=%d canaryB=%d", A, B, big, canary_ok(AC), canary_okc(BC));
+    return ok;
+}
+
+int t2_range() {
+    int f = fileOpen("/bt_rng.tsv", 1);
+    if (f < 0) { addLog("BT T2 fileOpen failed"); return 0; }
+    strcpy(tmp, "Time\tVal\n");
+    fileWrite(f, tmp, strlen(tmp));
+    strcpy(tmp, "2026-12-15 08:00:00\t1\n");
+    fileWrite(f, tmp, strlen(tmp));
+    strcpy(tmp, "2026-12-15 09:30:00\t2\n");
+    fileWrite(f, tmp, strlen(tmp));
+    fileClose(f);
+    f = fileOpen("/bt_rng.tsv", 0);
+    arm(M1C);
+    arm(M2C);
+    int rows = fileRange(f, M1, M2);
+    fileClose(f);
+    int ok = 1;
+    if (rows != 2) { ok = 0; }
+    if (strcmp(M1, "2026-12-15 08:00:00") != 0) { ok = 0; }
+    if (strcmp(M2, "2026-12") != 0) { ok = 0; }          // 8-byte buffer: 7 chars + NUL, cut
+    if (canary_ok(M1C) == 0) { ok = 0; }
+    if (canary_ok(M2C) == 0) { ok = 0; }
+    addLog("BT T2 fileRange: rows=%d min='%s' max='%s' canary1=%d canary2=%d", rows, M1, M2, canary_ok(M1C), canary_ok(M2C));
+    fileDelete("/bt_rng.tsv");
+    return ok;
+}
+
+int t3_udp() {
+    arm(UC);
+    if (udp(0, 5099) != 1) { addLog("BT T3 udp(0) failed"); return 0; }
+    char url[24];
+    char msg[8];
+    strcpy(url, "127.0.0.1");
+    strcpy(msg, "ping");
+    udp(3, url, msg);
+    delay(300);
+    int n = udp(1, tmp);
+    int len = udp(4, U);
+    addLog("BT T3 udp: got=%d ip='%s' len=%d canary=%d", n, U, len, canary_ok(UC));
+    if (n <= 0) { return 0; }                              // nothing received: inconclusive = fail
+    if (canary_ok(UC) == 0) { return 0; }
+    if (len != 7) { return 0; }                            // buffer 8 -> 7 chars
+    return 1;
+}
+
+int t4_tcp(char host[], int port) {
+    arm(RC);
+    strcpy(Q, "PING1234");
+    tcpConnectTimeout(2000);
+    if (tcpConnect(host, port) != 0) { addLog("BT T4 tcpConnect failed"); return 0; }
+    int n = tcpTransact(Q, 8, R, 32, 1500);
+    tcpClose();
+    addLog("BT T4 tcpTransact: n=%d reply='%s' canary=%d", n, R, canary_ok(RC));
+    int ok = 1;
+    if (canary_ok(RC) == 0) { ok = 0; }
+    if (R[0] != 80 || R[1] != 79 || R[2] != 78 || R[3] != 71) { ok = 0; }   // "PONG"
+    if (n != 8) { ok = 0; }                                // clamped to the buffer
+    return ok;
+}
+
+void Command(char cmd[]) {
+    char c2[64];
+    char ip[24];
+    char pt[8];
+    if (cmd[0] == 32) { strSub(c2, cmd, 1, 0); } else { strcpy(c2, cmd); }
+    // "BT RESP": answer with the byte[] itself, the console shows whether responseCmnd reads it whole
+    if (strFind(c2, "RESP") >= 0) {
+        strcpy(S, "Set-from-byte");
+        responseCmnd(S);
+        return;
+    }
+    int r1 = t1_share();
+    int r2 = t2_range();
+    int r3 = t3_udp();
+    int r4 = -1;
+    if (strToken(ip, c2, ' ', 1) != 0 && strToken(pt, c2, ' ', 2) != 0) { r4 = t4_tcp(ip, atoi(pt)); }
+    sprintf(out, "T1=%d T2=%d T3=%d T4=%d", r1, r2, r3, r4);
+    responseCmnd(out);
+}
+
+int main() {
+    addCommand("BT");
+    return 0;
+}
