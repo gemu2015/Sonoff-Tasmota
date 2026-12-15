@@ -66,6 +66,7 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 - **`tcpTransact` also clamps the reply to the buffer** (it never did, even for `char[]`: a `resp_max` larger than the array overflowed it) and refuses a request longer than its buffer (-3). `bcall` and the BLE target/write calls likewise refuse a buffer that is too short instead of reading past it.
 - ⚠️ **`spiTransfer` refuses 16/24-bit modes on a `byte[]`** (returns 0): such values do not fit one byte; use an `int[]` there.
 - Not covered by the self-test (no hardware on the test board): `i2cReadBuf0`, `owSearch`, `bcall`, `hkInit`, USB, SPP, the BLE calls and `spiTransfer`; they use the same helpers and are verified by reading the code and by the compiler only.
+- ⚠️ **Web UI stayed unreachable behind a fast-polling battery: the kept-alive connection is now given up after 200 ms of pause (was 1000 ms)** when a browser is waiting (`TC_KEEPALIVE_YIELD_AFTER`, still overridable with `-D`). A Solakon ONE in EcoTracker mode asks `/v1/json` so often that the pause never reached one second, so port 80 stayed taken (ottelo9/tasmota-sml-images#77). Measured by ottelo9 on the device with 200 ms: web UI reachable, release running (24 → 57 drops in 5 minutes); whether the battery regulates as well as before is still being checked. Storage systems that poll every 1–9 s are not affected. A peer that polls with pauses below 200 ms would still lock the browser out.
 
 ---
 
