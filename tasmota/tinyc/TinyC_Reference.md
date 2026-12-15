@@ -3583,11 +3583,12 @@ if (r != 0) { char m[64]; cfgErrText(r, m); addLog(m); }    // r < 0 = CFG_E_*, 
 | Call | Meaning |
 |---|---|
 | `int cfgGet(path, key, val, vmax)` | value of `key`, no type check. `0` = ok, `< 0` = error |
-| `int cfgGetT(path, key, type, val, vmax)` | same, and the value must fit `type` (`"IP4"`, `"FTP-DIR"`) |
+| `int cfgGetT(path, key, type, val, vmax)` | same, and the value must fit `type`: `"IP4"`, `"IP6"`, `"HOST"`, `"ADDR"` (one of the three), `"PORT"` (1..65535), `"FTP-DIR"` |
+| `cfgMaxSize(n)` | refuse a file bigger than `n` bytes (error `-11`) before reading it; `0` = no limit (default) |
 | `int cfgErrLine()` | line number (1 = first) of the last error, `0` = none |
 | `cfgErrText(code, out[])` | error text for a code, with the line number |
 
-File format: `// comment` lines, `KEY=value`, optional `KEY[TYPE]=value`, a value with blanks in `"..."` (`""` inside is one quote). The key starts in column 0; keys ignore ASCII case; a line is at most 255 characters and must be valid UTF-8; the first of a repeated key counts. **The whole file is checked on every call**, so a broken line anywhere is an error. The type the program names is what counts; a `[TYPE]` label in the file that differs from it is `CFG_E_LABEL` (a file can tighten the check, never switch it off). Error codes: `-1` no file, `-2` line too long, `-3` quote error, `-4` key missing, `-5` value does not fit the type, `-6` label differs, `-7` syntax, `-8` buffer too small, `-9` unknown type, `-10` not UTF-8. Self test: `examples/cfg_test.tc` (46 cases).
+File format: `// comment` lines, `KEY=value`, optional `KEY[TYPE]=value`, a value with blanks in `"..."` (`""` inside is one quote). The key starts in column 0; keys ignore ASCII case; a line is at most 255 characters and must be valid UTF-8; the first of a repeated key counts. **The whole file is checked on every call**, so a broken line anywhere is an error. The type the program names is what counts; a `[TYPE]` label in the file that differs from it is `CFG_E_LABEL` (a file can tighten the check, never switch it off). Error codes: `-1` no file, `-2` line too long, `-3` quote error, `-4` key missing, `-5` value does not fit the type, `-6` label differs, `-7` syntax, `-8` buffer too small, `-9` unknown type, `-10` not UTF-8, `-11` file larger than `cfgMaxSize()` allows. `HOST` follows RFC 1123 (labels of letters, digits and `-`, no trailing dot, no underscore) and the last label must not be all digits, so `256.1.1.1` is no host name; `IP6` accepts the text form with one `::` and an IPv4 tail (`::ffff:1.2.3.4`), no zone, no brackets. The work buffers are `byte[]` (672 bytes in all, a `char[]` would take four times as much per slot); `val` stays `char[]`, a `byte[]` works too (the compiler warns). Needs firmware 1.6.89. Self test: `examples/cfg_test.tc` (140 cases).
 
 ### Raw TLS Client (HTTPS)
 
