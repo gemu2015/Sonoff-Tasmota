@@ -693,6 +693,13 @@ struct METER_DESC {
   uint32_t eba_won, eba_lost, eba_late, eba_restarts;  // diagnostics
   uint32_t eba_arm_ms;       // millis() when the current request was armed (watchdog base)
   uint32_t eba_giveup;       // requests the watchdog dropped (never won the bus)
+  // following our own telegram after the win (EBA_TXECHO..EBA_SCRC), all touched by the RX-event task only
+  uint8_t  eba_skip;         // echo bytes of our own streamed telegram still to skip
+  uint8_t  eba_left;         // slave data bytes still to come
+  uint8_t  eba_crc;          // running CRC over the slave reply as on the wire
+  uint8_t  eba_esc;          // 1 = the previous slave byte was EBUS_ESC
+  uint8_t  eba_zz;           // ZZ of the telegram we are sending (copied at the win: ebm_reqbuf may be re-staged meanwhile)
+  uint8_t  eba_hold;         // SYN symbols still to pass before we bid again (own closing SYN included)
 #endif
 #endif
 };
@@ -790,6 +797,17 @@ struct METER_DESC  meter_desc[MAX_METERS];
 #define EBA_R2            5   // wrote QQ in round 2, awaiting read-back
 #define EBA_WON           6   // we own the bus — stream the staged telegram (from byte 1)
 #define EBA_LOST          7   // lost this round — retry on a later SYN
+// After the win we follow our own telegram so we can close it the way a master must (ACK + SYN):
+#define EBA_TXECHO        8   // skipping the read-back of our own streamed bytes
+#define EBA_SACK          9   // awaiting the receiver's ACK of our master part
+#define EBA_SNN          10   // awaiting the slave's NN
+#define EBA_SDATA        11   // counting slave data bytes
+#define EBA_SCRC         12   // awaiting the slave's CRC
+// After closing a telegram we let our own SYN and this many further SYN pass before bidding again, so
+// the other masters get a turn (the spec's lock counter; the value is a conservative guess, not checked).
+#ifndef EBA_HOLDOFF_SYNS
+#define EBA_HOLDOFF_SYNS  1
+#endif
 // Timing (microseconds), per eBUS spec test_1 v1.1.1 section 3.2:
 #define EBA_ARB_MIN_US    4300
 #define EBA_ARB_MAX_US    4456
@@ -1674,6 +1692,20 @@ uint8_t ebus_CalculateCRC( uint8_t *Data, uint16_t DataLen ) {
    return Crc;
 }
 
+// eBUS CRC over bytes as they go on the wire: the extended symbols are part of the CRC, so a 0xaa in the
+// data counts as a9 01 and a 0xa9 as a9 00 (measured on slave replies by Andreas, 331 of 331 match only in
+// this form). Data = the logical (unescaped) bytes.
+uint8_t ebus_CalculateCRCWire(const uint8_t *Data, uint16_t DataLen) {
+  uint8_t Crc = 0;
+  for (uint16_t i = 0; i < DataLen; i++) {
+    uint8_t b = Data[i];
+    if (b == EBUS_SYNC)     { Crc = ebus_crc8(EBUS_ESC, Crc); Crc = ebus_crc8(0x01, Crc); }
+    else if (b == EBUS_ESC) { Crc = ebus_crc8(EBUS_ESC, Crc); Crc = ebus_crc8(0x00, Crc); }
+    else                    { Crc = ebus_crc8(b, Crc); }
+  }
+  return Crc;
+}
+
 #ifdef USE_SML_CRC
 uint16_t calculateSMLbinCRC(const uint8_t *data, uint16_t length, uint8_t crcmode) {
   uint16_t res=0;
@@ -2009,7 +2041,7 @@ int Ebm_QueueTelegram(uint32_t meter, uint8_t *body, uint8_t len) {
   if (mp->ebm_req) { return -1; }                      // a request is already in flight
   if (len < 5 || len > sizeof(mp->ebm_reqbuf) - 1) { return 0; }
   memcpy(mp->ebm_reqbuf, body, len);
-  mp->ebm_reqbuf[len] = ebus_CalculateCRC(body, len);  // CRC over QQ..last-data
+  mp->ebm_reqbuf[len] = ebus_CalculateCRCWire(body, len);  // CRC over QQ..last-data as on the wire (escaped form)
   mp->ebm_reqlen = len + 1;
 #ifdef USE_SML_EBUS_ARB
   if (mp->ebm_arb && mp->eba_phase == EBA_IDLE) { mp->eba_phase = EBA_ARMED; mp->eba_restart = 0; mp->eba_arm_ms = millis(); }
@@ -2046,8 +2078,9 @@ int Eba_WriteAddr(struct METER_DESC *mp, uint32_t syn_us) {
 }
 
 // We won arbitration: stream the staged telegram from byte 1 (QQ already on the bus), AA/A9-escaped.
-void Eba_StreamTelegram(struct METER_DESC *mp) {
-  if (!mp->meter_ss || mp->ebm_reqlen < 2) { return; }
+// Returns the number of wire bytes written (0 = nothing sent); their read-back is skipped afterwards.
+uint8_t Eba_StreamTelegram(struct METER_DESC *mp) {
+  if (!mp->meter_ss || mp->ebm_reqlen < 2) { return 0; }
   uint8_t tx[2 * sizeof(mp->ebm_reqbuf)];
   uint16_t n = 0;
   for (uint8_t i = 1; i < mp->ebm_reqlen; i++) {       // skip QQ (idx 0) — already transmitted
@@ -2058,6 +2091,59 @@ void Eba_StreamTelegram(struct METER_DESC *mp) {
   }
   mp->meter_ss->write(tx, n);
   AddLog(LOG_LEVEL_DEBUG, PSTR("SML: eBUS arb WON qq=%02x -> %u telegram bytes"), mp->ebm_qq, n);
+  return (uint8_t)n;
+}
+
+// Close our telegram: optional master ACK/NAK (ack < 0 = none), then SYN. The SYN comes back as an
+// ordinary symbol, and so does the ACK; both reach the passive decoder, which then sees a complete
+// telegram instead of one the auto-SYN of the bus cut off. We do not bid on our own SYN nor on the
+// next EBA_HOLDOFF_SYNS ones.
+static void Eba_Close(struct METER_DESC *mp, int16_t ack) {
+  uint8_t tx[2], n = 0;
+  if (ack >= 0) { tx[n++] = (uint8_t)ack; }
+  tx[n++] = EBUS_SYNC;
+  mp->meter_ss->write(tx, n);
+  mp->eba_hold = 1 + EBA_HOLDOFF_SYNS;
+  if (mp->ebm_req) { mp->eba_phase = EBA_ARMED; mp->eba_restart = 0; mp->eba_arm_ms = millis(); }
+  else             { mp->eba_phase = EBA_IDLE; }
+}
+
+// Follow the rest of our own telegram symbol by symbol (EBA_TXECHO..EBA_SCRC), called for every symbol.
+// Master-slave: skip our echo, receiver ACK, slave NN + data + CRC (CRC over the wire bytes), then our
+// ACK (00, or ff for a wrong CRC) and SYN. Master-master: receiver ACK, then SYN. Broadcast: SYN
+// right after our CRC. No repetition after a NAK or a wrong slave CRC: the bus is simply released.
+static void Eba_TrackOwn(struct METER_DESC *mp, uint8_t sym) {
+  if (sym == EBUS_SYNC) {                              // closed by somebody else (auto-SYN): give up
+    mp->eba_phase = mp->ebm_req ? EBA_ARMED : EBA_IDLE;
+    if (mp->ebm_req) { mp->eba_restart = 0; mp->eba_arm_ms = millis(); }
+    return;
+  }
+  uint8_t zz = mp->eba_zz;
+  switch (mp->eba_phase) {
+    case EBA_TXECHO:                                   // the read-back of our own bytes
+      if (--mp->eba_skip) { return; }
+      if (zz == 0xfe) { Eba_Close(mp, -1); }           // broadcast: no ACK, release
+      else            { mp->eba_phase = EBA_SACK; }
+      return;
+    case EBA_SACK:
+      if (sym != 0x00 || ebus_is_master(zz)) { Eba_Close(mp, -1); return; }   // NAK, or master-master: release
+      mp->eba_phase = EBA_SNN; mp->eba_crc = 0; mp->eba_esc = 0;
+      return;
+    default:                                           // EBA_SNN / EBA_SDATA / EBA_SCRC
+      if (mp->eba_phase != EBA_SCRC) { mp->eba_crc = ebus_crc8(sym, mp->eba_crc); }   // CRC over wire bytes
+      if (mp->eba_esc)           { mp->eba_esc = 0; sym = (uint8_t)(EBUS_ESC + sym); }   // a9 00 -> a9, a9 01 -> aa
+      else if (sym == EBUS_ESC)  { mp->eba_esc = 1; return; }
+      if (mp->eba_phase == EBA_SNN) {
+        if (sym > 16) { Eba_Close(mp, 0xff); return; }                         // impossible length
+        mp->eba_left = sym;
+        mp->eba_phase = sym ? EBA_SDATA : EBA_SCRC;
+      } else if (mp->eba_phase == EBA_SDATA) {
+        if (--mp->eba_left == 0) { mp->eba_phase = EBA_SCRC; }
+      } else {                                                                 // EBA_SCRC
+        Eba_Close(mp, (sym == mp->eba_crc) ? 0x00 : 0xff);
+      }
+      return;
+  }
 }
 
 // Per-symbol hot path: feed every received bus symbol here WITH a micros() timestamp taken as close
@@ -2088,7 +2174,9 @@ void Eba_OnSymbol(uint32_t meters, uint8_t sym, uint32_t now_us) {
   // 2) SYN bookkeeping + arming the timed address writes
   if (sym == EBUS_SYNC) {
     mp->eba_syn_us = now_us;
-    if (mp->eba_phase == EBA_ARMED) {                  // first free SYN with a staged frame
+    if (mp->eba_hold) {                                // our own closing SYN / the lock SYNs: no bid
+      mp->eba_hold--;
+    } else if (mp->eba_phase == EBA_ARMED) {           // first free SYN with a staged frame
       mp->eba_phase = Eba_WriteAddr(mp, now_us) ? EBA_R1 : EBA_ARMED;
     } else if (mp->eba_phase == EBA_R2WAIT) {          // round-2 SYN
       if (Eba_WriteAddr(mp, now_us)) { mp->eba_phase = EBA_R2; }
@@ -2098,8 +2186,13 @@ void Eba_OnSymbol(uint32_t meters, uint8_t sym, uint32_t now_us) {
 
   // 3) outcome
   if (mp->eba_phase == EBA_WON) {
-    Eba_StreamTelegram(mp);
-    mp->ebm_req = 0; mp->eba_restart = 0; mp->eba_phase = EBA_IDLE;
+    mp->eba_zz = mp->ebm_reqbuf[1];                    // before ebm_req is released: the producer may re-stage the buffer
+    uint8_t n = Eba_StreamTelegram(mp);
+    mp->ebm_req = 0; mp->eba_restart = 0;
+    if (n) { mp->eba_skip = n; mp->eba_phase = EBA_TXECHO; }   // follow the telegram to its end (this symbol was our QQ)
+    else   { mp->eba_phase = EBA_IDLE; }
+  } else if (mp->eba_phase >= EBA_TXECHO) {
+    Eba_TrackOwn(mp, sym);
   } else if (mp->eba_phase == EBA_LOST) {
     mp->eba_restart = 0;
     mp->eba_phase = mp->ebm_req ? EBA_ARMED : EBA_IDLE;     // keep retrying while a request stands
