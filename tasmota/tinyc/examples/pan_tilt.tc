@@ -1,0 +1,257 @@
+// @name: PAN TILT
+// Pan/tilt servo pair on GPIO 5 (PAN) and GPIO 6 (TILT) of an ESP32-S3 (run on an S3 mini): one slider per axis, slow ramp,
+// "centre", an optional auto-sweep and a master switch. Meant for the first assembly of the HUSKYLENS 2 pan/tilt tracker:
+// put BOTH servos in their centre position (1500 us) before the horns are screwed on.
+//
+//   http://<ip>/   main page:  Servos on / off, two sliders (us), "Centre both", "Sweep on / off"
+//   console:  SrvOn, SrvOff, SrvCenter, SrvTest, SrvSweep <0|1>, SrvUs <1|2|pan|tilt> <us>, SrvLimit <1|2|pan|tilt> <min> <max>, SrvSpeed <us per 20 ms>
+//   "Test run" / SrvTest (needs "Servos on"): PAN goes once to its lower limit, to its upper limit and back to the centre, then TILT the same
+//   way (from 1000 us), then it stops: a way to find the mechanical stops. "Centre both" or "Servos off" aborts it.
+//   Axis 1 = PAN (GPIO 5), axis 2 = TILT (GPIO 6). TILT never goes below 1000 us: below that the tilt mechanics hit their stop.
+//
+// HOW IT DRIVES THE SERVOS
+//  Hardware PWM of the Tasmota core (no jitter): the script sets the global PWM frequency to 50 Hz (console PWMFrequency 50) and the
+//  range to 1023 (10 bit), so 1 step = 19.5 us (about 2 degrees on a 500..2500 us servo). Both pins are NOT configured in the
+//  Tasmota template (GPIO5/6 = None), the script drives them with analogWrite().
+//  ⚠️ PWMFrequency is a Tasmota setting: it is saved and applies to EVERY PWM output of this device. "Servos off" and leaving the
+//  program put it back to 977 Hz (the Tasmota default). Do not run this next to a dimmer on the same device.
+//
+// SAFETY
+//  1. Nothing moves at start: the outputs carry no pulse until "Servos on". After "Servos off" the pulse is gone again (the servos
+//     can be turned by hand).
+//  2. A slow ramp (SRV_SPEED us per 20 ms, default 8 = 400 us per second): a jump of a slider does not make the arm snap. When the
+//     servos are switched on the ramp starts at the slider values, so put the sliders where the servo really is.
+//  3. Limits per axis (default PAN 600..2400 us, TILT 1000..2400 us); SrvLimit narrows them once you know the mechanical stops of
+//     the tracker. The TILT minimum of 1000 us is fixed in the program (TILT_MIN): SrvLimit cannot go below it.
+//  4. POWER: standard servos (MG995/MG996 class) can draw 1..2.5 A when they start or stall: use a 5 V supply of at least 3 A
+//     on the servo wires (red), NOT the 5 V pin of the S3 mini or USB. GND of the supply, the servos and the S3 have to be common.
+//     A 470..1000 uF capacitor at the servo supply helps. The signal wires (orange/white) go to GPIO5 and GPIO6.
+// Run on an ESP32-S3 mini with a real pan/tilt mechanics (15.12.2026): GPIO 5 = PAN, GPIO 6 = TILT, TILT from 1000 us upward (it hits its stop
+// below); the test run was checked there. Change TILT_MIN and the pins for your own mechanics.
+//
+// HARDWARE: the hardware requirements (servos, supply, parts list) and the STL files of the pan/tilt mechanics are on Hackster.io:
+//   https://www.hackster.io/Mukesh_Sankhla/huskylens-2-vision-tracker-6f2330   (HUSKYLENS 2 Vision Tracker, Mukesh Sankhla)
+
+#define PIN_S1     5
+#define PIN_S2     6
+#define SRV_MIN    600
+#define SRV_MAX    2400
+#define TILT_MIN   1000          // TILT (GPIO 6) never goes below this: the mechanics hit their stop
+#define SRV_SPEED  8             // us per 20 ms tick: how fast a servo may move
+#define SRV_CENTRE 1500
+#define PWM_FREQ   50
+#define PWM_DEF    977           // Tasmota default, restored when the pulses stop
+#define PWM_RANGE  1023
+#define PERIOD_US  20000
+
+int  on = 0;
+int  was_on = 0;
+int  do_center = 0;
+int  sweep = 0;
+int  do_test = 0;
+int  test_ph = 0;                // 0 = idle, 1..3 PAN low/high/centre, 4..6 TILT low/high/centre
+int  dir1 = 1;
+int  dir2 = 1;
+int  speed = SRV_SPEED;
+int  s0 = SRV_CENTRE;            // slider values (targets), us
+int  s1 = SRV_CENTRE;
+int  cur0 = SRV_CENTRE;          // what the servos are commanded to right now
+int  cur1 = SRV_CENTRE;
+int  lo0 = SRV_MIN;
+int  hi0 = SRV_MAX;
+int  lo1 = TILT_MIN;
+int  hi1 = SRV_MAX;
+int  sent0 = 0;
+int  sent1 = 0;
+int  freq_set = 0;
+char ob[96];
+char rb[64];
+
+int srv_clamp(int v, int a, int b) {
+    if (v < a) { return a; }
+    if (v > b) { return b; }
+    return v;
+}
+
+// pulse width in us -> PWM duty at 50 Hz and 10 bit (0 = no pulse)
+void srv_pulse(int pin, int us) {
+    int d = 0;
+    if (us > 0) { d = (us * PWM_RANGE) / PERIOD_US; }
+    analogWrite(pin, d);
+}
+
+void srv_freq_on() {
+    if (freq_set == 0) {
+        tasmCmd("PWMRange 1023", rb);
+        tasmCmd("PWMFrequency 50", rb);
+        freq_set = 1;
+    }
+}
+
+void srv_release() {
+    srv_pulse(PIN_S1, 0);
+    srv_pulse(PIN_S2, 0);
+    sent0 = 0;
+    sent1 = 0;
+    if (freq_set == 1) {
+        tasmCmd("PWMFrequency 977", rb);
+        freq_set = 0;
+    }
+}
+
+// axis number from a console word: 1|2 or PAN|TILT in any case; 0 = not an axis
+int srv_axis(char w[]) {
+    strToUpper(w);
+    if (strcmp(w, "1") == 0 || strcmp(w, "PAN") == 0)  { return 1; }
+    if (strcmp(w, "2") == 0 || strcmp(w, "TILT") == 0) { return 2; }
+    return 0;
+}
+
+int srv_ramp(int c, int t) {
+    if (t > c) { c = c + speed; if (c > t) { c = t; } }
+    if (t < c) { c = c - speed; if (c < t) { c = t; } }
+    return c;
+}
+
+void TaskLoop() {
+    int t0 = 0;
+    int t1 = 0;
+    if (do_center == 1) {
+        do_center = 0;
+        sweep = 0;
+        test_ph = 0;
+        s0 = SRV_CENTRE;
+        s1 = SRV_CENTRE;
+    }
+    if (s1 < TILT_MIN) { s1 = TILT_MIN; }        // a slider value or SrvUs below the stop is lifted, not just clamped later
+    if (do_test == 1) {
+        do_test = 0;
+        if (on == 1 && test_ph == 0) {
+            sweep = 0;
+            test_ph = 1;
+            addLog("SRV: test run started");
+        } else if (on == 0) {
+            addLog("SRV: test run needs Servos on");
+        }
+    }
+    if (on == 0) { test_ph = 0; }
+    if (on == 1 && was_on == 0) {                 // switching on: the ramp starts at the sliders, so the first pulse is no jump
+        srv_freq_on();
+        cur0 = srv_clamp(s0, lo0, hi0);
+        cur1 = srv_clamp(s1, lo1, hi1);
+        sent0 = 0;
+        sent1 = 0;
+        was_on = 1;
+        addLog("SRV: servos on");
+    }
+    if (on == 0 && was_on == 1) {
+        srv_release();
+        was_on = 0;
+        addLog("SRV: servos released (no pulse)");
+    }
+    if (on == 1) {
+        if (sweep == 1) {                          // slow back-and-forth between the limits, the two servos out of step
+            s0 = s0 + dir1 * speed;
+            if (s0 >= hi0) { s0 = hi0; dir1 = 0 - 1; }
+            if (s0 <= lo0) { s0 = lo0; dir1 = 1; }
+            s1 = s1 + dir2 * speed;
+            if (s1 >= hi1) { s1 = hi1; dir2 = 0 - 1; }
+            if (s1 <= lo1) { s1 = lo1; dir2 = 1; }
+        }
+        if (test_ph > 0) {                         // one pass over the whole range, each step waits until the ramp has arrived
+            if (test_ph == 1) { s0 = lo0; if (cur0 == srv_clamp(s0, lo0, hi0)) { test_ph = 2; } }
+            else if (test_ph == 2) { s0 = hi0; if (cur0 == srv_clamp(s0, lo0, hi0)) { test_ph = 3; } }
+            else if (test_ph == 3) { s0 = SRV_CENTRE; if (cur0 == srv_clamp(s0, lo0, hi0)) { test_ph = 4; } }
+            else if (test_ph == 4) { s1 = lo1; if (cur1 == srv_clamp(s1, lo1, hi1)) { test_ph = 5; } }
+            else if (test_ph == 5) { s1 = hi1; if (cur1 == srv_clamp(s1, lo1, hi1)) { test_ph = 6; } }
+            else if (test_ph == 6) {
+                s1 = SRV_CENTRE;
+                if (cur1 == srv_clamp(s1, lo1, hi1)) { test_ph = 0; addLog("SRV: test run done"); }
+            }
+        }
+        t0 = srv_clamp(s0, lo0, hi0);
+        t1 = srv_clamp(s1, lo1, hi1);
+        cur0 = srv_ramp(cur0, t0);
+        cur1 = srv_ramp(cur1, t1);
+        if (cur0 != sent0) { srv_pulse(PIN_S1, cur0); sent0 = cur0; }
+        if (cur1 != sent1) { srv_pulse(PIN_S2, cur1); sent1 = cur1; }
+    }
+    delay(20);
+}
+
+void WebCall() {
+    webToggle(on, "Servos on|Servos off");
+    webSlider(s0, SRV_MIN, SRV_MAX, "1 PAN  GPIO5 (us)");
+    webSlider(s1, TILT_MIN, SRV_MAX, "2 TILT GPIO6 (us, from 1000)");
+    webButton(do_center, "Centre both (1500 us)");
+    webButton(do_test, "Test run (PAN, then TILT)");
+    webToggle(sweep, "Sweep on|Sweep off");
+}
+
+void Command(char cmd[]) {
+    char a[12];
+    char b[12];
+    char c[12];
+    int j = 0;
+    if (strcmp(cmd, "ON") == 0) {
+        on = 1;
+        responseCmnd("on");
+    } else if (strcmp(cmd, "OFF") == 0) {
+        on = 0;
+        responseCmnd("released");
+    } else if (strcmp(cmd, "CENTER") == 0) {
+        do_center = 1;
+        responseCmnd("centring");
+    } else if (strcmp(cmd, "TEST") == 0) {
+        if (on == 1 && test_ph == 0) { do_test = 1; responseCmnd("test run started"); }
+        else if (on == 0) { responseCmnd("switch the servos on first (SrvOn)"); }
+        else { responseCmnd("test run is already running"); }
+    } else if (strStartsWith(cmd, "SWEEP")) {
+        strToken(a, cmd, ' ', 2);
+        if (strlen(a) > 0) { sweep = strToInt(a); }
+        sprintf(ob, "sweep %d", sweep);
+        responseCmnd(ob);
+    } else if (strStartsWith(cmd, "US")) {
+        strToken(a, cmd, ' ', 2);
+        strToken(b, cmd, ' ', 3);
+        j = srv_axis(a);
+        if (j != 0 && strlen(b) > 0) {
+            if (j == 1) { s0 = strToInt(b); }
+            if (j == 2) { s1 = srv_clamp(strToInt(b), TILT_MIN, SRV_MAX); }
+            responseCmnd("ok");
+        } else {
+            responseCmnd("SrvUs <1|2|pan|tilt> <us>");
+        }
+    } else if (strStartsWith(cmd, "LIMIT")) {
+        strToken(a, cmd, ' ', 2);
+        strToken(b, cmd, ' ', 3);
+        strToken(c, cmd, ' ', 4);
+        j = srv_axis(a);
+        if (j != 0 && strlen(c) > 0) {
+            if (j == 1) { lo0 = srv_clamp(strToInt(b), 500, 2500); hi0 = srv_clamp(strToInt(c), 500, 2500); }
+            if (j == 2) { lo1 = srv_clamp(strToInt(b), TILT_MIN, 2500); hi1 = srv_clamp(strToInt(c), TILT_MIN, 2500); }
+            if (j == 1) { sprintf(ob, "axis 1 (PAN) limited to %d..%d us", lo0, hi0); }
+            if (j == 2) { sprintf(ob, "axis 2 (TILT) limited to %d..%d us", lo1, hi1); }
+            responseCmnd(ob);
+        } else {
+            responseCmnd("SrvLimit <1|2|pan|tilt> <min> <max>");
+        }
+    } else if (strStartsWith(cmd, "SPEED")) {
+        strToken(a, cmd, ' ', 2);
+        if (strlen(a) > 0) { speed = srv_clamp(strToInt(a), 1, 200); }
+        sprintf(ob, "%d us per 20 ms", speed);
+        responseCmnd(ob);
+    } else {
+        responseCmnd("SrvOn, SrvOff, SrvCenter, SrvTest, SrvSweep, SrvUs, SrvLimit, SrvSpeed");
+    }
+}
+
+// OnExit = program stopped or replaced: stop the pulses and give the PWM frequency back
+void OnExit() {
+    srv_release();
+}
+
+int main() {
+    addCommand("Srv");
+    return 0;
+}

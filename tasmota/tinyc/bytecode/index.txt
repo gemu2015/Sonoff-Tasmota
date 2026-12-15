@@ -23,6 +23,7 @@ bresser_chart.tcb
 byte_array_suite.tcb
 byte_chart.tcb
 byte_syscall_test.tcb
+byte_syscalls_selftest.tcb
 byte_test.tcb
 c_extensions_demo.tcb
 callbacks.tcb
@@ -145,6 +146,7 @@ music_fft.tcb
 music_ui.tcb
 nas_log_upload.tcb
 onewire.tcb
+pan_tilt.tcb
 persist_array_file.tcb
 persist_byte_test.tcb
 pool_pump.tcb
