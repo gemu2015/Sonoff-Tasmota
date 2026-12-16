@@ -18,8 +18,16 @@ MODULE_PART int32_t pW8960_Init(void) {
 
   I2C_SETWIRE(0);
 
-  if (!I2cSetDevice(W8960_ADDR, 0)) {
-    return -1;
+  // Right after power-on the codec on the HAT may not acknowledge for a while
+  // (seen on a cold start of the S3 test board, a soft restart finds it at
+  // once): retry for up to about 0.5 s before reporting an error.
+  uint32_t tries = 0;
+  while (!I2cSetDevice(W8960_ADDR, 0)) {
+    tries++;
+    if (tries >= 25) {
+      return -1;
+    }
+    delay(20);
   }
 
   I2cSetActiveFound(W8960_ADDR, PSTR("WM8960"), 0);
