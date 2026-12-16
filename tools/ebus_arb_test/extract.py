@@ -74,13 +74,17 @@ defs = block(r"^// In-firmware eBUS bus arbitration \(soA\)", r"^#endif // USE_S
 parts.insert(0, "\n".join(
     l for l in defs.split("\n") if l.lstrip().startswith(("#define", "#ifndef", "#endif", "#ifdef", "#else", "#if"))
     and "USE_SML_EBUS_ARB" not in l))
-parts.insert(1, block(r"^#ifndef EBA_SYN_SYM_US", r"^#endif"))
+# the #ifndef EBA_SYN_SYM_US ... (nested #ifdef for the C6) up to and including the runtime variable
+parts.insert(1, block(r"^#ifndef EBA_SYN_SYM_US", r"^uint16_t eba_syn_sym_us") if "eba_syn_sym_us" in src
+             else block(r"^#ifndef EBA_SYN_SYM_US", r"^#endif"))
 if mode == "full":
     for sig in [r"^static bool ebus_is_master\(", r"^int Ebm_QueueTelegram\(", r"^int Eba_WriteAddr\(",
-                r"^(uint8_t|void) Eba_StreamTelegram\(", r"^static void Eba_Close\(", r"^static void Eba_TrackOwn\(",
+                r"^(uint8_t|void) Eba_StreamTelegram\(", r"^static void Eba_WaitSymbolEnd\(", r"^static void Eba_Close\(", r"^static void Eba_TrackOwn\(",
                 r"^void Eba_OnSymbol\("]:
         t = func_text(sig)
         if t is None:
+            if "Eba_WaitSymbolEnd" in sig:
+                continue
             raise SystemExit("missing " + sig)
         parts.append(t)
 else:

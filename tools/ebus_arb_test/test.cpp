@@ -15,7 +15,7 @@ static void AddLog(int, const char *, ...) {}
 static uint32_t g_us = 0;
 static uint32_t micros() { return g_us; }
 static uint32_t millis() { return g_us / 1000; }
-static void delayMicroseconds(unsigned) {}
+static void delayMicroseconds(unsigned d) { g_us += d; }   // the clock moves while we wait
 #define EBUS_SYNC 0xaa
 #define EBUS_ESC 0xa9
 #define USE_SML_EBUS_MASTER
@@ -23,7 +23,8 @@ static void delayMicroseconds(unsigned) {}
 
 struct Ser {
   std::vector<uint8_t> wr, log;   // wr: not yet echoed; log: everything ever written
-  void write(const uint8_t *p, size_t n) { for (size_t i = 0; i < n; i++) { wr.push_back(p[i]); log.push_back(p[i]); } }
+  std::vector<uint32_t> wt;       // clock (micros) at each write() call
+  void write(const uint8_t *p, size_t n) { wt.push_back(g_us); for (size_t i = 0; i < n; i++) { wr.push_back(p[i]); log.push_back(p[i]); } }
   int available() { return 0; }
 };
 
@@ -82,7 +83,7 @@ static METER_DESC &M() { return meter_desc[0]; }
 static void reset() {
   memset(&meter_desc[0], 0, sizeof(METER_DESC));
   M().meter_ss = &ser; M().ebm_arb = 1; M().ebm_qq = 0x7f; M().eba_phase = EBA_IDLE;
-  ser.wr.clear(); ser.log.clear(); fed.clear(); g_us = 1000000;
+  ser.wr.clear(); ser.log.clear(); ser.wt.clear(); fed.clear(); g_us = 1000000;
 }
 #ifndef CRC_ONLY
 static void sym(uint8_t s) { g_us += 4200; Eba_OnSymbol(0, s, g_us); }
@@ -231,6 +232,27 @@ int main() {
     CHECK(ser.wr.empty(), "I: wrote something into a dead bus [%s]", hex(ser.wr).c_str());
     CHECK(M().eba_phase == EBA_IDLE, "I: phase %u", M().eba_phase);
     printf("I  no answer, bus SYN ends it quietly\n");
+  }
+  // J) the master ACK waits until the stop bit of the slave CRC is over (Andreas 16.12.2026: it came 4032 us after the CRC's
+  //    start bit, i.e. with a 272 us stop bit instead of 417 us). rx = RX-event time of the CRC byte.
+  for (unsigned syn_sym : {4020u, 4167u}) {
+    reset();
+    eba_syn_sym_us = (uint16_t)syn_sym;
+    CHECK(win(V({0x7f, 0x08, 0xb5, 0x09, 0x05, 0x54, 0x02, 0x00, 0x47, 0x0a})), "J: not queued");
+    sym(0x00);                                       // receiver ACK
+    std::vector<uint8_t> nn = V({0x08, 0x02, 0x01, 0x47, 0x0a, 0x28, 0xd0, 0xdd, 0x43});
+    std::vector<uint8_t> w = wire(nn);
+    uint8_t crc = t_crc(w);
+    for (uint8_t b : w) sym(b);
+    uint32_t rx = g_us + 4200;                       // sym() adds 4200, then hands that time to Eba_OnSymbol
+    size_t nw = ser.wt.size();
+    sym(crc);
+    CHECK(hex(ser.wr) == "00 aa", "J%u: closing bytes [%s]", syn_sym, hex(ser.wr).c_str());
+    CHECK(ser.wt.size() == nw + 1, "J%u: ACK + SYN not written in one call", syn_sym);
+    uint32_t waited = ser.wt.back() - rx;
+    uint32_t want = (4167 - syn_sym) + EBA_ANSWER_MARGIN_US;
+    CHECK(waited >= want && waited < want + 5, "J%u: ACK written %u us after the CRC event, want %u (rest of the stop bit + margin)", syn_sym, waited, want);
+    printf("J  syn_sym %u: ACK + SYN written %u us after the CRC byte was reported (rest of stop bit + %d us margin = %u)\n", syn_sym, waited, EBA_ANSWER_MARGIN_US, want);
   }
   printf("%d checks, %d failed\n", checks, fails);
   return fails ? 1 : 0;
