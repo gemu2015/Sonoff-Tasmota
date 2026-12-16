@@ -6622,8 +6622,14 @@ A Tasmota driver (e.g. the HEMS driver) that loads, starts and feeds TinyC slots
 | `void TinyCDrvSaveSettings(void)` | write `/tinyc.cfg` (slot file names, autoexec flags) |
 | `bool TinyCShareSetInt(const char *key, int32_t v)` | the share table, same keys as `shareSetInt()` in TinyC |
 | `bool TinyCShareGetInt(const char *key, int32_t *v)` | `false`: key missing, not an integer, or the table was busy for 50 ms (then `*v` is left alone) |
+| `const char *TinyCDrvFile(uint8_t slot)` | file name the slot is configured for, `""` = none (also for a bad slot); a pointer into the settings, copy it if you keep it |
+| `bool TinyCDrvAutoexec(uint8_t slot)` | the autoexec flag of the slot |
+| `void TinyCDrvSetAutoexec(uint8_t slot, bool on)` | sets the flag in the settings **and** in the loaded slot; write it with `TinyCDrvSaveSettings()` |
+| `const char *TinyCDrvError(uint8_t slot)` | text of the VM error of the slot (e.g. `Bounds error`), `nullptr` = no error; valid until the next call |
+| `int TinyCShareCount(void)` | size of the share table (`TC_SHARE_MAX`) |
+| `bool TinyCShareEntry(int i, char *key, size_t klen, uint8_t *type, int32_t *iv, float *fv, char *str, size_t slen)` | walks the table: `true` = entry `i` is in use (`type` 1 = int, 2 = float, 3 = string), `false` = empty or the table was busy for 20 ms; any output pointer may be `nullptr` |
 
-The share functions exist only when the share table is built in (`TC_USE_SHARE`, the default on ESP32). Integers only; strings and floats can follow if a driver needs them.
+The share functions exist only when the share table is built in (`TC_USE_SHARE`, the default on ESP32). `TinyCShareSetInt()` / `TinyCShareGetInt()` handle integers only; `TinyCShareEntry()` shows every entry of any type, read-only (`TinyCShareCount()` entries, empty ones return `false`).
 
 ### Variable Query — `_Q()` Macro (Google Charts)
 

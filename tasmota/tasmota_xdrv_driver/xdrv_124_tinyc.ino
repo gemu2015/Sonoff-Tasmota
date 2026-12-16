@@ -3906,6 +3906,15 @@ static bool tc_upload_dir_valid(const char *d) {
 //   TinyCDrvActive(slot)                               slot runs, or is loaded + halted without error (the green dot)
 //   TinyCDrvSaveSettings()                             write /tinyc.cfg (slot file names, autoexec flags)
 //   TinyCShareSetInt(key, v) / TinyCShareGetInt(key, &v)  the share table, same keys as shareSetInt()/shareGetInt() in TinyC
+// Added 16.12.2026 (Andreas, P4 test):
+//   TinyCDrvFile(slot)                                 file name the slot is configured for, "" = none (also for a bad slot); a pointer into
+//                                                      the settings: copy it if you keep it
+//   TinyCDrvAutoexec(slot) / TinyCDrvSetAutoexec(slot, on)  the autoexec flag; the setter changes the settings AND the loaded slot,
+//                                                      write them with TinyCDrvSaveSettings()
+//   TinyCDrvError(slot)                                text of the VM error of the slot, nullptr = no error; valid until the next call
+//   TinyCShareCount() / TinyCShareEntry(i, key, klen, &type, &iv, &fv, str, slen)  walk the whole share table: true = entry i is in use
+//                                                      (type TC_SHARE_TYPE_INT/FLT/STR = 1/2/3), false = empty or the table was busy
+//                                                      for 20 ms; any output pointer may be nullptr
 bool TinyCDrvLoad(uint8_t slot, const char *path) {
   return Tinyc && path && slot < TC_MAX_VMS && TinyCLoadFile(path, slot);
 }
@@ -3919,7 +3928,40 @@ bool TinyCDrvActive(uint8_t slot) {
   return Tinyc && slot < TC_MAX_VMS && tc_slot_active(Tinyc->slots[slot]);
 }
 void TinyCDrvSaveSettings(void) { TinyCSaveSettings(); }
+const char *TinyCDrvFile(uint8_t slot) {
+  if (!Tinyc || slot >= TC_MAX_VMS) { return ""; }
+  return Tinyc->slot_config[slot].filename;
+}
+bool TinyCDrvAutoexec(uint8_t slot) {
+  return Tinyc && slot < TC_MAX_VMS && Tinyc->slot_config[slot].autoexec;
+}
+void TinyCDrvSetAutoexec(uint8_t slot, bool on) {
+  if (!Tinyc || slot >= TC_MAX_VMS) { return; }
+  Tinyc->slot_config[slot].autoexec = on;
+  if (Tinyc->slots[slot]) { Tinyc->slots[slot]->autoexec = on; }
+}
+const char *TinyCDrvError(uint8_t slot) {
+  if (!Tinyc || slot >= TC_MAX_VMS || !Tinyc->slots[slot]) { return nullptr; }
+  int e = Tinyc->slots[slot]->vm.error;
+  return (e == TC_OK) ? nullptr : tc_error_str(e);
+}
 #ifdef TC_USE_SHARE
+int TinyCShareCount(void) { return TC_SHARE_MAX; }
+bool TinyCShareEntry(int i, char *key, size_t klen, uint8_t *type, int32_t *iv, float *fv, char *str, size_t slen) {
+  if (i < 0 || i >= TC_SHARE_MAX || !tc_share_try_lock_ms(20)) { return false; }
+  bool ok = false;
+  const TcShareEntry &e = tc_share_table[i];
+  if (e.type != TC_SHARE_TYPE_NONE) {
+    ok = true;
+    if (key && klen) { strlcpy(key, e.key, klen); }
+    if (type) { *type = e.type; }
+    if (iv)   { *iv = (e.type == TC_SHARE_TYPE_INT) ? e.v.i : 0; }
+    if (fv)   { *fv = (e.type == TC_SHARE_TYPE_FLT) ? e.v.f : 0.0f; }
+    if (str && slen) { strlcpy(str, (e.type == TC_SHARE_TYPE_STR && e.s) ? e.s : "", slen); }
+  }
+  tc_share_unlock();
+  return ok;
+}
 bool TinyCShareSetInt(const char *key, int32_t value) {
   if (!key || !*key) { return false; }
   tc_share_lock();

@@ -6332,8 +6332,14 @@ Ein Tasmota-Treiber (z. B. der HEMS-Treiber), der TinyC-Slots lädt, startet und
 | `void TinyCDrvSaveSettings(void)` | `/tinyc.cfg` schreiben (Slot-Dateinamen, Autoexec-Flags) |
 | `bool TinyCShareSetInt(const char *key, int32_t v)` | die Share-Tabelle, dieselben Schlüssel wie `shareSetInt()` in TinyC |
 | `bool TinyCShareGetInt(const char *key, int32_t *v)` | `false`: Schlüssel fehlt, kein Integer, oder die Tabelle war 50 ms belegt (dann bleibt `*v` unverändert) |
+| `const char *TinyCDrvFile(uint8_t slot)` | Dateiname, für den der Slot eingestellt ist, `""` = keiner (auch bei falscher Slotnummer); Zeiger in die Einstellungen, bei längerem Gebrauch kopieren |
+| `bool TinyCDrvAutoexec(uint8_t slot)` | das Autoexec-Flag des Slots |
+| `void TinyCDrvSetAutoexec(uint8_t slot, bool on)` | setzt das Flag in den Einstellungen **und** im geladenen Slot; mit `TinyCDrvSaveSettings()` speichern |
+| `const char *TinyCDrvError(uint8_t slot)` | Text des VM-Fehlers des Slots (z. B. `Bounds error`), `nullptr` = kein Fehler; gilt bis zum nächsten Aufruf |
+| `int TinyCShareCount(void)` | Größe der Share-Tabelle (`TC_SHARE_MAX`) |
+| `bool TinyCShareEntry(int i, char *key, size_t klen, uint8_t *type, int32_t *iv, float *fv, char *str, size_t slen)` | geht die Tabelle durch: `true` = Eintrag `i` ist belegt (`type` 1 = Ganzzahl, 2 = Float, 3 = String), `false` = leer oder die Tabelle war 20 ms belegt; jeder Ausgabezeiger darf `nullptr` sein |
 
-Die Share-Funktionen gibt es nur, wenn die Share-Tabelle eingebaut ist (`TC_USE_SHARE`, auf ESP32 der Normalfall). Nur Ganzzahlen; Strings und Floats können folgen, wenn ein Treiber sie braucht.
+Die Share-Funktionen gibt es nur, wenn die Share-Tabelle eingebaut ist (`TC_USE_SHARE`, auf ESP32 der Normalfall). `TinyCShareSetInt()` / `TinyCShareGetInt()` können nur Ganzzahlen; `TinyCShareEntry()` zeigt jeden Eintrag jedes Typs, nur lesend (`TinyCShareCount()` Einträge, leere liefern `false`).
 
 ### Variablen-Abfrage — `_Q()` Makro (Google Charts)
 
