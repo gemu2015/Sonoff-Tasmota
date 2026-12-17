@@ -3512,6 +3512,10 @@ static err_t tc_pcb_census_run(struct tcpip_api_call_data *c) {
   return ERR_OK;
 }
 static void tc_pcb_census(uint8_t *active, uint8_t *tw) {
+  *active = 0; *tw = 0;
+  // With WiFi switched off (Wifi 0) and no Ethernet, no netif was ever started and lwIP's tcpip thread does not exist: tcpip_api_call() then
+  // posts to a NULL mailbox (sys_mbox_post, LoadProhibited, EXCVADDR 0) and the device resets about 7 s after every boot (17.12.2026, S3 test board).
+  if (TasmotaGlobal.global_state.network_down) return;
   struct tc_pcb_census_t s;
   tcpip_api_call(tc_pcb_census_run, &s.ncall);
   *active = s.active; *tw = s.tw;
