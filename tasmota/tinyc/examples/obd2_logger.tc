@@ -1,0 +1,813 @@
+// @name: OBD2 Logger (ELM327)
+// obd2_logger.tc — live values and fault codes from an ELM327 OBD-II adapter, shown on the
+// web page (phone browser, refreshed every second) and logged to the SD card.
+//
+// Written for the Vgate iCar Pro "Bluetooth 4.0" adapter (a BLE ELM327) on an ESP32-S3, but the
+// ELM327 part is independent of the transport: with SIM = 1 the program talks to a built-in
+// simulated adapter, so the whole chain (parser, web page, log file) can be tried on the bench.
+//
+// What it does
+//   * init:  ATZ ATE0 ATL0 ATS0 ATH0 ATSP0, then 0100/0120/0140 (which PIDs does the car know),
+//            ATDPN (CAN or not, needed to read fault codes), 0101 (MIL lamp + number of codes)
+//   * poll:  engine speed and vehicle speed every second command, the slow ones (coolant,
+//            load, throttle, MAP, intake air, battery voltage, oil temp, fuel level, ambient,
+//            fuel rate) in turn; only PIDs the car reports as supported
+//   * codes: "Read fault codes" (OBD DTC) sends mode 03 (stored) and 07 (pending); read only,
+//            nothing is ever cleared. Also read once by itself when the MIL count changes.
+//            Limit: a CAN answer that spans several frames (more than 2 codes) is not joined.
+//   * log:   /obd_<boot number>.csv, one row per second while connected and logging is on; the
+//            first column is the uptime in seconds, because the clock is wrong after a start
+//            without network (1970). "Set time from phone" sets the clock and writes a #TIME row
+//            (uptime + clock) so rows before it can be corrected afterwards.
+//
+//   * EV:    an electric car (Hyundai Ioniq Electric) has no engine speed, coolant or fuel rate;
+//            its interesting values sit in the battery controller and are NOT standard PIDs.
+//            With EV on, every 12th command the program sends  ATSH7E4  +  220101  (UDS service 22
+//            to the battery ECU), joins the multi-frame answer ("0: ..", "1: .." lines) and
+//            picks state of charge, pack voltage and current, power, battery temperatures and
+//            the highest/lowest cell voltage out of it. ⚠️ THE BYTE POSITIONS BELOW (EV_*) ARE
+//            FROM MEMORY OF COMMUNITY LISTS AND NOT VERIFIED: check them in the car with
+//            OBD RAW 7E4 220101 (writes the raw bytes to /obd_raw.txt) against the dashboard
+//            (state of charge, voltage) and correct the defines.
+//
+// Console / web commands:  OBD STATUS | OBD DTC | OBD TIMEMARK | OBD MAC aa:bb:cc:dd:ee:ff
+//                          OBD EV 1|0 | OBD RAW <header> <request>   e.g.  OBD RAW 7E4 220105
+//
+// Real adapter: set SIM 0, find the adapter with ble_scan.tc, check its GATT service and
+// characteristics with ble_gatt_explore.tc, put them into OBD_SVC / OBD_NOTIFY / OBD_WRITE
+// (the values below are the usual ELM327-BLE ones and NOT verified for the iCar Pro), and give
+// the program the adapter's address once with:  OBD MAC aa:bb:cc:dd:ee:ff
+
+#define SIM          1
+#define OBD_SVC      "fff0"
+#define OBD_NOTIFY   "fff1"
+#define OBD_WRITE    "fff2"
+#define NPID         12
+#define EV_DEFAULT   1          // EV polling on at the first start
+#define EV_BASE      3          // bytes before the data: 62 01 01
+#define EV_SOC       6          // state of charge, /2 = percent          (unverified)
+#define EV_CUR       10         // pack current, int16, 0.1 A (+/- sign unverified)
+#define EV_VOLT      12         // pack voltage, uint16, 0.1 V             (unverified)
+#define EV_TMAX      14         // hottest module, signed degrees C        (unverified)
+#define EV_TMIN      15         // coldest module, signed degrees C        (unverified)
+#define EV_CVMAX     25         // highest cell voltage, x 20 mV           (unverified)
+#define EV_CVMIN     27         // lowest cell voltage, x 20 mV            (unverified)
+#define TMO_CMD      2500
+#define TMO_SLOW     9000
+
+persist int boots;
+persist int logOn;
+persist int first;
+persist int evOn;
+persist int evInit;
+persist int macA;      // adapter address, first three bytes
+persist int macB;      // adapter address, last three bytes
+
+int mac[6];
+int pid[12];           // PID codes in display order
+int val[12];
+int have[12];
+int sup[12];           // supported-PID bitmap for 0x01..0x60 (bytes)
+int simulate = 1;
+int ev[80];            // bytes of the last battery-controller answer
+int evn = 0;
+int evVal[8];          // 0 SoC %, 1 current dA, 2 voltage dV, 3 Tmax, 4 Tmin, 5 cell max mV, 6 cell min mV, 7 power W
+int evHave = 0;
+int wantRq = 0;
+int rqPhase = 0;
+int rqDecode = 1;
+int rqRaw = 0;
+int evTick = 0;
+char rqHdr[8];
+char rqCmd[16];
+char rawb[256];
+int st = 0;            // 0 connect, 1 init, 2 polling
+int step = 0;
+int waiting = 0;
+int tsent = 0;
+int tmoLim = 2500;
+int kind = 0;          // pending command: 1 pid, 2 support, 3 fault codes, 4 MIL, 5 protocol
+int curPid = 0;
+int curIdx = 0;
+int errs = 0;
+int ecuOk = 0;
+int isCan = 1;
+int tick = 0;
+int fast = 0;
+int slowIdx = 1;
+int wantDtc = 0;
+int dtcPhase = 0;
+int dtcN = 0;
+int milOn = 0;
+int dtcCount = 0;
+int lastCount = -1;
+int hdrDone = 0;
+int logLines = 0;
+int logErr = 0;
+char tx[16];
+char ln[64];
+int lnn = 0;
+char resp[64];
+int nodata = 0;
+int failed = 0;
+char dtcTxt[96];
+char wb[160];
+char lb[256];
+char cb[96];
+
+int hx(int c) {
+    if (c >= 48 && c <= 57) { return c - 48; }
+    if (c >= 65 && c <= 70) { return c - 55; }
+    return -1;
+}
+
+int hc(int n) {
+    if (n < 10) { return 48 + n; }
+    return 55 + n;
+}
+
+int byteAt(char s[], int i) {
+    int h = hx(s[2 * i]);
+    int l = hx(s[2 * i + 1]);
+    if (h < 0 || l < 0) { return -1; }
+    return h * 16 + l;
+}
+
+int supp(int p) {
+    if (p < 1 || p > 96) { return 0; }
+    int b = sup[(p - 1) / 8];
+    return (b >> (7 - ((p - 1) % 8))) & 1;
+}
+
+void decodeSupport() {
+    if (byteAt(resp, 0) != 0x41 || byteAt(resp, 1) != curPid) { return; }
+    int base = curPid / 8;
+    for (int k = 0; k < 4; k++) {
+        int b = byteAt(resp, 2 + k);
+        if (b >= 0) { sup[base + k] = b; }
+    }
+    if (curPid == 0) { ecuOk = 1; }
+}
+
+void decodePid() {
+    int i = curIdx;
+    have[i] = 0;
+    if (byteAt(resp, 0) != 0x41 || byteAt(resp, 1) != curPid) { return; }
+    int a = byteAt(resp, 2);
+    int b = byteAt(resp, 3);
+    if (a < 0) { return; }
+    int p = curPid;
+    int v = 0;
+    if (p == 0x0C) {
+        if (b < 0) { return; }
+        v = (a * 256 + b) / 4;
+    } else if (p == 0x0D || p == 0x0B) {
+        v = a;
+    } else if (p == 0x05 || p == 0x0F || p == 0x5C || p == 0x46) {
+        v = a - 40;
+    } else if (p == 0x04 || p == 0x11 || p == 0x2F) {
+        v = a * 100 / 255;
+    } else if (p == 0x42) {
+        if (b < 0) { return; }
+        v = a * 256 + b;
+    } else if (p == 0x5E) {
+        if (b < 0) { return; }
+        v = (a * 256 + b) * 5;
+    }
+    val[i] = v;
+    have[i] = 1;
+}
+
+void decodeMil() {
+    if (byteAt(resp, 0) != 0x41 || byteAt(resp, 1) != 0x01) { return; }
+    int a = byteAt(resp, 2);
+    if (a < 0) { return; }
+    milOn = (a >> 7) & 1;
+    dtcCount = a & 127;
+    if (dtcCount != lastCount) {
+        lastCount = dtcCount;
+        if (dtcCount > 0) { wantDtc = 1; }
+    }
+}
+
+void decodeProto() {
+    int c = resp[0];
+    if (c == 65) { c = resp[1]; }
+    isCan = 0;
+    if (c >= 54 && c <= 57) { isCan = 1; }
+}
+
+void decodeDtc(char t[]) {
+    int nb = strlen(t) / 2;
+    int s = 1;
+    if (isCan) { s = 2; }
+    for (int i = s; i + 1 < nb; i += 2) {
+        int b1 = byteAt(t, i);
+        int b2 = byteAt(t, i + 1);
+        if (b1 < 0 || b2 < 0) { break; }
+        if (b1 == 0 && b2 == 0) { break; }
+        if (strlen(dtcTxt) > 80) { break; }
+        int ty = b1 >> 6;
+        if (ty == 0) { strcat(dtcTxt, "P"); }
+        else if (ty == 1) { strcat(dtcTxt, "C"); }
+        else if (ty == 2) { strcat(dtcTxt, "B"); }
+        else { strcat(dtcTxt, "U"); }
+        char c[8];
+        c[0] = 48 + ((b1 >> 4) & 3);
+        c[1] = hc(b1 & 15);
+        c[2] = hc((b2 >> 4) & 15);
+        c[3] = hc(b2 & 15);
+        c[4] = 32;
+        c[5] = 0;
+        strcat(dtcTxt, c);
+        dtcN++;
+    }
+}
+
+int g(int off) { return ev[EV_BASE + off]; }
+
+void evDecode() {
+    evHave = 0;
+    if (evn < EV_BASE + 28) { return; }
+    if (ev[0] != 0x62 || ev[1] != 0x01 || ev[2] != 0x01) { return; }
+    evVal[0] = g(EV_SOC) / 2;
+    int c = g(EV_CUR) * 256 + g(EV_CUR + 1);
+    if (c > 32767) { c = c - 65536; }
+    evVal[1] = c;
+    evVal[2] = g(EV_VOLT) * 256 + g(EV_VOLT + 1);
+    int t1 = g(EV_TMAX);
+    int t2 = g(EV_TMIN);
+    if (t1 > 127) { t1 = t1 - 256; }
+    if (t2 > 127) { t2 = t2 - 256; }
+    evVal[3] = t1;
+    evVal[4] = t2;
+    evVal[5] = g(EV_CVMAX) * 20;
+    evVal[6] = g(EV_CVMIN) * 20;
+    evVal[7] = evVal[2] * evVal[1] / 100;
+    evHave = 1;
+}
+
+// one line of a multi-frame answer: "03E" (total length), "0: 62 01 01 ..", "1: .." or a single frame
+void evLine(char t[]) {
+    int n = strlen(t);
+    int p = strFind(t, ":");
+    int s0 = 0;
+    if (p >= 0) { s0 = p + 1; }
+    else if (n == 3) { return; }
+    if (strcmp(t, "NODATA") == 0) { nodata = 1; return; }
+    for (int i = s0; i + 1 < n; i += 2) {
+        int h = hx(t[i]);
+        int l = hx(t[i + 1]);
+        if (h < 0 || l < 0) { return; }
+        if (evn < 80) { ev[evn] = h * 16 + l; evn++; }
+    }
+}
+
+// raw dump of the last answer: one line per request in /obd_raw.txt, and the start of it as the command answer
+void rawDump() {
+    char ts[24];
+    timeStamp(ts);
+    int k = 0;
+    for (int i = 0; i < evn; i++) {
+        if (k < 250) {
+            rawb[k] = hc((ev[i] >> 4) & 15);
+            rawb[k + 1] = hc(ev[i] & 15);
+            rawb[k + 2] = 32;
+            k = k + 3;
+        }
+    }
+    rawb[k] = 0;
+    int f = fileOpen("/obd_raw.txt", 2);
+    if (f >= 0) {
+        sprintf(lb, "%d %s %s %s : %d bytes: ", tasm_uptime, ts, rqHdr, rqCmd, evn);
+        fileWrite(f, lb, strlen(lb));
+        fileWrite(f, rawb, strlen(rawb));
+        char nl[2];
+        nl[0] = 10;
+        nl[1] = 0;
+        fileWrite(f, nl, 1);
+        fileClose(f);
+    }
+}
+
+// one text line of the adapter's answer (spaces and case do not matter)
+void onLine() {
+    char t[64];
+    int n = 0;
+    int allhex = 1;
+    for (int i = 0; i < lnn; i++) {
+        int c = ln[i];
+        if (c != 32) {
+            if (c >= 97 && c <= 122) { c = c - 32; }
+            if (hx(c) < 0) { allhex = 0; }
+            t[n] = c;
+            n++;
+        }
+    }
+    t[n] = 0;
+    if (n == 0) { return; }
+    if (kind == 6) { evLine(t); return; }
+    if (allhex == 0) {
+        if (strcmp(t, "NODATA") == 0) { nodata = 1; }
+        else if (strFind(t, "UNABLE") >= 0 || strFind(t, "ERROR") >= 0 || strFind(t, "STOPPED") >= 0) { failed = 1; }
+        return;
+    }
+    if (kind == 3) {
+        int m = byteAt(t, 0);
+        if (m == 0x43 || m == 0x47) { decodeDtc(t); }
+        return;
+    }
+    strcpy(resp, t);
+}
+
+// the '>' prompt: the adapter is ready for the next command
+void onDone() {
+    if (waiting == 0) { return; }
+    waiting = 0;
+    errs = 0;
+    if (kind == 1) { decodePid(); }
+    else if (kind == 2) { decodeSupport(); }
+    else if (kind == 4) { decodeMil(); }
+    else if (kind == 5) { decodeProto(); }
+    else if (kind == 6) {
+        if (rqDecode) { evDecode(); }
+        if (rqRaw) { rawDump(); }
+    }
+    kind = 0;
+}
+
+void feed(int ch) {
+    if (ch == 62) { onDone(); return; }
+    if (ch == 13 || ch == 10) {
+        if (lnn > 0) { onLine(); }
+        lnn = 0;
+        return;
+    }
+    if (lnn < 62) {
+        ln[lnn] = ch;
+        lnn++;
+        ln[lnn] = 0;
+    }
+}
+
+// ---------------------------------------------------------------- simulated adapter
+int tri(int t, int p) {
+    int m = t % (2 * p);
+    if (m > p) { m = 2 * p - m; }
+    return m;
+}
+
+void simStr(char s[]) {
+    int n = strlen(s);
+    for (int i = 0; i < n; i++) { feed(s[i]); }
+}
+
+void simHex(int v) {
+    feed(32);
+    feed(hc((v >> 4) & 15));
+    feed(hc(v & 15));
+}
+
+void simEnd() {
+    feed(13);
+    feed(13);
+    feed(62);
+}
+
+void simPid(int p) {
+    int t = millis() / 100;
+    int spd = tri(t, 300) * 120 / 300;
+    int rpm = 800 + spd * 25 + tri(t, 20) * 10;
+    int a = 0;
+    int b = -1;
+    if (p == 0x0C) { a = (rpm * 4) / 256; b = (rpm * 4) % 256; }
+    else if (p == 0x0D) { a = spd; }
+    else if (p == 0x05) { a = 40 + 60 + tri(t, 600) / 20; }
+    else if (p == 0x04) { a = (20 + tri(t, 50)) * 255 / 100; }
+    else if (p == 0x11) { a = (10 + tri(t, 40)) * 255 / 100; }
+    else if (p == 0x0B) { a = 30 + tri(t, 40); }
+    else if (p == 0x0F) { a = 40 + 18; }
+    else if (p == 0x42) { int mv = 13800 + tri(t, 30); a = mv / 256; b = mv % 256; }
+    else if (p == 0x5C) { a = 40 + 85; }
+    else if (p == 0x2F) { a = 62 * 255 / 100; }
+    else if (p == 0x46) { a = 40 + 7; }
+    else if (p == 0x5E) { int fr = 400 + tri(t, 200); a = fr / 256; b = fr % 256; }
+    simStr("41");
+    simHex(p);
+    simHex(a);
+    if (b >= 0) { simHex(b); }
+    simEnd();
+}
+
+void simEv() {
+    int d[44];
+    for (int i = 0; i < 44; i++) { d[i] = 0; }
+    int t = millis() / 100;
+    d[0] = 0x62; d[1] = 0x01; d[2] = 0x01;
+    d[EV_BASE + EV_SOC] = (64 - tri(t, 300) / 20) * 2;
+    int cur = (tri(t, 300) - 100) * 3 / 2;
+    int cv = cur * 10;
+    if (cv < 0) { cv = cv + 65536; }
+    d[EV_BASE + EV_CUR] = cv / 256;
+    d[EV_BASE + EV_CUR + 1] = cv % 256;
+    int vv = 3550 + tri(t, 300) / 3;
+    d[EV_BASE + EV_VOLT] = vv / 256;
+    d[EV_BASE + EV_VOLT + 1] = vv % 256;
+    d[EV_BASE + EV_TMAX] = 24;
+    d[EV_BASE + EV_TMIN] = 22;
+    d[EV_BASE + EV_CVMAX] = 202;
+    d[EV_BASE + EV_CVMIN] = 200;
+    simStr("02B");
+    feed(13);
+    int line = 0;
+    int i = 0;
+    while (i < 43) {
+        feed(48 + line);
+        feed(58);
+        for (int k = 0; k < 7; k++) {
+            if (i < 43) { simHex(d[i]); i++; }
+        }
+        feed(13);
+        line++;
+    }
+    simEnd();
+}
+
+void simReply() {
+    if (strcmp(tx, "ATZ\r") == 0) { simStr("ELM327 v1.5"); simEnd(); return; }
+    if (strcmp(tx, "ATDPN\r") == 0) { simStr("A6"); simEnd(); return; }
+    if (strFind(tx, "AT") == 0) { simStr("OK"); simEnd(); return; }
+    if (strcmp(tx, "0100\r") == 0) { simStr("41 00 BE 3F A8 13"); simEnd(); return; }
+    if (strcmp(tx, "0120\r") == 0) { simStr("41 20 00 02 00 01"); simEnd(); return; }
+    if (strcmp(tx, "0140\r") == 0) { simStr("41 40 44 00 00 14"); simEnd(); return; }
+    if (strcmp(tx, "0101\r") == 0) { simStr("41 01 81 07 E5 00"); simEnd(); return; }
+    if (strcmp(tx, "03\r") == 0) { simStr("43 01 01 33"); simEnd(); return; }
+    if (strcmp(tx, "220101\r") == 0) { simEv(); return; }
+    if (strcmp(tx, "07\r") == 0) { simStr("47 00"); simEnd(); return; }
+    if (tx[0] == 48 && tx[1] == 49) { simPid(byteAt(tx, 1)); return; }
+    simStr("?");
+    simEnd();
+}
+
+// ---------------------------------------------------------------- transport
+void go() {
+    resp[0] = 0;
+    nodata = 0;
+    failed = 0;
+    lnn = 0;
+    waiting = 1;
+    tsent = millis();
+    if (simulate) { simReply(); }
+    else { bleSppWrite(OBD_WRITE, tx, strlen(tx)); }
+}
+
+void setTarget() {
+    mac[0] = (macA >> 16) & 255;
+    mac[1] = (macA >> 8) & 255;
+    mac[2] = macA & 255;
+    mac[3] = (macB >> 16) & 255;
+    mac[4] = (macB >> 8) & 255;
+    mac[5] = macB & 255;
+    bleSppTarget(mac, 0, OBD_SVC);
+}
+
+void connectBle() {
+    if (macA == 0 && macB == 0) { delay(1000); return; }
+    if (!bleSppConnect()) { delay(3000); return; }
+    if (!bleSppSub(OBD_NOTIFY)) { delay(3000); return; }
+    st = 1;
+    step = 0;
+    waiting = 0;
+}
+
+void pumpBle() {
+    char rb[64];
+    int n = bleSppAvailable();
+    if (n > 0) {
+        if (n > 63) { n = 63; }
+        int got = bleSppRead(rb, n);
+        for (int i = 0; i < got; i++) { feed(rb[i]); }
+    }
+}
+
+// ---------------------------------------------------------------- command sequencing
+void initStep() {
+    kind = 0;
+    tmoLim = TMO_CMD;
+    if (step == 0) { strcpy(tx, "ATZ\r"); tmoLim = TMO_SLOW; ecuOk = 0; }
+    else if (step == 1) { strcpy(tx, "ATE0\r"); }
+    else if (step == 2) { strcpy(tx, "ATL0\r"); }
+    else if (step == 3) { strcpy(tx, "ATS0\r"); }
+    else if (step == 4) { strcpy(tx, "ATH0\r"); }
+    else if (step == 5) { strcpy(tx, "ATSP0\r"); }
+    else if (step == 6) { strcpy(tx, "0100\r"); kind = 2; curPid = 0; tmoLim = TMO_SLOW; }
+    else if (step == 7) {
+        if (ecuOk == 0) { delay(2500); step = 6; return; }
+        strcpy(tx, "ATDPN\r");
+        kind = 5;
+    }
+    else if (step == 8) {
+        if (supp(32)) { strcpy(tx, "0120\r"); kind = 2; curPid = 32; }
+        else { step = 10; return; }
+    }
+    else if (step == 9) {
+        if (supp(64)) { strcpy(tx, "0140\r"); kind = 2; curPid = 64; }
+        else { step = 10; return; }
+    }
+    else if (step == 10) { strcpy(tx, "0101\r"); kind = 4; }
+    else { st = 2; tick = 0; return; }
+    step++;
+    go();
+}
+
+void sendPid(int idx) {
+    curIdx = idx;
+    curPid = pid[idx];
+    kind = 1;
+    tx[0] = 48;
+    tx[1] = 49;
+    tx[2] = hc((curPid >> 4) & 15);
+    tx[3] = hc(curPid & 15);
+    tx[4] = 13;
+    tx[5] = 0;
+    tmoLim = TMO_CMD;
+    go();
+}
+
+void logEvent(char what[]) {
+    if (logOn == 0) { return; }
+    char ts[24];
+    char path[24];
+    timeStamp(ts);
+    sprintf(path, "/obd_%d.csv", boots);
+    sprintf(lb, "#%s,%d,%s,%s\n", what, tasm_uptime, ts, dtcTxt);
+    int f = fileOpen(path, 2);
+    if (f < 0) { logErr++; return; }
+    fileWrite(f, lb, strlen(lb));
+    fileClose(f);
+}
+
+// header switch + request + header restore, as three commands in a row
+void rqStep() {
+    kind = 0;
+    tmoLim = TMO_CMD;
+    if (rqPhase == 0) {
+        strcpy(tx, "ATSH");
+        strcat(tx, rqHdr);
+        strcat(tx, "\r");
+        rqPhase = 1;
+        go();
+        return;
+    }
+    if (rqPhase == 1) {
+        strcpy(tx, rqCmd);
+        strcat(tx, "\r");
+        kind = 6;
+        evn = 0;
+        rqPhase = 2;
+        tmoLim = TMO_SLOW;
+        go();
+        return;
+    }
+    strcpy(tx, "ATSH7DF\r");
+    rqPhase = 0;
+    wantRq = 0;
+    go();
+}
+
+void pollStep() {
+    kind = 0;
+    tmoLim = TMO_CMD;
+    if (wantRq) { rqStep(); return; }
+    if (wantDtc) {
+        if (dtcPhase == 0) {
+            dtcTxt[0] = 0;
+            dtcN = 0;
+            strcpy(tx, "03\r");
+            kind = 3;
+            dtcPhase = 1;
+            go();
+            return;
+        }
+        if (dtcPhase == 1) {
+            strcpy(tx, "07\r");
+            kind = 3;
+            dtcPhase = 2;
+            go();
+            return;
+        }
+        dtcPhase = 0;
+        wantDtc = 0;
+        logEvent("DTC");
+        return;
+    }
+    tick++;
+    if (evOn) {
+        evTick++;
+        if (evTick >= 12) {
+            evTick = 0;
+            strcpy(rqHdr, "7E4");
+            strcpy(rqCmd, "220101");
+            rqDecode = 1;
+            rqRaw = 0;
+            wantRq = 1;
+            rqPhase = 0;
+            return;
+        }
+    }
+    if (tick % 50 == 0) {
+        strcpy(tx, "0101\r");
+        kind = 4;
+        go();
+        return;
+    }
+    int idx = -1;
+    if (tick % 2 == 0) {
+        fast = 1 - fast;
+        if (supp(pid[fast])) { idx = fast; }
+    }
+    if (idx < 0) {
+        for (int k = 0; k < NPID; k++) {
+            slowIdx++;
+            if (slowIdx >= NPID) { slowIdx = 2; }
+            if (supp(pid[slowIdx])) { idx = slowIdx; break; }
+        }
+    }
+    if (idx < 0) { idx = 0; }
+    sendPid(idx);
+}
+
+void TaskLoop() {
+    if (simulate == 0) {
+        if (st == 0) { connectBle(); return; }
+        if (!bleSppState()) { st = 0; waiting = 0; return; }
+        pumpBle();
+    } else if (st == 0) {
+        st = 1;
+        step = 0;
+        waiting = 0;
+    }
+    if (waiting) {
+        if (millis() - tsent > tmoLim) {
+            waiting = 0;
+            kind = 0;
+            errs++;
+            if (errs > 5) { errs = 0; st = 1; step = 0; }
+        }
+        delay(10);
+        return;
+    }
+    if (st == 1) { initStep(); }
+    else { pollStep(); }
+    delay(5);
+}
+
+// ---------------------------------------------------------------- log + web
+void EverySecond() {
+    if (logOn == 0 || st != 2) { return; }
+    char ts[24];
+    char path[24];
+    char t[16];
+    timeStamp(ts);
+    sprintf(path, "/obd_%d.csv", boots);
+    int f = fileOpen(path, 2);
+    if (f < 0) { logErr++; return; }
+    if (hdrDone == 0) {
+        strcpy(lb, "uptime_s,time,rpm,speed_kmh,coolant_C,load_pct,throttle_pct,map_kpa,intake_C,volt_mV,oil_C,fuel_pct,ambient_C,fuel_rate_cL_h,soc_pct,pack_dA,pack_dV,tmax_C,tmin_C,cellmax_mV,cellmin_mV,power_W\n");
+        fileWrite(f, lb, strlen(lb));
+        hdrDone = 1;
+    }
+    sprintf(lb, "%d,%s", tasm_uptime, ts);
+    for (int i = 0; i < NPID; i++) {
+        if (have[i]) { sprintf(t, ",%d", val[i]); }
+        else { strcpy(t, ","); }
+        strcat(lb, t);
+    }
+    for (int i = 0; i < 8; i++) {
+        if (evHave) { sprintf(t, ",%d", evVal[i]); }
+        else { strcpy(t, ","); }
+        strcat(lb, t);
+    }
+    strcat(lb, "\n");
+    fileWrite(f, lb, strlen(lb));
+    fileClose(f);
+    logLines++;
+}
+
+void rowInt(char name[], int i, char unit[]) {
+    if (have[i]) {
+        sprintf(wb, "{s}%s{m}%d %s{e}", name, val[i], unit);
+        webSend(wb);
+    }
+}
+
+void WebCall() {
+    char s1[40];
+    if (st == 2) { strcpy(s1, "connected"); }
+    else if (st == 1) { strcpy(s1, "starting up"); }
+    else { strcpy(s1, "connecting..."); }
+    if (simulate) { strcat(s1, " (simulated)"); }
+    sprintf(wb, "{s}OBD adapter{m}%s{e}", s1);
+    webSend(wb);
+    if (st == 2) {
+        rowInt("Engine speed", 0, "rpm");
+        rowInt("Vehicle speed", 1, "km/h");
+        rowInt("Coolant", 2, "C");
+        rowInt("Engine load", 3, "%");
+        rowInt("Throttle", 4, "%");
+        rowInt("Intake pressure", 5, "kPa");
+        rowInt("Intake air", 6, "C");
+        if (have[7]) { sprintf(wb, "{s}Battery{m}%d.%d V{e}", val[7] / 1000, (val[7] % 1000) / 100); webSend(wb); }
+        rowInt("Oil temperature", 8, "C");
+        rowInt("Fuel level", 9, "%");
+        rowInt("Outside", 10, "C");
+        if (have[11]) { sprintf(wb, "{s}Fuel rate{m}%d.%d L/h{e}", val[11] / 100, (val[11] % 100) / 10); webSend(wb); }
+        if (evHave) {
+            sprintf(wb, "{s}Battery charge{m}%d %%{e}", evVal[0]);
+            webSend(wb);
+            sprintf(wb, "{s}Battery power{m}%d.%d kW{e}", evVal[7] / 1000, (abs(evVal[7]) % 1000) / 100);
+            webSend(wb);
+            sprintf(wb, "{s}Pack{m}%d.%d V, %d.%d A{e}", evVal[2] / 10, evVal[2] % 10, evVal[1] / 10, abs(evVal[1]) % 10);
+            webSend(wb);
+            sprintf(wb, "{s}Battery temperature{m}%d ... %d C{e}", evVal[4], evVal[3]);
+            webSend(wb);
+            sprintf(wb, "{s}Cells{m}%d ... %d mV (diff %d){e}", evVal[6], evVal[5], evVal[5] - evVal[6]);
+            webSend(wb);
+        }
+        char m1[96];
+        if (dtcCount == 0) { strcpy(m1, "none"); }
+        else if (dtcTxt[0] == 0) { sprintf(m1, "%d stored (not read yet)", dtcCount); }
+        else { strcpy(m1, dtcTxt); }
+        if (milOn) { sprintf(wb, "{s}Fault codes (lamp ON){m}%s{e}", m1); }
+        else { sprintf(wb, "{s}Fault codes{m}%s{e}", m1); }
+        webSend(wb);
+    }
+    sprintf(wb, "{s}Log{m}%d rows, %d errors, /obd_%d.csv{e}", logLines, logErr, boots);
+    webSend(wb);
+    webToggle(logOn, "Logging on|Logging off");
+    webSend("<button onclick=\"fetch('/cm?cmnd=OBD%20DTC')\">Read fault codes</button> ");
+    webSend("<button onclick=\"fetch('/cm?cmnd=Time%20'+Math.floor(Date.now()/1000)).then(function(){return fetch('/cm?cmnd=OBD%20TIMEMARK')}).then(function(){location.reload()})\">Set time from phone</button>");
+}
+
+void Command(char c[]) {
+    char c2[40];
+    if (c[0] == 32) { strSub(c2, c, 1, 0); } else { strcpy(c2, c); }
+    for (int i = 0; i < strlen(c2); i++) {
+        if (c2[i] >= 97 && c2[i] <= 122) { c2[i] = c2[i] - 32; }
+    }
+    if (strcmp(c2, "DTC") == 0) {
+        wantDtc = 1;
+        responseCmnd("reading fault codes");
+    } else if (strcmp(c2, "TIMEMARK") == 0) {
+        logEvent("TIME");
+        responseCmnd("time mark written");
+    } else if (strFind(c2, "EV ") == 0) {
+        char v[8];
+        strSub(v, c2, 3, 0);
+        evOn = strToInt(v);
+        evHave = 0;
+        if (evOn) { responseCmnd("battery values on"); } else { responseCmnd("battery values off"); }
+    } else if (strFind(c2, "RAW ") == 0) {
+        char h[8];
+        char r[16];
+        strToken(h, c2, 32, 2);
+        strToken(r, c2, 32, 3);
+        if (strlen(h) < 3 || strlen(r) < 2) { responseCmnd("usage: OBD RAW 7E4 220101"); return; }
+        if (st != 2) { responseCmnd("not connected"); return; }
+        strcpy(rqHdr, h);
+        strcpy(rqCmd, r);
+        rqDecode = 0;
+        rqRaw = 1;
+        rqPhase = 0;
+        wantRq = 1;
+        responseCmnd("raw request queued, see /obd_raw.txt");
+    } else if (strFind(c2, "MAC") == 0) {
+        if (strlen(c2) < 21) { responseCmnd("usage: OBD MAC aa:bb:cc:dd:ee:ff"); return; }
+        int b[6];
+        for (int k = 0; k < 6; k++) { b[k] = hx(c2[4 + 3 * k]) * 16 + hx(c2[5 + 3 * k]); }
+        macA = b[0] * 65536 + b[1] * 256 + b[2];
+        macB = b[3] * 65536 + b[4] * 256 + b[5];
+        if (simulate == 0) { bleSppClose(); setTarget(); st = 0; }
+        responseCmnd("adapter address stored");
+    } else {
+        sprintf(cb, "st=%d step=%d ecu=%d can=%d rpm=%d speed=%d codes=%d mil=%d rows=%d err=%d sim=%d ev=%d soc=%d", st, step, ecuOk, isCan, val[0], val[1], dtcCount, milOn, logLines, logErr, simulate, evOn, evVal[0]);
+        responseCmnd(cb);
+    }
+}
+
+void CleanUp() {
+    if (simulate == 0) { bleSppClose(); }
+}
+
+int main() {
+    boots++;
+    if (first == 0) { first = 1; logOn = 1; }
+    if (evInit == 0) { evInit = 1; evOn = EV_DEFAULT; }
+    pid[0] = 0x0C; pid[1] = 0x0D; pid[2] = 0x05; pid[3] = 0x04;
+    pid[4] = 0x11; pid[5] = 0x0B; pid[6] = 0x0F; pid[7] = 0x42;
+    pid[8] = 0x5C; pid[9] = 0x2F; pid[10] = 0x46; pid[11] = 0x5E;
+    simulate = SIM;
+    addCommand("OBD");
+    if (simulate == 0) { setTarget(); }
+    return 0;
+}
