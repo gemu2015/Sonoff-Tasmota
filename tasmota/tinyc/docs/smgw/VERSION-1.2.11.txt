@@ -1,12 +1,12 @@
-SMGW-Leser Version 1.2.9 (Stand 14.12.2026) - alle Dateien als ein Download (Zip im Release), IDE-Hinweise
+SMGW-Leser Version 1.2.11 (Stand 18.12.2026) - alle Dateien als ein Download (Zip im Release), IDE-Hinweise
 ========================================================================================
 Auf die SD-Karte (Hauptverzeichnis, GENAU diese Namen, ohne Versionsnummer):
-  smgw.html.gz           Leserseite                          Pflicht   (NEU 1.2.9: Ladefehler sichtbar)
+  smgw.html.gz           Leserseite                          Pflicht   (NEU 1.2.11: kW-Spalten "berechnet", 23:45 sofort)
   smgw_kosten.html.gz    Kostenseite                         nur mit Stromkosten   (unveraendert seit 1.2.8: 14a Modul 3 je Quartal)
   tinyc_ide.html.gz      TinyC-IDE (mit Webpasswort-Abfrage) Pflicht   (NEU Release 1.6.83: Schliessen bei smgw.local)
 
 In die TinyC-IDE laden (bleiben auf dem PC):
-  slot0-smgw_1.1.8.tc         Slot 0, Autostart  (unveraendert seit 1.2.6)
+  slot0-smgw_1.1.9.tc         Slot 0, Autostart  (NEU 1.2.11: Zaehlerstaende per MQTT)
   slot1-smgwweb_1.1.0.tc      Slot 1, Autostart  (unveraendert)
   slot2-smgwkosten_1.1.1.tc   Slot 2, Autostart  (unveraendert, nur mit Stromkosten)
 
@@ -18,6 +18,31 @@ Firmware: FERTIG im Release "testing" (ESP32-S3-ETH): tinyc32s3-eth-smgw.factory
 
 Download  : am einfachsten tinyc32s3-eth-smgw-dateien.zip aus dem Release "testing" (Ordner 1-SD-Karte,
             2-TinyC-IDE-Slots). Einzeln von GitHub: Windows haengt an .tc oft .txt an -> entfernen (Anleitung 5.1).
+
+Neu in 1.2.11 (18.12.2026) - Slot 0, Leserseite und Anleitung (ANLEITUNG-SMGW-Leser_1.2.11.pdf ersetzt _1.2.9.pdf).
+  Slot 0: slot0-smgw_1.1.9 (ersetzt 1.1.8) - Zaehlerstaende per MQTT. JsonCall haengt an die Tasmota-Telemetrie
+    (tele/<Topic>/SENSOR, alle TelePeriod Sekunden, Vorgabe 300) einen Block "SMGW" an:
+      "SMGW":{"Zeit":"JJJJ-MM-TT hh:mm","Bezug_kWh":...,"Einspeisung_kWh":...,"Leistung_Bezug_W":...,"Leistung_Einspeisung_W":...}
+    Zeit = Zeitpunkt des letzten Zaehlerstands von heute (Zaehler 1); kWh = Zaehlerstaende 1.8.0/2.8.0 wie vom Gateway;
+    Leistung = mittlere Leistung der letzten Viertelstunde (Differenz zur Viertelstunde davor x 4), das Gateway liefert
+    keine Momentanleistung. Fehlende Werte (z. B. keine Einspeisung) werden weggelassen. Die Werte aendern sich nach jedem
+    Takt-Abruf des laufenden Tages ("Takt heute" noetig, z. B. 60 min); nach dem Start vorbelegt aus /smgw_heute.txt.
+    Nur Zaehler 1; ein zweiter Zugang erscheint nicht. Ohne eingetragenen MQTT-Broker laeuft alles wie bisher.
+    Log beim Start: "SMG: SMGW-Leser 1.1.9 startet ...". Sonst unveraendert gegenueber 1.1.8.
+  Leserseite: smgw.html 1.2.11 (1.2.10 gab es nur als Zwischenstand):
+  - Tabelle der Viertelstunden: Leistungsspalten heissen "Bezug kW (berechnet)" / "Einsp. kW (berechnet)", mit Hinweis
+    beim Darueberfahren (Zaehlerdifferenz der Viertelstunde x 4). Die kWh-Spalten bleiben.
+  - Letzter gespeicherter Tag: sein Folgetag steht erst nach dem Tagesabruf 00:20 in der Tagesliste. Den 00:00-Wert des
+    Folgetages holt die Seite jetzt aus smgw_heute.txt - die letzte Viertelstunde 23:45-24:00 und die Tagessumme sind
+    sofort vollstaendig.
+  - Reiter Status, Zeile "Seite": 1.2.11.
+  Getestet am Leser des Verfassers: slot0 1.1.9 seit 17.12.2026, MQTT-Werte ueber Nacht lueckenlos jede Stunde in Home
+    Assistant (Zaehlerstand steigt gleichmaessig, Tageswechsel sauber); Seite 1.2.11 seit 17.12.2026.
+  Anleitung 1.2.11: Kasten "Neu in Version 1.2.11"; Abschnitt 1 Punkt MQTT; Abschnitt 5 Dateiname slot0-smgw_1.1.9;
+    neuer Abschnitt 9.7 "MQTT und Home Assistant" (Felder, Takt, TelePeriod, Beispiel configuration.yaml, Energie-Dashboard).
+  Kostenseite, Slot 1, Slot 2, Firmware: unveraendert.
+  Hinweis Zip im Release: tinyc32s3-eth-smgw-dateien.zip enthaelt slot0-smgw_1.1.9.tc und smgw.html(.gz) 1.2.11 erst,
+    wenn sie neu gepackt ist.
 
 Neu in 1.2.9 (14.12.2026) - Leserseite und Anleitung (ANLEITUNG-SMGW-Leser_1.2.9.pdf ersetzt _1.2.8.pdf).
   Anlass: Forum - die Seite zeigte bei Ladefehlern still "keine Daten", und ein abgebrochenes Logbuch sah aus wie ein leeres.
@@ -218,12 +243,12 @@ Kostenseite (smgw_kosten.html 1.2.0):
               5 neue Bilder 12-16, Reitername "Tarife & 14a Module").
 
 md5:
-  b75605069f40f6af994518dd035aa52f *slot0-smgw_1.1.8.tc
+  54949c8b7006da431fa3518bc5b0a5e4 *slot0-smgw_1.1.9.tc
   a1c82ca5160692ae4b84baf103764abe *slot1-smgwweb_1.1.0.tc
   da61c099aabf753c6fb2a88114819f33 *slot2-smgwkosten_1.1.1.tc
-  254bbbedaa931bb01aa6c22da7ab780c *smgw.html
-  31766f45eb85406ceefcfd09c916233b *smgw.html.gz
+  10dc0c0043a91f9587a9560eee31f568 *smgw.html
+  c5c352d3b6ab66434c73cc013c4f68fe *smgw.html.gz
   ef35386582d0c5e3c6c334ffc83c70f1 *smgw_kosten.html
   276bac52797324a10043f15213f0e57f *smgw_kosten.html.gz
-  71cecd0f0cb787df0fff42b1a703dd3a *ANLEITUNG-SMGW-Leser_1.2.9.pdf
+  093905022e5d67df613d7aa677dcadfc *ANLEITUNG-SMGW-Leser_1.2.11.pdf
   026fc5be9d110440eb76f394eb611273 *Muster-15min-Werte_1.0.1.xlsx

@@ -53,6 +53,13 @@ h1{font-size:22px;margin:0;font-weight:650}
 /* v075 15.11.2026 (meierchen006, Mockup 2026-11-15--1600 Variante B in den Farben von A): Seitenwahl SMGW-Leser / Stromkosten
    als Karteireiter in eigener Zeile, Reiterleiste als gruenes Band darunter. */
 /* v077 16.11.2026 (meierchen006): Excel / Power Query als Knopf "Excel" rechts in der Reiterzeile, Karte darunter (vorher unter Einstellungen) */
+/* SMGW-Leser smgw.html Version 1.2.11 (17.12.2026, meierchen006): Beim letzten gespeicherten Tag fehlte bis 00:20 (Folgetag noch nicht
+   in der Tagesliste) der Zaehlerstand 24:00 -> Zeile 23:45-24:00 ohne Differenz/Leistung, Tagessumme ohne letzte Viertelstunde.
+   Jetzt kommt der 00:00-Wert aus smgw_heute.txt (ladeTage). Sonst wie 1.2.10.
+*/
+/* SMGW-Leser smgw.html Version 1.2.10 (17.12.2026, meierchen006): Viertelstunden-Tabelle - Leistungsspalten heissen "Bezug kW (berechnet)" /
+   "Einsp. kW (berechnet)" (Energie der Viertelstunde x 4 = Mittel, keine Momentanleistung; title-Hinweis). Sonst wie 1.2.9.
+*/
 /* SMGW-Leser smgw.html Version 1.2.9 (13.12.2026, meierchen006, Mockup 2026-12-13 "so aendern"): Ladefehler sichtbar statt still
    "keine Daten" - Kopf: roter Kasten, wenn die Tagesliste nicht ankommt (keine Antwort/HTTP-Fehler) oder leer ist, obwohl der Leser
    "gespeichert bis" meldet (/smgwf liefert fuer eine fehlende Datei eine LEERE Antwort, kein 404); Reiter Tag: Monatsdatei/heute nicht
@@ -667,6 +674,14 @@ async function ladeTage(){
     // 1.2.6: Einspeisung darf fehlen (Gateway ohne 2.8.0) - dann bleibt e1 leer, der Bezug zaehlt trotzdem bis 00:00
     if (f && f.b0 != null){ t.b1 = f.b0; t.e1 = f.e0; t.ganz = true; } else { t.ganz = false; }
   });
+  // 1.2.11: letzter gespeicherter Tag - sein Folgetag steht erst nach 00:20 in der Tagesliste. Den 00:00-Wert gibt es aber
+  // schon in smgw_heute.txt (erste Zeile des laufenden Tages) -> letzte Viertelstunde und Tagessumme sofort vollstaendig.
+  const letzter = ST.tage.length ? ST.tage[ST.tage.length - 1] : null;
+  if (letzter && !letzter.ganz){
+    if (ST.heute === null) await ladeHeute();
+    const z = (ST.heute || []).find(f => f[0].startsWith(addDays(letzter.d, 1) + ' 00:00'));
+    if (z && fl(z[1]) != null){ letzter.b1 = fl(z[1]); letzter.e1 = fl(z[2]); letzter.ganz = true; letzter.ausHeute = true; }
+  }
 }
 // 1.2.9: ein fehlgeschlagener Monat wird NICHT als leer gemerkt (vorher bis zum Neuladen der Seite "keine Daten");
 // ST.monFehler[ym] = Grund, solange der letzte Versuch fehlschlug. Leere Antwort = Datei fehlt = wirklich keine Daten.
@@ -924,7 +939,7 @@ async function zeigeTag(iso){
   const herbst = dstHerbst(iso, 2);   // v072: letzter Sonntag im Oktober
   const fk = i => herbst && i === 11 ? 0.8 : 4;   // kWh -> kW: 75 min = 1,25 h
   const spanne = i => qSpanne(i) + (herbst && i === 11 ? ' (75 min, Zeitumstellung)' : '');
-  const tr = ['<tr><th>Viertelstunde</th><th>Zählerstand Bezug (Beginn)</th><th>Zählerstand Einsp. (Beginn)</th><th>Bezug kWh</th><th>Einsp. kWh</th><th>Bezug kW</th><th>Einsp. kW</th></tr>'];
+  const tr = ['<tr><th>Viertelstunde</th><th>Zählerstand Bezug (Beginn)</th><th>Zählerstand Einsp. (Beginn)</th><th>Bezug kWh</th><th>Einsp. kWh</th><th title="berechnet: Energie der Viertelstunde × 4 = mittlere Leistung, keine Momentanleistung">Bezug kW (berechnet)</th><th title="berechnet: Energie der Viertelstunde × 4 = mittlere Leistung, keine Momentanleistung">Einsp. kW (berechnet)</th></tr>'];
   for (let i = 0; i < 96; i++){
     const zeit = `${pad(Math.floor(i / 4))}:${pad((i % 4) * 15)}`;
     labels.push(zeit);
@@ -1558,7 +1573,7 @@ async function cmJson(c){
   try { const r = await fetch('/cm?cmnd=' + encodeURIComponent(c), {cache:'no-store'}); return await r.json(); }
   catch(e){ return null; }
 }
-const SEITE_VERSION = '1.2.9';   // 1.2.9 (13.12.): Ladefehler sichtbar (Kopf, Reiter Tag, Logbuch); 1.2.8 (13.12.): Knopf "Als PDF drucken" heisst "Drucken" (Papier oder PDF je nach Drucker); 1.2.7 (12.12.): Tabellen-Knoepfe gruen, Nummer stand seit 1.2.4 noch auf 1.2.3; 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (meierchen006 21.11.)
+const SEITE_VERSION = '1.2.11';   // 1.2.11 (17.12.): Tagesende des letzten gespeicherten Tages aus smgw_heute.txt (00:00 des Folgetages) - letzte Viertelstunde 23:45-24:00 und Tagessumme schon vor 00:20 vollstaendig; 1.2.10 (17.12.): Viertelstunden-Tabelle "Bezug kW (berechnet)" / "Einsp. kW (berechnet)" + Hinweis beim Darueberfahren; 1.2.9 (13.12.): Ladefehler sichtbar (Kopf, Reiter Tag, Logbuch); 1.2.8 (13.12.): Knopf "Als PDF drucken" heisst "Drucken" (Papier oder PDF je nach Drucker); 1.2.7 (12.12.): Tabellen-Knoepfe gruen, Nummer stand seit 1.2.4 noch auf 1.2.3; 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (meierchen006 21.11.)
 const gb = kb => (kb / 1048576).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' GB';
 const mb = kb => (kb / 1024).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' MB';
 const gr = kb => kb >= 1048576 ? gb(kb) : (kb >= 1024 ? mb(kb) : kb.toLocaleString('de-DE') + ' KB');   // passende Einheit

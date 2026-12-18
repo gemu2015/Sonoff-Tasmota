@@ -1,6 +1,11 @@
 // @name: SMGW-Leser
 // ============================================================================
-// slot0-smgw_1.1.8.tc - Smart Meter Gateway ueber die HAN-Schnittstelle auslesen
+// slot0-smgw_1.1.9.tc - Smart Meter Gateway ueber die HAN-Schnittstelle auslesen
+// Version 1.1.9 (17.12.2026): Zaehlerstaende per MQTT (JsonCall) - Zaehler 1, letzte Viertelstunde von heute, im Telemetrie-
+//                             Block "SMGW": Zeit, Bezug_kWh (1.8.0), Einspeisung_kWh (2.8.0), Leistung_Bezug_W und
+//                             Leistung_Einspeisung_W (Mittel der letzten Viertelstunde = Differenz zur Viertelstunde davor x 4).
+//                             Das Gateway liefert keine Momentanleistung. Nach dem Start aus /smgw_heute.txt vorbelegt; fehlende
+//                             Werte (z. B. keine Einspeisung) werden weggelassen.
 // Version 1.1.8 (08.12.2026): Tageszeile auch, wenn das Gateway nur EINEN der beiden Werte liefert (z. B. nur Bezug 1.8.0, keine
 //                             Einspeisung 2.8.0). Bis 1.1.7 kam eine Viertelstunde nur mit BEIDEN Werten in /smgw_tage.txt -
 //                             ohne Einspeisung entstand die Datei nie: "gespeichert bis" leer, Seite ohne Daten, und nach jedem
@@ -256,6 +261,22 @@ char pre[8];           // Anfang der Dateinamen: "smgw" (Zaehler 1) oder "smgw2"
 char zTag[4];          // Log-Zusatz: "" oder "2"
 char fnZ[32];          // Dateiname (global wegen TinyC-Falle lokales char[])
 char lzTag[12];        // 1.1.8: letzter Tag einer Monatsdatei (letzterTagIn)
+char jsB[220];         // 1.1.9: MQTT-Block (global wegen TinyC-Falle lokales char[])
+char jsZeit[20];       // 1.1.9: Zeit der letzten Viertelstunde "JJJJ-MM-TT hh:mm"
+char jsT[24];          // 1.1.9: Hilfsfeld Zahl
+char pZeit[20];        // 1.1.9: Zeit aus parseZeile
+float jsBez = 0.0;     // 1.1.9: Zaehlerstand Bezug 1.8.0 [kWh]
+float jsEin = 0.0;     // 1.1.9: Zaehlerstand Einspeisung 2.8.0 [kWh]
+float jsWB = 0.0;      // 1.1.9: Leistung Bezug [W], Mittel der letzten Viertelstunde
+float jsWE = 0.0;      // 1.1.9: Leistung Einspeisung [W]
+int  jsOk = 0;         // 1.1.9: 1 = Bezug vorhanden
+int  jsEinOk = 0;      // 1.1.9: 1 = Einspeisung vorhanden
+int  jsWBOk = 0;       // 1.1.9: 1 = Leistung Bezug berechnet
+int  jsWEOk = 0;       // 1.1.9: 1 = Leistung Einspeisung berechnet
+float pV1 = 0.0;       // 1.1.9: parseZeile Feld 1
+float pV2 = 0.0;       // 1.1.9: parseZeile Feld 2
+int  pOk1 = 0;
+int  pOk2 = 0;
 int  kette = 0;        // 1 = Zaehler 1 fertig, Zaehler 2 folgt (Status "aktiv" bleibt 1)
 int  nMid = 0;         // Eintraege der Zaehlerauswahl bei der letzten Anmeldung
 int  force2 = 0;       // SMGWAbruf fuer Zaehler 2
@@ -1143,6 +1164,88 @@ void speichereHeute() {
     if (h < 0) { return; }
     schreibeZeilen(h);
     fileClose(h);
+    if (zn == 1) { merkeJson(); }                // 1.1.9
+}
+
+// 1.1.9: letzte Viertelstunde von heute (Zaehler 1) fuer JsonCall merken. Leistung = Differenz zur Viertelstunde davor x 4.
+void merkeJson() {
+    int qe = -1;
+    for (int q = 0; q < 96; q++) { if (hv18[q] == 1 || hv28[q] == 1) { qe = q; } }
+    if (qe < 0) { return; }
+    sprintf(jsZeit, "%s %02d:%02d", tagA, qe / 4, (qe % 4) * 15);
+    jsOk = 0; jsEinOk = 0; jsWBOk = 0; jsWEOk = 0;
+    if (hv18[qe] == 1) { wertQ(1, qe); jsBez = strToFloat(X); jsOk = 1; }
+    if (hv28[qe] == 1) { wertQ(2, qe); jsEin = strToFloat(X); jsEinOk = 1; }
+    if (qe > 0) {
+        if (jsOk == 1 && hv18[qe - 1] == 1) { wertQ(1, qe - 1); jsWB = (jsBez - strToFloat(X)) * 4000.0; jsWBOk = 1; }
+        if (jsEinOk == 1 && hv28[qe - 1] == 1) { wertQ(2, qe - 1); jsWE = (jsEin - strToFloat(X)) * 4000.0; jsWEOk = 1; }
+    }
+    X[0] = 0;
+}
+
+// 1.1.9: Zeile X[a..e) "JJJJ-MM-TT hh:mm<TAB>bezug<TAB>einsp" -> pZeit, pV1/pOk1, pV2/pOk2
+void parseZeile(int a, int e) {
+    pOk1 = 0; pOk2 = 0; pZeit[0] = 0;
+    int t1 = -1; int t2 = -1;
+    for (int i = a; i < e; i++) {
+        if (X[i] == '\t') { if (t1 < 0) { t1 = i; } else { if (t2 < 0) { t2 = i; } } }
+    }
+    if (t1 < 0 || t1 - a > 19) { return; }
+    strSub(pZeit, X, a, t1 - a);
+    int e1 = e;
+    if (t2 >= 0) { e1 = t2; }
+    if (e1 - t1 - 1 > 0 && e1 - t1 - 1 < 23) { strSub(jsT, X, t1 + 1, e1 - t1 - 1); pV1 = strToFloat(jsT); pOk1 = 1; }
+    if (t2 >= 0 && e - t2 - 1 > 0 && e - t2 - 1 < 23) { strSub(jsT, X, t2 + 1, e - t2 - 1); pV2 = strToFloat(jsT); pOk2 = 1; }
+}
+
+// 1.1.9: nach dem Start die letzten zwei Zeilen von /smgw_heute.txt fuer JsonCall lesen
+void leseHeuteJson() {
+    if (fileExists("/smgw_heute.txt") == 0) { return; }
+    int h = fileOpen("/smgw_heute.txt", 0);
+    if (h < 0) { return; }
+    fileSeek(h, 0, 2);
+    int sz = fileTell(h);
+    int off = sz - 200;
+    if (off < 0) { off = 0; }
+    fileSeek(h, off, 0);
+    int n = fileRead(h, X, 200);
+    fileClose(h);
+    if (n <= 0) { X[0] = 0; return; }
+    X[n] = 0;
+    int e2 = n;
+    while (e2 > 0 && (X[e2 - 1] == '\n' || X[e2 - 1] == '\r')) { e2 = e2 - 1; }
+    int a2 = e2;
+    while (a2 > 0 && X[a2 - 1] != '\n') { a2 = a2 - 1; }
+    if (a2 == 0 && off > 0) { X[0] = 0; return; }   // Zeile nicht vollstaendig im Ausschnitt
+    parseZeile(a2, e2);
+    if (pZeit[0] == 0) { X[0] = 0; return; }
+    scopy(jsZeit, pZeit);
+    float b2 = pV1; float g2 = pV2; int ok1 = pOk1; int ok2 = pOk2;
+    jsOk = ok1; jsEinOk = ok2; jsBez = b2; jsEin = g2; jsWBOk = 0; jsWEOk = 0;
+    if (a2 > 0) {
+        int e1 = a2 - 1;
+        while (e1 > 0 && X[e1 - 1] == '\r') { e1 = e1 - 1; }
+        int a1 = e1;
+        while (a1 > 0 && X[a1 - 1] != '\n') { a1 = a1 - 1; }
+        if (a1 > 0 || off == 0) {
+            parseZeile(a1, e1);
+            if (ok1 == 1 && pOk1 == 1) { jsWB = (b2 - pV1) * 4000.0; jsWBOk = 1; }
+            if (ok2 == 1 && pOk2 == 1) { jsWE = (g2 - pV2) * 4000.0; jsWEOk = 1; }
+        }
+    }
+    X[0] = 0;
+}
+
+// 1.1.9: MQTT-Telemetrie (tele/<topic>/SENSOR)
+void JsonCall() {
+    if (jsOk == 0 && jsEinOk == 0) { return; }
+    sprintf(jsB, ",\"SMGW\":{\"Zeit\":\"%s\"", jsZeit);
+    if (jsOk == 1) { sprintfAppend(jsB, ",\"Bezug_kWh\":%.4f", jsBez); }
+    if (jsEinOk == 1) { sprintfAppend(jsB, ",\"Einspeisung_kWh\":%.4f", jsEin); }
+    if (jsWBOk == 1) { sprintfAppend(jsB, ",\"Leistung_Bezug_W\":%.0f", jsWB); }
+    if (jsWEOk == 1) { sprintfAppend(jsB, ",\"Leistung_Einspeisung_W\":%.0f", jsWE); }
+    strcat(jsB, "}");
+    responseAppend(jsB);
 }
 // v016: Anmeldung + Zaehlerseite; einmal neu, wenn die Anfrage auf einer weiterverwendeten Verbindung ohne
 // Antwort blieb (Stufe 2/3). Die Anfrage hat dann beim Gateway keine Antwort erzeugt -> kein Fehlversuch.
@@ -2236,11 +2339,12 @@ int main() {
     leseCfg();
     leseLetzterTag();
     leseLeer();                                  // v024
+    leseHeuteJson();                             // 1.1.9
     z2Da = leseZugang2(); s2zo = z2Da;           // v027: Zugang 2
     z2Init();
     addCommand("SMGW");
     if (zugangOk == 0) { addLog("SMG: /smgw_zugang.secret fehlt oder unvollstaendig - kein Abruf"); }
-    sprintf(X, "SMG: SMGW-Leser 1.1.8 startet, gespeichert bis '%s', Takt %d min, Versatz %d min, FTP %02d:%02d", letzterTag, takt, versatz, ftpUm / 60, ftpUm % 60);
+    sprintf(X, "SMG: SMGW-Leser 1.1.9 startet, gespeichert bis '%s', Takt %d min, Versatz %d min, FTP %02d:%02d", letzterTag, takt, versatz, ftpUm / 60, ftpUm % 60);
     addLog(X);
     sprintf(X, "SMG: Gateway https://%s:%d%s", gwHost, gwPort, gwPfad);   // v018: eigene Zeile (Logzeilen max. 127 Zeichen)
     addLog(X);

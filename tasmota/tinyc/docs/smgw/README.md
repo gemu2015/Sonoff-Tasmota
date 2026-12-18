@@ -1,14 +1,30 @@
-# SMGW reader 1.2.9: smart meter gateway over the HAN interface with TinyC
+# SMGW reader 1.2.11: smart meter gateway over the HAN interface with TinyC
 
 By meierchen006 (forum name), taken over into the repository with his consent. Reads the official 15-minute meter
 readings (consumption 1.8.0, feed-in 2.8.0) from a PPC smart meter gateway over its HAN interface, keeps them as text on the SD card, shows day / month / year
 and offers CSV and an Excel query. Optional daily FTP backup. Optional electricity cost calculation from the same readings (slot 2 and `smgw_kosten.html`).
 
-**Version 1.2.9 (14.12.2026)** – replaces 1.2.8. The parts carry their own versions: slot 0 **1.1.8**, slot 1 **1.1.0**, slot 2 **1.1.1**, `smgw.html` **1.2.9**, `smgw_kosten.html` **1.2.8**, the guide **1.2.9**.
+**Version 1.2.11 (18.12.2026)** – replaces 1.2.9. The parts carry their own versions: slot 0 **1.1.9**, slot 1 **1.1.0**, slot 2 **1.1.1**, `smgw.html` **1.2.11**, `smgw_kosten.html` **1.2.8**, the guide **1.2.11**.
 The scripts and the guide have the version in their file names, the two pages keep their names (the firmware serves them as `/smgw.html.gz` and `/smgw_kosten.html.gz`) and show it inside.
-`VERSION-1.2.9.txt` lists what goes where on the device and the md5 sums of all files.
+`VERSION-1.2.11.txt` lists what goes where on the device and the md5 sums of all files.
 
-New in 1.2.9 (details in `VERSION-1.2.9.txt`) – the reader page and the guide:
+New in 1.2.11 (details in `VERSION-1.2.11.txt`) – slot 0, the reader page and the guide:
+- **`slot0-smgw_1.1.9.tc`** replaces `slot0-smgw_1.1.8.tc`: meter readings over **MQTT**. `JsonCall` adds a block "SMGW" to the normal Tasmota
+  telemetry (`tele/<topic>/SENSOR`, every `TelePeriod`, default 300 s):
+  `"SMGW":{"Zeit":"YYYY-MM-DD hh:mm","Bezug_kWh":…,"Einspeisung_kWh":…,"Leistung_Bezug_W":…,"Leistung_Einspeisung_W":…}`.
+  Zeit = time of the last meter reading of today (meter 1); kWh = registers 1.8.0 / 2.8.0 as delivered by the gateway; the power is the mean of
+  the last quarter hour (difference to the quarter before × 4) – the gateway has no instantaneous power. Missing values are left out.
+  The values change after every fetch of the running day ("Takt heute" needed, e.g. 60 min); after a restart they are preset from
+  `/smgw_heute.txt`. Only meter 1. Without an MQTT broker everything runs as before.
+- **`smgw.html` 1.2.11** (1.2.10 was only an intermediate state): the power columns of the quarter-hour table are named "Bezug kW (berechnet)" /
+  "Einsp. kW (berechnet)" (calculated) with a tooltip. For the last stored day the 00:00 reading of the next day is taken from `smgw_heute.txt`,
+  so the last quarter hour 23:45–24:00 and the day total are complete at once instead of after the 00:20 fetch.
+- Tested on the author's reader since 17.12.2026: MQTT values arrived in Home Assistant every hour overnight without a gap.
+- **Guide 1.2.11** (`ANLEITUNG-SMGW-Leser_1.2.11.pdf`): box "Neu in Version 1.2.11", MQTT in section 1, file name 1.1.9 in section 5,
+  new section 9.7 "MQTT und Home Assistant" (fields, Takt, TelePeriod, example `configuration.yaml`, energy dashboard).
+- `smgw_kosten.html`, slot 1, slot 2 and firmware unchanged.
+
+New in 1.2.9 – the reader page and the guide:
 - **`smgw.html` 1.2.9** shows loading errors instead of a silent "keine Daten" (no data):
   - Header: red box "Tagesliste nicht geladen" when `/smgw_tage.txt` does not arrive (no answer or an HTTP error), with "Erneut laden" (reload);
     "Tagesliste leer" when it arrives empty although slot 0 reports days as stored ("gespeichert bis …") – `/smgwf` answers a missing file with an
@@ -114,7 +130,7 @@ New in 1.2.0:
 - **Tariff variants** for the tariff comparison, **monthly advance payment per tariff sheet**, charts with a **scale** (kW per quarter hour, kWh or EUR per month / billing year).
 - `SMGWTestTag` stores the raw answer as `/smgw_testtag.secret` (it contains the meter number; port 82 blocks `.secret` files).
 
-- `slot0-smgw_1.1.8.tc`: the reader (TLS, digest login or client certificate, evaluation in 1 KB pieces, files, clock-driven schedule, FTP backup, console `SMGW...`).
+- `slot0-smgw_1.1.9.tc`: the reader (TLS, digest login or client certificate, evaluation in 1 KB pieces, files, clock-driven schedule, FTP backup, console `SMGW...`, MQTT block "SMGW").
   The first fetch starts at 01.01.2024 (§14a EnWG) and takes everything the gateway has: days for which the gateway answers "Keine Zählerdaten vorhanden"
   before the first reading are skipped and not stored; any other answer without values stops the fetch with an error instead of skipping silently.
   Once a day it stores the validity of the gateway's TLS certificate in `/smgw_gateway.json` (needs the firmware command `TinyCTlsGueltig`, see below).
@@ -123,7 +139,7 @@ New in 1.2.0:
 - `slot2-smgwkosten_1.1.1.tc` (optional, needs TinyC 1.6.78 or later): fetches the day-ahead exchange prices DE-LU (15 min) from api.energy-charts.info, one request per month file
   (`/smgw_boerse_JJJJ-MM.txt`), from the first year with readings (at most six years back, seven calendar years kept), the next day from 14:00;
   never while slot 0 talks to the gateway. Serves `/smgwkosten` and `/smgwb`.
-- `smgw.html` (+ `.gz`, version 1.2.9 inside): the reader page. Only `smgw.html.gz` belongs on the SD card (the device always serves the `.gz` and falls back to the
+- `smgw.html` (+ `.gz`, version 1.2.11 inside): the reader page. Only `smgw.html.gz` belongs on the SD card (the device always serves the `.gz` and falls back to the
   plain `.html` only when no `.gz` exists); `smgw.html` is the readable source (repack with `gzip -9 -k -n`). The switch "SMGW-Leser | Stromkosten" appears only when slot 2 answers.
   Day chart: the tooltip shows the whole quarter hour ("16:45 – 17:00 Uhr"); on the October DST day the stored quarter 02:45 covers 75 minutes
   (the gateway sends 02:00–02:45 twice, the first one is kept) and is shown as such. Button "Drucken" (one A4 page, paper or PDF) in day, month, year and all years.
@@ -134,7 +150,7 @@ New in 1.2.0:
   version is kept as `/smgw_tarif.bak`, and saving is blocked if an existing sheet could not be read (so it is never overwritten with the example values).
   A recalculation without warranty; only the supplier's bill counts.
 - `Muster-15min-Werte_1.0.1.xlsx`: example workbook for the Excel import of 15-minute values (guide, picture 11).
-- `ANLEITUNG-SMGW-Leser_1.2.9.pdf` (+ `quellen/Anleitung-SMGW-Leser-quelle.html` and `quellen/bilder/`): where to get the files and where each one goes (section 5.1), hardware,
+- `ANLEITUNG-SMGW-Leser_1.2.11.pdf` (+ `quellen/Anleitung-SMGW-Leser-quelle.html` and `quellen/bilder/`): where to get the files and where each one goes (section 5.1), hardware,
   network, finding the reader again, ready-made firmware or build variant, commissioning, credentials, files, operation, FTP backup, certificate, FAQ, and in section 11 the optional cost
   calculation (slot 2) including "so wird gerechnet" (all formulas).
 
