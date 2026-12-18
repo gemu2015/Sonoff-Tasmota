@@ -1,6 +1,21 @@
 // @name: SMGW-Leser
 // ============================================================================
-// slot0-smgw_1.1.9.tc - Smart Meter Gateway ueber die HAN-Schnittstelle auslesen
+// slot0-smgw_1.1.11.tc - Smart Meter Gateway ueber die HAN-Schnittstelle auslesen
+// Version 1.1.11 (18.12.2026): Logbuch sichern (Anlass: Forum - beim Gateway eines Nutzers hat der Messstellenbetreiber per
+//                             Fernbefehl Profile abgeschaltet; was im Gateway liegt, ist nicht sicher - nur SD + FTP).
+//                             1. FTP-Sicherung nimmt /smgw_logbuch.txt (nur wenn gewachsen/geaendert, Groesse in Zeile 4 von
+//                                /smgw_ftp.pos) und /smgw_logbuch_bis.txt mit. SMGWFtp sync sendet das Logbuch immer.
+//                             2. SMGWFtp restore holt beide zurueck, wenn das Logbuch auf dem Server groesser ist.
+//                             3. Tag der letzten gelungenen Sicherung in Zeile 5 von /smgw_ftp.pos (Status "ftpok"). Ist sie
+//                                aelter als 2 Tage: einmal am Tag Warnzeile im Log, MQTT "FTP_ok":0 (sonst 1).
+//                             4. Logbuch automatisch: ab 01:00, wenn der letzte Logbuch-Stand 7 oder mehr Tage hinter gestern
+//                                liegt (danach 02:00 sichert die FTP-Sicherung es). Nur wenn das Logbuch schon einmal von Hand
+//                                heruntergeladen wurde (das erste Herunterladen dauert lange, das bleibt eine bewusste Aktion).
+// Version 1.1.10 (18.12.2026): Logbuch - ein Tag ohne Eintraege bricht nicht mehr ab. Das Gateway antwortet dann mit
+//                             "Keine Daten vorhanden." und ohne Tabelle (Forum, PPC-Gateway, Tag 30.08.2025); bis 1.1.9
+//                             galt das als "Antwort ohne Logbuch-Tabelle" und das Herunterladen hoerte an diesem Tag auf.
+//                             Jetzt zaehlt der Tag mit 0 Eintraegen (Logzeile "keine Eintraege"), es geht beim Folgetag weiter.
+//                             Fehlt die Tabelle aus einem anderen Grund, bricht er wie bisher ab.
 // Version 1.1.9 (17.12.2026): Zaehlerstaende per MQTT (JsonCall) - Zaehler 1, letzte Viertelstunde von heute, im Telemetrie-
 //                             Block "SMGW": Zeit, Bezug_kWh (1.8.0), Einspeisung_kWh (2.8.0), Leistung_Bezug_W und
 //                             Leistung_Einspeisung_W (Mittel der letzten Viertelstunde = Differenz zur Viertelstunde davor x 4).
@@ -91,6 +106,7 @@
 //          SMGWFtpZeit <HH:MM> Uhrzeit der taeglichen FTP-Sicherung (Vorgabe 02:00) - v010
 //          SMGWLogbuch    Logbuch des Gateways herunterladen (Tag fuer Tag ab dem letzten Stand, nur bei Bedarf) - 1.1.5
 //          SMGWLogbuch neu   alles neu ab dem ersten Tag mit Messwerten
+//          (1.1.11: zusaetzlich automatisch ab 01:00, wenn der Stand 7 Tage oder mehr zurueckliegt)
 //          SMGWLogbuch action=..log..&..  Rohabfrage zum Erkunden -> /smgw_lbroh.secret, Feldnamen ins Log
 // ============================================================================
 
@@ -201,6 +217,7 @@ int  lbAktiv = 0;     // 1.1.5: 1 = Logbuch wird gerade geladen (Status "lbaktiv
 int  lbN = 0;         // 1.1.5: Eintraege beim letzten Herunterladen
 int  lbRows = 0;      // 1.1.5: Tabellenzeilen der letzten Tagesantwort (Gateway liefert hoechstens 100)
 int  lbTab = 0;       // 1.1.5: 1 = Antwort enthielt die Logbuch-Tabelle (<table id="log")
+int  lbLeer = 0;      // 1.1.10: 1 = Antwort enthielt "Keine Daten vorhanden" (Tag ohne Logbuch-Eintraege)
 char lbZus[100];      // 1.1.5: Zusatz fuer die 2. Anfrage (leer = nur logform)
 char lbTmp[100];      // 1.1.5: Hilfsfeld beim Sammeln der Feldnamen
 int  lbTr = 0;        // 1.1.5: Anzahl "<tr" in der Logbuch-Antwort
@@ -228,6 +245,14 @@ int  ftpRes = 0;      // 0 noch nie / kein Ziel, 1 ok, 2 Fehler
 int  ftpForce = 0;    // 1 = jetzt, 2 = alles neu
 int  ftpNext = 0;     // tasm_uptime, ab dem nach einem Fehler wieder versucht wird
 int  ftpUm = 120;     // v010: Uhrzeit der Tagessicherung in Minuten ab Mitternacht (Vorgabe 02:00)
+int  fLsz = -1;       // 1.1.11: Groesse von /smgw_logbuch.txt bei der letzten Sicherung (Zeile 4 von /smgw_ftp.pos)
+char ftpOkTag[12];    // 1.1.11: Tag der letzten GELUNGENEN Sicherung (Zeile 5 von /smgw_ftp.pos, bleibt ueber Neustarts)
+char ftpRef[12];      // 1.1.11: Bezugstag fuer das Alter (= ftpOkTag, sonst Tag des ersten Fehlers seit dem Start)
+char ftpWarnTag[12];  // 1.1.11: Tag der letzten Warnzeile (hoechstens eine am Tag)
+int  ftpOkJs = -1;    // 1.1.11: fuer MQTT: -1 unbekannt (Feld weg), 1 ok, 0 letzte Sicherung aelter als 2 Tage
+int  ftpChkNext = 0;  // 1.1.11: tasm_uptime der naechsten Alterspruefung
+char lbAutoTag[12];   // 1.1.11: Tag, an dem das automatische Logbuch zuletzt geprueft wurde
+char dTmp2[24];       // 1.1.11: zweites Hilfsfeld der Datumsrechnung
 char zIn[24];         // v010: Uhrzeit aus dem Befehl (eigener Puffer, X gehoert der TaskLoop)
 char cfgL[240];       // v010: Zeilen fuer /smgw_cfg.txt (eigener Puffer, L gehoert der TaskLoop); v011: 80 -> 240
 char cIn[100];        // v011: Eingabe der Konsolenbefehle SMGWHost/Port/Pfad (eigener Puffer)
@@ -364,6 +389,7 @@ void schreibeStatus() {
     sprintfAppend(SB, "\"cert\":%d,", certSt);   // v013
     sprintfAppend(SB, "\"lbbis\":\"%s\",\"lbzeit\":\"%s\",\"lbn\":%d,\"lbaktiv\":%d,\"lbfehler\":\"%s\",", lbBis, lbZeitL, lbN, lbAktiv, lbFehler);   // 1.1.5
     sprintfAppend(SB, "\"certbis\":\"%s\",", gCertBis);   // v021
+    sprintfAppend(SB, "\"ftpok\":\"%s\",", ftpOkTag);   // 1.1.11
     sprintfAppend(SB, "\"ftp\":%d,\"ftpzeit\":\"%s\",\"ftptext\":\"%s\"}\n", ftpRes, ftpZeit, ftpText);   // v009
     int h = fileOpen("/smgw_status.txt", 1);
     if (h < 0) { return; }
@@ -418,6 +444,14 @@ void tagPlus(char dst[], char src[], int d) {
     int s = timeToSecs(dTmp) + d * 86400;
     secsToTime(dTmp, s);
     strSub(dst, dTmp, 0, 10);
+}
+
+// 1.1.11: Tage von a bis b (beide "JJJJ-MM-TT"); -1 wenn a fehlt
+int tageZwischen(char a[], char b[]) {
+    if (strlen(a) != 10 || strlen(b) != 10) { return -1; }
+    sprintf(dTmp, "%sT12:00:00", a);
+    sprintf(dTmp2, "%sT12:00:00", b);
+    return (timeToSecs(dTmp2) - timeToSecs(dTmp)) / 86400;
 }
 
 void datumHeute() {
@@ -1244,6 +1278,7 @@ void JsonCall() {
     if (jsEinOk == 1) { sprintfAppend(jsB, ",\"Einspeisung_kWh\":%.4f", jsEin); }
     if (jsWBOk == 1) { sprintfAppend(jsB, ",\"Leistung_Bezug_W\":%.0f", jsWB); }
     if (jsWEOk == 1) { sprintfAppend(jsB, ",\"Leistung_Einspeisung_W\":%.0f", jsWE); }
+    if (ftpOkJs >= 0) { sprintfAppend(jsB, ",\"FTP_ok\":%d", ftpOkJs); }   // 1.1.11
     strcat(jsB, "}");
     responseAppend(jsB);
 }
@@ -1492,23 +1527,28 @@ int fGroesse() {
 }
 
 void fPosLesen() {
-    fMon[0] = 0; fMsz = -1; fTsz = -1;
+    fMon[0] = 0; fMsz = -1; fTsz = -1; fLsz = -1;
     int h = fileOpen("/smgw_ftp.pos", 0);
     if (h < 0) { return; }
-    int n = fileRead(h, fBuf, 100);
+    int n = fileRead(h, fBuf, 120);
     fileClose(h);
     if (n <= 0) { return; }
     fBuf[n] = 0;
     if (webParse(fBuf, "\n", 1, V9) > 0) { fTrim(); strSub(fMon, V9, 0, 7); }
     if (webParse(fBuf, "\n", 2, V9) > 0) { fTrim(); fMsz = atoi(V9); }
     if (webParse(fBuf, "\n", 3, V9) > 0) { fTrim(); fTsz = atoi(V9); }
+    if (webParse(fBuf, "\n", 4, V9) > 0) { fTrim(); if (V9[0] != 0) { fLsz = atoi(V9); } }   // 1.1.11
+    if (webParse(fBuf, "\n", 5, V9) > 0) {       // 1.1.11: nur ein gueltiges Datum uebernehmen
+        fTrim();
+        if (strlen(V9) == 10 && V9[4] == '-' && V9[7] == '-') { scopy(ftpOkTag, V9); }
+    }
     if (strlen(fMon) != 7 || fMon[4] != '-') { fMon[0] = 0; fMsz = -1; }
 }
 
 void fPosSchreiben() {
     int h = fileOpen("/smgw_ftp.pos", 1);
     if (h < 0) { return; }
-    sprintf(fBuf, "%s\n%d\n%d\n", fMon, fMsz, fTsz);
+    sprintf(fBuf, "%s\n%d\n%d\n%d\n%s\n", fMon, fMsz, fTsz, fLsz, ftpOkTag);   // 1.1.11: Zeilen 4 + 5
     fileWrite(h, fBuf, strlen(fBuf));
     fileClose(h);
 }
@@ -1574,6 +1614,21 @@ void ftpRestore() {
         fMonPlus();
         runde = runde + 1;
     }
+    // 1.1.11: Logbuch - nur wenn es auf dem Server groesser ist; dann auch den Stand (_bis) vom Server,
+    // damit das naechste Herunterladen am richtigen Tag weitermacht (der Server hat beide immer zusammen)
+    if (k >= 0) {
+        scopy(fLok, "/smgw_logbuch.txt"); k = fHole();
+        if (k > 0) {
+            anz = anz + 1;
+            scopy(fLok, "/smgw_logbuch_bis.txt");
+            if (fD[0] != 0) { sprintf(fRem, "%s%s", fD, fLok); } else { scopy(fRem, fLok); }
+            if (ftpSize(fRem) > 0) {
+                fileDelete("/smgw_logbuch_bis.txt");     // gleich gross wie der alte Stand -> sonst holt fHole ihn nicht
+                k = fHole(); if (k > 0) { anz = anz + 1; }
+            }
+            lbLeseBis();
+        }
+    }
     ftpClose();
     leseCfg();
     leseLetzterTag();
@@ -1588,7 +1643,7 @@ void ftpRestore() {
 void ftpSichern() {
     timeStamp(ftpZeit);
     if (ftpCfg() == 0) {
-        ftpRes = 0; scopy(ftpText, "kein FTP-Ziel eingerichtet (/smgw_ftp.secret fehlt)");
+        ftpRes = 0; scopy(ftpText, "kein FTP-Ziel eingerichtet (/smgw_ftp.secret fehlt)"); ftpRef[0] = 0; ftpOkJs = -1;   // 1.1.11: ohne Ziel keine Warnung
         scopy(ftpTag, heute); schreibeStatus(); return;
     }
     fPosLesen();
@@ -1596,11 +1651,12 @@ void ftpSichern() {
         if (ersterTag[0] != 0) { strSub(fMon, ersterTag, 0, 7); } else { strSub(fMon, heute, 0, 7); }
         fMsz = -1; fTsz = -1;
     }
+    if (ftpForce == 2) { fLsz = -1; }            // 1.1.11: Sync sendet auch das Logbuch
     strSub(fCur, heute, 0, 7);
     int r = ftpOpen(fH, fU, fP);
     fP[0] = 0;
     if (r != 0) {
-        ftpRes = 2; ftpNext = tasm_uptime + 3600;
+        ftpRes = 2; ftpNext = tasm_uptime + 3600; if (ftpRef[0] == 0) { scopy(ftpRef, heute); }   // 1.1.11
         if (r == -3) { scopy(ftpText, "Anmeldung abgelehnt (Benutzer/Passwort)"); }
         else { sprintf(ftpText, "Server nicht erreichbar (%d)", r); }
         schreibeStatus(); addLog("SMG: FTP-Sicherung fehlgeschlagen"); return;
@@ -1627,6 +1683,16 @@ void ftpSichern() {
     }
     // Einstellungen immer mit (klein); bei Sync (ftpForce 2) auch die Seite
     if (r == 0) { scopy(fLok, "/smgw_cfg.txt"); if (fGroesse() > 0) { r = fSende(); } }
+    // 1.1.11: Logbuch, wenn es sich seit der letzten Sicherung geaendert hat; danach der Stand (_bis, 11 Byte)
+    if (r == 0) {
+        scopy(fLok, "/smgw_logbuch.txt");
+        g = fGroesse();
+        if (g > 0 && g != fLsz) {
+            r = fSende();
+            if (r == 0) { anz = anz + 1; fLsz = g; fPosSchreiben(); }
+        }
+    }
+    if (r == 0) { scopy(fLok, "/smgw_logbuch_bis.txt"); if (fGroesse() > 0) { r = fSende(); } }
     if (r == 0 && ftpForce == 2) {
         scopy(fLok, "/smgw.html"); if (fGroesse() > 0) { r = fSende(); if (r == 0) { anz = anz + 1; } }
         if (r == 0) { scopy(fLok, "/smgw.html.gz"); if (fGroesse() > 0) { r = fSende(); if (r == 0) { anz = anz + 1; } } }
@@ -1634,10 +1700,11 @@ void ftpSichern() {
     ftpClose();
     if (r == 0) {
         ftpRes = 1; scopy(ftpTag, heute);
+        scopy(ftpOkTag, heute); scopy(ftpRef, heute); fPosSchreiben(); ftpChkNext = 0;   // 1.1.11
         if (anz == 0) { scopy(ftpText, "aktuell, nichts Neues"); } else { sprintf(ftpText, "gesichert, %d Datei(en)", anz); }
         if (ftpForce == 2) { sprintf(ftpText, "Sync: %d Datei(en) gesendet", anz); }
     } else {
-        ftpRes = 2; ftpNext = tasm_uptime + 3600;
+        ftpRes = 2; ftpNext = tasm_uptime + 3600; if (ftpRef[0] == 0) { scopy(ftpRef, heute); }   // 1.1.11
         if (r == -6) { sprintf(ftpText, "Zielordner fehlt oder kein Schreibrecht (%d Datei(en) gesendet)", anz); }
         else { sprintf(ftpText, "Fehler %d nach %d Datei(en)", r, anz); }
     }
@@ -1865,7 +1932,7 @@ int lbParse(int ho) {
     int h = fileOpen("/smgw_lbroh.secret", 0);
     if (h < 0) { return -1; }
     int nz = 0;
-    lbRows = 0; lbTab = 0;
+    lbRows = 0; lbTab = 0; lbLeer = 0;
     B[0] = 0;
     lbZeit[0] = 0; lbLev[0] = 0; lbId[0] = 0; lbSt[0] = 0; lbTxt[0] = 0;
     int n = fileRead(h, T, 1000);
@@ -1873,6 +1940,7 @@ int lbParse(int ho) {
         T[n] = 0;
         strcat(B, T);
         if (lbTab == 0 && strFind(B, "<table id=\"log\"") >= 0) { lbTab = 1; }
+        if (lbLeer == 0 && strFind(B, "Keine Daten vorhanden") >= 0) { lbLeer = 1; }   // 1.1.10 (B behaelt 40 Zeichen Rest -> auch ueber Blockgrenzen)
         int weiter = 1;
         while (weiter == 1) {
             int p = strFind(B, "table_logs_col_");
@@ -1956,6 +2024,7 @@ int lbTag(char d[], int ho) {
     }
     if (r == 0) { return -1; }
     int n = lbParse(ho);
+    if (lbTab == 0 && lbLeer == 1) { addLog("SMG: Logbuch %s: keine Eintraege (Gateway: Keine Daten vorhanden)", d); return 0; }   // 1.1.10
     if (lbTab == 0) { addLog("SMG: Logbuch %s: Antwort ohne Logbuch-Tabelle", d); return -1; }
     if (lbRows >= 100) { addLog("SMG: Logbuch %s: %d Zeilen - Gateway liefert hoechstens 100, evtl. unvollstaendig", d, lbRows); }
     return n;
@@ -2078,12 +2147,46 @@ int zaehlerLauf(int f) {
     return 1;
 }
 
+// 1.1.11: Alter der letzten gelungenen FTP-Sicherung pruefen (jede Minute): MQTT-Wert + hoechstens eine Warnzeile am Tag
+void ftpAlterPruefen() {
+    if (tasm_uptime < ftpChkNext) { return; }
+    ftpChkNext = tasm_uptime + 60;
+    if (ftpRef[0] == 0) { ftpOkJs = -1; return; }
+    int alt = tageZwischen(ftpRef, heute);
+    if (alt < 0) { ftpOkJs = -1; return; }
+    if (alt <= 2) { ftpOkJs = 1; return; }
+    ftpOkJs = 0;
+    if (strcmp(ftpWarnTag, heute) != 0) {
+        scopy(ftpWarnTag, heute);
+        if (ftpOkTag[0] != 0) { sprintf(X, "SMG: WARNUNG FTP-Sicherung: letzte gelungene am %s (vor %d Tagen) - %s", ftpOkTag, alt, ftpText); }
+        else { sprintf(X, "SMG: WARNUNG FTP-Sicherung: seit %d Tagen keine gelungene - %s", alt, ftpText); }
+        addLog(X);
+    }
+}
+
+// 1.1.11: Logbuch automatisch, wenn der Stand 7 oder mehr Tage hinter gestern liegt (einmal am Tag ab 01:00 pruefen).
+// Nur wenn es schon einmal heruntergeladen wurde (lbBis gesetzt) und die Anmeldung mit den aktuellen Zugangsdaten
+// schon gelungen ist; laeuft dann wie SMGWLogbuch ohne Zusatz (gleiche Wartezeit-Regeln ueber lbWunsch).
+void lbAutoPruefen() {
+    if (tasm_hour < 1) { return; }
+    if (strcmp(lbAutoTag, heute) == 0) { return; }
+    if (busy == 1 || lbWunsch == 1) { return; }
+    scopy(lbAutoTag, heute);
+    if (lbBis[0] == 0 || zugangOk == 0 || anmeldungOk == 0) { return; }
+    int alt = tageZwischen(lbBis, gestern);
+    if (alt < 7) { return; }
+    sprintf(X, "SMG: Logbuch automatisch - Stand %s liegt %d Tage zurueck", lbBis, alt);
+    addLog(X);
+    lbZus[0] = 0; lbModus = 1; lbWunsch = 1;
+}
+
 void TaskLoop() {
     delay(1000);
     if (tasm_net == 0) { return; }
     if (tasm_uptime < 120) { return; }           // nach dem Start erst Netz + Zeit abwarten
     if (tasm_year < 2026) { return; }            // Uhrzeit noch nicht gestellt
     datumHeute();
+    ftpAlterPruefen();                           // 1.1.11
     // v009: FTP-Sicherung einmal am Tag ab der eingestellten Uhrzeit (v010: ftpUm, Vorgabe 02:00) oder auf Befehl; unabhaengig vom Gateway
     if (ftpForce == 3) { ftpRestore(); ftpForce = 0; return; }
     if (ftpForce > 0 || (tasm_hour * 60 + tasm_minute >= ftpUm && strcmp(ftpTag, heute) != 0 && tasm_uptime >= ftpNext)) {
@@ -2122,6 +2225,7 @@ void TaskLoop() {
             if (z2 == 1 && strcmp(z2NameAlt, z2Name) != 0) { schreibeStatus(); addLog("SMG2: neue Bezeichnung"); }   // v028
         }
     }
+    lbAutoPruefen();                             // 1.1.11
     if (testWunsch == 1 && tasm_uptime >= nextTry && zugangOk == 1) { testWunsch = 0; testSitzung(); return; }   // v023 (nur Zugang 1)
     if (lbWunsch == 1 && tasm_uptime >= nextTry && zugangOk == 1) {   // 1.1.5 (nur Zugang 1)
         lbWunsch = 0;
@@ -2329,6 +2433,8 @@ int main() {
     fwBoot[0] = 0; fwSvc[0] = 0; fwTag[0] = 0;
     gCertVon[0] = 0; gCertBis[0] = 0; gCertSnr[0] = 0; gCertFuer4[0] = 0;   // v021
     ftpTag[0] = 0; ftpZeit[0] = 0; ftpText[0] = 0;
+    ftpOkTag[0] = 0; ftpRef[0] = 0; ftpWarnTag[0] = 0; lbAutoTag[0] = 0;   // 1.1.11
+    fPosLesen(); scopy(ftpRef, ftpOkTag);        // 1.1.11: letzte gelungene Sicherung aus /smgw_ftp.pos
     lbZeitL[0] = 0; lbFehler[0] = 0; lbZus[0] = 0; fwVL[0] = 0;   // 1.1.5
     lbLeseBis();                                 // 1.1.5: Stand des Logbuchs fuer den Status
     scopy(pre, "smgw"); zTag[0] = 0; zn = 1;     // v027
@@ -2344,7 +2450,7 @@ int main() {
     z2Init();
     addCommand("SMGW");
     if (zugangOk == 0) { addLog("SMG: /smgw_zugang.secret fehlt oder unvollstaendig - kein Abruf"); }
-    sprintf(X, "SMG: SMGW-Leser 1.1.9 startet, gespeichert bis '%s', Takt %d min, Versatz %d min, FTP %02d:%02d", letzterTag, takt, versatz, ftpUm / 60, ftpUm % 60);
+    sprintf(X, "SMG: SMGW-Leser 1.1.11 startet, gespeichert bis '%s', Takt %d min, Versatz %d min, FTP %02d:%02d", letzterTag, takt, versatz, ftpUm / 60, ftpUm % 60);
     addLog(X);
     sprintf(X, "SMG: Gateway https://%s:%d%s", gwHost, gwPort, gwPfad);   // v018: eigene Zeile (Logzeilen max. 127 Zeichen)
     addLog(X);

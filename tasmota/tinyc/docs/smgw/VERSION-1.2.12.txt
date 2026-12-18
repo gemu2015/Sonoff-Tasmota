@@ -1,12 +1,12 @@
-SMGW-Leser Version 1.2.11 (Stand 18.12.2026) - alle Dateien als ein Download (Zip im Release), IDE-Hinweise
+SMGW-Leser Version 1.2.12 (Stand 18.12.2026) - alle Dateien als ein Download (Zip im Release), IDE-Hinweise
 ========================================================================================
 Auf die SD-Karte (Hauptverzeichnis, GENAU diese Namen, ohne Versionsnummer):
-  smgw.html.gz           Leserseite                          Pflicht   (NEU 1.2.11: kW-Spalten "berechnet", 23:45 sofort)
+  smgw.html.gz           Leserseite                          Pflicht   (NEU 1.2.12: Logbuch-Filter)
   smgw_kosten.html.gz    Kostenseite                         nur mit Stromkosten   (unveraendert seit 1.2.8: 14a Modul 3 je Quartal)
   tinyc_ide.html.gz      TinyC-IDE (mit Webpasswort-Abfrage) Pflicht   (NEU Release 1.6.83: Schliessen bei smgw.local)
 
 In die TinyC-IDE laden (bleiben auf dem PC):
-  slot0-smgw_1.1.9.tc         Slot 0, Autostart  (NEU 1.2.11: Zaehlerstaende per MQTT)
+  slot0-smgw_1.1.11.tc        Slot 0, Autostart  (NEU 1.2.12: Logbuch in der FTP-Sicherung, alle 7 Tage automatisch)
   slot1-smgwweb_1.1.0.tc      Slot 1, Autostart  (unveraendert)
   slot2-smgwkosten_1.1.1.tc   Slot 2, Autostart  (unveraendert, nur mit Stromkosten)
 
@@ -18,6 +18,35 @@ Firmware: FERTIG im Release "testing" (ESP32-S3-ETH): tinyc32s3-eth-smgw.factory
 
 Download  : am einfachsten tinyc32s3-eth-smgw-dateien.zip aus dem Release "testing" (Ordner 1-SD-Karte,
             2-TinyC-IDE-Slots). Einzeln von GitHub: Windows haengt an .tc oft .txt an -> entfernen (Anleitung 5.1).
+
+Neu in 1.2.12 (18.12.2026) - Slot 0, Leserseite und Anleitung (ANLEITUNG-SMGW-Leser_1.2.12.pdf ersetzt _1.2.11.pdf).
+  Slot 0: slot0-smgw_1.1.11 (ersetzt 1.1.9; 1.1.10 gab es nur als Zwischenstand):
+  - 1.1.10: Logbuch - ein Tag ohne Eintraege bricht das Herunterladen nicht mehr ab. Manche Gateways antworten dann nur
+    "Keine Daten vorhanden." ohne Tabelle (Forum, PPC-Gateway); bis 1.1.9 hiess das "Antwort ohne Logbuch-Tabelle" und
+    das Herunterladen hoerte an diesem Tag auf. Jetzt zaehlt der Tag mit 0 Eintraegen, es geht beim Folgetag weiter.
+  - 1.1.11: Logbuch in der FTP-Sicherung: /smgw_logbuch.txt (nur wenn geaendert; Groesse in Zeile 4 von /smgw_ftp.pos)
+    und /smgw_logbuch_bis.txt. SMGWFtp sync sendet das Logbuch immer; SMGWFtp restore holt beide zurueck, wenn das
+    Logbuch auf dem Server groesser ist. Anlass: Forum - der Messstellenbetreiber kann per Fernbefehl Profile abschalten,
+    was nur im Gateway liegt, ist nicht sicher.
+  - 1.1.11: Tag der letzten gelungenen Sicherung in Zeile 5 von /smgw_ftp.pos (Status "ftpok", bleibt ueber Neustarts).
+    Aelter als 2 Tage: einmal am Tag "SMG: WARNUNG FTP-Sicherung: ..." im Log, im MQTT-Block "FTP_ok":0 (sonst 1;
+    ohne FTP-Ziel fehlt das Feld).
+  - 1.1.11: Logbuch automatisch: einmal am Tag ab 01:00, wenn der Stand 7 oder mehr Tage hinter gestern liegt (danach
+    sichert die FTP-Sicherung um 02:00). Nur wenn das Logbuch schon einmal von Hand heruntergeladen wurde und seit dem
+    Start ein Abruf mit den aktuellen Zugangsdaten gelungen ist.
+    Log beim Start: "SMG: SMGW-Leser 1.1.11 startet ...".
+  Leserseite: smgw.html 1.2.12 - Reiter Logbuch, "Alle Eintraege" mit Filterzeile: ID (Liste aus dem Logbuch, haeufigste
+    zuerst, mit Anzahl), Stufe (nur WARNING und ERROR), Haken "10165 ausblenden" (taegliche Meldung "Messwerte
+    bereitgestellt", am Anfang gesetzt), Suche, Zaehler "x von y". Klick auf eine ID filtert darauf. "Logbuch als .csv"
+    speichert, was der Filter zeigt.
+  Getestet am Leser des Verfassers: slot0 1.1.10 und 1.1.11 seit 18.12.2026 (Abruf ok, erste Sicherung mit Logbuch
+    188354 Byte gelungen); Seite 1.2.12 mit 816 Logbuch-Eintraegen (ohne 10165: 146, nur WARNING/ERROR: 25).
+  Anleitung 1.2.12: Kasten "Neu in Version 1.2.12"; 5.1/5.3 Dateiname slot0-smgw_1.1.11; 8 Dateien; 9.2 Logbuch in
+    Sicherung/Sync/Restore + Kasten "Die Sicherung muss laufen"; 9.4; 9.6 automatisch, leere Tage, Filter (neues Bild);
+    9.7 Feld FTP_ok; Haeufige Fragen "Im Log steht WARNUNG FTP-Sicherung".
+  Kostenseite, Slot 1, Slot 2, Firmware: unveraendert.
+  Hinweis Zip im Release: tinyc32s3-eth-smgw-dateien.zip enthaelt slot0-smgw_1.1.11.tc und smgw.html(.gz) 1.2.12 erst,
+    wenn sie neu gepackt ist.
 
 Neu in 1.2.11 (18.12.2026) - Slot 0, Leserseite und Anleitung (ANLEITUNG-SMGW-Leser_1.2.11.pdf ersetzt _1.2.9.pdf).
   Slot 0: slot0-smgw_1.1.9 (ersetzt 1.1.8) - Zaehlerstaende per MQTT. JsonCall haengt an die Tasmota-Telemetrie
@@ -243,12 +272,12 @@ Kostenseite (smgw_kosten.html 1.2.0):
               5 neue Bilder 12-16, Reitername "Tarife & 14a Module").
 
 md5:
-  54949c8b7006da431fa3518bc5b0a5e4 *slot0-smgw_1.1.9.tc
+  40c3f80aca038ba061359f3bf65c17d0 *slot0-smgw_1.1.11.tc
   a1c82ca5160692ae4b84baf103764abe *slot1-smgwweb_1.1.0.tc
   da61c099aabf753c6fb2a88114819f33 *slot2-smgwkosten_1.1.1.tc
-  10dc0c0043a91f9587a9560eee31f568 *smgw.html
-  c5c352d3b6ab66434c73cc013c4f68fe *smgw.html.gz
+  b712cf5be06ff0220298ecbd85f934fd *smgw.html
+  44212a34ee8aec84d167d76163fb309f *smgw.html.gz
   ef35386582d0c5e3c6c334ffc83c70f1 *smgw_kosten.html
   276bac52797324a10043f15213f0e57f *smgw_kosten.html.gz
-  093905022e5d67df613d7aa677dcadfc *ANLEITUNG-SMGW-Leser_1.2.11.pdf
+  f6ebbead5f4bb69306d66c8cd69f61ec *ANLEITUNG-SMGW-Leser_1.2.12.pdf
   026fc5be9d110440eb76f394eb611273 *Muster-15min-Werte_1.0.1.xlsx

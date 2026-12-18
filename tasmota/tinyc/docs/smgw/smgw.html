@@ -53,6 +53,15 @@ h1{font-size:22px;margin:0;font-weight:650}
 /* v075 15.11.2026 (meierchen006, Mockup 2026-11-15--1600 Variante B in den Farben von A): Seitenwahl SMGW-Leser / Stromkosten
    als Karteireiter in eigener Zeile, Reiterleiste als gruenes Band darunter. */
 /* v077 16.11.2026 (meierchen006): Excel / Power Query als Knopf "Excel" rechts in der Reiterzeile, Karte darunter (vorher unter Einstellungen) */
+/* SMGW-Leser smgw.html Version 1.2.12 (18.12.2026, meierchen006): Reiter Logbuch - Filterzeile ueber "Alle Eintraege": ID (Liste aus
+   dem geladenen Logbuch, haeufigste zuerst, mit Anzahl und Meldungsanfang), Stufe (alle / nur WARNING+ERROR), Haken "10165 ausblenden"
+   (taegliche Meldung "Messwerte bereitgestellt", am Anfang gesetzt), Freitextsuche, Zaehler "x von y". Klick auf eine ID in der Tabelle
+   filtert auf diese ID, zweiter Klick hebt es auf. "Logbuch als .csv" speichert, was der Filter zeigt. Neueste Eintraege weiter oben. */
+.lbfilt{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0;font-size:12px;color:var(--ink-2)}
+.lbfilt select,.lbfilt input[type=search]{background:var(--surface);color:var(--ink);border:1px solid var(--ring);border-radius:8px;padding:4px 6px;font:inherit;font-size:12px}
+.lbfilt input[type=search]{width:160px}
+.lbfilt .anz{margin-left:auto;color:var(--muted)}
+#lbAlle td.lbid{cursor:pointer;text-decoration:underline dotted}
 /* SMGW-Leser smgw.html Version 1.2.11 (17.12.2026, meierchen006): Beim letzten gespeicherten Tag fehlte bis 00:20 (Folgetag noch nicht
    in der Tagesliste) der Zaehlerstand 24:00 -> Zeile 23:45-24:00 ohne Differenz/Leistung, Tagessumme ohne letzte Viertelstunde.
    Jetzt kommt der 00:00-Wert aus smgw_heute.txt (ladeTage). Sonst wie 1.2.10.
@@ -580,6 +589,13 @@ footer a{color:var(--ink-2)}
   </section>
   <section class="card">
     <details><summary>Alle Einträge (<span id="lbAnz">0</span>)</summary>
+      <div class="lbfilt">   <!-- 1.2.12 (meierchen006 18.12.) -->
+        <label>ID: <select id="lbFId" title="nur Einträge mit dieser ID (häufigste zuerst)"><option value="">alle</option></select></label>
+        <label>Stufe: <select id="lbFLev"><option value="">alle</option><option value="w">nur WARNING und ERROR</option></select></label>
+        <label title="10165 = tägliche Meldung „Messwerte bereitgestellt“ (zweimal am Tag)"><input type="checkbox" id="lbF165" checked> 10165 ausblenden</label>
+        <label>Suche: <input type="search" id="lbFTxt" placeholder="Text in der Nachricht"></label>
+        <span class="anz" id="lbFAnz"></span>
+      </div>
       <div class="tblwrap" style="max-height:520px;overflow:auto"><table id="lbAlle"></table></div></details>
   </section>
 </div>
@@ -1573,7 +1589,7 @@ async function cmJson(c){
   try { const r = await fetch('/cm?cmnd=' + encodeURIComponent(c), {cache:'no-store'}); return await r.json(); }
   catch(e){ return null; }
 }
-const SEITE_VERSION = '1.2.11';   // 1.2.11 (17.12.): Tagesende des letzten gespeicherten Tages aus smgw_heute.txt (00:00 des Folgetages) - letzte Viertelstunde 23:45-24:00 und Tagessumme schon vor 00:20 vollstaendig; 1.2.10 (17.12.): Viertelstunden-Tabelle "Bezug kW (berechnet)" / "Einsp. kW (berechnet)" + Hinweis beim Darueberfahren; 1.2.9 (13.12.): Ladefehler sichtbar (Kopf, Reiter Tag, Logbuch); 1.2.8 (13.12.): Knopf "Als PDF drucken" heisst "Drucken" (Papier oder PDF je nach Drucker); 1.2.7 (12.12.): Tabellen-Knoepfe gruen, Nummer stand seit 1.2.4 noch auf 1.2.3; 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (meierchen006 21.11.)
+const SEITE_VERSION = '1.2.12';   // 1.2.12 (18.12.): Logbuch-Filter (ID, Stufe, 10165 ausblenden, Suche), .csv nach Filter; 1.2.11 (17.12.): Tagesende des letzten gespeicherten Tages aus smgw_heute.txt (00:00 des Folgetages) - letzte Viertelstunde 23:45-24:00 und Tagessumme schon vor 00:20 vollstaendig; 1.2.10 (17.12.): Viertelstunden-Tabelle "Bezug kW (berechnet)" / "Einsp. kW (berechnet)" + Hinweis beim Darueberfahren; 1.2.9 (13.12.): Ladefehler sichtbar (Kopf, Reiter Tag, Logbuch); 1.2.8 (13.12.): Knopf "Als PDF drucken" heisst "Drucken" (Papier oder PDF je nach Drucker); 1.2.7 (12.12.): Tabellen-Knoepfe gruen, Nummer stand seit 1.2.4 noch auf 1.2.3; 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (meierchen006 21.11.)
 const gb = kb => (kb / 1048576).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' GB';
 const mb = kb => (kb / 1024).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' MB';
 const gr = kb => kb >= 1048576 ? gb(kb) : (kb >= 1024 ? mb(kb) : kb.toLocaleString('de-DE') + ' KB');   // passende Einheit
@@ -1783,10 +1799,39 @@ async function zeigeLogbuch(){
   $('lbUpdFw').innerHTML = 'Die Versionsnummer steht nicht im Logbuch. Aktuell laut Gateway: ' +
     (s.gwboot || s.gwsvc ? `smgw-bootstream <b>${esc(s.gwboot || '–')}</b> · smgw-services <b>${esc(s.gwsvc || '–')}</b>${s.gwfwtag ? ' (gelesen am ' + esc(deDate(s.gwfwtag)) + ')' : ''}` : 'noch nicht gelesen') + ' – siehe auch Reiter Status.';
   $('lbAnz').textContent = LB.length;
-  $('lbAlle').innerHTML = '<tr><th style="text-align:left">Zeit</th><th>Stufe</th><th>ID</th><th style="text-align:left">Status</th><th style="text-align:left">Nachricht</th></tr>' +
-    LB.map(e => `<tr${e.lev !== 'INFO' ? ' style="color:var(--crit)"' : ''}><td style="text-align:left">${esc(lbZeitDe(e.t))}</td><td>${esc(e.lev)}</td><td>${esc(e.id)}</td>` +
-      `<td style="text-align:left">${esc(e.st)}</td><td style="text-align:left;white-space:normal">${esc(e.txt)}</td></tr>`).join('');
+  lbIdListe();
+  lbAlleZeigen();
 }
+// 1.2.12: Filter fuer "Alle Eintraege" - ID-Liste aus dem geladenen Logbuch (haeufigste zuerst), gewaehlte ID bleibt beim Neuladen
+function lbIdListe(){
+  const sel = $('lbFId'), alt = sel.value, n = {}, txt = {}, lev = {};
+  LB.forEach(e => { n[e.id] = (n[e.id] || 0) + 1; if (!txt[e.id]) txt[e.id] = e.txt; if (e.lev !== 'INFO') lev[e.id] = e.lev; });
+  const ids = Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b));
+  const kurz = t => { t = String(t || '').replace(/\s+/g, ' '); return t.length > 45 ? t.slice(0, 45) + '…' : t; };
+  sel.innerHTML = `<option value="">alle (${LB.length})</option>` +
+    ids.map(i => `<option value="${esc(i)}">${esc(i)} (${n[i]}×)${lev[i] ? ' ' + esc(lev[i]) : ''} – ${esc(kurz(txt[i]))}</option>`).join('');
+  sel.value = ids.includes(alt) ? alt : '';
+}
+function lbGefiltert(){
+  const id = $('lbFId').value, w = $('lbFLev').value === 'w', ohne = $('lbF165').checked, s = $('lbFTxt').value.trim().toLowerCase();
+  return LB.filter(e => (!id || e.id === id) && (id === '10165' || !ohne || e.id !== '10165') &&
+    (!w || e.lev !== 'INFO') && (!s || (e.txt + ' ' + e.st + ' ' + e.id).toLowerCase().includes(s)));
+}
+function lbAlleZeigen(){
+  const L = lbGefiltert();
+  $('lbFAnz').textContent = `${L.length} von ${LB.length}`;
+  $('lbAlle').innerHTML = '<tr><th style="text-align:left">Zeit</th><th>Stufe</th><th>ID</th><th style="text-align:left">Status</th><th style="text-align:left">Nachricht</th></tr>' +
+    (L.length ? L.map(e => `<tr${e.lev !== 'INFO' ? ' style="color:var(--crit)"' : ''}><td style="text-align:left">${esc(lbZeitDe(e.t))}</td><td>${esc(e.lev)}</td><td class="lbid" title="nur diese ID zeigen (nochmal klicken = alle)">${esc(e.id)}</td>` +
+      `<td style="text-align:left">${esc(e.st)}</td><td style="text-align:left;white-space:normal">${esc(e.txt)}</td></tr>`).join('')
+      : `<tr><td colspan="5" class="leer" style="text-align:left">${LB.length ? 'keine Einträge für diesen Filter' : 'Logbuch noch nicht heruntergeladen'}</td></tr>`);
+}
+['lbFId', 'lbFLev', 'lbF165'].forEach(i => $(i).onchange = lbAlleZeigen);
+$('lbFTxt').oninput = lbAlleZeigen;
+$('lbAlle').onclick = ev => {
+  const td = ev.target.closest('td.lbid'); if (!td) return;
+  const sel = $('lbFId'); sel.value = sel.value === td.textContent ? '' : td.textContent;
+  lbAlleZeigen();
+};
 $('lbLaden').onclick = async () => {
   $('lbLaden').disabled = true;
   const r = await smgwBefehl('SMGWLogbuch');
@@ -1812,7 +1857,9 @@ $('lbCsv').onclick = () => {
     return;
   }
   const q = s => '"' + String(s).replace(/"/g, '""') + '"';
-  speichereCsv('smgw_logbuch.csv', ['Zeit;Stufe;ID;Status;Nachricht'].concat(LB.map(e => [e.t, e.lev, e.id, e.st, e.txt].map(q).join(';'))));
+  const L = lbGefiltert();   // 1.2.12: was der Filter zeigt
+  if (!L.length) { cm.textContent = 'Nichts zu speichern – der Filter zeigt keine Einträge.'; return; }
+  speichereCsv('smgw_logbuch.csv', ['Zeit;Stufe;ID;Status;Nachricht'].concat(L.map(e => [e.t, e.lev, e.id, e.st, e.txt].map(q).join(';'))));
 };
 
 // v019 07.11.2026 (meierchen006): FTP-Server wie am HEMS. Zugang ueber /smgwzugang (Slot 1 ab v004, POST, Antwort nie mit
