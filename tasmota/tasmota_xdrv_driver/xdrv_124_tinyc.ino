@@ -3302,11 +3302,18 @@ static void HandleTinyCPage(void) {
 #endif
       tc_version_display(mver, vshow, sizeof(vshow));
       const char *fbase = (fname && fname[0] == '/') ? fname + 1 : fname;
+      // data-p = where the program lives (1 plugin flash, 0 file system, empty = not loaded): an update
+      // from the repository (tcUpd) keeps the program there instead of following the TinyCFlash setting
+      // (issue #149, ottelo).
+      const char *place = "";
+#if defined(TC_XTCB)
+      if (s && s->loaded) { place = s->program_in_flash ? "1" : "0"; }
+#endif
       WSContentSend_P(PSTR(
-        "<div class='tc-row' data-f='%s' data-v='%s' data-s='%d'>"
+        "<div class='tc-row' data-f='%s' data-v='%s' data-s='%d' data-p='%s'>"
         "<span class='%s' title='%s'>&#x25cf;</span>"
         "<span class='tc-info' title='%s'><b>%d</b> %s"),
-        fbase, HtmlEscape(String(mver)).c_str(), si, sc, state, fname, si,
+        fbase, HtmlEscape(String(mver)).c_str(), si, place, sc, state, fname, si,
         mname[0] ? HtmlEscape(String(mname)).c_str() : fname);
       if (s && s->vm.error != 0) {
         WSContentSend_P(PSTR(" <span class='tc-err'>%s</span>"), tc_error_str(s->vm.error));
@@ -3594,11 +3601,12 @@ static void HandleTinyCPage(void) {
             "if(nv==ov||(re.test(nv)&&re.test(ov)&&nv<ov))return;"
             "var s=document.createElement('button');s.type='button';s.className='button tc-up';"
             "s.title='Update';s.innerHTML='&#x1F504; '+tcV(nv);"
-            "s.onclick=function(){tcUpd(r.dataset.f,r.dataset.s,e.name||e.n||r.dataset.f)};"
+            "s.onclick=function(){tcUpd(r.dataset.f,r.dataset.s,e.name||e.n||r.dataset.f,r.dataset.p)};"
             "r.querySelector('.tc-info').appendChild(s)})}"
-            "function tcUpd(f,sl,n){var a=document.getElementById('tcrf'),b=document.getElementById('tcrs');"
+            "function tcUpd(f,sl,n,p){var a=document.getElementById('tcrf'),b=document.getElementById('tcrs');"
             "a.value=f;b.value=sl;if(a.value!=f||b.value!=sl)return;"
-            "if(!confirm('Update: '+n+' -> Slot '+sl+'?'))return;tcDl()}"
+            "if(!confirm('Update: '+n+' -> Slot '+sl+'?'))return;"
+            "var t=document.getElementById('tcrt');if(t&&p)t.value=p;tcDl()}"
 "function tcrU(){var s=document.getElementById('tcrf');"
             "return s&&s.selectedIndex>=0?(s.options[s.selectedIndex].dataset.u||''):''}"
             "function tcrI(){var u=tcrU();if(u)window.open(u,'_blank','noopener')}"
@@ -3732,8 +3740,8 @@ static void HandleTinyCPage(void) {
     "+(this.querySelector('[name=uflash]')?'&flash='+this.querySelector('[name=uflash]').value:'')"
     "+(this.querySelector('[name=udir]').value?'&dir='+encodeURIComponent(this.querySelector('[name=udir]').value):'')"
     "+(f?'&fsz='+f.size:'')\">"
-    "<div style='display:flex;gap:8px;align-items:center'>"
-    "<input type='file' name='tcb' accept='.tcb' style='flex:1'>"
+    "<div style='display:flex;gap:8px;align-items:center;flex-wrap:wrap'>"
+    "<input type='file' name='tcb' accept='.tcb' style='flex:1 1 12em;min-width:0'>"
     "<select name='uslot' style='width:auto'>"));
   for (uint8_t i = 0; i < TC_MAX_VMS; i++) {
     WSContentSend_P(PSTR("<option value='%d'>Slot %d</option>"), i, i);
