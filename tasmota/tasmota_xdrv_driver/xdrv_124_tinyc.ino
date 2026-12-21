@@ -3312,7 +3312,7 @@ static void HandleTinyCPage(void) {
       WSContentSend_P(PSTR(
         "<div class='tc-row' data-f='%s' data-v='%s' data-s='%d' data-p='%s'>"
         "<span class='%s' title='%s'>&#x25cf;</span>"
-        "<span class='tc-info' title='%s'><b>%d</b> %s"),
+        "<span class='tc-info'><span title='%s'><b>%d</b> %s</span>"),
         fbase, HtmlEscape(String(mver)).c_str(), si, place, sc, state, fname, si,
         mname[0] ? HtmlEscape(String(mname)).c_str() : fname);
       if (s && s->vm.error != 0) {
@@ -3930,7 +3930,12 @@ bool TinyCDrvStart(uint8_t slot) {
   return Tinyc && slot < TC_MAX_VMS && Tinyc->slots[slot] && Tinyc->slots[slot]->loaded && TinyCStartVM(Tinyc->slots[slot]);
 }
 bool TinyCDrvMainDone(uint8_t slot) {
+#ifdef ESP32
   return Tinyc && slot < TC_MAX_VMS && Tinyc->slots[slot] && Tinyc->slots[slot]->main_done;
+#else
+  // ESP8266 has no VM task: main() runs inside the start call, so a loaded slot is past main() (main_done is an ESP32 member)
+  return Tinyc && slot < TC_MAX_VMS && Tinyc->slots[slot] && Tinyc->slots[slot]->loaded;
+#endif
 }
 bool TinyCDrvActive(uint8_t slot) {
   return Tinyc && slot < TC_MAX_VMS && tc_slot_active(Tinyc->slots[slot]);
