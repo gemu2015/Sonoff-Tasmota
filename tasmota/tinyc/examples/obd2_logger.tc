@@ -30,19 +30,38 @@
 //            OBD RAW 7E4 220101 (writes the raw bytes to /obd_raw.txt) against the dashboard
 //            (state of charge, voltage) and correct the defines.
 //
-// Console / web commands:  OBD STATUS | OBD DTC | OBD TIMEMARK | OBD MAC aa:bb:cc:dd:ee:ff
+// Vehicle profiles (automatic): after the init the program reads the VIN (service 09 PID 02) and
+//            picks the profile from the first three characters:
+//              KMH.. (Hyundai)                  -> 1  Hyundai Ioniq Electric (facelift): battery values via 7E4 220101
+//              VNK.. JT.. SB1.. NMT.. (Toyota)  -> 2  Toyota Yaris Hybrid: engine PIDs + PID 5B (hybrid battery life)
+//            No VIN answer: guessed from the supported PIDs (no engine speed = electric car). The
+//            profile is logged as a  #CAR,<uptime>,<clock>,<profile>,<source>,<VIN>  row (source
+//            1 = VIN, 2 = guessed, 3 = set by hand) and shown on the web page. Hybrid-battery
+//            details of the Yaris beyond PID 5B are Toyota-specific: look for them in the car with OBD RAW.
+//
+// Console / web commands:  OBD STATUS | OBD DTC | OBD TIMEMARK | OBD MAC aa:bb:cc:dd:ee:ff [type]
+//                          OBD SIM 0|1   (0 = real adapter, 1 = simulation; stays after a restart)
+//                          OBD FIND      (forget the stored adapter, scan for one again)
+//                          OBD CAR AUTO|IONIQ|YARIS   (AUTO = detect again)
 //                          OBD EV 1|0 | OBD RAW <header> <request>   e.g.  OBD RAW 7E4 220105
 //
 // Real adapter: set SIM 0, find the adapter with ble_scan.tc, check its GATT service and
 // characteristics with ble_gatt_explore.tc, put them into OBD_SVC / OBD_NOTIFY / OBD_WRITE
 // (the values below are the usual ELM327-BLE ones and NOT verified for the iCar Pro), and give
 // the program the adapter's address once with:  OBD MAC aa:bb:cc:dd:ee:ff
+// Without an address the program scans by itself (OBD SIM 0) for an advert named like a known
+// adapter (Link, iCar, OBD, ELM, Vgate) and stores it. If connecting keeps failing it writes the
+// adapter's services to /obd_gatt.txt, so the three UUIDs above can be corrected.
 
 #define SIM          1
-#define OBD_SVC      "fff0"
-#define OBD_NOTIFY   "fff1"
-#define OBD_WRITE    "fff2"
-#define NPID         12
+#define SIMCAR       1          // simulated car: 1 Ioniq, 2 Yaris, 0 = no VIN answer (tests the guess)
+// Vgate iCar Pro BLE ("IOS-Vlink") offers two profiles (read with GEXDUMP, 20.12.2026):
+//   18F0: notify 2AF0, write 2AF1   (no replies seen on it)
+//   e7810a71-...: ONE characteristic bef8d6c9-... (read/write/write-no-rsp/notify) for both
+#define OBD_SVC    "18f0"
+#define OBD_NOTIFY "2af0"
+#define OBD_WRITE  "2af1"
+#define NPID         13
 #define EV_DEFAULT   1          // EV polling on at the first start
 #define EV_BASE      3          // bytes before the data: 62 01 01
 #define EV_SOC       6          // state of charge, /2 = percent          (unverified)
@@ -62,14 +81,24 @@ persist int evOn;
 persist int evInit;
 persist int macA;      // adapter address, first three bytes
 persist int macB;      // adapter address, last three bytes
+persist int carMan;    // 0 = detect the car, 1 Ioniq, 2 Yaris (set by hand)
+persist int simSet;    // 0 = use the SIM define, 1 = simulation, 2 = real adapter (OBD SIM 1|0)
+persist int addrT;     // BLE address type of the stored adapter (0 public, 1..3 random)
 
 int mac[6];
-int pid[12];           // PID codes in display order
-int val[12];
-int have[12];
+int pid[13];           // PID codes in display order
+int val[13];
+int have[13];
 int sup[12];           // supported-PID bitmap for 0x01..0x60 (bytes)
 int simulate = 1;
-int ev[80];            // bytes of the last battery-controller answer
+int scanning = 0;      // 0 off, 1 scanning for the adapter, 2 pause between two scan windows
+int scanT = 0;
+int connFails = 0;
+int dumped = 0;
+int smac[8];
+char nmb[40];
+char dumpb[700];
+int ev[210];           // bytes of the last battery-controller answer (the Yaris cell-voltage answer has 195)
 int evn = 0;
 int evVal[8];          // 0 SoC %, 1 current dA, 2 voltage dV, 3 Tmax, 4 Tmin, 5 cell max mV, 6 cell min mV, 7 power W
 int evHave = 0;
@@ -78,10 +107,16 @@ int rqPhase = 0;
 int rqDecode = 1;
 int rqRaw = 0;
 int evTick = 0;
+int veh = 0;           // 0 not known yet, 1 Ioniq Electric, 2 Yaris Hybrid
+int vehSrc = 0;        // 1 VIN, 2 guessed from the PIDs, 3 set by hand
+int vinWait = 0;
+char vin[20];
 char rqHdr[8];
 char rqCmd[16];
-char rawb[256];
+char rawb[640];
 int st = 0;            // 0 connect, 1 init, 2 polling
+int dbg = 0;           // 1 = log every command sent and every line received (OBD DBG 1)
+char dbl[80];
 int step = 0;
 int waiting = 0;
 int tsent = 0;
@@ -113,7 +148,7 @@ int failed = 0;
 char dtcTxt[96];
 char wb[160];
 char lb[256];
-char cb[96];
+char cb[160];
 
 int hx(int c) {
     if (c >= 48 && c <= 57) { return c - 48; }
@@ -165,7 +200,7 @@ void decodePid() {
         v = a;
     } else if (p == 0x05 || p == 0x0F || p == 0x5C || p == 0x46) {
         v = a - 40;
-    } else if (p == 0x04 || p == 0x11 || p == 0x2F) {
+    } else if (p == 0x04 || p == 0x11 || p == 0x2F || p == 0x5B) {
         v = a * 100 / 255;
     } else if (p == 0x42) {
         if (b < 0) { return; }
@@ -226,7 +261,56 @@ void decodeDtc(char t[]) {
 
 int g(int off) { return ev[EV_BASE + off]; }
 
+// Yaris XP210 (TNGA, Li-ion): four read-only mode-22 requests, each fills part of evVal[] (same slots as the Ioniq)
+//   7D2 221F5B  state of charge       7D2 221F9A  pack voltage + current
+//   747 22182E  48 cell voltages      747 221814  battery temperatures
+int yGot = 0;          // bit mask of the answers received since the car was detected
+int yPh = 0;           // which request goes next
+
+void yarisDecode() {
+    if (evn < 4 || ev[0] != 0x62) { return; }
+    if (ev[1] == 0x1F && ev[2] == 0x5B) {
+        evVal[0] = ev[3] * 100 / 255;
+        yGot = yGot | 1;
+    } else if (ev[1] == 0x1F && ev[2] == 0x9A && evn >= 9) {
+        int u = ev[5] * 256 + ev[6];
+        int c = ev[7] * 256 + ev[8];
+        if (c > 32767) { c = c - 65536; }
+        evVal[2] = u * 5 / 32;                    // u * 156.25 / 10000 V, in 0.1 V
+        evVal[1] = c;                             // 0.1 A
+        evVal[7] = evVal[2] * evVal[1] / 100;     // W
+        yGot = yGot | 2;
+    } else if (ev[1] == 0x18 && ev[2] == 0x2E && evn >= 3 + 96) {
+        int lo = 99999;
+        int hi = 0;
+        for (int i = 0; i < 48; i++) {
+            int mv = (ev[3 + 2 * i] * 256 + ev[4 + 2 * i]) * 5000 / 65535;
+            if (mv > 0) {
+                if (mv < lo) { lo = mv; }
+                if (mv > hi) { hi = mv; }
+            }
+        }
+        if (hi > 0) { evVal[5] = hi; evVal[6] = lo; yGot = yGot | 4; }
+    } else if (ev[1] == 0x18 && ev[2] == 0x14 && evn >= 3 + 4) {
+        int lo = 999;
+        int hi = -999;
+        for (int i = 0; i < 16; i++) {
+            if (3 + 2 * i + 1 < evn) {
+                int raw = ev[3 + 2 * i] * 256 + ev[4 + 2 * i];
+                if (raw > 0) {
+                    int t = raw * 19531 / 5000000 - 50;
+                    if (t < lo) { lo = t; }
+                    if (t > hi) { hi = t; }
+                }
+            }
+        }
+        if (hi > -999) { evVal[3] = hi; evVal[4] = lo; yGot = yGot | 8; }
+    }
+    if (yGot == 15) { evHave = 1; }
+}
+
 void evDecode() {
+    if (veh == 2) { yarisDecode(); return; }
     evHave = 0;
     if (evn < EV_BASE + 28) { return; }
     if (ev[0] != 0x62 || ev[1] != 0x01 || ev[2] != 0x01) { return; }
@@ -259,7 +343,7 @@ void evLine(char t[]) {
         int h = hx(t[i]);
         int l = hx(t[i + 1]);
         if (h < 0 || l < 0) { return; }
-        if (evn < 80) { ev[evn] = h * 16 + l; evn++; }
+        if (evn < 210) { ev[evn] = h * 16 + l; evn++; }
     }
 }
 
@@ -269,7 +353,7 @@ void rawDump() {
     timeStamp(ts);
     int k = 0;
     for (int i = 0; i < evn; i++) {
-        if (k < 250) {
+        if (k < 630) {
             rawb[k] = hc((ev[i] >> 4) & 15);
             rawb[k + 1] = hc(ev[i] & 15);
             rawb[k + 2] = 32;
@@ -288,6 +372,55 @@ void rawDump() {
         fileWrite(f, nl, 1);
         fileClose(f);
     }
+}
+
+// the chosen profile goes into the log as a #CAR row
+void logCar() {
+    if (logOn == 0) { return; }
+    char ts[24];
+    char path[24];
+    timeStamp(ts);
+    sprintf(path, "/obd_%d.csv", boots);
+    sprintf(lb, "#CAR,%d,%s,%d,%d,%s\n", tasm_uptime, ts, veh, vehSrc, vin);
+    int f = fileOpen(path, 2);
+    if (f < 0) { logErr++; return; }
+    fileWrite(f, lb, strlen(lb));
+    fileClose(f);
+}
+
+void setVeh(int v, int src) {
+    veh = v;
+    vehSrc = src;
+    if (v == 1 || v == 2) { evOn = 1; } else { evOn = 0; }
+    evHave = 0;
+    yGot = 0;
+    yPh = 0;
+    evTick = 0;
+    logCar();
+}
+
+// the answer to 0902 is in ev[]: 49 02 01 and the 17 VIN characters
+void vinDone() {
+    int n = 0;
+    if (evn >= 7 && ev[0] == 0x49 && ev[1] == 0x02) {
+        for (int i = 3; i < evn && n < 17; i++) {
+            int c = ev[i];
+            if ((c >= 48 && c <= 57) || (c >= 65 && c <= 90)) { vin[n] = c; n++; }
+        }
+    }
+    vin[n] = 0;
+    int v = 0;
+    if (n >= 3) {
+        // 75 K, 77 M, 72 H | 86 V, 78 N | 74 J, 84 T | 83 S, 66 B, 49 1
+        if (vin[0] == 75 && vin[1] == 77 && vin[2] == 72) { v = 1; }
+        else if (vin[0] == 86 && vin[1] == 78 && vin[2] == 75) { v = 2; }
+        else if (vin[0] == 74 && vin[1] == 84) { v = 2; }
+        else if (vin[0] == 83 && vin[1] == 66 && vin[2] == 49) { v = 2; }
+        else if (vin[0] == 78 && vin[1] == 77 && vin[2] == 84) { v = 2; }
+    }
+    if (carMan) { setVeh(carMan, 3); return; }
+    if (v) { setVeh(v, 1); return; }
+    if (supp(0x0C)) { setVeh(2, 2); } else { setVeh(1, 2); }
 }
 
 // one text line of the adapter's answer (spaces and case do not matter)
@@ -330,15 +463,19 @@ void onDone() {
     else if (kind == 4) { decodeMil(); }
     else if (kind == 5) { decodeProto(); }
     else if (kind == 6) {
-        if (rqDecode) { evDecode(); }
-        if (rqRaw) { rawDump(); }
+        if (vinWait) { vinWait = 0; vinDone(); }
+        else {
+            if (rqDecode) { evDecode(); }
+            if (rqRaw) { rawDump(); }
+        }
     }
     kind = 0;
 }
 
 void feed(int ch) {
-    if (ch == 62) { onDone(); return; }
+    if (ch == 62) { if (dbg) { addLog("obd< >"); } onDone(); return; }
     if (ch == 13 || ch == 10) {
+        if (lnn > 0 && dbg) { sprintf(dbl, "obd< %s", ln); addLog(dbl); }
         if (lnn > 0) { onLine(); }
         lnn = 0;
         return;
@@ -392,6 +529,7 @@ void simPid(int p) {
     else if (p == 0x2F) { a = 62 * 255 / 100; }
     else if (p == 0x46) { a = 40 + 7; }
     else if (p == 0x5E) { int fr = 400 + tri(t, 200); a = fr / 256; b = fr % 256; }
+    else if (p == 0x5B) { a = 60 * 255 / 100; }
     simStr("41");
     simHex(p);
     simHex(a);
@@ -433,13 +571,43 @@ void simEv() {
     simEnd();
 }
 
+void simVin() {
+    char v[20];
+    if (SIMCAR == 1) { strcpy(v, "KMHC851CGJU123456"); } else { strcpy(v, "VNKKB3D3304123456"); }
+    simStr("014");
+    feed(13);
+    feed(48); feed(58);
+    simHex(0x49); simHex(2); simHex(1);
+    for (int i = 0; i < 3; i++) { simHex(v[i]); }
+    feed(13);
+    feed(49); feed(58);
+    for (int i = 3; i < 10; i++) { simHex(v[i]); }
+    feed(13);
+    feed(50); feed(58);
+    for (int i = 10; i < 17; i++) { simHex(v[i]); }
+    feed(13);
+    simEnd();
+}
+
 void simReply() {
     if (strcmp(tx, "ATZ\r") == 0) { simStr("ELM327 v1.5"); simEnd(); return; }
     if (strcmp(tx, "ATDPN\r") == 0) { simStr("A6"); simEnd(); return; }
     if (strFind(tx, "AT") == 0) { simStr("OK"); simEnd(); return; }
-    if (strcmp(tx, "0100\r") == 0) { simStr("41 00 BE 3F A8 13"); simEnd(); return; }
+    if (strcmp(tx, "0100\r") == 0) {
+        if (SIMCAR == 1) { simStr("41 00 BE 2F A8 13"); } else { simStr("41 00 BE 3F A8 13"); }
+        simEnd();
+        return;
+    }
+    if (strcmp(tx, "0902\r") == 0) {
+        if (SIMCAR == 0) { simStr("NO DATA"); simEnd(); } else { simVin(); }
+        return;
+    }
     if (strcmp(tx, "0120\r") == 0) { simStr("41 20 00 02 00 01"); simEnd(); return; }
-    if (strcmp(tx, "0140\r") == 0) { simStr("41 40 44 00 00 14"); simEnd(); return; }
+    if (strcmp(tx, "0140\r") == 0) {
+        if (SIMCAR == 2) { simStr("41 40 44 00 00 34"); } else { simStr("41 40 44 00 00 14"); }
+        simEnd();
+        return;
+    }
     if (strcmp(tx, "0101\r") == 0) { simStr("41 01 81 07 E5 00"); simEnd(); return; }
     if (strcmp(tx, "03\r") == 0) { simStr("43 01 01 33"); simEnd(); return; }
     if (strcmp(tx, "220101\r") == 0) { simEv(); return; }
@@ -458,7 +626,9 @@ void go() {
     waiting = 1;
     tsent = millis();
     if (simulate) { simReply(); }
-    else { bleSppWrite(OBD_WRITE, tx, strlen(tx)); }
+    int wr = 1;
+    if (simulate == 0) { wr = bleSppWrite(OBD_WRITE, tx, strlen(tx)); }
+    if (dbg) { sprintf(dbl, "obd> %s (step %d, write %d)", tx, step, wr); addLog(dbl); }
 }
 
 void setTarget() {
@@ -468,13 +638,79 @@ void setTarget() {
     mac[3] = (macB >> 16) & 255;
     mac[4] = (macB >> 8) & 255;
     mac[5] = macB & 255;
-    bleSppTarget(mac, 0, OBD_SVC);
+    bleSppTarget(mac, addrT, OBD_SVC);
+}
+
+// names the usual BLE ELM327 adapters advertise (Vgate iCar Pro, vLinker, OBDLink, generic ELM327)
+int isAdapterName(char t[]) {
+    if (strFind(t, "Link") >= 0 || strFind(t, "LINK") >= 0 || strFind(t, "link") >= 0) { return 1; }
+    if (strFind(t, "iCar") >= 0 || strFind(t, "ICAR") >= 0 || strFind(t, "OBD") >= 0) { return 1; }
+    if (strFind(t, "ELM") >= 0 || strFind(t, "Vgate") >= 0 || strFind(t, "VGATE") >= 0) { return 1; }
+    return 0;
+}
+
+// No address stored yet: scan 20 s, pause 20 s, until an advert with a known adapter name shows
+// up; then store its address + address type (persist) and use it. "OBD FIND" starts over.
+void findAdapter() {
+    if (scanning == 2) {
+        if (millis() - scanT > 20000) { scanning = 0; }
+        return;
+    }
+    if (scanning == 0) {
+        bleScan(0);
+        scanning = 1;
+        scanT = millis();
+        addLog("obd: scanning for the adapter");
+    }
+    int got = bleNext();
+    while (got) {
+        int nl = bleName(nmb);
+        if (nl > 0 && isAdapterName(nmb)) {
+            bleMac(smac);
+            macA = smac[0] * 65536 + smac[1] * 256 + smac[2];
+            macB = smac[3] * 65536 + smac[4] * 256 + smac[5];
+            addrT = bleAddrType();
+            bleScanStop();
+            scanning = 0;
+            char lg[100];
+            sprintf(lg, "obd: found adapter %s %02x:%02x:%02x:%02x:%02x:%02x type %d", nmb, smac[0], smac[1], smac[2], smac[3], smac[4], smac[5], addrT);
+            addLog(lg);
+            setTarget();
+            delay(500);
+            return;
+        }
+        got = bleNext();
+    }
+    if (millis() - scanT > 20000) { bleScanStop(); scanning = 2; scanT = millis(); }
+}
+
+// Connecting keeps failing although the address is known: list the adapter's services and
+// characteristics once into /obd_gatt.txt, so OBD_SVC / OBD_NOTIFY / OBD_WRITE can be corrected.
+void dumpGatt() {
+    bleSppClose();
+    delay(300);
+    dumpb[0] = 0;
+    int n = bleGattDump(mac, addrT, dumpb);
+    if (n > 0) {
+        int f = fileOpen("/obd_gatt.txt", 1);
+        if (f >= 0) { fileWrite(f, dumpb, n); fileClose(f); }
+        dumped = 1;
+        addLog("obd: services of the adapter written to /obd_gatt.txt");
+    } else {
+        addLog("obd: could not read the adapter's services (out of range?)");
+    }
 }
 
 void connectBle() {
-    if (macA == 0 && macB == 0) { delay(1000); return; }
-    if (!bleSppConnect()) { delay(3000); return; }
+    if (macA == 0 && macB == 0) { findAdapter(); delay(200); return; }
+    if (!bleSppConnect()) {
+        connFails++;
+        if (dumped == 0 && connFails % 4 == 3) { dumpGatt(); }
+        delay(3000);
+        return;
+    }
     if (!bleSppSub(OBD_NOTIFY)) { delay(3000); return; }
+    connFails = 0;
     st = 1;
     step = 0;
     waiting = 0;
@@ -486,6 +722,7 @@ void pumpBle() {
     if (n > 0) {
         if (n > 63) { n = 63; }
         int got = bleSppRead(rb, n);
+        if (dbg) { sprintf(dbl, "obd: rx %d bytes first=%d", got, rb[0]); addLog(dbl); }
         for (int i = 0; i < got; i++) { feed(rb[i]); }
     }
 }
@@ -494,7 +731,16 @@ void pumpBle() {
 void initStep() {
     kind = 0;
     tmoLim = TMO_CMD;
-    if (step == 0) { strcpy(tx, "ATZ\r"); tmoLim = TMO_SLOW; ecuOk = 0; }
+    if (step == 0) {
+        strcpy(tx, "ATZ\r");
+        tmoLim = TMO_SLOW;
+        ecuOk = 0;
+        // forget every value of the previous session: a PID the car does not support is never polled,
+        // so without this it would keep showing the value left over from the simulation
+        for (int k = 0; k < 13; k++) { have[k] = 0; val[k] = 0; }
+        evHave = 0;
+        for (int k = 0; k < 8; k++) { evVal[k] = 0; }
+    }
     else if (step == 1) { strcpy(tx, "ATE0\r"); }
     else if (step == 2) { strcpy(tx, "ATL0\r"); }
     else if (step == 3) { strcpy(tx, "ATS0\r"); }
@@ -515,7 +761,21 @@ void initStep() {
         else { step = 10; return; }
     }
     else if (step == 10) { strcpy(tx, "0101\r"); kind = 4; }
-    else { st = 2; tick = 0; return; }
+    else if (step == 11) {
+        strcpy(tx, "0902\r");
+        kind = 6;
+        evn = 0;
+        rqDecode = 0;
+        rqRaw = 0;
+        vinWait = 1;
+        tmoLim = TMO_SLOW;
+    }
+    else {
+        if (vinWait) { vinWait = 0; vinDone(); }
+        st = 2;
+        tick = 0;
+        return;
+    }
     step++;
     go();
 }
@@ -604,10 +864,20 @@ void pollStep() {
     tick++;
     if (evOn) {
         evTick++;
-        if (evTick >= 12) {
+        int evGap = 12;
+        if (veh == 2) { evGap = 6; }     // four requests per round on the Yaris
+        if (evTick >= evGap) {
             evTick = 0;
-            strcpy(rqHdr, "7E4");
-            strcpy(rqCmd, "220101");
+            if (veh == 2) {
+                if (yPh == 0) { strcpy(rqHdr, "7D2"); strcpy(rqCmd, "221F5B"); }
+                else if (yPh == 1) { strcpy(rqHdr, "7D2"); strcpy(rqCmd, "221F9A"); }
+                else if (yPh == 2) { strcpy(rqHdr, "747"); strcpy(rqCmd, "22182E"); }
+                else { strcpy(rqHdr, "747"); strcpy(rqCmd, "221814"); }
+                yPh = (yPh + 1) % 4;
+            } else {
+                strcpy(rqHdr, "7E4");
+                strcpy(rqCmd, "220101");
+            }
             rqDecode = 1;
             rqRaw = 0;
             wantRq = 1;
@@ -651,6 +921,7 @@ void TaskLoop() {
         if (millis() - tsent > tmoLim) {
             waiting = 0;
             kind = 0;
+            if (dbg) { addLog("obd: timeout"); }
             errs++;
             if (errs > 5) { errs = 0; st = 1; step = 0; }
         }
@@ -673,7 +944,7 @@ void EverySecond() {
     int f = fileOpen(path, 2);
     if (f < 0) { logErr++; return; }
     if (hdrDone == 0) {
-        strcpy(lb, "uptime_s,time,rpm,speed_kmh,coolant_C,load_pct,throttle_pct,map_kpa,intake_C,volt_mV,oil_C,fuel_pct,ambient_C,fuel_rate_cL_h,soc_pct,pack_dA,pack_dV,tmax_C,tmin_C,cellmax_mV,cellmin_mV,power_W\n");
+        strcpy(lb, "uptime_s,time,rpm,speed_kmh,coolant_C,load_pct,throttle_pct,map_kpa,intake_C,volt_mV,oil_C,fuel_pct,ambient_C,fuel_rate_cL_h,hybbat_pct,soc_pct,pack_dA,pack_dV,tmax_C,tmin_C,cellmax_mV,cellmin_mV,power_W\n");
         fileWrite(f, lb, strlen(lb));
         hdrDone = 1;
     }
@@ -705,11 +976,19 @@ void WebCall() {
     char s1[40];
     if (st == 2) { strcpy(s1, "connected"); }
     else if (st == 1) { strcpy(s1, "starting up"); }
+    else if (simulate == 0 && macA == 0 && macB == 0) { strcpy(s1, "searching for the adapter..."); }
     else { strcpy(s1, "connecting..."); }
     if (simulate) { strcat(s1, " (simulated)"); }
     sprintf(wb, "{s}OBD adapter{m}%s{e}", s1);
     webSend(wb);
     if (st == 2) {
+        if (veh == 1) { strcpy(s1, "Hyundai Ioniq Electric"); }
+        else if (veh == 2) { strcpy(s1, "Toyota Yaris Hybrid"); }
+        else { strcpy(s1, "?"); }
+        if (vehSrc == 2) { strcat(s1, " (guessed)"); }
+        else if (vehSrc == 3) { strcat(s1, " (set by hand)"); }
+        sprintf(wb, "{s}Vehicle{m}%s %s{e}", s1, vin);
+        webSend(wb);
         rowInt("Engine speed", 0, "rpm");
         rowInt("Vehicle speed", 1, "km/h");
         rowInt("Coolant", 2, "C");
@@ -722,6 +1001,7 @@ void WebCall() {
         rowInt("Fuel level", 9, "%");
         rowInt("Outside", 10, "C");
         if (have[11]) { sprintf(wb, "{s}Fuel rate{m}%d.%d L/h{e}", val[11] / 100, (val[11] % 100) / 10); webSend(wb); }
+        rowInt("Hybrid battery", 12, "%");
         if (evHave) {
             sprintf(wb, "{s}Battery charge{m}%d %%{e}", evVal[0]);
             webSend(wb);
@@ -761,6 +1041,15 @@ void Command(char c[]) {
     } else if (strcmp(c2, "TIMEMARK") == 0) {
         logEvent("TIME");
         responseCmnd("time mark written");
+    } else if (strFind(c2, "CAR ") == 0) {
+        char v[12];
+        strSub(v, c2, 4, 0);
+        if (strcmp(v, "IONIQ") == 0 || strcmp(v, "1") == 0) { carMan = 1; }
+        else if (strcmp(v, "YARIS") == 0 || strcmp(v, "2") == 0) { carMan = 2; }
+        else if (strcmp(v, "AUTO") == 0 || strcmp(v, "0") == 0) { carMan = 0; }
+        else { responseCmnd("usage: OBD CAR AUTO|IONIQ|YARIS"); return; }
+        if (carMan) { setVeh(carMan, 3); responseCmnd("vehicle set by hand"); }
+        else { st = 1; step = 0; waiting = 0; veh = 0; responseCmnd("detecting the vehicle again"); }
     } else if (strFind(c2, "EV ") == 0) {
         char v[8];
         strSub(v, c2, 3, 0);
@@ -781,16 +1070,39 @@ void Command(char c[]) {
         rqPhase = 0;
         wantRq = 1;
         responseCmnd("raw request queued, see /obd_raw.txt");
+    } else if (strFind(c2, "SIM ") == 0) {
+        if (c2[4] == 48) {
+            simSet = 2;
+            if (simulate) { simulate = 0; st = 0; waiting = 0; if (macA != 0 || macB != 0) { setTarget(); } }
+            responseCmnd("real adapter mode");
+        } else {
+            simSet = 1;
+            if (simulate == 0) { bleSppClose(); bleScanStop(); scanning = 0; simulate = 1; st = 0; waiting = 0; }
+            responseCmnd("simulation mode");
+        }
+    } else if (strFind(c2, "DBG") == 0) {
+        dbg = (strlen(c2) > 4 && c2[4] == 49) ? 1 : 0;
+        responseCmnd(dbg ? "debug log on" : "debug log off");
+    } else if (strcmp(c2, "FIND") == 0) {
+        macA = 0;
+        macB = 0;
+        addrT = 0;
+        dumped = 0;
+        connFails = 0;
+        if (simulate == 0) { bleSppClose(); st = 0; }
+        responseCmnd("searching for the adapter again");
     } else if (strFind(c2, "MAC") == 0) {
         if (strlen(c2) < 21) { responseCmnd("usage: OBD MAC aa:bb:cc:dd:ee:ff"); return; }
         int b[6];
         for (int k = 0; k < 6; k++) { b[k] = hx(c2[4 + 3 * k]) * 16 + hx(c2[5 + 3 * k]); }
         macA = b[0] * 65536 + b[1] * 256 + b[2];
         macB = b[3] * 65536 + b[4] * 256 + b[5];
+        // optional address type after the MAC: OBD MAC cb:4e:fd:c9:13:56 1  (0 public, 1 static random)
+        if (strlen(c2) >= 23) { addrT = c2[22] - 48; }
         if (simulate == 0) { bleSppClose(); setTarget(); st = 0; }
         responseCmnd("adapter address stored");
     } else {
-        sprintf(cb, "st=%d step=%d ecu=%d can=%d rpm=%d speed=%d codes=%d mil=%d rows=%d err=%d sim=%d ev=%d soc=%d", st, step, ecuOk, isCan, val[0], val[1], dtcCount, milOn, logLines, logErr, simulate, evOn, evVal[0]);
+        sprintf(cb, "st=%d step=%d ecu=%d can=%d rpm=%d speed=%d codes=%d mil=%d rows=%d err=%d sim=%d ev=%d soc=%d car=%d src=%d vin=%s", st, step, ecuOk, isCan, val[0], val[1], dtcCount, milOn, logLines, logErr, simulate, evOn, evVal[0], veh, vehSrc, vin);
         responseCmnd(cb);
     }
 }
@@ -805,9 +1117,13 @@ int main() {
     if (evInit == 0) { evInit = 1; evOn = EV_DEFAULT; }
     pid[0] = 0x0C; pid[1] = 0x0D; pid[2] = 0x05; pid[3] = 0x04;
     pid[4] = 0x11; pid[5] = 0x0B; pid[6] = 0x0F; pid[7] = 0x42;
-    pid[8] = 0x5C; pid[9] = 0x2F; pid[10] = 0x46; pid[11] = 0x5E;
+    pid[8] = 0x5C; pid[9] = 0x2F; pid[10] = 0x46; pid[11] = 0x5E; pid[12] = 0x5B;
     simulate = SIM;
+    if (simSet == 1) { simulate = 1; }
+    if (simSet == 2) { simulate = 0; }
     addCommand("OBD");
+    // the common BLE driver drops adverts with a random address unless the filter allows them
+    if (simulate == 0) { char fb[40]; tasmCmd("BLEAddrFilter 3", fb); }
     if (simulate == 0) { setTarget(); }
     return 0;
 }
