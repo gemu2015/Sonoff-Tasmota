@@ -1,0 +1,243 @@
+# OBD2-Logger mit TinyC (ELM327 über Bluetooth LE)
+
+Ein ESP32 im Auto liest Livewerte und Fehlercodes aus einem Bluetooth-LE-ELM327-Adapter, zeigt sie auf einer Webseite im
+Browser des Handys und schreibt ein CSV-Protokoll. Bei zwei Fahrzeugen liest er auch die Antriebsbatterie (Zellspannungen,
+Pack-Spannung und -Strom, Temperaturen). Programm: `examples/obd2_logger.tc`. English: [OBD2_LOGGER.md](OBD2_LOGGER.md).
+
+> **Was getestet ist und was nicht**
+> - Toyota Yaris Hybrid (XP210, ab 2020) mit einem Vgate iCar Pro BLE und einem ESP32-S3: **am echten Auto getestet, aber
+>   im Stand** (Garage, Motor im Leerlauf). Standardwerte und Batteriewerte laufen.
+> - Handy-Hotspot als WLAN des ESP32: mit einem iPhone getestet.
+> - **Nicht getestet:** Fahrt, Android (die Schritte unten sind die üblichen), das Profil Hyundai Ioniq Elektro (seine
+>   Bytepositionen stammen aus der Erinnerung an Community-Listen und sind nicht überprüft), andere Adapter als der
+>   Vgate iCar Pro.
+> - Bluetooth-Classic-Adapter (die billigen „Bluetooth 3.0") gehen mit diesem Programm **nicht**, nur BLE-Adapter.
+
+Das Programm **liest nur**: es sendet die Standardabfragen (Dienste 01, 03, 07, 09) und für die Batterie einige
+Leseabfragen (Dienst 22). Es löscht nie Fehlercodes und schreibt nie ins Auto.
+
+## 1. Was man braucht
+
+| Teil | Hinweis |
+|---|---|
+| ESP32 mit BLE | getestet auf einem **ESP32-S3**, Firmware-Umgebung `tinyc32s3-ble` |
+| SD-Karte (optional) | für die Protokolldateien; ohne Karte landen sie im internen Flash, etwa 0,3 MB pro Stunde |
+| BLE-OBD-II-Adapter | getestet: Vgate iCar Pro „Bluetooth 4.0" (meldet sich als „IOS-Vlink" / „vlink"). Er muss **BLE** sein, nicht Classic und nicht WLAN |
+| 5-V-Versorgung für den ESP32 | ein 12-V-auf-USB-Ladegerät fürs Auto. Der Adapter bekommt seinen Strom aus der OBD-Buchse |
+| Handy | iPhone oder Android, gebraucht werden nur der Browser und der Hotspot |
+
+## 2. Firmware
+
+Die Umgebung **`tinyc32s3-ble`** bauen und flashen (TinyC plus BLE-Treiber):
+
+```bash
+pio run -e tinyc32s3-ble
+python3 tasmota/tinyc/utils/ota_flash.py <ip> --env tinyc32s3-ble     # nach dem ersten Flash per USB
+```
+
+- Die Firmware muss den Commit **„obd2_logger reads the Yaris XP210 hybrid battery; BLE notify fix"** enthalten. Ohne die
+  Korrektur (`tc_ble_spp_sub` schreibt den Benachrichtigungs-Deskriptor mit Antwort) bleibt ein ELM327-BLE-Adapter stumm:
+  das Programm schreibt, aber es kommt nichts zurück. Bis ein Release das enthält, aus dem Repository bauen.
+- Bricht der Bau mit fehlendem `tc_cam_slot` ab, `-DUSE_TINYC_ESPDL` in `build_unflags` der Umgebung in der eigenen
+  `platformio_override.ini` eintragen (der S3-BLE-Bau hat keine Kamera).
+
+Einstellungen in der Tasmota-Konsole, einmalig:
+
+```
+SetOption55 1               # mDNS: das Gerät meldet sich als <Hostname>.local
+Hostname obd                # beliebiger Name ohne Leerzeichen
+SSId1 <Heim-WLAN>           # optional, für Updates zuhause
+Password1 <Passwort>
+SSId2 <Handy-Hotspot>       # siehe Kapitel 5
+Password2 <Passwort>
+```
+
+## 3. Programm laden und am Tisch ausprobieren
+
+Die IDE des Geräts öffnen (`http://<ip>/tc`), das Beispiel **OBD2 Logger (ELM327)** nehmen, übersetzen, in Slot 0 laden und
+**Autostart** einschalten. Oder in der Shell:
+
+```bash
+bash tasmota/tinyc/scripts/push_tcb.sh tasmota/tinyc/examples/obd2_logger.tc <ip> 0
+curl "http://<ip>/tc_api?cmd=autoexec&slot=0&value=1"
+```
+
+Das Programm startet in der **Simulation** (`SIM 1`): die Hauptseite des Geräts zeigt die Werte eines erfundenen Hyundai
+Ioniq. Das beweist die Kette (Auswertung, Seite, Protokolldatei) ohne Auto. `OBD SIM 0` schaltet auf den echten Adapter und
+bleibt nach einem Neustart erhalten.
+
+## 4. Den echten Adapter verbinden
+
+1. Adapter in die OBD-Buchse stecken, **Zündung an** (bei Hybrid oder Elektro: READY). Alle anderen Apps schließen, die mit
+   dem Adapter sprechen (Car Scanner, Torque ...): ein BLE-Adapter nimmt **eine** Verbindung an.
+2. Konsole: `OBD SIM 0`.
+3. Das Programm sucht selbst (20 s suchen, 20 s Pause) nach einer Meldung, deren Name *Link, iCar, OBD, ELM* oder *Vgate*
+   enthält, und merkt sich die Adresse. Nach etwa einer Minute zeigt die Hauptseite `OBD adapter: connected`, das Fahrzeug
+   (nach VIN) und die Werte.
+4. Hat der Adapter **keinen Namen in seiner Meldung** (der iCar Pro hat keinen), findet die Suche ihn nie. Dann die Adresse
+   von Hand geben: mit `examples/ble_scan.tc` finden (die Meldungen mit und ohne Strom am Adapter vergleichen), dann
+   `OBD MAC aa:bb:cc:dd:ee:ff 1` (die letzte Ziffer ist der Adresstyp, 1 = zufällig; der Scanner zeigt ihn an).
+   Die Firmware muss Zufallsadressen annehmen: das Programm setzt dafür schon `BLEAddrFilter 3`.
+5. Verbindet er, aber es kommt nichts zurück, nutzt der Adapter andere UUIDs. Nach drei Fehlversuchen schreibt das Programm
+   die Dienste des Adapters nach `/obd_gatt.txt`. Die richtigen in `OBD_SVC`, `OBD_NOTIFY`, `OBD_WRITE` am Anfang des
+   Programms eintragen (iCar Pro: `18f0`, `2af0`, `2af1`; andere ELM327-BLE-Adapter nehmen oft `fff0`/`fff1`/`fff2` oder
+   ein einzelnes `ffe0`/`ffe1`). `examples/ble_gatt_explore.tc` listet sie ebenfalls auf.
+
+## 5. Das Handy einrichten
+
+Der ESP32 meldet sich im **Hotspot des Handys** an (das Auto hat kein WLAN), das Handy erreicht die Seite also jederzeit.
+Der eigene Zugangspunkt von Tasmota ersetzt das nicht: er zeigt nur die WLAN-Einrichtungsseite und endet nach etwa drei
+Minuten.
+
+**iPhone**
+1. Einstellungen → Persönlicher Hotspot: einschalten, **„Kompatibilität maximieren" AN** (der ESP32 braucht 2,4 GHz).
+2. In der Tasmota-Konsole: `SSId2 <Name des iPhones>` und `Password2 <Hotspot-Passwort>`. Der Name ist der Name des iPhones,
+   genau so geschrieben wie angezeigt (Leerzeichen sind erlaubt).
+3. Beim ersten Mal den Bildschirm „Persönlicher Hotspot" offen lassen, sonst meldet der ESP32 „AP antwortet nicht (timeout)".
+4. In Safari `http://<Hostname>.local` öffnen (geht mit `SetOption55 1`). Das Gerät kann nach einem Neustart eine andere
+   Adresse bekommen, darum den Namen benutzen.
+
+**Android** (die üblichen Schritte, hier nicht getestet)
+1. Einstellungen → Hotspot: einschalten, Band **2,4 GHz** (nicht 5 GHz), „automatisch ausschalten, wenn kein Gerät
+   verbunden ist" ausschalten.
+2. `SSId2 <Hotspot-Name>`, `Password2 <Passwort>` in der Tasmota-Konsole.
+3. Die Seite in Chrome öffnen. Der Name `.local` wird unter Android unter Umständen nicht aufgelöst; dann die Adresse aus der
+   Liste der verbundenen Geräte des Hotspots nehmen (`http://192.168.x.y`).
+
+**Beide:** die Seite auf den Startbildschirm legen (iOS: Teilen → Zum Home-Bildschirm, Chrome: ⋮ → Zum Startbildschirm
+hinzufügen), dann reicht ein Fingertipp. Bedienen im Stand, oder den Beifahrer bedienen lassen.
+
+Der Logger selbst braucht das Handy nicht: ohne Netz schreibt er das CSV weiter (ohne WLAN getestet). Das Gerät sucht nur
+im Hintergrund weiter nach dem WLAN.
+
+## 6. Benutzung
+
+Die Hauptseite des Geräts zeigt (Zeilen erscheinen, wenn das Auto den Wert meldet):
+
+| Zeile | Bedeutung |
+|---|---|
+| OBD adapter / Vehicle | Zustand, Profil und VIN |
+| Engine speed, Vehicle speed, Coolant, Engine load, Throttle, Intake pressure, Intake air, Battery, Oil temperature, Fuel level, Outside, Fuel rate | die Standardwerte |
+| Hybrid battery | Standard-PID 5B, nur der Ladestand |
+| Battery charge / power, Pack, Battery temperature, Cells | Antriebsbatterie (Yaris, Ioniq): Ladestand, Leistung, Spannung und Strom, Temperatur, niedrigste ... höchste Zellspannung und die Differenz |
+| Fault codes | gespeicherte und anstehende Codes, mit dem Zustand der Lampe |
+| Log | geschriebene Zeilen, Fehler, Dateiname |
+
+Knöpfe: **Logging on/off**, **Read fault codes** (Dienste 03 und 07; eine CAN-Antwort mit mehr als zwei Codes wird nicht
+zusammengesetzt), **Set time from phone**.
+
+**Die Uhr** geht nach jedem Start ohne Netz falsch (1970). Die erste Spalte des Protokolls ist darum die **Laufzeit
+(Uptime)**; *Set time from phone* stellt die Uhr und schreibt eine `#TIME`-Zeile (Uptime und Uhr), damit sich die früheren
+Zeilen nachträglich korrigieren lassen.
+
+**Protokolldateien**: `/obd_<Startnummer>.csv`, eine Zeile pro Sekunde, solange verbunden und Logging an ist. Abholen mit dem
+Dateimanager des Geräts (`http://<ip>/ufsd`). Besondere Zeilen beginnen mit `#` (`#CAR` = welches Profil, `#TIME`, Ereignisse).
+
+| Spalte | Einheit |
+|---|---|
+| `uptime_s`, `time` | s, Uhr |
+| `rpm`, `speed_kmh`, `coolant_C`, `load_pct`, `throttle_pct`, `map_kpa`, `intake_C` | |
+| `volt_mV` | 12-V-Bordnetz, mV |
+| `oil_C`, `fuel_pct`, `ambient_C`, `fuel_rate_cL_h` | Verbrauch in 0,01 L/h |
+| `hybbat_pct` | PID 5B |
+| `soc_pct`, `pack_dA`, `pack_dV`, `tmax_C`, `tmin_C`, `cellmax_mV`, `cellmin_mV`, `power_W` | Antriebsbatterie: Strom in 0,1 A, Spannung in 0,1 V. Das Vorzeichen des Stroms ist nicht überprüft |
+
+Konsolenbefehle: `OBD STATUS`, `OBD DTC`, `OBD TIMEMARK`, `OBD SIM 0|1`, `OBD FIND` (gemerkten Adapter vergessen),
+`OBD MAC <Adresse> [Typ]`, `OBD CAR AUTO|IONIQ|YARIS|GENERIC`, `OBD EV 1|0` (Batterieabfragen an/aus),
+`OBD DBG 1|0` (jede Abfrage und Antwort in der Konsole protokollieren), `OBD RAW <Header> <Abfrage>`.
+
+## 7. An das eigene Auto anpassen
+
+### A. Jedes Auto: nichts zu tun
+
+Bei unbekannter VIN bekommt das Auto das **allgemeine Profil** (3): alle Standardwerte, Fehlercodes und das Protokoll
+laufen an jedem OBD-II-Auto. Werte, die das Auto nicht meldet, werden einfach nicht angezeigt.
+
+### B. Zusatzwerte (Batterie, ...): ein Profil ergänzen
+
+Herstellerwerte sind nicht genormt. Das Programm hat zwei Profile als Beispiel (Yaris: läuft, Ioniq: ungeprüft). So kommt
+das eigene Auto dazu:
+
+**1. Die Abfragen finden.** Die offenen Signallisten des Projekts OBDb führen sie je Modell auf, zum Beispiel
+`github.com/OBDb/Toyota-Yaris`, Datei `signalsets/v3/default.json`. Ein Eintrag sieht so aus (gekürzt):
+
+```json
+{ "hdr": "747", "rax": "74F", "cmd": {"22": "182E"},
+  "signals": [ { "id": "YARIS_HVBAT_C01_V",
+                 "fmt": { "len": 16, "mul": 5, "div": 65535, "unit": "volts" } } ] }
+```
+
+`hdr` ist die Adresse, die man fragt, `rax` die, die antwortet, `cmd` der Dienst mit seiner Kennung. Signale mit
+`"dbg": true` sind nicht bestätigt, `filter.from` nennt das erste Modelljahr.
+
+**2. Die Abfrage am eigenen Auto ausprobieren** (Zündung an, nur lesend):
+
+```
+OBD RAW 747 22182E
+```
+
+Die Antwort steht nach einigen Sekunden in `/obd_raw.txt` (`http://<ip>/ufsd`):
+
+```
+856 2026-12-21T15:08:47 747 22182E : 104 bytes: 62 18 2E B9 0B B8 FB ...
+```
+
+`62 18 2E` ist die positive Antwort (Dienst + 0x40, dann die Kennung), danach kommen die Daten. Eine negative Antwort heißt
+`7F <Dienst> <Code>`: `31` = Kennung diesem Steuergerät unbekannt, `11`/`12` = Dienst nicht unterstützt, `22` = Bedingungen
+nicht erfüllt (mit dem Auto im Zustand READY oder fahrend versuchen), `33` = gesperrt. **0 Bytes** heißt: keiner hat
+geantwortet, also falscher `hdr` oder das Steuergerät schläft.
+
+**3. Entschlüsseln.** Mit dem OBDb-Format ist ein Wert `roh * mul / div + add`, wobei `roh` aus `len` Bits ab Bit `bix`
+besteht, gezählt ab dem ersten Datenbyte nach den drei Kopfbytes `62 hh ll` (Big-Endian, `"sign": true` heißt
+Zweierkomplement). Beispiel, die erste Zelle oben: `B9 0B` = 47371, mal 5, geteilt durch 65535 = 3,614 V. Einen Wert gegen
+das Kombiinstrument oder ein zweites Werkzeug prüfen, bevor man der Formel traut.
+
+**4. Ins Programm eintragen.** Alles in `obd2_logger.tc`:
+
+- `yarisDecode()` nach `mycarDecode()` kopieren und die eigenen Antworten in `evVal[]` (unten) entschlüsseln. TinyC-Ganzzahlen
+  haben 32 Bit: erst multiplizieren, zuletzt teilen, auf Überlauf achten (`roh * 19531` passt bei 16-Bit-`roh` noch).
+- In `evDecode()` für das eigene Profil aufrufen (`if (veh == 4) { mycarDecode(); return; }`).
+- In `pollStep()` die eigenen Abfragen in den Block `if (veh == 2) { ... }` eintragen, der die nächste Abfrage wählt, eine je
+  Runde.
+- In `vinDone()` die ersten Zeichen der eigenen VIN (den Herstellercode) und die Profilnummer ergänzen; in `setVeh()`
+  sicherstellen, dass `evOn` dafür 1 ist; in `WebCall()` einen Namen vergeben.
+
+`evVal[]` ist das, was Webseite und CSV schon anzeigen, die Werte erscheinen also ohne weitere Arbeit:
+
+| `evVal[]` | Bedeutung |
+|---|---|
+| 0 | Ladestand, % |
+| 1 | Pack-Strom, 0,1 A |
+| 2 | Pack-Spannung, 0,1 V |
+| 3, 4 | Temperatur höchste, niedrigste, °C |
+| 5, 6 | Zellspannung höchste, niedrigste, mV |
+| 7 | Leistung, W (Spannung mal Strom) |
+
+Für mehr oder andere Werte eine Zeile in `WebCall()` und eine Spalte in `EverySecond()` ergänzen.
+
+**5. Nie ins Auto schreiben.** `OBD RAW` sendet, was man eintippt. Nur Leseabfragen benutzen. Dienste, die etwas ändern
+(2E, 2F, 31, 11, 14, 04, ...), gehören nicht hierher.
+
+**Was am Yaris gelernt wurde**
+- Auf eine Abfrage ohne Header (`7DF`) antworten mehrere Steuergeräte, eine Antwort kann also bis zu vier Zeilen haben. Für
+  eine Herstellerabfrage schaltet das Programm auf das eine Steuergerät um (`ATSH<hdr>`), fragt und stellt `ATSH7DF` wieder
+  her.
+- Ältere Toyotas (z. B. Yaris III) antworten im Dienst **21**; der Yaris XP210 antwortet im Dienst **22** und meldet auf die
+  alten Abfragen „nicht unterstützt".
+- Die Batterie des Yaris XP210 hat 48 Zellen in Reihe. Die **Differenz zwischen höchster und niedrigster Zellspannung** (hier
+  5 mV) ist der praktische Gesundheitsanzeiger; einen State-of-Health-Wert gibt es für dieses Auto nicht.
+
+## 8. Probleme
+
+| Anzeichen | Ursache / Abhilfe |
+|---|---|
+| `searching for the adapter...` | kein Namenstreffer oder außer Reichweite. Die Adresse geben: `OBD MAC ...`. Andere Apps schließen, die den Adapter halten. Den ESP32 nah an den Adapter legen |
+| lange `connecting...` | Adapter gefunden, das Auto antwortet nicht: Zündung aus oder das Auto schläft. `UNABLE TO CONNECT` im Debug-Protokoll bedeutet dasselbe |
+| verbunden, aber keine Daten | Firmware ohne die Benachrichtigungs-Korrektur, oder andere UUIDs (Kapitel 4, Punkt 5). `OBD DBG 1` zeigt, was gesendet und empfangen wird |
+| `bleGattDump: no client slot free` | NimBLE erlaubt zwei Clients, und der Logger hält sie; auf `OBD SIM 1` stellen, neu starten, dann das GATT-Werkzeug benutzen |
+| die Seite lädt nicht | Hotspot: *Kompatibilität maximieren* an, beim ersten Mal den Hotspot-Bildschirm offen lassen; den `.local`-Namen oder die aktuelle Adresse benutzen |
+| Zeit 1970 im Protokoll | *Set time from phone* benutzen, oder die Spalte `uptime_s` auswerten |
+| Batteriewerte fehlen | das Profil stimmt nicht (`OBD CAR YARIS`), oder das Auto ist nicht READY |
+| ein Wert bleibt auf einer alten Zahl | die Werte werden bei jedem Adapterstart gelöscht; bleibt einer stehen, hat das Auto diese Abfrage nicht beantwortet |
+
+Den Adapter aus der Buchse nehmen, wenn das Auto wochenlang steht: er zieht dauernd etwas Strom.

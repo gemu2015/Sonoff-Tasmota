@@ -20,29 +20,33 @@
 //            without network (1970). "Set time from phone" sets the clock and writes a #TIME row
 //            (uptime + clock) so rows before it can be corrected afterwards.
 //
-//   * EV:    an electric car (Hyundai Ioniq Electric) has no engine speed, coolant or fuel rate;
-//            its interesting values sit in the battery controller and are NOT standard PIDs.
-//            With EV on, every 12th command the program sends  ATSH7E4  +  220101  (UDS service 22
-//            to the battery ECU), joins the multi-frame answer ("0: ..", "1: .." lines) and
-//            picks state of charge, pack voltage and current, power, battery temperatures and
-//            the highest/lowest cell voltage out of it. ⚠️ THE BYTE POSITIONS BELOW (EV_*) ARE
-//            FROM MEMORY OF COMMUNITY LISTS AND NOT VERIFIED: check them in the car with
-//            OBD RAW 7E4 220101 (writes the raw bytes to /obd_raw.txt) against the dashboard
-//            (state of charge, voltage) and correct the defines.
+//   * Battery values (extra, car specific): the traction battery is NOT reachable with standard PIDs.
+//            Every few commands the program sends a manufacturer request (service 22 with a
+//            2-byte DID, "ATSH<header>" first, header restored afterwards), joins a multi-frame
+//            answer ("0: ..", "1: .." lines) and fills evVal[]: state of charge, pack voltage and
+//            current, power, battery temperatures, lowest/highest cell voltage. They show up on the
+//            web page and in the CSV (soc_pct ... power_W). Which requests to send and how to decode
+//            them is the car profile; see docs/OBD2_LOGGER.md for how to add your own.
+//            Toyota Yaris Hybrid (XP210): VERIFIED on a real car (21.12.2026), see yarisDecode().
+//            Hyundai Ioniq Electric: byte positions EV_* are FROM MEMORY OF COMMUNITY LISTS AND
+//            NOT VERIFIED; check them with  OBD RAW 7E4 220101  (writes /obd_raw.txt) against the
+//            dashboard and correct the defines.
 //
 // Vehicle profiles (automatic): after the init the program reads the VIN (service 09 PID 02) and
-//            picks the profile from the first three characters:
-//              KMH.. (Hyundai)                  -> 1  Hyundai Ioniq Electric (facelift): battery values via 7E4 220101
-//              VNK.. JT.. SB1.. NMT.. (Toyota)  -> 2  Toyota Yaris Hybrid: engine PIDs + PID 5B (hybrid battery life)
-//            No VIN answer: guessed from the supported PIDs (no engine speed = electric car). The
-//            profile is logged as a  #CAR,<uptime>,<clock>,<profile>,<source>,<VIN>  row (source
-//            1 = VIN, 2 = guessed, 3 = set by hand) and shown on the web page. Hybrid-battery
-//            details of the Yaris beyond PID 5B are Toyota-specific: look for them in the car with OBD RAW.
+//            picks the profile from the first characters:
+//              KMH..                    -> 1  Hyundai Ioniq Electric (facelift): battery via 7E4 220101
+//              VNK.. JT.. SB1.. NMT..   -> 2  Toyota Yaris Hybrid: engine PIDs + traction battery
+//                                              via 7D2 221F5B / 221F9A and 747 22182E / 221814
+//              anything else            -> 3  generic OBD-II car: standard PIDs, fault codes, log
+//            No VIN answer: a car without engine speed is taken for an electric car (1), any other
+//            for a generic car (3). The profile is logged as  #CAR,<uptime>,<clock>,<profile>,
+//            <source>,<VIN>  (source 1 = VIN, 2 = guessed, 3 = set by hand) and shown on the page.
+//            Not recognised right? OBD CAR IONIQ|YARIS|GENERIC sets it by hand.
 //
 // Console / web commands:  OBD STATUS | OBD DTC | OBD TIMEMARK | OBD MAC aa:bb:cc:dd:ee:ff [type]
 //                          OBD SIM 0|1   (0 = real adapter, 1 = simulation; stays after a restart)
 //                          OBD FIND      (forget the stored adapter, scan for one again)
-//                          OBD CAR AUTO|IONIQ|YARIS   (AUTO = detect again)
+//                          OBD CAR AUTO|IONIQ|YARIS|GENERIC   (AUTO = detect again)
 //                          OBD EV 1|0 | OBD RAW <header> <request>   e.g.  OBD RAW 7E4 220105
 //
 // Real adapter: set SIM 0, find the adapter with ble_scan.tc, check its GATT service and
@@ -81,7 +85,7 @@ persist int evOn;
 persist int evInit;
 persist int macA;      // adapter address, first three bytes
 persist int macB;      // adapter address, last three bytes
-persist int carMan;    // 0 = detect the car, 1 Ioniq, 2 Yaris (set by hand)
+persist int carMan;    // 0 = detect the car, 1 Ioniq, 2 Yaris, 3 generic (set by hand)
 persist int simSet;    // 0 = use the SIM define, 1 = simulation, 2 = real adapter (OBD SIM 1|0)
 persist int addrT;     // BLE address type of the stored adapter (0 public, 1..3 random)
 
@@ -107,7 +111,7 @@ int rqPhase = 0;
 int rqDecode = 1;
 int rqRaw = 0;
 int evTick = 0;
-int veh = 0;           // 0 not known yet, 1 Ioniq Electric, 2 Yaris Hybrid
+int veh = 0;           // 0 not known yet, 1 Ioniq Electric, 2 Yaris Hybrid, 3 any other car (standard PIDs only)
 int vehSrc = 0;        // 1 VIN, 2 guessed from the PIDs, 3 set by hand
 int vinWait = 0;
 char vin[20];
@@ -420,7 +424,8 @@ void vinDone() {
     }
     if (carMan) { setVeh(carMan, 3); return; }
     if (v) { setVeh(v, 1); return; }
-    if (supp(0x0C)) { setVeh(2, 2); } else { setVeh(1, 2); }
+    // unknown VIN: a car with an engine gets the generic profile (standard PIDs only), one without is taken for an electric car
+    if (supp(0x0C)) { setVeh(3, 2); } else { setVeh(1, 2); }
 }
 
 // one text line of the adapter's answer (spaces and case do not matter)
@@ -984,6 +989,7 @@ void WebCall() {
     if (st == 2) {
         if (veh == 1) { strcpy(s1, "Hyundai Ioniq Electric"); }
         else if (veh == 2) { strcpy(s1, "Toyota Yaris Hybrid"); }
+        else if (veh == 3) { strcpy(s1, "Generic OBD-II car"); }
         else { strcpy(s1, "?"); }
         if (vehSrc == 2) { strcat(s1, " (guessed)"); }
         else if (vehSrc == 3) { strcat(s1, " (set by hand)"); }
@@ -1046,8 +1052,9 @@ void Command(char c[]) {
         strSub(v, c2, 4, 0);
         if (strcmp(v, "IONIQ") == 0 || strcmp(v, "1") == 0) { carMan = 1; }
         else if (strcmp(v, "YARIS") == 0 || strcmp(v, "2") == 0) { carMan = 2; }
+        else if (strcmp(v, "GENERIC") == 0 || strcmp(v, "3") == 0) { carMan = 3; }
         else if (strcmp(v, "AUTO") == 0 || strcmp(v, "0") == 0) { carMan = 0; }
-        else { responseCmnd("usage: OBD CAR AUTO|IONIQ|YARIS"); return; }
+        else { responseCmnd("usage: OBD CAR AUTO|IONIQ|YARIS|GENERIC"); return; }
         if (carMan) { setVeh(carMan, 3); responseCmnd("vehicle set by hand"); }
         else { st = 1; step = 0; waiting = 0; veh = 0; responseCmnd("detecting the vehicle again"); }
     } else if (strFind(c2, "EV ") == 0) {
