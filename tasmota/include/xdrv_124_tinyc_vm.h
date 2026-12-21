@@ -11885,7 +11885,9 @@ static int tc_syscall_impl(TcVM *vm, uint16_t id) {
         case 0: val = TasmotaGlobal.global_state.network_down ? 0 : 1; break;
         case 1: val = TasmotaGlobal.global_state.mqtt_down ? 0 : 1; break;
         case 2: val = (int32_t)Settings->tele_period; break;
-        case 3: val = (int32_t)(millis() / 1000); break;
+        // TasmotaGlobal.uptime is a real seconds counter; millis()/1000 wraps to 0 after 49.7 days
+        // (2^32 ms) and breaks every `tasm_uptime - last < limit` check in scripts (issue #148).
+        case 3: val = (int32_t)TasmotaGlobal.uptime; break;
         case 4: val = (int32_t)ESP_getFreeHeap(); break;
         case 5: val = (int32_t)TasmotaGlobal.power; break;
         case 6:
