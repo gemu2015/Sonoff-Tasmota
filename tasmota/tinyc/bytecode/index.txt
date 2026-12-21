@@ -145,6 +145,7 @@ multipage_demo.tcb
 music_fft.tcb
 music_ui.tcb
 nas_log_upload.tcb
+obd2_logger.tcb
 onewire.tcb
 pan_tilt.tcb
 persist_array_file.tcb
