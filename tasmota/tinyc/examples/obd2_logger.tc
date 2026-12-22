@@ -141,6 +141,10 @@ int lost = 0;          // 1 = was connected for 30 s and then lost the adapter
 char ares[48];
 int dispOk = 0;        // a display is present and switched on
 int dLayout = -1;      // 0 status only, 1 engine car, 2 battery car; a change clears the screen
+int dHash[8];       // display: checksum of the value / the label of each row
+int dHashL[8];
+int dFoot = 0;      // uptime of the last footer drawing
+int dBad = 0;
 int dKey = -1;
 int dW = 0;
 int dH = 0;
@@ -1073,14 +1077,28 @@ void logSpace() {
 }
 
 // ---- display (optional): the most important values on the device's own screen ----
+// Text goes to the panel pixel by pixel (all rows together: 1.5 s on the Core2, the whole device became slow).
+// So a row is only drawn when its content has changed; dHash[] keeps a checksum of what is on the screen (0 = nothing).
+int dSum(char s[], int h) {
+    for (int i = 0; s[i] != 0; i++) { h = h * 31 + s[i]; }
+    return h;
+}
+
 void dRow(int n, char lab[], char v[], int col) {
     int y = D_ROW0 + n * D_ROWH;
+    int hl = dSum(lab, 7);
+    int hv = dSum(v, col + 7);
+    if (hl == dHashL[n] && hv == dHash[n]) { return; }
     dspFont(2);
     dspSize(1);
-    dspPad(0);
-    dspColor(C_DIM, C_BG);
-    dspPos(6, y);
-    dspDraw(lab);
+    if (hl != dHashL[n]) {
+        dHashL[n] = hl;
+        dspPad(11);
+        dspColor(C_DIM, C_BG);
+        dspPos(6, y);
+        dspDraw(lab);
+    }
+    dHash[n] = hv;
     dspColor(col, C_BG);
     dspPos(D_VALX, y);
     dspPad(15);
@@ -1108,7 +1126,11 @@ void dispDraw() {
     char v[48];
     dspText("[D0]");
     if (lay != dLayout || key != dKey) {
-        if (lay != dLayout) { dspClear(); }
+        if (lay != dLayout) {
+            dspClear();
+            for (int i = 0; i < 8; i++) { dHash[i] = 0; dHashL[i] = 0; }
+            dFoot = 0;
+        }
         dLayout = lay;
         dKey = key;
         dspColor(C_BAR, C_BG);
@@ -1169,17 +1191,22 @@ void dispDraw() {
         else { sprintf(v, "%d stored", dtcCount); }
         dRow(6, milOn ? "Fault (MIL)" : "Fault codes", v, dtcCount == 0 ? C_OK : C_BAD);
     }
-    dspFont(1);
-    dspSize(1);
-    dspPad(0);
-    dspColor((logErr > 0 || logFull) ? C_BAD : C_DIM, C_BG);   // red = the log cannot be written (SD card missing? full?)
-    dspPos(6, dH - 14);
-    if (logFull) { sprintf(t, "LOG FULL - %d KB free", fsInfo(1)); }
-    else if (logErr > 0) { sprintf(t, "LOG ERROR x%d - SD card? (%d rows)", logErr, logLines); }
-    else { sprintf(t, "log %d rows, file %d, %d KB free", logLines, logNo, fsInfo(1)); }
-    dspPad(40);
-    dspDraw(t);
-    dspPad(0);
+    int bad = logFull * 2 + (logErr > 0);
+    if (dFoot == 0 || bad != dBad || tasm_uptime - dFoot >= 10) {   // the counters change all the time: every 10 s is enough
+        dFoot = tasm_uptime;
+        dBad = bad;
+        dspFont(1);
+        dspSize(1);
+        dspPad(0);
+        dspColor((logErr > 0 || logFull) ? C_BAD : C_DIM, C_BG);   // red = the log cannot be written (SD card missing? full?)
+        dspPos(6, dH - 14);
+        if (logFull) { sprintf(t, "LOG FULL - %d KB free", fsInfo(1)); }
+        else if (logErr > 0) { sprintf(t, "LOG ERROR x%d - SD card? (%d rows)", logErr, logLines); }
+        else { sprintf(t, "log %d rows, file %d, %d KB free", logLines, logNo, fsInfo(1)); }
+        dspPad(40);
+        dspDraw(t);
+        dspPad(0);
+    }
     dspText("[D1]");
     dspUpdate();
 }

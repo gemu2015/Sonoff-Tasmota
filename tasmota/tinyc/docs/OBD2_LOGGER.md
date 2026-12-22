@@ -168,10 +168,11 @@ appears, the traction battery is below 20 % or above 50 C or its cells are more 
 110 C, or the adapter is lost after 30 s connected. Each warning is spoken once until it has gone away, at least 10 s apart.
 The limits are `ALERT_*` at the top of the program.
 
-**Status on the Core2 (22.12.2026):** the sound path is NOT working there yet. The `I2SAUDIO` plugin loads but crashes the device when it
-initialises (`iniz 1`), so `I2SSay` does not exist and the alerts stay silent (the command is only logged as *Unknown*). Keep
-`OBD ALERT 0` on the Core2 until that is solved; the display and the log do not depend on it. On a board where `I2SSay` works
-(for example the S3 test board) the alerts speak.
+**Sound on the Core2:** install the `I2SAUDIO` plugin, but put its pin file `/I2SAUDIO.cfg` on the **internal flash** file system
+*before* the first `iniz 1` (open the flash directory with `/ufsd?dir=2`, then upload; the SD card is not searched). It must say
+`DOUT,2`, `BCK,12`, `WS,0` and `DIN/PDD,255`, `PDC,255`, `MC,255`, `APWR,255`. Without it the plugin uses its default pins GPIO 16/17,
+which are the PSRAM lines of the Core2: the device crashes at once. `display.ini` belongs on the flash for the same reason. Tick
+*autostart* on the plugin page, otherwise the plugin is not started after a reboot and the alerts stay silent.
 
 ## 7. Adapt it to your car
 

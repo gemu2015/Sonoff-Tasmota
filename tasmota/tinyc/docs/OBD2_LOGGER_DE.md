@@ -172,10 +172,12 @@ ein Fehlercode erscheint, die Antriebsbatterie unter 20 % oder über 50 C liegt 
 liegen, das Kühlmittel über 110 C steigt oder der Adapter nach 30 s Verbindung verloren geht. Jede Warnung wird einmal
 gesprochen, bis sie verschwunden ist, mindestens 10 s Abstand. Die Grenzen sind `ALERT_*` am Anfang des Programms.
 
-**Stand auf dem Core2 (22.12.2026):** der Tonweg läuft dort noch NICHT. Das Plugin `I2SAUDIO` lädt, bringt das Gerät aber beim
-Initialisieren (`iniz 1`) zum Absturz, `I2SSay` gibt es also nicht und die Alarme bleiben stumm (der Befehl wird nur als *Unknown*
-protokolliert). Auf dem Core2 `OBD ALERT 0` lassen, bis das gelöst ist; Display und Log hängen nicht davon ab. Auf einem Board, auf
-dem `I2SSay` läuft (z. B. das S3-Testboard), sprechen die Alarme.
+**Ton auf dem Core2:** das Plugin `I2SAUDIO` installieren, seine Pin-Datei `/I2SAUDIO.cfg` aber *vor* dem ersten `iniz 1` auf das
+**interne Flash**-Dateisystem legen (mit `/ufsd?dir=2` das Flash-Verzeichnis öffnen, dann hochladen; auf der SD-Karte wird nicht
+gesucht). Darin muss stehen: `DOUT,2`, `BCK,12`, `WS,0` sowie `DIN/PDD,255`, `PDC,255`, `MC,255`, `APWR,255`. Fehlt sie, nimmt das
+Plugin seine Vorgabe-Pins GPIO 16/17, und das sind beim Core2 die PSRAM-Leitungen: das Gerät stürzt sofort ab. Auch `display.ini`
+gehört auf das Flash. Auf der Plugin-Seite *Autostart* ankreuzen, sonst startet das Plugin nach einem Neustart nicht und die Alarme
+bleiben stumm.
 
 ## 7. An das eigene Auto anpassen
 
