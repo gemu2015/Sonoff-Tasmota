@@ -32,10 +32,13 @@ lib_ignore                  = ${env:tasmota32_base.lib_ignore}
                               lib/libesp32/CORE2_Library
                               libesp32_lvgl
 ; W5500-Ethernet ueber SPI: diese SDK-Einstellungen sind ZWINGEND
+; CONFIG_LWIP_L2_TO_L3_COPY=y gehoert zur 64 darunter: sonst belegt jedes ungelesene UDP-Paket einen der 32 WLAN-Empfangspuffer,
+; und das WLAN kann fuer 10-20 s ausfallen. Gemessen ueber WLAN (SMGW-Leser), ueber Ethernet nicht untersucht.
 custom_sdkconfig            = CONFIG_ETH_ENABLED=y
                               CONFIG_ETH_USE_SPI_ETHERNET=y
                               CONFIG_ETH_SPI_ETHERNET_W5500=y
                               CONFIG_LWIP_UDP_RECVMBOX_SIZE=64
+                              CONFIG_LWIP_L2_TO_L3_COPY=y
                               CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=n
                               CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=32768
 ; Kamera-Komponenten weglassen (spart Platz, vermeidet Bauprobleme unter Windows)

@@ -1,14 +1,19 @@
-SMGW-Leser Version 1.2.12 (Stand 18.12.2026) - alle Dateien als ein Download (Zip im Release), IDE-Hinweise
+SMGW-Leser Version 1.3.0 (Stand 24.12.2026) - alle Dateien als ein Download (Zip im Release), IDE-Hinweise
 ========================================================================================
 Auf die SD-Karte (Hauptverzeichnis, GENAU diese Namen, ohne Versionsnummer):
-  smgw.html.gz           Leserseite                          Pflicht   (NEU 1.2.12: Logbuch-Filter)
-  smgw_kosten.html.gz    Kostenseite                         nur mit Stromkosten   (unveraendert seit 1.2.8: 14a Modul 3 je Quartal)
+  smgw.html.gz           Leserseite                          Pflicht   (NEU 1.3.0: "Erste Daten suchen ab", Reiter ohne Neuladen)
+  smgw_kosten.html.gz    Kostenseite                         nur mit Stromkosten   (NEU 1.3.0: Reiter EVU-Zaehler, ohne Neuladen)
+  smgw_evu.html.gz       Seite EVU-Zaehler                   nur mit TTL-Lesekopf  (NEU 1.3.0)
+  smgw_hm.html.gz        Seite SMA-HM2                       nur mit SMA Sunny Home Manager 2.0  (NEU 1.3.0)
   tinyc_ide.html.gz      TinyC-IDE (mit Webpasswort-Abfrage) Pflicht   (NEU Release 1.6.83: Schliessen bei smgw.local)
 
 In die TinyC-IDE laden (bleiben auf dem PC):
-  slot0-smgw_1.1.11.tc        Slot 0, Autostart  (NEU 1.2.12: Logbuch in der FTP-Sicherung, alle 7 Tage automatisch)
-  slot1-smgwweb_1.1.0.tc      Slot 1, Autostart  (unveraendert)
-  slot2-smgwkosten_1.1.1.tc   Slot 2, Autostart  (unveraendert, nur mit Stromkosten)
+  slot0-smgw_1.3.0.tc         Slot 0, Autostart  (NEU 1.3.0: erster Abruf schnell, "Erste Daten suchen ab", FTP legt Zielordner an + EVU-Dateien)
+  slot1-smgwweb_1.3.0.tc      Slot 1, Autostart  (NEU 1.3.0: Zugangsdaten nur noch mit Anmeldung)
+  slot2-smgwkosten_1.3.0.tc   Slot 2, Autostart  (NEU 1.3.0, nur mit Stromkosten)
+  slot3-smgw_evu_1.3.0.tc     Slot 3, Autostart  (NEU 1.3.0, nur mit TTL-Lesekopf an GPIO 16/17; die IDE holt
+                              ui_common.tc und sml_descriptor.tc von ottelo aus tasmota/tinyc/examples/common dazu)
+  slot4-smgw_hm_1.3.0.tc      Slot 4, Autostart  (NEU 1.3.0, nur mit SMA Sunny Home Manager 2.0 im selben Netz; braucht die neue Firmware)
 
 Firmware: FERTIG im Release "testing" (ESP32-S3-ETH): tinyc32s3-eth-smgw.factory.bin (erstes Flashen
           per USB, vorher erase-flash) und tinyc32s3-eth-smgw.bin (Updates ueber "Firmwareupdate").
@@ -18,6 +23,73 @@ Firmware: FERTIG im Release "testing" (ESP32-S3-ETH): tinyc32s3-eth-smgw.factory
 
 Download  : am einfachsten tinyc32s3-eth-smgw-dateien.zip aus dem Release "testing" (Ordner 1-SD-Karte,
             2-TinyC-IDE-Slots). Einzeln von GitHub: Windows haengt an .tc oft .txt an -> entfernen (Anleitung 5.1).
+
+Neu in 1.3.0 (24.12.2026) - EVU-Zaehler mit TTL-Lesekopf, Slot 0, Slot 1, Seiten und Anleitung (ANLEITUNG-SMGW-Leser_1.3.0.pdf ersetzt _1.2.12.pdf).
+  EINE NUMMER FUER ALLES: Slots, Seiten und Anleitung tragen ab jetzt dieselbe Version. Vorher hatte jeder Teil seine eigene
+    (zuletzt Slot 0 1.1.11, Slot 1 1.1.0, Slot 2 1.1.1, Seiten und Anleitung 1.2.12). Beim Update alle benutzten Teile laden.
+  EVU-Zaehler (Erweiterung, Anleitung Abschnitt 12): TTL-Lesekopf an der optischen Schnittstelle des Zaehlers, direkt am
+    Leser (GPIO 16 RX / 17 TX). Wer keinen Lesekopf hat, laedt Slot 3 und smgw_evu.html nicht - alles bleibt wie bisher.
+  Slot 3: slot3-smgw_evu_1.3.0 (neu) - liest den Zaehler ueber den SML-Treiber (Firmware mit USE_SML_M, in der fertigen
+    Firmware enthalten; Konsole Sensor53 antwortet, wenn er da ist). Leistung jede Sekunde, Zaehlerstaende 1.8.0/2.8.0,
+    letzte 15 Minuten je Sekunde (/smgwevu?r=1), je Phase in 10-s-Schritten (?r=2), Minutenwerte auf der SD-Karte
+    (/evu/JJJJ-MM-TT.txt), Abgleich mit dem Gateway, Konsole EVU. Werte je Phase und Netz nur, wenn der Zaehler sie liefert.
+    Weitergabe per UDP als globale Variablen (Tis, Tos, Po, po1-po3, sp1-sp3, st1-st3, fr, cosp, sl.., bl..), ab Werk AUS;
+    jeder Wert bei Aenderung, sonst alle 10 s; liefert der Zaehler laenger als 20 s nichts, wird nichts gesendet.
+    Zaehlerauswahl und Einstellseite: Bausteine sml_descriptor.tc + ui_common.tc von ottelo, unveraendert per #include
+    (mit seinem Einverstaendnis; https://github.com/ottelo9/tasmota-sml-script). Keine feste Schnittstelle - getestet mit
+    dem Stand von Commit e84cc39a09 (26.11.2026).
+    Ist die SD-Karte gerade nicht schreibbar, bleiben bis zu 60 Minuten im Speicher und werden nachgeschrieben;
+    jede Zeile wird zurueckgelesen. /smgwevu?r=3 = die letzten 16 Stoerungen seit dem Start (Zeit, Art, freier Speicher).
+  Seite: smgw_evu.html 1.3.0 (neu) - roter Karteireiter "EVU-Zaehler" (nur wenn Slot 3 laeuft): Leistung jetzt (bei
+    Einspeisung mit Minus), Zaehlerstaende, Zustand, Kurve der letzten 15 Minuten (laedt verpasste Sekunden aus Slot 3 nach,
+    wenn die Seite verdeckt war), Verlauf Gestern/48 h/24 h/8 h/Heute, Abgleich mit dem Gateway, Netz-Kacheln und Werte
+    je Phase (nur wenn geliefert), Einstellungen.
+  Slot 4: slot4-smgw_hm_1.3.0 (neu, Erweiterung, Anleitung Abschnitt 13) - hoert den SMA Sunny Home Manager 2.0 mit (Speedwire,
+    UDP-Multicast 239.12.255.254:9522): Spannung, Strom, Wirk-/Schein-/Blindleistung und cos phi je Phase, Netzfrequenz. NUR
+    EMPFANG: fragt kein Geraet ab, schaltet und speichert nichts. JSON /smgwhm, Konsole HMZ. Braucht CONFIG_LWIP_L2_TO_L3_COPY=y.
+  Seite: smgw_hm.html 1.3.0 (neu) - violetter Karteireiter "SMA-HM2" auf allen Seiten (nur wenn Slot 4 laeuft).
+  Slot 0: slot0-smgw_1.3.0 (ersetzt 1.1.11):
+  - Der erste Abruf fragt vor dem ersten Messwert nur jeden 30. Tag und sucht
+    dann tageweise den genauen ersten Tag (bis 1.1.11 jeden Tag ab 01.01.2024). Neues Feld "Erste Daten suchen ab"
+    (Konsole SMGWStart JJJJ-MM-TT).
+  - FTP-Sicherung legt einen fehlenden Zielordner selbst an (lehnt der Server das Speichern ab, MKD Ebene fuer
+    Ebene, dann noch einmal senden; Logzeile "SMG: FTP-Zielordner ... angelegt"). Mit Slot 3 sichert sie auch /evu/JJJJ-MM-TT.txt
+    nach <Zielordner>/evu/ (ab dem Tag nach dem letzten vollstaendig gesicherten, Zeile 6 von /smgw_ftp.pos; ohne Merker und
+    bei SMGWFtp sync 370 Tage) und /sml_meter.def.
+  - SMGWFtp restore holt die EVU-Tagesdateien der letzten 370 Tage zurueck (wenn auf dem Server groesser oder hier
+    fehlend) und /sml_meter.def nur, wenn sie auf der SD fehlt (danach "SML Neustart"). Log beim Start:
+    "SMG: SMGW-Leser 1.3.0 startet ...".
+  Slot 1: slot1-smgwweb_1.3.0 (ersetzt 1.1.0) - BITTE MIT AKTUALISIEREN, betrifft die Zugangsdaten:
+  - /smgwzugang pruefte bis 1.1.0 keine Anmeldung, auch nicht mit Webpasswort (webOn-Seiten tun das nicht; Hinweis von
+    gemu2015). Jetzt nur noch mit Schluessel (18 Ziffern, Hardware-Zufall, neu bei jedem Start). Den gibt nur der Befehl
+    ZugangTok heraus, ueber /cm also nur nach der Anmeldung. smgw.html 1.3.0 holt ihn selbst (tok=); mit Slot 1 1.1.0
+    geht die Seite weiter, eine aeltere smgw.html mit Slot 1 1.3.0 kann keine Zugaenge anzeigen oder speichern.
+  - FTP: neuer Server oder Benutzer nur zusammen mit neu eingegebenem Passwort.
+  Alle drei Seiten: ueber Port 82 geoeffnet springen sie auf Port 80 (Anmeldung und /cm gibt es nur dort).
+  Leserseite: smgw.html 1.3.0 - Feld "Erste Daten suchen ab"; 2 Minuten nach einem Neustart "wartet nach Neustart bis ...";
+    Auswahlfelder und Knoepfe unter "Abruf einstellen" gleich breit; Karteireiter "EVU-Zaehler".
+  Kostenseite: smgw_kosten.html 1.3.0 - Karteireiter "EVU-Zaehler". Alle drei Seiten: Hauptreiter ohne Neuladen.
+  Alle drei Seiten: die Hauptreiter erscheinen gemeinsam (nicht mehr einer spaeter), nur der gewaehlte ist farbig.
+    Abgeschlossene Monate merkt sich der Browser (IndexedDB, gemeinsam fuer Leser- und Kostenseite; gilt nur, wenn
+    die Tageszahl zur Tagesliste des Geraets passt, einmal am Tag Nachpruefung im Hintergrund) - beim Oeffnen kommt
+    nur noch der laufende Monat vom Geraet (Kostenseite am Leser des Verfassers rund 4 statt 17 s).
+    Dateien von der SD-Karte holen die Seiten nacheinander statt gleichzeitig; antwortet Port 82 "503 belegt" (er
+    liefert nur eine Datei gleichzeitig) oder bricht eine Uebertragung ab, wird kurz gewartet und noch einmal
+    gefragt - vorher fehlten dann z. B. die eigenen Werte eines Jahres oder ein Monat bis zum naechsten Neuladen.
+  Getestet am Leser des Verfassers seit 21.12.2026 (EMH eHZ): Slot 3 rund 58 Werte je Minute mit Median-Filter, UDP an
+    einen Datensammler; Slot 0 fand den ersten Tag nach etwa 15 s und holte eine
+    geloeschte EVU-Tagesdatei per Restore byte-gleich zurueck.
+  Anleitung 1.3.0 (74 Seiten): neuer Abschnitt 12 EVU-Zaehler (Hardware, Slot 3, Seite, Einstellungen, UDP, Hinweise
+    "Kurze Spitzen alle ein bis zwei Minuten" und "Anzeige des Zaehlers spielt verrueckt?" - TX auf "None" bei Zaehlern,
+    die von selbst senden), Feld "Erste Daten suchen ab" in 7 und 9.1, Abschnitt 13 Home Manager 2.0 (Slot 4), Bilder 21-27 neu.
+  Slot 2: slot2-smgwkosten_1.3.0 (ersetzt 1.1.1) - antwortet der Preisserver nicht, waechst die Pause bis zum naechsten
+    Versuch: 10, 30, dann immer 60 min (vorher immer 10; jeder Fehlversuch haelt den Leser rund 10 s auf).
+    /smgwb?n=status neu: "fehlversuche".
+  Slot 0 bis 4: die Seite "TinyC Console" zeigt jetzt die geladene Version unter dem Namen (Kopfzeile // @version:).
+  Firmware: BITTE MIT AKTUALISIEREN (Image, das zusammen mit 1.3.0 erscheint). Bisher konnte das WLAN fuer 10-20 s
+    ausfallen, wenn ein Slot UDP empfaengt (Slot 3 und 4) und gerade eine grosse Seite gesendet wird: jedes ungelesene
+    UDP-Paket belegte einen der 32 WLAN-Empfangspuffer. Neue Zeile CONFIG_LWIP_L2_TO_L3_COPY=y in firmware/ und Anleitung 4.2.
+    Gemessen am Leser des Verfassers: vorher 35 von 154 Pings verloren, nachher 2 von 221.
 
 Neu in 1.2.12 (18.12.2026) - Slot 0, Leserseite und Anleitung (ANLEITUNG-SMGW-Leser_1.2.12.pdf ersetzt _1.2.11.pdf).
   Slot 0: slot0-smgw_1.1.11 (ersetzt 1.1.9; 1.1.10 gab es nur als Zwischenstand):
@@ -272,12 +344,18 @@ Kostenseite (smgw_kosten.html 1.2.0):
               5 neue Bilder 12-16, Reitername "Tarife & 14a Module").
 
 md5:
-  40c3f80aca038ba061359f3bf65c17d0 *slot0-smgw_1.1.11.tc
-  a1c82ca5160692ae4b84baf103764abe *slot1-smgwweb_1.1.0.tc
-  da61c099aabf753c6fb2a88114819f33 *slot2-smgwkosten_1.1.1.tc
-  b712cf5be06ff0220298ecbd85f934fd *smgw.html
-  44212a34ee8aec84d167d76163fb309f *smgw.html.gz
-  ef35386582d0c5e3c6c334ffc83c70f1 *smgw_kosten.html
-  276bac52797324a10043f15213f0e57f *smgw_kosten.html.gz
-  f6ebbead5f4bb69306d66c8cd69f61ec *ANLEITUNG-SMGW-Leser_1.2.12.pdf
+  608c8d7480977ba886e4f2906e4cbddf *slot0-smgw_1.3.0.tc
+  9e7f167e58d4cf1cf8f8447ac10fb2a3 *slot1-smgwweb_1.3.0.tc
+  205eb49c7b31391d652200a8ccc5d65a *slot2-smgwkosten_1.3.0.tc
+  54d09a95a957f93ecb579c96e0403162 *slot3-smgw_evu_1.3.0.tc
+  5053b2b098b7ab9b0010d0af3cf4f71b *slot4-smgw_hm_1.3.0.tc
+  b39f1b3de426dab912e96b90bbf32d7f *smgw.html
+  5944ebdfef81b2d6a9360142c9155594 *smgw.html.gz
+  14543103886f6111b0fdf817c75d71b6 *smgw_kosten.html
+  710b056f742b9925176216225ab118bc *smgw_kosten.html.gz
+  7a11adeb4ccf26cd8415220d42d5007d *smgw_evu.html
+  18b30181f3516fbb0d01f1e0b0faa079 *smgw_evu.html.gz
+  74278dd895c17e15768fdef4c420c56d *smgw_hm.html
+  59d75f1df0bb9311494867c186ca0551 *smgw_hm.html.gz
+  a1ad380552462475999dc2d511a56f83 *ANLEITUNG-SMGW-Leser_1.3.0.pdf
   026fc5be9d110440eb76f394eb611273 *Muster-15min-Werte_1.0.1.xlsx

@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<script>/* 1.3.0 Nachtrag 23.12.2026 (meierchen006): ueber Port 82 geoeffnet -> auf Port 80 umleiten (Befehle /cm gibt es nur dort) */if(location.port==="82")location.replace("http://"+location.hostname+location.pathname+location.search+location.hash);</script>
+<script>/* 1.3.0 Nachtrag 23.12.2026 (meierchen006): eingebettete Seite schon hier kennzeichnen, sonst blitzt beim ersten Reiterwechsel kurz die zweite Kopfleiste auf */if(/[?&]rahmen=1(&|$)/.test(location.search)&&window.top!==window)document.documentElement.classList.add("rahmenIn");</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMGW-Leser · EVU-Zähler</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2234%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%2337c871%22%20stroke-width%3D%226%22%2F%3E%3Cg%20transform%3D%22translate(32%2034)%20scale(1.5)%22%3E%3Cpath%20d%3D%22M2-9L-5%201H0L-2%209L6-2H1Z%22%20fill%3D%22%2337c871%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2213%22%20r%3D%2212%22%20fill%3D%22%23f5c518%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2249%22%20r%3D%2212%22%20fill%3D%22%2342a5f5%22%2F%3E%3Ccircle%20cx%3D%2252%22%20cy%3D%2249%22%20r%3D%2212%22%20fill%3D%22%23ff9800%22%2F%3E%3C%2Fsvg%3E">
+<!-- SMGW-Leser smgw_evu.html Version 1.3.0 (24.12.2026, meierchen006): einheitliche Nummer, Seite wie 1.0.9.
+     Version 1.0.9 (22.12.2026, meierchen006): 15-Minuten-Kurve ohne Luecken - war die Seite verdeckt
+     (anderer Tab oder Reiter) oder kam keine Antwort, laedt sie beim naechsten Erfolg die verpassten Sekunden aus Slot 3 nach
+     (/smgwevu?r=1, Phasen /smgwevu?r=2).
+     Version 1.0.8 (22.12.2026, meierchen006): Karte "Leistung jetzt" zeigt Einspeisung mit Minus vor dem Wattwert.
+     Version 1.0.7 (21.12.2026, meierchen006): Karteireiter oben ohne Neuladen (Rahmen-Baustein wie smgw.html 1.3.0),
+     Fusszeile "Design by meierchen006". Phasen-Linien nur, solange Slot 3 den Wert als "kommt" meldet. Reihenfolge: Kacheln Frequenz/cos phi/Schein-/Blindleistung unter den vier Karten,
+     Tabelle und Diagramme je Phase unter dem Leistungsverlauf (meierchen006 21.12.).
+     1.0.6: Phasen-Diagramme Leistung, Spannung, Strom je Phase (L1/L2/L3 in
+     eigenen Farben, letzte 15 min; beim Oeffnen aus Slot 3 /smgwevu?r=2 in 10-s-Schritten, danach je Abfrage) und Kacheln Frequenz,
+     cos phi, Scheinleistung, Blindleistung. Alles nur, wenn der Zaehler den Wert wirklich liefert (Slot 3 ab 1.0.7: JSON "kommt").
+     1.0.5: Mouse-over je Minute (15-min-Kurve) und je Viertelstunde (Verlauf), Band-Titel nicht mehr rot. Mouse-over je Minute (15-min-Kurve) und je Viertelstunde (Verlauf), Band-Titel nicht mehr rot.
+     1.0.4: untere Achse nur bei Einspeisung (kein -110 W ohne Einspeisung).
+     1.0.3: Leistungsverlauf aus den Tagesdateien von Slot 3 (ab 1.0.5) mit Umschalter
+     Gestern · 48 h · 24 h · 8 h · Heute wie beim Datensammler (Dateien ueber Port 82); die 15-Minuten-Kurve ist beim Oeffnen gleich voll
+     (/smgwevu?r=1). Version 1.0.2 (21.12.2026, meierchen006): Leistungskurve zeigt die letzten 15 Minuten (vorher 10). Karte "Je Phase und Netz" mit den weiteren Werten aus /sml_meter.def (Slot 3 ab 1.0.2, JSON "w"), Zeile UDP mit den gesendeten globalen Variablen.
+     Version 1.0.0 (21.12.2026, meierchen006): eigene Seite "EVU-Zaehler" fuer den OPTIONALEN Slot 3
+     (slot3-smgw_evu ab 1.0.1, TTL-Lesekopf am Zaehler, SML). Slot 3 liefert sie unter /smgwevu?seite=1 aus (/smgwevu ohne
+     Zusatz = Werte als JSON). Wer keinen Lesekopf hat, laedt weder Slot 3 noch diese Datei.
+     Zeigt Leistung jetzt, Zaehlerstaende vom Lesekopf, eine Leistungskurve der letzten 10 Minuten (nur im Browser, beginnt
+     mit dem Oeffnen der Seite), den Abgleich mit dem letzten Gateway-Stand von heute (nur mit Slot 0) und den Zustand.
+     Holt alle 2 s, nur solange die Seite sichtbar ist. Aussehen wie smgw.html (Kopfleiste, Karteireiter), Farbe rot. -->
+<style>
+:root{
+  color-scheme: dark;
+  --page:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
+  --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,0.10);
+  --s-bez:#b3261e; --s-einb:#f5c518;
+  --s-bez-mark:#ffffff; --s-einb-mark:#2ecc40;
+  --ph1:#4c9be8; --ph2:#f08c28; --ph3:#2bb673;
+  --good:#0ca30c; --warn:#fab219; --crit:#d03b3b;
+}
+:root[data-theme="light"]{
+  color-scheme: light;
+  --page:#f9f9f7; --surface:#fcfcfb; --surface-2:#f0efec;
+  --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --axis:#c3c2b7; --ring:rgba(11,11,11,0.10);
+  --s-bez:#9e1b14; --s-einb:#f2b705;
+  --s-bez-mark:#0b0b0b; --s-einb-mark:#0ca30c;
+  --ph1:#1f6fc5; --ph2:#d9480f; --ph3:#138a52;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:8px}
+.btn{background:var(--surface);color:var(--ink-2);border:1px solid var(--ring);border-radius:8px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer}
+a.btn{text-decoration:none}
+.btn.tas{background:#1fa3ec;color:#fff;border:0}
+.btn#theme{background:#FFEB9C;color:#9C5700;border:0}
+.unterkopf{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin:0 0 12px}
+h1{font-size:22px;margin:0;font-weight:650}
+.sub{color:var(--ink-2);font-size:13px}
+.sub.tasblau{color:var(--ink);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--ring);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--ink-2)}
+.chip b{font-weight:600;color:var(--ink)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.dot.ok{background:var(--good)} .dot.wa{background:var(--warn)} .dot.no{background:var(--crit)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;border-bottom:1px solid var(--ring);padding-bottom:8px;position:sticky;top:0;background:var(--page);z-index:5;padding-top:6px}
+.tabs button{background:var(--surface);color:var(--ink-2);border:1px solid var(--ring);border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.lbfilt{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0;font-size:12px;color:var(--ink-2)}
+.lbfilt select,.lbfilt input[type=search]{background:var(--surface);color:var(--ink);border:1px solid var(--ring);border-radius:8px;padding:4px 6px;font:inherit;font-size:12px}
+.lbfilt input[type=search]{width:160px}
+.lbfilt .anz{margin-left:auto;color:var(--muted)}
+#lbAlle td.lbid{cursor:pointer;text-decoration:underline dotted}
+.msg.fehl{border:1px solid var(--crit);border-style:solid;background:rgba(208,59,59,.10);color:var(--ink);gap:12px;align-items:center;flex-wrap:wrap}
+.msg.fehl .t{flex:1;min-width:260px}
+.msg.fehl b{color:var(--crit)}
+.tabs button[aria-selected="true"]{background:#a5e8a8;color:#14531a;border-color:#a5e8a8;font-weight:600}
+:root{--pf:#a5e8a8;--pink:#14531a;--pb:rgba(165,232,168,.08)}
+.seitenzeile{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px;margin:6px 0 0}
+.seitenwahl{display:flex;flex-wrap:wrap;gap:4px}
+.seitenwahl a.sb{color:#42a5f5;border-color:rgba(66,165,245,.45)}
+.seitenwahl a.sb.on{background:#bbdefb;color:#0d3c61;border-color:#bbdefb}
+.gwreiter{margin-left:auto;display:flex;gap:6px;padding-bottom:6px}
+.gwreiter button{background:var(--surface);color:var(--ink-2);border:1px solid var(--ring);border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.gwreiter button[aria-selected="true"]{background:#e0e0e0;color:#111;border-color:#e0e0e0;font-weight:600}
+.seitenwahl a{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-size:15px;font-weight:600;padding:8px 18px;border:2px solid;border-bottom:0;border-radius:10px 10px 0 0;background:transparent}
+.seitenwahl a.sg{color:#37c871;border-color:rgba(55,200,113,.45)}
+.seitenwahl a.sk{color:#ff9800;border-color:rgba(255,152,0,.45)}
+.seitenwahl a.sg.on{background:#a5e8a8;color:#14531a;border-color:#a5e8a8}
+.seitenwahl a.sk.on{background:#ffd3ad;color:#8a3c00;border-color:#ffd3ad}
+.seitenwahl a:not(.on){opacity:.85;margin-bottom:3px}
+.seitenwahl a:not(.on):hover{opacity:1}
+.seitenzeile + .tabs{border:2px solid var(--pf);border-radius:0 10px 10px 10px;padding:8px;background:linear-gradient(var(--pb),var(--pb)),var(--page)}
+.tabs button[aria-selected="true"]{background:var(--pf)!important;color:var(--pink)!important;border-color:var(--pf)!important;font-weight:600}
+details>summary.btn.gruen{background:var(--pf);color:var(--pink);border-color:var(--pf);font-weight:600}
+.tabs a.kosten{margin-left:auto;background:#FFEB9C;color:#9C5700;border:0;border-radius:8px;padding:6px 14px;font-size:13px;font-weight:600;text-decoration:none;align-self:center}
+.card.gold{border:1px solid #d4af37;background:linear-gradient(rgba(212,175,55,0.10),rgba(212,175,55,0.04)),var(--surface)}
+.card.gold h2{color:#d4af37}
+.tabs button.rechts{margin-left:auto}
+.pane{display:none}
+.pane.on{display:block}
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.nav button{background:var(--surface);color:var(--ink);border:1px solid var(--ring);border-radius:8px;padding:5px 12px;font:inherit;cursor:pointer}
+.nav button:disabled{opacity:.35;cursor:default}
+.nav .lbl{font-size:16px;font-weight:600;min-width:150px;text-align:center}
+.nav input{background:var(--surface-2);color:var(--ink);border:1px solid var(--ring);border-radius:6px;padding:4px 6px;font:inherit}
+.grid{display:grid;gap:12px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:900px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.g4{grid-template-columns:1fr}}
+.g5{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:480px){.g5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:700px){.g2{grid-template-columns:1fr}}
+.top{margin-top:12px}
+.top table{margin-top:4px}
+.top th:nth-child(2),.top td:nth-child(2){text-align:left}
+.top tr[data-go]{cursor:pointer}
+.top tr[data-go]:hover td{background:rgba(137,135,129,0.13)}
+.top .rek{font-size:11px;color:var(--muted);margin-top:6px}
+.card{background:var(--surface);border:1px solid var(--ring);border-radius:12px;padding:14px 16px;min-width:0}
+.card h2{font-size:13px;font-weight:600;color:var(--ink-2);margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.sw{width:10px;height:10px;border-radius:3px;flex:none}
+.hero{font-size:28px;font-weight:650;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.hero small{font-size:14px;font-weight:500;color:var(--ink-2);margin-left:4px}
+.note{font-size:12px;color:var(--muted)}
+section{margin-top:16px}
+.chartbox{position:relative;height:380px}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;font-variant-numeric:tabular-nums}
+th,td{padding:4px 6px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--ink-2);font-weight:600}
+tr.sum td{font-weight:650;border-top:1px solid var(--axis);border-bottom:1px solid var(--axis);background:rgba(137,135,129,0.13)}
+td.leer{color:var(--muted)}
+.tblwrap{overflow-x:auto}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--ink-2);font-size:13px}
+details>summary.btn{display:inline-block;list-style:none;user-select:none}
+details>summary.btn::-webkit-details-marker{display:none}
+details>summary.btn::before{content:'▸';margin-right:6px}
+details[open]>summary.btn::before{content:'▾'}
+details[open]>summary.btn{margin-bottom:6px}
+details.beschr:not([open]) .zu{display:none}
+details.beschr[open] .auf{display:none}
+details.beschr>.note{margin-top:4px!important}
+details.beschr{position:relative}
+.empf{position:absolute;left:190px;right:0;top:5px;line-height:18px;text-align:center;font-weight:700;font-size:calc(13px + 2px);color:var(--ink-2);pointer-events:none;white-space:normal}
+@media (min-width:761px){details.beschr:has(.empf){min-height:44px}details.beschr[open]:has(.empf)>summary.btn{margin-bottom:22px}}
+@media (max-width:760px){.empf{position:static;display:block;margin-top:6px;white-space:normal}}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:13px}
+.kv span:nth-child(odd){color:var(--ink-2)}
+.kv span:nth-child(even){font-variant-numeric:tabular-nums}
+.vz{border-top:1px solid var(--grid);margin-top:10px;padding-top:8px;text-align:center;color:var(--muted);font-size:11px}
+.kv.anl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-top:8px;padding:6px 10px;border-radius:8px;background:rgba(250,178,25,.10);border:1px solid rgba(250,178,25,.40);font-size:13px;align-items:center}
+.kv.anl>span:nth-child(even){text-align:right}
+.zTit{font-size:13px;font-weight:600;color:#d4af37;margin:10px 0 0}
+.zTit .note{font-weight:normal}
+.z2blk{margin-top:16px;padding-top:10px;border-top:1px solid rgba(212,175,55,.45)}
+.ftpin{width:16em;max-width:100%;box-sizing:border-box;padding:3px 6px;border:1px solid var(--grid);border-radius:4px;background:var(--surface);color:var(--ink);font:inherit}
+.btn.anbtn{margin-top:6px;background:rgba(250,178,25,.22);border-color:rgba(250,178,25,.65);color:var(--ink)}
+h2.ftph{color:#1fa3ec}
+.gross{flex:1;padding:12px;color:#fff;border:none;border-radius:4px;font-weight:bold;cursor:pointer;font-size:14px}
+footer{margin:22px 0 8px;color:var(--muted);font-size:12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+footer a{color:var(--ink-2)}
+.msg{background:var(--surface-2);border:1px dashed var(--muted);color:var(--ink-2);border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:12px;display:none}
+#druckKopf{display:none}@page{size:A4 portrait;margin:10mm}body.druck .seitenwahl{display:none!important}.nav .druckBtn{margin-left:auto}body.druck{background:#fff}body.druck header,body.druck #chips,body.druck #msg,body.druck nav.tabs,body.druck .unterkopf,body.druck .pane .nav button,body.druck .pane .nav input,body.druck details:not([open]),body.druck details>summary{display:none!important}body.druck .wrap{max-width:none;width:1000px;margin:0;padding:0}body.druck #druckKopf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:2px solid #1fa3ec;padding:0 0 6px;margin:0 0 10px;font-size:13px;color:#52514e}body.druck #druckKopf b{font-size:20px;color:#0b0b0b;margin-right:12px}body.druck #druckKopf .dkQuelle{flex-basis:100%;font-size:12px}body.druck .pane .nav{display:none}body.druck .tblwrap{overflow:visible;max-height:none}body.druck .card,body.druck section{break-inside:avoid}body.druck *{-webkit-print-color-adjust:exact;print-color-adjust:exact}body.druck .g4{grid-template-columns:repeat(4,minmax(0,1fr))!important}body.druck .g2{grid-template-columns:repeat(2,minmax(0,1fr))!important}body.druck .g5{grid-template-columns:repeat(3,minmax(0,1fr))!important}body.druck footer .btn,body.druck footer button{display:none!important}@media print{body.druck .wrap{zoom:var(--dz,1)}}
+/* smgw_evu.html: Karteireiter EVU-Zaehler gewaehlt (rot), Band darunter rot */
+:root{--pf:#ffcdd2;--pink:#7f1d1d;--pb:rgba(255,205,210,.08)}
+.seitenwahl a.se{color:#ef5350;border-color:rgba(239,83,80,.45)}
+.seitenwahl a.se.on{background:#ffcdd2;color:#7f1d1d;border-color:#ffcdd2}
+.evuTitel{font-weight:600;color:var(--ink-2);padding:4px 6px}   /* 1.0.5: nicht mehr rot (sah aus wie eine Fehlermeldung) */
+.evuHl{position:absolute;pointer-events:none;background:var(--ink);opacity:.13;display:none}
+.evuTip{position:absolute;top:4px;pointer-events:none;background:var(--surface-2);border:1px solid var(--ring);border-radius:6px;padding:4px 8px;font-size:12px;line-height:1.45;color:var(--ink);white-space:nowrap;z-index:2;display:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.evuBox{position:relative;height:180px}
+.evuBox.evuPhB{height:150px}
+.evuLeg{display:inline-flex;gap:12px;font-size:12px;font-weight:400;color:var(--ink-2)}.evuLeg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.evuPhT{font-size:12px;color:var(--ink-2);margin:10px 0 2px}
+.evuLang{height:240px}
+.rng{display:inline-flex;gap:4px;margin-left:auto}.btn.own{background:#FFEB9C;color:#9C5700;border:0}
+.evuBox canvas{width:100%;height:100%;display:block}
+.evuOk{color:var(--good)} .evuWa{color:var(--warn)} .evuNo{color:var(--crit)}
+.evuPh{border-collapse:collapse;font-size:14px}.evuPh th,.evuPh td{padding:4px 14px 4px 0;text-align:right;white-space:nowrap}.evuPh th:first-child,.evuPh td:first-child{text-align:left;color:var(--ink-2);font-weight:400}.evuPh th{color:var(--muted);font-weight:600}
+.pane{display:block}
+
+/* 1.3.0 Rahmen (meierchen006 21.12.): Karteireiter oben ohne Neuladen - Kopf und Reiter bleiben stehen, darunter wechselt
+   nur der Inhalt (die anderen Seiten im eingebetteten Fenster ohne eigenen Kopf). Gleicher Baustein in allen drei Seiten. */
+.seitenwahl a.sg.on{background:#a5e8a8;color:#14531a;border-color:#a5e8a8}
+.seitenwahl a.sb.on,.seitenwahl a.sz2.on{background:#bbdefb;color:#0d3c61;border-color:#bbdefb}
+.seitenwahl a.sk.on{background:#ffd3ad;color:#8a3c00;border-color:#ffd3ad}
+.seitenwahl a.se.on{background:#ffcdd2;color:#7f1d1d;border-color:#ffcdd2}
+.rahmenWeg{display:none!important}
+.seitenwahl a.sh{color:#ba68c8;border-color:rgba(186,104,200,.45)}
+.seitenwahl a.sh.on{background:#e1bee7;color:#4a148c;border-color:#e1bee7}
+html.rahmenIn header,html.rahmenIn .seitenwahl{display:none!important}
+html.rahmenIn body{background:transparent}
+html.rahmenIn .wrap{padding-top:0;margin-top:0}
+#rahmenBox iframe{display:block;width:100%;border:0;height:600px;overflow:hidden}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div style="display:grid;grid-template-columns:auto auto;column-gap:14px;align-items:center;justify-items:start">
+    <span style="justify-self:center;line-height:0"><svg width="36" height="36" role="img" aria-label="SMGW-Leser" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="none" stroke="#37c871" stroke-width="3"/><g transform="translate(32 32) scale(1.1)"><path d="M2-9L-5 1H0L-2 9L6-2H1Z" fill="#37c871"/></g><circle cx="32" cy="11" r="10.500" fill="#2a2600"/><circle cx="32" cy="11" r="3.7" fill="#f5c518"/><line x1="37.6" y1="11" x2="40.1" y2="11" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="35.9" y1="14.9" x2="37.7" y2="16.7" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="32" y1="16.6" x2="32" y2="19.1" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="28.1" y1="14.9" x2="26.3" y2="16.7" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="26.4" y1="11" x2="23.9" y2="11" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="28.1" y1="7.1" x2="26.3" y2="5.3" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="32" y1="5.4" x2="32" y2="2.9" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><line x1="35.9" y1="7.1" x2="37.7" y2="5.3" stroke="#f5c518" stroke-width="1.6" stroke-linecap="round"/><circle cx="13" cy="44" r="10.500" fill="#0a1a2a"/><g transform="translate(13 43.5) scale(0.56)"><path d="M-14 5V1L-10-6Q-9-8-6-8H6Q9-8 10-6L14 1V5Q14 6 13 6H-13Q-14 6-14 5Z" fill="#42a5f5"/><path d="M-8-5Q-7.500-6-6-6H-1V-1H-10ZM1-6H6Q7.500-6 8-5L10-1H1Z" fill="#fff" opacity=".85"/><circle cx="-8" cy="6" r="3.600" fill="#16202b" stroke="#42a5f5" stroke-width="1.400"/><circle cx="8" cy="6" r="3.600" fill="#16202b" stroke="#42a5f5" stroke-width="1.400"/></g><circle cx="51" cy="44" r="10.500" fill="#241a08"/><g transform="translate(51 44) scale(0.62)"><circle r="13" fill="none" stroke="#ff9800" stroke-width="2.600"/><path d="M0 0C-5-3-5-9 0-10.500C3.500-9 3.500-4 0 0Z" fill="#ff9800" transform="rotate(0)"/><path d="M0 0C-5-3-5-9 0-10.500C3.500-9 3.500-4 0 0Z" fill="#ff9800" transform="rotate(120)"/><path d="M0 0C-5-3-5-9 0-10.500C3.500-9 3.500-4 0 0Z" fill="#ff9800" transform="rotate(240)"/><circle r="2" fill="#ff9800"/></g></svg></span>
+    <h1>Smart Meter Gateway Leser</h1>
+    <div class="sub" id="sub_ip" style="justify-self:center">—</div>
+    <div class="sub" id="sub" style="font-size:16px">—</div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center"><a class="btn tas" href="/">&#8592; Tasmota</a><a class="btn" href="/tc" title="TinyC-Seite: Slots, Laden, IDE-Update">TinyC</a><a class="btn" href="/ide" target="_blank" title="TinyC-IDE">TinyC-IDE</a><button class="btn" id="theme">Hell / Dunkel</button></div>
+</header>
+
+<div class="seitenzeile">
+  <div class="seitenwahl" style="visibility:hidden"><a class="sg" id="swZ1" href="/smgw" style="display:none"><span>📈</span><span>SMGW-Leser</span></a><a class="sk" id="swK" href="/smgwkosten" title="Stromkosten aus den Viertelstunden (Slot 2)" style="display:none"><span>💶</span>Stromkosten</a><a class="se on" href="/smgwevu?seite=1"><span>⚡</span>EVU-Zähler</a><a class="sh" id="swH" href="/smgwhm?seite=1" title="Live-Werte vom Home Manager (Slot 4)" style="display:none"><span>🏠</span>SMA-HM2</a></div>
+</div>
+<nav class="tabs"><span class="evuTitel">⚡ Live-Werte vom Lesekopf am EVU-Zähler (Slot 3)</span></nav>
+<div style="height:12px"></div>
+
+<div class="pane on" data-p="evu">
+  <div class="msg" id="evuMsg" style="margin-top:0"></div>
+  <div class="grid g4">
+    <div class="card"><h2>Leistung jetzt</h2><div class="hero" id="evuP">–</div><div class="note" id="evuPt">vom Lesekopf am Zähler</div></div>
+    <div class="card"><h2><span class="sw" style="background:var(--s-bez)"></span>Bezug 1.8.0</h2><div class="hero" id="evuB">–</div><div class="note">Zählerstand vom Lesekopf</div></div>
+    <div class="card"><h2><span class="sw" style="background:var(--s-einb)"></span>Einspeisung 2.8.0</h2><div class="hero" id="evuE">–</div><div class="note">Zählerstand vom Lesekopf</div></div>
+    <div class="card"><h2>Zustand</h2><div class="hero" id="evuZ">–</div><div class="note" id="evuZt"></div></div>
+  </div>
+  <div class="grid g4" id="evuNetz" style="display:none;margin-top:12px">   <!-- 1.0.6: nur Kacheln mit Werten -->
+    <div class="card" id="evuFrK"><h2>Frequenz</h2><div class="hero" id="evuFr">–</div><div class="note">Netzfrequenz</div></div>
+    <div class="card" id="evuCosK"><h2>cos φ</h2><div class="hero" id="evuCos">–</div><div class="note">Leistungsfaktor</div></div>
+    <div class="card" id="evuSlK"><h2>Scheinleistung</h2><div class="hero" id="evuSl">–</div><div class="note" id="evuSlT">gesamt</div></div>
+    <div class="card" id="evuBlK"><h2>Blindleistung</h2><div class="hero" id="evuBl">–</div><div class="note" id="evuBlT">gesamt</div></div>
+  </div>
+  <section class="card">
+    <h2>Leistung der letzten 15 Minuten</h2>
+    <div class="evuBox"><canvas id="evuCv"></canvas></div>
+    <div class="note">Rot = Bezug aus dem Netz, gelb = Einspeisung. Je Sekunde; die letzten 15 Minuten merkt sich Slot 3, danach sammelt die Seite weiter.</div>
+  </section>
+  <section class="card">   <!-- 1.0.3: Verlauf aus den Tagesdateien von Slot 3, Umschalter wie beim Datensammler -->
+    <h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">Leistungsverlauf <span class="rng"><button class="btn" data-h="-2" onclick="evuRange(-2)">Gestern</button><button class="btn" data-h="48" onclick="evuRange(48)">48 h</button><button class="btn" data-h="24" onclick="evuRange(24)">24 h</button><button class="btn" data-h="8" onclick="evuRange(8)">8 h</button><button class="btn" data-h="-1" onclick="evuRange(-1)">Heute</button></span></h2>
+    <div class="evuBox evuLang"><canvas id="evuCvL"></canvas></div>
+    <div class="note" id="evuLN">–</div>
+    <div class="note">Mittelwert je Minute, gespeichert von Slot 3 auf der SD-Karte (/evu/JJJJ-MM-TT.txt). Lücken = keine Werte vom Lesekopf.</div>
+  </section>
+  <section class="card" id="evuPhC" style="display:none">   <!-- 1.0.1: weitere Werte aus /sml_meter.def (Slot 3 ab 1.0.2) -->
+    <h2>Je Phase und Netz</h2>
+    <div class="tblwrap"><table class="evuPh" id="evuPh"></table></div>
+    <div class="note" id="evuPhN" style="margin-top:6px"></div>
+  </section>
+  <section class="card" id="evuPhD" style="display:none">   <!-- 1.0.6: je Phase, letzte 15 min -->
+    <h2 style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">Je Phase – letzte 15 Minuten <span class="evuLeg"><span><i style="background:var(--ph1)"></i>L1</span><span><i style="background:var(--ph2)"></i>L2</span><span><i style="background:var(--ph3)"></i>L3</span></span></h2>
+    <div id="evuPhWB"><div class="evuPhT">Leistung (W)</div><div class="evuBox evuPhB"><canvas id="evuCvPW"></canvas></div></div>
+    <div id="evuPhUB"><div class="evuPhT">Spannung (V)</div><div class="evuBox evuPhB"><canvas id="evuCvPU"></canvas></div></div>
+    <div id="evuPhIB"><div class="evuPhT">Strom (A)</div><div class="evuBox evuPhB"><canvas id="evuCvPI"></canvas></div></div>
+    <div class="note" style="margin-top:6px">Nur Werte, die der Zähler wirklich liefert. Beim Öffnen die letzten 15 Minuten als Mittel je 10 s aus Slot 3, danach jede Abfrage (2 s). Mit der Maus: Werte zu dieser Zeit.</div>
+  </section>
+  <section class="card">
+    <h2>Abgleich mit dem Gateway</h2>
+    <div class="kv" id="evuAbg"></div>
+    <div class="note" id="evuAbgT" style="margin-top:8px"></div>
+  </section>
+  <section class="card">
+    <h2>Lesekopf und Slot 3</h2>
+    <div class="kv" id="evuKv"></div>
+    <div style="margin-top:10px"><a class="btn" href="/tc_ui?p=0" title="Einstellseite von Slot 3: Zähler aus der Liste wählen, RX-Pin, Filter, Zähler aktiv, UDP">⚙️ Zähler einstellen</a></div>
+<details class="beschr"><summary class="btn"><span class="auf">Beschreibung ansehen</span><span class="zu">Beschreibung einklappen</span></summary>
+    <p class="note" style="line-height:1.6">Diese Werte kommen <b>nicht vom Gateway</b>, sondern von einem TTL-Lesekopf auf der optischen Schnittstelle des Zählers (Slot 3, SML-Treiber von Tasmota). Sie sind live (je nach Zähler jede Sekunde bis alle paar Sekunden), aber <b>nicht amtlich</b> – abgerechnet wird nach den signierten Viertelstunden des Gateways.<br>
+      Anschluss am ESP32-S3-ETH: Kopf-VCC an 3V3, GND an GND, Kopf-RX (Daten vom Zähler) an GPIO16, Kopf-TX an GPIO17 (nur für Zähler, die geweckt werden müssen oder eine PIN wollen).<br>
+      Zählerauswahl, Pins und Filter: Knopf <b>Zähler einstellen</b> (Einstellseite von ottelo, Liste aus github.com/ottelo9/tasmota-sml-script). Werte: 1 = Leistung, 2 = Bezug, 3 = Einspeisung.<br>
+      Abgleich: Der Lesekopf liest denselben Zähler wie das Gateway. Er muss deshalb um den Verbrauch seit dem letzten Gateway-Stand höher liegen. Liegen beide weit auseinander, ist es ein anderer Zähler, ein Wandlerzähler (beide zeigen den Stand ohne Wandlerfaktor) oder ein falsch gewählter Zähler in der Liste.</p></details>
+  </section>
+</div>
+
+<footer><span id="ftVer">smgw_evu.html 1.3.0</span><span>·</span><span>Werte vom Lesekopf, nicht amtlich – abgerechnet wird nach den Viertelstunden des Gateways</span><span class="design" style="margin-left:auto">Design by meierchen006</span></footer>
+</div>
+<script>
+'use strict';
+// 1.3.0 Nachtrag (22.12.2026, meierchen006): Dateiabrufe von der SD-Karte nacheinander, nie gleichzeitig.
+// Gemessen am S3-Leser: laufen ein Port-82-Abruf und eine Monats-/Tagesabfrage (/smgwf, /smgwb ?n=...) gleichzeitig,
+// steht der ganze Webserver rund 10 s (beide Abrufe ~23 s statt je ~1 s). Darum gilt fuer diese Abrufe eine gemeinsame
+// Warteschlange fuer die Hauptseite UND die eingebetteten Seiten (window.top, gleiche Adresse). Die Antwort wird erst
+// ganz gelesen, dann kommt der naechste dran. Antwortet Port 82 trotzdem "503 belegt" (z. B. ein zweiter Tab), kurz
+// warten und noch einmal (bis 8 Versuche). Vorher galt "belegt" als "keine Datei" (eigene Werte eines Jahres fehlten).
+(() => { const f0 = window.fetch.bind(window);
+  let Q; try { Q = window.top.__sdQ || (window.top.__sdQ = { p: Promise.resolve() }); } catch (e) { Q = { p: Promise.resolve() }; }
+  const SD = url => /:82\//.test(url) || /\/smgw[fb]\?n=(\d{4}|tage|heute|gw)/.test(url);
+  const ganz = async (u, o, p82) => {
+    for (let v = 0, n = 0; ; v++) {
+      // abgebrochene Uebertragung (Netzwerkfehler, z. B. WLAN-Aussetzer am Leser) bis zu 3-mal neu, statt den Monat leer zu lassen
+      let r; try { r = await f0(u, o); } catch (e) { if (++n > 3) throw e; await new Promise(z => setTimeout(z, 1000)); continue; }
+      if (p82 && r.status === 503 && v < 7) { await new Promise(z => setTimeout(z, 300 * (v + 1))); continue; }
+      let b = null;
+      if (r.status !== 204 && r.status !== 304) { try { b = await r.arrayBuffer(); } catch (e) { if (++n > 3) throw e; await new Promise(z => setTimeout(z, 1000)); continue; } }
+      return new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers });
+    }
+  };
+  window.fetch = (u, o) => {
+    const url = String((u && u.url) || u), get = !o || !o.method || String(o.method).toUpperCase() === 'GET';
+    if (!get || !SD(url)) return f0(u, o);
+    const lauf = Q.p.then(() => ganz(u, o, /:82\//.test(url)));
+    Q.p = Promise.race([lauf.then(() => { }, () => { }), new Promise(z => setTimeout(z, 30000))]);   // haengt einer, nach 30 s weiter
+    return lauf;
+  };
+})();
+// 1.3.0 Nachtrag: Hauptreiter erst zeigen, wenn alle Reiter-Abfragen beantwortet sind (sonst kam einer spaeter) - spaetestens nach 2,5 s
+const SWZ = { n: 3, f(){ if (--this.n === 0) this.a(); }, a(){ const s = document.querySelector('.seitenwahl'); if (s) s.style.visibility = ''; } };
+setTimeout(() => SWZ.a(), 2500);
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const num = (v, d) => (v == null || isNaN(v)) ? '–' : v.toLocaleString('de-DE', {minimumFractionDigits:d, maximumFractionDigits:d});
+const fl = s => (s == null || s === '') ? null : parseFloat(s);
+function esc(t){ return String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+async function holeText(url){
+  const r = await fetch(url, {cache:'no-store'});
+  if (!r.ok) { const e = new Error(url + ' → ' + r.status); e.http = r.status; throw e; }
+  return r.text();
+}
+function zeilen(txt){ return txt.split('\n').map(z => z.trim()).filter(z => z.length > 0).map(z => z.split('\t')); }
+// Gateway-Stand von heute (Slot 0, /smgwf?n=heute) nur fuer den Abgleich; ohne Slot 0 entfaellt die Karte
+const ST = { heute:null };
+async function ladeHeute(){
+  try { ST.heute = zeilen(await holeText('/smgwf?n=heute')); }
+  catch(e){ ST.heute = null; if (e && e.http === 404) $('evuAbg').closest('section').style.display = 'none'; }
+}
+
+// ---------- EVU-Zaehler (Slot 3, TTL-Lesekopf) ----------
+// /smgwevu (Slot 3): {"v","aktiv","zaehler","rx","tx","bezugszaehler","p","bez","ein","alter","neu_min","udp","gesendet","up"}
+// p = Leistung W (+ Bezug, - Einspeisung), bez/ein = Zaehlerstaende kWh, alter = s seit dem letzten neuen Wert (-1 = noch keiner)
+const EVU = { da:false, j:null, pkt:[], lauf:false, fehler:0, heuteT:0 };
+const EVU_FENSTER = 900;                    // Kurve: letzte 15 Minuten (1.0.2, wie die Viertelstunde des Gateways)
+async function evuHole(){
+  try { const j = JSON.parse(await holeText('/smgwevu')); EVU.j = j; EVU.fehler = 0; return j; }
+  catch(e){ EVU.fehler++; return null; }
+}
+function evuStart(){
+  if (EVU.lauf) return;
+  EVU.lauf = true;
+  evuSchleife();
+}
+// setTimeout nach der Antwort (nicht setInterval): nie zwei Abfragen gleichzeitig
+async function evuSchleife(){
+  if (!document.hidden && !window.SEITE_AUS){   // 1.0.7: verdeckt im Rahmen - nichts abfragen
+    const j = await evuHole(), t = Date.now();
+    // 1.0.9: nach einer Pause (verdeckt oder keine Antwort) die verpassten Sekunden aus Slot 3 nachladen
+    if (j && EVU.okT && t - EVU.okT > 6000) await Promise.all([evuRingLaden(), phRingLaden()]);
+    if (j) EVU.okT = t;
+    if (t - EVU.heuteT > 300000) { EVU.heuteT = t; ladeHeute(); }   // Gateway-Stand fuer den Abgleich alle 5 min neu
+    if (j && j.aktiv && j.bez > 0 && j.alter >= 0) EVU.pkt.push([t, j.p]);
+    while (EVU.pkt.length && EVU.pkt[0][0] < t - EVU_FENSTER * 1000) EVU.pkt.shift();
+    if (j && Array.isArray(j.w) && j.aktiv && j.alter >= 0 && j.alter <= 30) { const v = PH_IDX.map(i => j.w[i] == null ? null : +j.w[i]); if (v.some(x => x != null)) PH.pkt.push([t, v]); }
+    while (PH.pkt.length && PH.pkt[0][0] < t - EVU_FENSTER * 1000) PH.pkt.shift();
+    zeigeEvu();
+  }
+  setTimeout(evuSchleife, 2000);
+}
+function evuMeldung(txt, art){
+  const m = $('evuMsg');
+  m.style.display = txt ? 'block' : 'none';
+  m.textContent = txt || '';
+  m.style.borderColor = art === 'no' ? 'var(--crit)' : art === 'wa' ? 'var(--warn)' : '';
+}
+function zeigeEvu(){
+  const j = EVU.j;
+  if (!j || EVU.fehler > 0){
+    evuMeldung(EVU.fehler > 2 ? 'Keine Antwort von Slot 3 (/smgwevu) – läuft Slot 3? (/tc)' : '', 'no');
+    if (!j) return;
+  }
+  const werte = j.aktiv && j.bez > 0 && j.alter >= 0;
+  if (!j.aktiv) evuMeldung('Der Zähler ist in Slot 3 nicht aktiv: „Zähler einstellen“ → Zähler aus der Liste wählen, RX-Pin 16, „Zähler aktiv“ anhaken, Speichern.', 'wa');
+  else if (!werte) evuMeldung('Noch keine Werte vom Zähler. Sitzt der Lesekopf richtig auf der optischen Schnittstelle? Stimmen Zähler und RX-Pin (16)? Kommt nichts, RX und TX am Kopf tauschen.', 'wa');
+  else if (j.alter > 30) evuMeldung(`Seit ${j.alter} s kein neuer Wert vom Zähler – Lesekopf verrutscht?`, 'wa');
+  else if (EVU.fehler <= 2) evuMeldung('', '');
+  if (werte){
+    const p = j.p;
+    $('evuP').innerHTML = `<span style="color:var(${p >= 0 ? '--s-bez' : '--s-einb'})">${p < 0 ? '−' : ''}${num(Math.abs(p), 0)}</span><small>W</small>`;   // 1.0.8: Einspeisung mit Minus
+    $('evuPt').textContent = p >= 0 ? 'Bezug aus dem Netz' : 'Einspeisung ins Netz';
+    $('evuB').innerHTML = num(j.bez, 3) + '<small>kWh</small>';
+    $('evuE').innerHTML = num(j.ein, 3) + '<small>kWh</small>';
+  } else {
+    $('evuP').textContent = '–'; $('evuPt').textContent = 'vom Lesekopf am Zähler';
+    $('evuB').textContent = '–'; $('evuE').textContent = '–';
+  }
+  $('evuZ').innerHTML = !j.aktiv ? '<span class="evuWa">aus</span>' : !werte ? '<span class="evuWa">wartet</span>'
+                      : j.alter > 30 ? '<span class="evuWa">still</span>' : '<span class="evuOk">liest</span>';
+  $('evuZt').textContent = werte ? `letzter neuer Wert vor ${j.alter} s` + (j.neu_min >= 0 ? ` · ${j.neu_min} je Minute` : '') : '';
+  const kv = [
+    ['Zähler aktiv', j.aktiv ? 'ja' : 'nein'],
+    ['Zähler aus der Liste', j.zaehler > 0 ? 'Nr. ' + j.zaehler : 'keiner / eigene Beschreibung'],
+    ['RX-Pin / TX-Pin', (j.rx >= 0 ? 'GPIO' + j.rx : '–') + ' / ' + (j.tx >= 0 ? 'GPIO' + j.tx : '–')],
+    ['Einspeisung', j.bezugszaehler ? 'aus negativer Leistung gerechnet (Bezugszähler)' : 'vom Zähler (2.8.0)'],
+    ['Werte je Minute', j.neu_min >= 0 ? String(j.neu_min) : 'wird gemessen (1 Minute)'],
+    ['UDP (globale Variablen)', evuUdpText(j)],
+    ['Slot 3', 'slot3-smgw_evu ' + j.v]
+  ];
+  $('evuKv').innerHTML = kv.map(([k, v]) => `<span>${esc(k)}</span><span>${esc(v)}</span>`).join('');
+  evuPhasen(j);
+  evuNetz(j);
+  evuAbgleich(j, werte);
+  evuZeichne();
+  phZeichne();
+}
+// 1.0.1: Reihenfolge wie in Slot 3 (Bit in "mask"/"da", Index in "w")
+const EVU_NAMEN = ['Tis','Tos','Po','po1','po2','po3','sp1','sp2','sp3','sp','st1','st2','st3','st0','fr','cosp','sl','sl1','sl2','sl3','bl','bl1','bl2','bl3'];
+function evuUdpText(j){
+  if (!j.udp) return 'aus';
+  if (j.mask == null) return `an: Tis, Tos, Po (${j.gesendet} gesendet)`;
+  const n = EVU_NAMEN.filter((x, i) => (j.mask >> i) & 1 && (j.da >> i) & 1);
+  const ko = j.kommt == null ? j.da : j.kommt;   // 1.0.6: Slot 3 ab 1.0.7 sagt, was wirklich kommt
+  const n2 = n.filter(x => (ko >> EVU_NAMEN.indexOf(x)) & 1), still = n.filter(x => !((ko >> EVU_NAMEN.indexOf(x)) & 1));
+  const fehlt = EVU_NAMEN.filter((x, i) => (j.mask >> i) & 1 && !((j.da >> i) & 1));
+  return 'an: ' + (n2.length ? n2.join(', ') : 'nichts') + ` (${j.gesendet} gesendet)` + (still.length ? ' · beschrieben, aber kommt nicht vom Zähler: ' + still.join(', ') : '') + (fehlt.length ? ' · angehakt, aber nicht in der Zählerbeschreibung: ' + fehlt.join(', ') : '');
+}
+function evuPhasen(j){
+  const w = j.w, karte = $('evuPhC');
+  if (!Array.isArray(w)) { karte.style.display = 'none'; return; }
+  const z = (txt, idx, sum, d, e) => {
+    if (idx.every(i => w[i] == null)) return '';   // nur mit Werten je Phase (gesamt allein reicht nicht)
+    return `<tr><td>${txt}</td>` + idx.map(i => `<td>${w[i] == null ? '–' : num(w[i], d) + ' ' + e}</td>`).join('') +
+           `<td>${sum == null || w[sum] == null ? '' : num(w[sum], d) + ' ' + e}</td></tr>`;
+  };
+  let h = z('Wirkleistung', [3, 4, 5], 2, 0, 'W') + z('Spannung', [6, 7, 8], 9, 1, 'V') + z('Strom', [10, 11, 12], 13, 2, 'A') +
+          z('Scheinleistung', [17, 18, 19], 16, 0, 'VA') + z('Blindleistung', [21, 22, 23], 20, 0, 'var');
+  const netz = [];
+  // 1.0.6: Frequenz und cos φ stehen jetzt als Kacheln oben
+  if (!h && !netz.length) { karte.style.display = 'none'; return; }
+  karte.style.display = '';
+  $('evuPh').innerHTML = h ? '<tr><th></th><th>L1</th><th>L2</th><th>L3</th><th>gesamt / ø</th></tr>' + h : '';
+  $('evuPhN').textContent = netz.join(' · ');
+}
+// 1.0.6: Kacheln Frequenz, cos φ, Schein-, Blindleistung - nur was kommt
+function evuNetz(j){
+  const w = Array.isArray(j.w) ? j.w : [], box = $('evuNetz');
+  const k = (id, v, txt) => { $(id + 'K').style.display = v == null ? 'none' : ''; if (v != null) $(id).innerHTML = txt; return v != null; };
+  const drei = (a, e) => a.every(i => w[i] != null) ? a.map((i, q) => 'L' + (q + 1) + ' ' + num(w[i], 0)).join(' · ') + ' ' + e : 'gesamt';
+  let n = 0;
+  n += k('evuFr', w[14], num(w[14], 2) + '<small>Hz</small>');
+  n += k('evuCos', w[15], num(w[15], 3));
+  n += k('evuSl', w[16], num(w[16], 0) + '<small>VA</small>');
+  n += k('evuBl', w[20], num(w[20], 0) + '<small>var</small>');
+  if (w[16] != null) $('evuSlT').textContent = drei([17, 18, 19], 'VA');
+  if (w[20] != null) $('evuBlT').textContent = drei([21, 22, 23], 'var');
+  box.style.display = n ? '' : 'none';
+}
+function evuAbgleich(j, werte){
+  const h = ST.heute || [];
+  let z = null;
+  for (let i = h.length - 1; i >= 0; i--) { if (fl(h[i][1]) != null) { z = h[i]; break; } }
+  if (!werte || !z){
+    $('evuAbg').innerHTML = `<span>Gateway</span><span class="note">${!z ? 'noch kein Stand von heute' : 'wartet auf Werte vom Lesekopf'}</span>`;
+    $('evuAbgT').textContent = '';
+    return;
+  }
+  const gb = fl(z[1]), ge = fl(z[2]);
+  const db = j.bez - gb, de = ge != null ? j.ein - ge : null;
+  const seit = Math.max(0, Math.round((Date.now() - new Date(z[0].replace(' ', 'T') + ':00').getTime()) / 60000));
+  const vz = v => (v >= 0 ? '+' : '−') + num(Math.abs(v), 3) + ' kWh';
+  const kv = [
+    [`Gateway-Stand ${z[0].slice(11, 16)} Uhr (vor ${seit} min)`, `Bezug ${num(gb, 3)} · Einspeisung ${ge != null ? num(ge, 3) : '–'} kWh`],
+    ['Lesekopf jetzt', `Bezug ${num(j.bez, 3)} · Einspeisung ${num(j.ein, 3)} kWh`],
+    ['Unterschied (Lesekopf − Gateway)', `Bezug ${vz(db)} · Einspeisung ${de != null ? vz(de) : '–'}`]
+  ];
+  $('evuAbg').innerHTML = kv.map(([k, v]) => `<span>${esc(k)}</span><span>${esc(v)}</span>`).join('');
+  // Grenze nach oben: hoechstens 100 kW Durchschnitt seit dem Gateway-Stand (+1 kWh Spielraum)
+  const max = 1 + seit / 60 * 100;
+  const weit = gb > 0 && (j.bez / gb > 1.5 || j.bez / gb < 0.67);
+  const t = $('evuAbgT');
+  if (weit) { t.className = 'note evuNo'; t.textContent = 'Die Stände liegen weit auseinander: anderer Zähler, falscher Zähler in der Liste oder Wandlerzähler (dort zeigen Gateway und Lesekopf den Stand ohne Wandlerfaktor)?'; }
+  else if (db < -0.01 || (de != null && de < -0.01)) { t.className = 'note evuWa'; t.textContent = 'Der Lesekopf liegt unter dem Gateway-Stand – das sollte nicht sein (der Zähler zählt nur vorwärts). Richtigen Zähler gewählt?'; }
+  else if (db > max || (de != null && de > max)) { t.className = 'note evuWa'; t.textContent = 'Der Unterschied ist größer als in der Zeit seit dem Gateway-Stand möglich – Nullpunkt oder Zähler prüfen.'; }
+  else { t.className = 'note evuOk'; t.textContent = `Passt: Der Lesekopf liegt um den Verbrauch bzw. die Einspeisung seit ${z[0].slice(11, 16)} Uhr höher.`; }
+}
+// 1.0.3: ein Zeichner fuer beide Kurven. P = [[t, W], ...] aufsteigend; jeder Wert gilt bis zum naechsten,
+// hoechstens luecke ms (danach Luecke = keine Werte); ticks = [[t, 'Text'], ...] unter der Achse
+function zeichneLeistung(c, P, t0, t1, luecke, ticks, leer){
+  if (!c) return;
+  const w = c.clientWidth, h = c.clientHeight, r = window.devicePixelRatio || 1;
+  if (!w || !h) return;
+  if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
+  const g = c.getContext('2d');
+  g.setTransform(r, 0, 0, r, 0, 0);
+  g.clearRect(0, 0, w, h);
+  g.font = '11px system-ui,sans-serif';
+  if (P.length < 2){ g.fillStyle = css('--muted'); g.fillText(leer, 8, h / 2); c._geo = null; if (c._zeig) c._zeig(); return; }
+  let mx = 100, mn = 0;   // 1.0.4: unten erst bei Einspeisung
+  P.forEach(([, p]) => { if (p > mx) mx = p; if (p < mn) mn = p; });
+  mx *= 1.1; mn *= 1.1;
+  const L = 52, R = 8, T = 6, B = 18;
+  const x = t => L + (t - t0) / (t1 - t0) * (w - L - R);
+  const y = p => T + (mx - p) / (mx - mn) * (h - T - B);
+  // Achsen: 0-Linie, oben/unten, Zeit
+  g.strokeStyle = css('--grid'); g.lineWidth = 1; g.fillStyle = css('--muted');
+  [mx, 0, mn].forEach(v => { g.beginPath(); g.moveTo(L, y(v)); g.lineTo(w - R, y(v)); g.stroke(); if (v === 0 || Math.abs(y(v) - y(0)) > 14) g.fillText(num(v, 0) + ' W', 2, y(v) + 4); });
+  ticks.forEach(([t, txt]) => {
+    const xx = x(t);
+    g.beginPath(); g.moveTo(xx, T); g.lineTo(xx, h - B); g.stroke();
+    g.fillText(txt, Math.max(L - 10, Math.min(xx - 12, w - R - 34)), h - 4);
+  });
+  for (let i = 0; i < P.length; i++){
+    const [ta, p] = P[i];
+    let tb = i + 1 < P.length ? P[i + 1][0] : t1;
+    if (tb - ta > luecke) tb = ta + luecke;
+    const xa = Math.max(L, x(ta)), xb = Math.min(w - R, x(tb));
+    if (xb <= xa) continue;
+    g.fillStyle = css(p >= 0 ? '--s-bez' : '--s-einb');
+    const y0 = y(0), yp = y(p);
+    g.fillRect(xa, Math.min(y0, yp), xb - xa + 0.5, Math.abs(yp - y0) || 1);
+  }
+  c._geo = { t0, t1, L, R, T, B, w, h };   // 1.0.5: fuer das Mouse-over
+  if (c._zeig) c._zeig();
+}
+// 1.0.5: Mouse-over. eimer(t) -> [a, b] = Zeitfenster unter der Maus (Minute bzw. Viertelstunde),
+// quelle() -> Punkte [[t, W], ...], extra(pts, a, b) -> weitere Zeilen. Fenster wird hell hinterlegt.
+function evuTipInit(c, eimer, quelle, extra){
+  if (!c) return;
+  const box = c.parentElement;
+  const hl = document.createElement('div'); hl.className = 'evuHl'; box.appendChild(hl);
+  const tp = document.createElement('div'); tp.className = 'evuTip'; box.appendChild(tp);
+  const weg = () => { hl.style.display = 'none'; tp.style.display = 'none'; };
+  const hm = t => { const d = new Date(t); return p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+  c._zeig = () => {
+    const g = c._geo, mx = c._mx;
+    if (!g || mx == null) return weg();
+    const { t0, t1, L, R, T, B, w, h } = g, bw = w - L - R;
+    if (mx < L || mx > w - R) return weg();
+    const [a, b] = eimer(t0 + (mx - L) / bw * (t1 - t0));
+    const xa = L + (Math.max(a, t0) - t0) / (t1 - t0) * bw, xb = L + (Math.min(b, t1) - t0) / (t1 - t0) * bw;
+    hl.style.left = xa + 'px'; hl.style.width = Math.max(1, xb - xa) + 'px'; hl.style.top = T + 'px'; hl.style.height = (h - T - B) + 'px'; hl.style.display = 'block';
+    const pts = quelle().filter(([t]) => t >= a && t < b);
+    let s = `<b>${hm(a)}–${hm(b)} Uhr</b><br>`;
+    if (!pts.length) s += 'keine Werte';
+    else {
+      const m = pts.reduce((x, [, p]) => x + p, 0) / pts.length;
+      s += `Mittel <b>${num(Math.abs(m), 0)} W</b> ${m >= 0 ? 'Bezug' : 'Einspeisung'}` + extra(pts, a, b);
+    }
+    tp.innerHTML = s; tp.style.display = 'block';
+    const tw = tp.offsetWidth; let lx = mx + 14; if (lx + tw > w) lx = mx - tw - 14;
+    tp.style.left = Math.max(0, lx) + 'px';
+  };
+  c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); c._mx = e.clientX - r.left; c._zeig(); });
+  c.addEventListener('pointerleave', () => { c._mx = null; weg(); });
+}
+// ---------- 1.0.6: je Phase (po1-3, sp1-3, st1-3) ----------
+const PH_IDX = [3, 4, 5, 6, 7, 8, 10, 11, 12];          // Index in j.w; Reihenfolge wie /smgwevu?r=2
+const PH = { pkt:[] };                                  // [[t, [9 Werte|null]], ...]
+const PH_GR = [ { cv:'evuCvPW', box:'evuPhWB', k0:0, d:0, e:'W', null0:true },
+                { cv:'evuCvPU', box:'evuPhUB', k0:3, d:1, e:'V', null0:false },
+                { cv:'evuCvPI', box:'evuPhIB', k0:6, d:2, e:'A', null0:true } ];
+function zeichneLinien(c, P, k0, d, e, null0, t0, t1, luecke, zeig){
+  zeig = zeig || [true, true, true];
+  const w = c.clientWidth, h = c.clientHeight, r = window.devicePixelRatio || 1;
+  if (!w || !h) return;
+  if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
+  const g = c.getContext('2d');
+  g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); g.font = '11px system-ui,sans-serif';
+  let mx = -Infinity, mn = Infinity;
+  P.forEach(([, v]) => { for (let q = 0; q < 3; q++){ if (!zeig[q]) continue; const x = v[k0 + q]; if (x != null){ if (x > mx) mx = x; if (x < mn) mn = x; } } });
+  if (mx === -Infinity){ g.fillStyle = css('--muted'); g.fillText('sammle Werte …', 8, h / 2); c._geo = null; return; }
+  if (null0){ if (mn > 0) mn = 0; if (mx < 0) mx = 0; }
+  let sp = mx - mn;
+  const minSp = d === 0 ? 10 : d === 1 ? 2 : 0.5;   // kleinste Spanne: W / V / A
+  if (sp < minSp) { const m = (mx + mn) / 2; mx = m + minSp / 2; mn = m - minSp / 2; if (null0) { if (mn > 0) mn = 0; if (mx < 0) mx = 0; } sp = mx - mn; }
+  mx += sp * 0.08; if (!null0 || mn < 0) mn -= sp * 0.08;
+  const L = 52, R = 8, T = 6, B = 18;
+  const x = t => L + (t - t0) / (t1 - t0) * (w - L - R), y = v => T + (mx - v) / (mx - mn) * (h - T - B);
+  g.strokeStyle = css('--grid'); g.lineWidth = 1; g.fillStyle = css('--muted');
+  const ax = [mx, mn]; if (null0 && mn < 0 && mx > 0) ax.push(0);
+  ax.forEach(v => { g.beginPath(); g.moveTo(L, y(v)); g.lineTo(w - R, y(v)); g.stroke(); g.fillText(num(v, d) + ' ' + e, 2, y(v) + 4); });
+  [[t0, '−15 min'], [t0 + 300000, '−10 min'], [t0 + 600000, '−5 min'], [t1, 'jetzt']].forEach(([t, s]) => {
+    const xx = x(t); g.beginPath(); g.moveTo(xx, T); g.lineTo(xx, h - B); g.stroke(); g.fillText(s, Math.max(L - 10, Math.min(xx - 12, w - R - 34)), h - 4); });
+  g.lineWidth = 1.6;
+  for (let q = 0; q < 3; q++){
+    if (!zeig[q]) continue;   // kommt jetzt nicht vom Zaehler
+    g.strokeStyle = css('--ph' + (q + 1)); g.beginPath();
+    let an = false, tl = 0;
+    P.forEach(([t, v]) => {
+      const val = v[k0 + q];
+      if (t < t0) return;
+      if (val == null) { an = false; return; }
+      if (an && t - tl > luecke) an = false;          // Luecke: Linie neu ansetzen
+      if (!an) { g.moveTo(x(t), y(val)); an = true; } else g.lineTo(x(t), y(val));
+      tl = t;
+    });
+    g.stroke();
+  }
+  c._geo = { t0, t1, L, R, T, B, w, h };
+  if (c._zeig) c._zeig();
+}
+function phZeichne(){
+  const t1 = Date.now(), t0 = t1 - EVU_FENSTER * 1000, P = PH.pkt.filter(([t]) => t >= t0);
+  let irgend = false;
+  // Gegentest 21.12.: nur Werte, die laut Slot 3 JETZT kommen (alte Fehlwerte in der Kurve blenden nichts ein)
+  const ko = EVU.j && EVU.j.kommt != null ? EVU.j.kommt : null;
+  PH_GR.forEach(gr => {
+    gr.zeig = [0, 1, 2].map(q => ko == null || ((ko >> PH_IDX[gr.k0 + q]) & 1) === 1);
+    const da = gr.zeig.some(x => x) && P.some(([, v]) => [0, 1, 2].some(q => gr.zeig[q] && v[gr.k0 + q] != null));
+    $(gr.box).style.display = da ? '' : 'none';
+    if (da) { irgend = true; }
+  });
+  $('evuPhD').style.display = irgend ? '' : 'none';
+  if (irgend) PH_GR.forEach(gr => { if ($(gr.box).style.display !== 'none') zeichneLinien($(gr.cv), P, gr.k0, gr.d, gr.e, gr.null0, t0, t1, 25000, gr.zeig); });
+}
+// Mouse-over: Werte am naechsten Punkt
+function phTipInit(gr){
+  const c = $(gr.cv), box = c.parentElement;
+  const hl = document.createElement('div'); hl.className = 'evuHl'; box.appendChild(hl);
+  const tp = document.createElement('div'); tp.className = 'evuTip'; box.appendChild(tp);
+  const weg = () => { hl.style.display = 'none'; tp.style.display = 'none'; };
+  c._zeig = () => {
+    const g = c._geo, mx = c._mx;
+    if (!g || mx == null || mx < g.L || mx > g.w - g.R) return weg();
+    const t = g.t0 + (mx - g.L) / (g.w - g.L - g.R) * (g.t1 - g.t0);
+    let best = null, bd = Infinity;
+    PH.pkt.forEach(p => { const dd = Math.abs(p[0] - t); if (dd < bd && p[1].slice(gr.k0, gr.k0 + 3).some(v => v != null)) { bd = dd; best = p; } });
+    if (!best || bd > 30000) return weg();
+    const xx = g.L + (best[0] - g.t0) / (g.t1 - g.t0) * (g.w - g.L - g.R);
+    hl.style.left = (xx - 1) + 'px'; hl.style.width = '2px'; hl.style.top = g.T + 'px'; hl.style.height = (g.h - g.T - g.B) + 'px'; hl.style.display = 'block';
+    const dt = new Date(best[0]);
+    let s = '<b>' + p2(dt.getHours()) + ':' + p2(dt.getMinutes()) + ':' + p2(dt.getSeconds()) + ' Uhr</b>';
+    for (let q = 0; q < 3; q++){ const v = best[1][gr.k0 + q]; s += '<br><span style="color:var(--ph' + (q + 1) + ')">■</span> L' + (q + 1) + ' ' + (v == null ? '–' : '<b>' + num(v, gr.d) + ' ' + gr.e + '</b>'); }
+    tp.innerHTML = s; tp.style.display = 'block';
+    const tw = tp.offsetWidth; let lx = mx + 14; if (lx + tw > g.w) lx = mx - tw - 14; tp.style.left = Math.max(0, lx) + 'px';
+  };
+  c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); c._mx = e.clientX - r.left; c._zeig(); });
+  c.addEventListener('pointerleave', () => { c._mx = null; weg(); });
+}
+// /smgwevu?r=2 (Slot 3 ab 1.0.7): "s;z0;...;z89" - aeltester 10-s-Schritt zuerst, s = Sekunden seit dem Ende des neuesten
+async function phRingLaden(){
+  try {
+    const r = await fetch('/smgwevu?r=2', {cache:'no-store'});
+    if (!r.ok) return;
+    const txt = await r.text();
+    if (txt.indexOf(';') < 0) return;                     // Slot 3 vor 1.0.7 (liefert dann die Sekundenwerte)
+    const a = txt.split(';'), s = +a[0] || 0, n = a.length - 1, tEnde = Date.now() - s * 1000, P = [];
+    for (let i = 1; i <= n; i++){
+      const v = a[i].split(',').map(x => x === '' ? null : +x);
+      if (v.length !== 9 || v.every(x => x == null)) continue;
+      P.push([tEnde - (n - i) * 10000 - 5000, v]);         // Mitte des 10-s-Schritts
+    }
+    if (P.length) { const t0 = P[P.length - 1][0]; PH.pkt = P.concat(PH.pkt.filter(([t]) => t > t0)); phZeichne(); }
+  } catch(e){ /* ohne Slot 3 1.0.7: Diagramme beginnen beim Oeffnen */ }
+}
+function evuZeichne(){
+  const t1 = Date.now(), t0 = t1 - EVU_FENSTER * 1000;
+  zeichneLeistung($('evuCv'), EVU.pkt, t0, t1, 5000,
+    [[t0, '−15 min'], [t0 + 300000, '−10 min'], [t0 + 600000, '−5 min'], [t1, 'jetzt']],
+    'sammle Werte … (noch keine vom Lesekopf)');
+}
+
+// ---------- 1.0.3: Leistungsverlauf aus den Tagesdateien von Slot 3 (/evu/JJJJ-MM-TT.txt, je Minute) ----------
+// Umschalter wie beim Datensammler: Gestern · 48 h · 24 h · 8 h · Heute (-2 / 48 / 24 / 8 / -1), im Browser gemerkt.
+// Die Dateien kommen ueber Port 82 (Lesen, CORS erlaubt) - Port 80 bleibt frei.
+let EVU_R = 24;
+try { const x = +localStorage.getItem('evuRange'); if ([8, 24, 48, -1, -2].includes(x)) EVU_R = x; } catch(e){}
+const VL = { tage:{}, P:[], t0:0, t1:0, lade:false };
+const p2 = n => String(n).padStart(2, '0');
+const isoTag = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+async function ladeTagDatei(iso, neu){
+  if (!neu && VL.tage[iso]) return VL.tage[iso];
+  const [y, m, d] = iso.split('-').map(Number);
+  // Slot 3 schreibt mit fuehrenden Nullen; sicherheitshalber auch ohne versuchen
+  const namen = [iso, y + '-' + m + '-' + d];
+  for (const n of namen){
+    try {
+      const r = await fetch('http://' + location.hostname + ':82/ufs/sdfs/evu/' + n + '.txt', {cache:'no-store'});
+      if (!r.ok) continue;
+      const out = [];
+      for (const z of (await r.text()).split('\n')){
+        const s = z.split('\t'); if (s.length < 2) continue;
+        const hm = s[0].split(':'), hh = +hm[0], mm = +hm[1], p = parseFloat(s[1]);
+        if (isNaN(hh) || isNaN(mm) || isNaN(p)) continue;
+        out.push([new Date(y, m - 1, d, hh, mm).getTime(), p]);
+      }
+      out.sort((a, b) => a[0] - b[0]);
+      VL.tage[iso] = out;
+      return out;
+    } catch(e){ /* naechster Name */ }
+  }
+  VL.tage[iso] = [];
+  return [];
+}
+function evuBereich(){
+  const jetzt = new Date();
+  if (EVU_R > 0) return [jetzt.getTime() - EVU_R * 3600000, jetzt.getTime()];
+  const d = new Date(); d.setHours(0, 0, 0, 0); if (EVU_R === -2) d.setDate(d.getDate() - 1);
+  const e = new Date(d); e.setDate(e.getDate() + 1);   // naechste Mitternacht (Zeitumstellung: 23 bzw. 25 h)
+  return [d.getTime(), e.getTime()];
+}
+async function evuVerlauf(){
+  if (VL.lade) return;
+  VL.lade = true;
+  try {
+    const [t0, t1] = evuBereich(), heute = isoTag(new Date());
+    const d = new Date(t0); d.setHours(0, 0, 0, 0);
+    let P = [];
+    while (d.getTime() < t1){ const iso = isoTag(d); P = P.concat(await ladeTagDatei(iso, iso === heute)); d.setDate(d.getDate() + 1); }
+    VL.P = P.filter(([t]) => t >= t0 && t < t1); VL.t0 = t0; VL.t1 = t1;
+    evuVerlaufZeichne();
+  } finally { VL.lade = false; }
+}
+function evuVerlaufZeichne(){
+  const { P, t0, t1 } = VL;
+  if (!t1) return;
+  const std = (t1 - t0) / 3600000, schritt = std <= 8 ? 1 : std <= 25 ? 3 : 6, ticks = [];
+  const d = new Date(t0); d.setMinutes(0, 0, 0); if (d.getTime() < t0) d.setHours(d.getHours() + 1);
+  while (d.getTime() <= t1){
+    if (d.getHours() % schritt === 0) ticks.push([d.getTime(), d.getHours() === 0 ? d.getDate() + '.' + (d.getMonth() + 1) + '.' : p2(d.getHours()) + ':00']);
+    d.setHours(d.getHours() + 1);
+  }
+  zeichneLeistung($('evuCvL'), P, t0, t1, 150000, ticks, 'noch keine gespeicherten Minuten in diesem Zeitraum');
+  // Summen aus den Minutenmitteln (Wh = W * 1/60 h)
+  let wb = 0, we = 0, n = 0;
+  P.forEach(([, p]) => { n++; if (p >= 0) wb += p / 60; else we -= p / 60; });
+  const txt = EVU_R > 0 ? 'letzte ' + EVU_R + ' h' : EVU_R === -1 ? 'heute 0–24 Uhr' : 'gestern 0–24 Uhr';
+  $('evuLN').textContent = n ? `${txt}: ${n} Minuten mit Werten · Bezug ≈ ${num(wb / 1000, 2)} kWh · Einspeisung ≈ ${num(we / 1000, 2)} kWh (aus den Minutenmitteln)` : txt + ': keine Werte';
+  document.querySelectorAll('.rng .btn').forEach(b => b.classList.toggle('own', +b.dataset.h === EVU_R));
+}
+function evuRange(h){ EVU_R = h; try { localStorage.setItem('evuRange', h); } catch(e){} evuVerlauf(); }
+// 1.0.3: die letzten 15 min je Sekunde von Slot 3 (/smgwevu?r=1, aeltester zuerst) - Kurve gleich beim Oeffnen voll
+async function evuRingLaden(){
+  try {
+    const r = await fetch('/smgwevu?r=1', {cache:'no-store'});
+    if (!r.ok) return;
+    const a = (await r.text()).split(','), t1 = Date.now(), n = a.length;
+    const P = [];
+    a.forEach((v, i) => { if (v !== '' && !isNaN(+v)) P.push([t1 - (n - 1 - i) * 1000, +v]); });
+    if (P.length) { EVU.pkt = P.concat(EVU.pkt.filter(([t]) => t > t1)); evuZeichne(); }
+  } catch(e){ /* Slot 3 vor 1.0.5: Kurve beginnt leer */ }
+}
+// 1.0.5: Mouse-over - 15-Minuten-Kurve je Minute, Leistungsverlauf je Viertelstunde
+const kwh = pts => { let b = 0, e = 0; pts.forEach(([, p]) => { if (p >= 0) b += p; else e -= p; }); return [b, e]; };
+evuTipInit($('evuCv'),
+  t => { const a = Math.floor(t / 60000) * 60000; return [a, a + 60000]; },
+  () => EVU.pkt,
+  pts => { const v = pts.map(([, p]) => p); return `<br>kleinster ${num(Math.min(...v), 0)} W · größter ${num(Math.max(...v), 0)} W<br>${pts.length} Werte`; });
+evuTipInit($('evuCvL'),
+  t => { const d = new Date(t); d.setMinutes(Math.floor(d.getMinutes() / 15) * 15, 0, 0); return [d.getTime(), d.getTime() + 900000]; },
+  () => VL.P,
+  pts => { const [b, e] = kwh(pts).map(x => x / 60 / 1000);   // Minutenmittel: Wh = W / 60
+    return `<br>${pts.length} von 15 Minuten mit Werten<br>Bezug ≈ ${num(b, 3)} kWh` + (e > 0 ? ` · Einspeisung ≈ ${num(e, 3)} kWh` : ''); });
+
+// ---------- Kopf (wie smgw.html): Adresse, Datum · Uhrzeit · laeuft seit, Hell/Dunkel ----------
+var UP_S = -1, UP_AT = 0;
+function kopfZeit(){
+  const jetzt = new Date();
+  $('sub_ip').textContent = location.hostname;
+  const lauf = UP_S >= 0 ? ' · läuft seit ' + Math.floor((UP_S + (Date.now() - UP_AT) / 1000) / 3600) + ' h' : '';
+  $('sub').textContent = jetzt.toLocaleDateString('de-DE', {weekday:'short', day:'2-digit', month:'2-digit', year:'numeric'}) +
+                         ' · ' + jetzt.toLocaleTimeString('de-DE') + lauf;
+}
+function ladeLaufzeit(){
+  if (/[?&]rahmen=1/.test(location.search)) return Promise.resolve();   // 1.3.0 Rahmen: eingebettet ohne eigenen Kopf
+  return fetch('/cm?cmnd=' + encodeURIComponent('Status 11'), {cache:'no-store'}).then(r => r.json())
+    .then(st => { const u = st && st.StatusSTS && +st.StatusSTS.UptimeSec; if (u >= 0) { UP_S = u; UP_AT = Date.now(); } }).catch(() => {});
+}
+try { const th = localStorage.getItem('smgw_theme'); if (th) { document.documentElement.dataset.theme = th; } } catch (x) {}
+$('theme').onclick = () => {
+  const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light';
+  try { localStorage.setItem('smgw_theme', r.dataset.theme); } catch (x) {}
+  evuZeichne(); evuVerlaufZeichne(); phZeichne();
+};
+kopfZeit(); ladeLaufzeit();
+setInterval(() => { if (!document.hidden) { kopfZeit(); } }, 1000);
+setInterval(() => { if (!document.hidden) { ladeLaufzeit(); } }, 60000);
+window.addEventListener('resize', () => { evuZeichne(); evuVerlaufZeichne(); phZeichne(); });
+PH_GR.forEach(phTipInit);
+// Karteireiter SMGW-Leser (Slot 0/1) und Stromkosten (Slot 2) nur, wenn sie da sind
+fetch('/smgwj', {cache:'no-store'}).then(r => { if (r.ok) $('swZ1').style.display = ''; }).catch(() => { }).finally(() => SWZ.f());
+fetch('/smgwb?n=status', {cache:'no-store'}).then(r => r.json()).then(j => { if (j && j.version) $('swK').style.display = ''; }).catch(() => { }).finally(() => SWZ.f());
+Promise.all([evuRingLaden(), phRingLaden()]).then(evuStart);
+evuVerlauf();
+setInterval(() => { if (!document.hidden && !window.SEITE_AUS) evuVerlauf(); }, 60000);   // heutige Datei waechst je Minute
+</script>
+<script>/* 1.3.0 (meierchen006): Reiter SMA-HM2, nur wenn Slot 4 antwortet */fetch('/smgwhm',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v)document.getElementById('swH').style.display='';}).catch(()=>{}).finally(()=>SWZ.f());</script>
+<script>
+/* 1.3.0 Rahmen (meierchen006 21.12.): Karteireiter oben ohne Neuladen. Klick auf einen Hauptreiter laedt die andere Seite
+   (?rahmen=1, ohne Kopf und Reiter) unter den stehenbleibenden Kopf; einmal geladen bleibt sie liegen, ein erneuter Klick
+   zeigt sie sofort. Verdeckte Seiten fragen nichts ab (window.SEITE_AUS). Strg-/Mittelklick oeffnet wie bisher neu.
+   Merkt sich den Reiter in der Adresse (#reiter=...), F5 zeigt ihn wieder. Gleicher Baustein in allen drei Seiten. */
+(() => {
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('rahmen') === '1' && window.top !== window) {
+    document.documentElement.classList.add('rahmenIn');
+    const b = document.createElement('base'); b.target = '_top'; document.head.appendChild(b);
+    return;
+  }
+  if (window.top !== window) return;
+  const sw = document.querySelector('.seitenwahl');
+  if (!sw) return;
+  const wrap = sw.closest('.wrap') || document.body;
+  const zeile = [...wrap.children].find(c => c.contains(sw));
+  const eigen = [...wrap.children].filter(c => c.tagName !== 'HEADER' && c !== zeile && c.tagName !== 'SCRIPT');
+  const extra = zeile !== sw ? [...zeile.children].filter(c => c !== sw) : [];
+  const box = document.createElement('div'); box.id = 'rahmenBox'; box.className = 'rahmenWeg'; zeile.after(box);
+  const ziel = a => { const u = new URL(a.href, location.href); return u.pathname + u.search; };
+  const hier = location.pathname + location.search;
+  const istEigen = a => ziel(a) === hier;
+  const FR = {};
+  const titel = document.title;
+  let akt = null;
+  const hoehe = f => {
+    try {
+      const d = f.contentDocument, w = d && (d.querySelector('.wrap') || d.body);
+      if (!w) return;
+      f.style.height = Math.ceil(w.getBoundingClientRect().bottom + (d.defaultView.scrollY || 0) + 16) + 'px';
+    } catch (e) { }
+  };
+  const aus = (f, ja) => { try { f.contentWindow.SEITE_AUS = ja; } catch (e) { } };
+  function zeige(h, a) {
+    [...sw.querySelectorAll('a')].forEach(x => x.classList.toggle('on', x === a));
+    akt = h;
+    const weg = !!h;
+    eigen.concat(extra).forEach(e => e.classList.toggle('rahmenWeg', weg));
+    box.classList.toggle('rahmenWeg', !weg);
+    window.SEITE_AUS = weg;
+    Object.keys(FR).forEach(k => { FR[k].classList.toggle('rahmenWeg', k !== h); aus(FR[k], k !== h); });
+    if (h && !FR[h]) {
+      const f = document.createElement('iframe');
+      f.setAttribute('scrolling', 'no');
+      f.title = a ? a.textContent.trim() : '';
+      f.src = h + (h.indexOf('?') < 0 ? '?' : '&') + 'rahmen=1';
+      f.addEventListener('load', () => {
+        hoehe(f);
+        try {
+          const d = f.contentDocument, w = d.querySelector('.wrap') || d.body;
+          new ResizeObserver(() => hoehe(f)).observe(w);
+          if (akt === h) document.title = d.title || titel;
+        } catch (e) { }
+        aus(f, akt !== h);
+      });
+      FR[h] = f; box.appendChild(f);
+    }
+    if (h && FR[h]) { hoehe(FR[h]); try { document.title = FR[h].contentDocument.title || titel; } catch (e) { } }
+    if (!h) document.title = titel;
+    history.replaceState(null, '', h ? '#reiter=' + encodeURIComponent(h) : hier);
+    if (!h) window.dispatchEvent(new Event('resize'));   // eigene Diagramme neu zeichnen (waren verdeckt)
+  }
+  sw.addEventListener('click', e => {
+    const a = e.target.closest('a');
+    if (!a || !sw.contains(a) || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    zeige(istEigen(a) ? null : ziel(a), a);
+  });
+  // Hell/Dunkel an die eingebetteten Seiten weitergeben
+  const th = document.getElementById('theme');
+  if (th) th.addEventListener('click', () => {
+    const t = document.documentElement.dataset.theme;
+    Object.values(FR).forEach(f => { try {
+      const w = f.contentWindow; w.document.documentElement.dataset.theme = t;
+      if (typeof w.chartFarben === 'function') w.chartFarben();
+      w.dispatchEvent(new Event('resize'));
+    } catch (e) { } });
+  });
+  window.addEventListener('resize', () => { if (akt && FR[akt]) hoehe(FR[akt]); });
+  const m = location.hash.match(/^#reiter=(.+)$/);
+  if (m) { const h = decodeURIComponent(m[1]); const a = [...sw.querySelectorAll('a')].find(x => ziel(x) === h); if (a && !istEigen(a)) zeige(h, a); }
+})();
+</script>
+</body>
+</html>

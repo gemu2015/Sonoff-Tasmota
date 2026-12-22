@@ -1,6 +1,17 @@
-// @name: SMGW-Web
+// @name: SMGW-Web (Slot 1)
+// @version: 1.3.0
 // ============================================================================
-// slot1-smgwweb_1.1.0.tc - Weboberflaeche des SMGW-Lesers
+// slot1-smgwweb_1.3.0.tc - Weboberflaeche des SMGW-Lesers
+// Version 1.3.0 (24.12.2026): einheitliche Nummer fuer Slots, Seiten und Anleitung, Programm wie 1.1.1 (unveroeffentlichter Zwischenstand).
+// Version 1.1.1 (23.12.2026, meierchen006): /smgwzugang nur noch mit Schluessel. webOn-Seiten pruefen das Web-Passwort
+//       nicht (Hinweis gemu2015), bisher konnte jeder im Heimnetz - oder eine fremde Webseite ueber den Browser - die
+//       Zugaenge lesen (FTP-Server, Ordner) und ueberschreiben. Jetzt:
+//       1. Der Schluessel (18 Ziffern, Hardware-Zufall, neu bei jedem Start) kommt nur ueber den Befehl ZugangTok, also
+//          ueber /cm - und das verlangt die Tasmota-Anmeldung. smgw.html ab 1.3.0 holt ihn selbst und schickt ihn als
+//          tok mit. Ohne passenden Schluessel: {"ok":0,"err":..,"tok":0}, nichts gelesen, nichts geschrieben.
+//       2. FTP: Wird Server oder Benutzer geaendert, muss das Passwort neu eingegeben werden. Sonst koennte man den
+//          Server auf einen eigenen umstellen und bekaeme bei der naechsten Sicherung das gespeicherte Passwort.
+//       Befehl: ZugangTok -> {"ZugangTok":"<Schluessel>"} (eigener Praefix "Zugang", weil "SMGW" Slot 0 gehoert).
 // Version 1.1.0 (16.11.2026): zwei Zaehler (Zugang 2) - entstanden aus den Arbeitsstaenden v010/v011 (15.11.), Basis 1.0.0 (13.11.2026).
 // v010: /smgwzugang art=han2 - Zugang 2 (zweiter Zaehler) als /smgw_zugang2.secret (Benutzer, Passwort, Bezeichnung);
 //       setz=1 speichern, setz=2 loeschen; Hauptseite zeigt Zaehler 2, wenn Slot 0 ihn meldet ("z2" im Status).
@@ -121,6 +132,9 @@ char zc_k[100];      // v007: Schluessel als Hex (32/48 Byte)
 char zc_v[16];       // v007: Kurve
 char zc_i[8];        // v007: Aussteller EC/RSA
 char zc_b[16];       // v007: gueltig bis
+char zk[24];         // 1.1.1: Schluessel fuer /smgwzugang (neu bei jedem Start)
+char zk_in[40];      // 1.1.1: mitgeschickter Schluessel
+char zk_o[48];       // 1.1.1: Antwort auf ZugangTok
 // Zeilenumbrueche (ausser im Passwort auch " und \) aus zg_t entfernen
 void zgSauberT(int pw) {
     int i = 0; int j = 0;
@@ -319,7 +333,18 @@ void zugangCert() {
     sprintf(zg_o, "{\"ok\":1,\"art\":\"cert\",\"da\":1,\"kurve\":\"%s\",\"bis\":\"%s\"}", zc_v, zc_b);
     webSend(zg_o);
 }
+// 1.1.1: Schluessel pruefen; 0 = abgelehnt (Antwort ist dann schon gesendet)
+int zkPruef() {
+    zk_in[0] = 0;
+    webArg("tok", zk_in);
+    if (zk[0] != 0 && strcmp(zk_in, zk) == 0) { return 1; }
+    webSend("{\"ok\":0,\"err\":\"Anmeldung fehlt - Seite neu laden (smgw.html ab 1.3.0)\",\"tok\":0}");
+    addLog("SMG-Web: /smgwzugang ohne gueltigen Schluessel abgelehnt");
+    return 0;
+}
+
 void zugang() {
+    if (zkPruef() == 0) { return; }   // 1.1.1
     zg_art[0] = 0;
     webArg("art", zg_art);
     if (strcmp(zg_art, "han") == 0) { zugangHan(); return; }   // v005
@@ -334,6 +359,11 @@ void zugang() {
         strcpy(zg_t, zg_a4); zgSauberT(0); strcpy(zg_a4, zg_t);
         strcpy(zg_t, zg_a3); zgSauberT(1); strcpy(zg_a3, zg_t);
         zg_t[0] = 0;
+        if (zg_a3[0] == 0) {   // 1.1.1: bisheriges Passwort nur fuer denselben Server und Benutzer
+            if (zgAlt(1) >= 0 && strcmp(zg_t, zg_a1) != 0) { zg_t[0] = 0; webSend("{\"ok\":0,\"err\":\"Neuer Server: bitte das Passwort neu eingeben\"}"); return; }
+            if (zg_a2[0] != 0 && zgAlt(2) >= 0 && strcmp(zg_t, zg_a2) != 0) { zg_t[0] = 0; webSend("{\"ok\":0,\"err\":\"Neuer Benutzer: bitte das Passwort neu eingeben\"}"); return; }
+            zg_t[0] = 0; zg_f[0] = 0;
+        }
         if (zg_a3[0] == 0 && zgAlt(3) > 0) { strcpy(zg_a3, zg_t); }   // leer = bisheriges Passwort bleibt
         if (zg_a2[0] == 0 && zgAlt(2) > 0) { strcpy(zg_a2, zg_t); }   // v006: leer = bisheriger Benutzer bleibt
         int w = fileOpen("/smgw_ftp.secret", 1);
@@ -421,11 +451,23 @@ void WebOn() {
     }
 }
 
+// 1.1.1: Befehl ZugangTok - nur ueber Konsole bzw. /cm (mit Tasmota-Anmeldung)
+void Command(char cmd[]) {
+    if (cmd[0] == 'T' || cmd[0] == 't') {
+        sprintf(zk_o, "{\"ZugangTok\":\"%s\"}", zk);
+        responseCmnd(zk_o);
+        return;
+    }
+    responseCmnd("{\"Zugang\":\"nur ZugangTok\"}");
+}
+
 int main() {
+    sprintf(zk, "%d%d", random(100000000, 999999999), random(100000000, 999999999));   // 1.1.1
+    addCommand("Zugang");   // 1.1.1
     webOn(1, "/smgw");
     webOn(2, "/smgwj");
     webOn(3, "/smgwf");
     webOn(4, "/smgwzugang");   // v004
-    addLog("SMG-Web: 1.1.0 bereit (/smgw, /smgwj, /smgwf, /smgwzugang ftp+han+cert+han2)");
+    addLog("SMG-Web: 1.3.0 bereit (/smgw, /smgwj, /smgwf, /smgwzugang ftp+han+cert+han2 nur mit Schluessel)");
     return 0;
 }

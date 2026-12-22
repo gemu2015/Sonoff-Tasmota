@@ -1,6 +1,32 @@
-// @name: SMGW-Leser
+// @name: SMGW-Leser (Slot 0)
+// @version: 1.3.0
 // ============================================================================
-// slot0-smgw_1.1.11.tc - Smart Meter Gateway ueber die HAN-Schnittstelle auslesen
+// slot0-smgw_1.3.0.tc - Smart Meter Gateway ueber die HAN-Schnittstelle auslesen
+// Version 1.3.0 (24.12.2026): einheitliche Nummer fuer Slots, Seiten und Anleitung, Programm wie 1.1.14 (1.1.12 bis 1.1.14: unveroeffentlichte Zwischenstaende).
+// Version 1.1.14 (22.12.2026): SMGWFtp restore holt auch die Dateien des EVU-Zaehlers (Slot 3) zurueck: je Tag der letzten
+//                             370 Tage <Zielordner>/evu/JJJJ-MM-TT.txt, wenn die Datei auf dem Server groesser ist als auf der
+//                             SD oder hier fehlt (wie alle Restore-Dateien, ueber eine Hilfsdatei). Legt /evu auf der SD an.
+//                             /sml_meter.def nur, wenn sie auf der SD FEHLT (eine vorhandene Beschreibung bleibt - sonst koennte
+//                             eine groessere, aeltere Fassung vom Server sie ersetzen). Danach "SML Neustart", damit der Treiber
+//                             eine zurueckgeholte Beschreibung liest.
+// Version 1.1.13 (22.12.2026): FTP-Sicherung
+//                             1. Legt einen fehlenden Zielordner selbst an (Anlass: neuer Leser mit Zielordner
+//                                /share/<Geraetename> - den Ordner gab es auf dem Server nicht, jede Sicherung endete mit
+//                                "Zielordner fehlt oder kein Schreibrecht"). Lehnt der Server das Speichern ab (-6), legt der
+//                                Leser den Ordner der Datei Ebene fuer Ebene an (MKD) und sendet sie noch einmal. Logzeile
+//                                "SMG: FTP-Zielordner ... angelegt". Gibt es den Ordner schon, bleibt die bisherige Meldung
+//                                (dann fehlt das Schreibrecht).
+//                             2. Nimmt die Dateien des EVU-Zaehlers (Slot 3) mit: /evu/JJJJ-MM-TT.txt nach <Zielordner>/evu/,
+//                                ab dem Tag nach dem letzten vollstaendig gesicherten (Zeile 6 von /smgw_ftp.pos) bis heute;
+//                                ohne Merker und bei SMGWFtp sync 370 Tage zurueck. Dazu /sml_meter.def. Restore holt sie
+//                                (noch) nicht zurueck.
+// Version 1.1.12 (21.12.2026): Erstsuche ohne eigene Daten schneller und einstellbar (Anlass: neuer Leser fragte ab 01.01.2024
+//                             jeden Tag einzeln ab - 2035 waeren das Jahre an leeren Tagen).
+//                             1. "Erste Daten suchen ab" (SMGWStart JJJJ-MM-TT, 0 = leer; Zeile "start" in /smgw_cfg.txt,
+//                                Feld in smgw.html "Abruf einstellen"). Wirkt nur, solange noch kein Tag mit Werten da ist.
+//                             2. Grobsuche: vor dem ersten Messwert nur jeden 30. Tag fragen; hat ein Tag Werte, zurueck zum
+//                                letzten leeren Tag und ab dort tageweise (die Werte des Gateways liegen lueckenlos bis heute).
+//                             3. Status "suchab" (eingestelltes Datum) und Suchstand nach jeder Grobabfrage.
 // Version 1.1.11 (18.12.2026): Logbuch sichern (Anlass: Forum - beim Gateway eines Nutzers hat der Messstellenbetreiber per
 //                             Fernbefehl Profile abgeschaltet; was im Gateway liegt, ist nicht sicher - nur SD + FTP).
 //                             1. FTP-Sicherung nimmt /smgw_logbuch.txt (nur wenn gewachsen/geaendert, Groesse in Zeile 4 von
@@ -103,6 +129,7 @@
 //          SMGWTakt <min> Heute-Abruf alle <min> Minuten nach der Uhr (0 = aus, mindestens 15)
 //          SMGWVersatz <min> Abstand nach dem Viertelstundenende (0..14, Vorgabe 2)
 //          SMGWFrei       Fehler-Wartezeit aufheben (nur bewusst benutzen)
+//          SMGWStart <JJJJ-MM-TT> erste Daten erst ab diesem Tag suchen (0 = leer, ab 2024-01-01) - 1.1.12
 //          SMGWFtpZeit <HH:MM> Uhrzeit der taeglichen FTP-Sicherung (Vorgabe 02:00) - v010
 //          SMGWLogbuch    Logbuch des Gateways herunterladen (Tag fuer Tag ab dem letzten Stand, nur bei Bedarf) - 1.1.5
 //          SMGWLogbuch neu   alles neu ab dem ersten Tag mit Messwerten
@@ -114,6 +141,7 @@
 #define GW_PATH    "/cgi-bin/hanservice.cgi"
 #define START_TAG  "2024-01-01"     // v024: fruehester Tag fuer den Erstabruf (§14a EnWG ab 01.01.2024); Tage ohne Werte davor werden uebersprungen
 #define MAX_TAGE   400              // Notbremse: Tage je Sitzung beim Nachholen (v006: alles in einem Durchgang)
+#define GROB_TAGE  30               // 1.1.12: Schritt der Grobsuche vor dem ersten Messwert
 #define K_TS       "</td id='table_mevervalues_col_status'>"   // so (mit Tippfehler) im Gateway-HTML
 
 // ── Zugang + Sitzung ────────────────────────────────────────────────────────
@@ -162,6 +190,8 @@ char heute[12];
 char gestern[12];
 char tagLauf[12];      // laufender Tag der Nachhol-Schleife (global: lokale char[] im Block gehen nicht)
 char startTag[] = "2024-01-01";   // = START_TAG; als Feld, weil #define-Strings als Argument leer ankommen
+char suchAb[12];       // 1.1.12: "Erste Daten suchen ab" (leer = startTag), Zeile "start" in /smgw_cfg.txt
+int  grob = 0;         // 1.1.12: 1 = Grobsuche (jeden GROB_TAGE. Tag) vor dem ersten Messwert
 char okZeit[24];       // letzte erfolgreiche Sitzung
 char errText[120];
 char errZeit[24];
@@ -237,6 +267,9 @@ char V9[64];
 // v009: FTP-Sicherung (alles global wegen TinyC-Falle lokales char[])
 char fH[96]; char fU[64]; char fP[64]; char fD[100];
 char fRem[200]; char fLok[40]; char fMon[8]; char fCur[8]; char fTmp[40];
+char fMk[200];         // 1.1.13: Teilpfad beim Anlegen des Zielordners
+char evuFtp[12];       // 1.1.13: letzter vollstaendig gesicherter Tag der EVU-Dateien (Zeile 6 von /smgw_ftp.pos)
+char evuTag[12];       // 1.1.13: laufender Tag beim Senden der EVU-Dateien
 char fBuf[420]; char fBuf2[420];
 char ftpTag[12];      // Tag der letzten gelungenen Sicherung
 char ftpZeit[24];     // Zeitpunkt der letzten Sicherung (gelungen oder nicht)
@@ -390,6 +423,7 @@ void schreibeStatus() {
     sprintfAppend(SB, "\"lbbis\":\"%s\",\"lbzeit\":\"%s\",\"lbn\":%d,\"lbaktiv\":%d,\"lbfehler\":\"%s\",", lbBis, lbZeitL, lbN, lbAktiv, lbFehler);   // 1.1.5
     sprintfAppend(SB, "\"certbis\":\"%s\",", gCertBis);   // v021
     sprintfAppend(SB, "\"ftpok\":\"%s\",", ftpOkTag);   // 1.1.11
+    sprintfAppend(SB, "\"suchab\":\"%s\",", suchAb);    // 1.1.12
     sprintfAppend(SB, "\"ftp\":%d,\"ftpzeit\":\"%s\",\"ftptext\":\"%s\"}\n", ftpRes, ftpZeit, ftpText);   // v009
     int h = fileOpen("/smgw_status.txt", 1);
     if (h < 0) { return; }
@@ -536,6 +570,7 @@ void leseCfg() {
     scopy(gwHost, gwStd);                        // v011: Vorgaben, falls die Datei nichts enthaelt
     scopy(gwPfad, gwPfadStd);
     gwPort = 443;
+    suchAb[0] = 0;                               // 1.1.12
     if (fileExists("/smgw_cfg.txt") == 0) { return; }
     int h = fileOpen("/smgw_cfg.txt", 0);
     if (h < 0) { return; }
@@ -570,6 +605,8 @@ void leseCfg() {
         int z = zeitWert(line);
         if (z >= 0) { ftpUm = z; }
     }
+    p = strFind(X, "start ");                    // 1.1.12: erste Daten suchen ab
+    if (p >= 0) { cfgWert(p + 6); if (datumOk(cfgV) == 1) { scopy(suchAb, cfgV); } }
 }
 
 void schreibeCfg() {
@@ -577,6 +614,7 @@ void schreibeCfg() {
     if (h < 0) { return; }
     sprintf(cfgL, "takt %d\nversatz %d\nftpzeit %02d:%02d\n", takt, versatz, ftpUm / 60, ftpUm % 60);   // v007, v010
     sprintfAppend(cfgL, "host %s\nport %d\npfad %s\n", gwHost, gwPort, gwPfad);   // v011
+    if (suchAb[0] != 0) { sprintfAppend(cfgL, "start %s\n", suchAb); }   // 1.1.12
     fileWrite(h, cfgL, strlen(cfgL));
     fileClose(h);
 }
@@ -1349,6 +1387,19 @@ void schreibeLeer() {
     if (hl >= 0) { sprintf(dTmp, "%s\n", letzterTag); fileWrite(hl, dTmp, strlen(dTmp)); fileClose(hl); }
 }
 
+// 1.1.12: erster Tag der Nachhol-Schleife -> tagLauf. Vor dem ersten Messwert: Grobsuche, fruehestens ab "suchen ab"
+// (liegt der Suchstand davor, gilt der Tag vor "suchen ab" als letzter leerer Tag - dorthin geht die Feinsuche zurueck).
+void ersterSuchTag() {
+    grob = 0;
+    if (letzterTag[0] == 0) { scopy(tagLauf, startTag); } else { tagPlus(tagLauf, letzterTag, 1); }
+    if (ersterTag[0] != 0) { return; }
+    grob = 1;
+    if (suchAb[0] != 0 && strcmp(suchAb, startTag) > 0 && strcmp(tagLauf, suchAb) < 0) {
+        tagPlus(letzterTag, suchAb, -1);
+        scopy(tagLauf, suchAb);
+    }
+}
+
 int sitzung(int mitTagen, int mitHeute) {
     busy = 1;
     tageHeute = 0;
@@ -1360,7 +1411,7 @@ int sitzung(int mitTagen, int mitHeute) {
     schreibeStatus();
     int ok = 0;
     if (mitTagen == 1) {                     // ersten Tag VOR der Anmeldung bestimmen und pruefen
-        if (letzterTag[0] == 0) { scopy(tagLauf, startTag); } else { tagPlus(tagLauf, letzterTag, 1); }
+        ersterSuchTag();                     // 1.1.12: Starttag / "suchen ab" / Suchstand, Grobsuche an
         if (datumOk(tagLauf) == 0 || datumOk(gestern) == 0) {
             sprintf(X, "Datum ungueltig ('%s' / gestern '%s') - kein Abruf", tagLauf, gestern);
             setErr(X);
@@ -1406,7 +1457,18 @@ int sitzung(int mitTagen, int mitHeute) {
                     if (nLeer == 0) { scopy(leerVon, tagLauf); }
                     nLeer = nLeer + 1;
                     scopy(letzterTag, tagLauf);
-                    if (nLeer % 50 == 0) { schreibeLeer(); schreibeStatus(); }   // v025: Suchstand zwischendurch sichern (1.1.2: auch im Status)
+                    if (grob == 1 || nLeer % 50 == 0) { schreibeLeer(); schreibeStatus(); }   // v025/1.1.12: Suchstand sichern
+                    if (grob == 1) {                 // 1.1.12: Grobsuche - naechster Tag GROB_TAGE weiter, hoechstens gestern
+                        tagPlus(tagLauf, letzterTag, GROB_TAGE);
+                        if (strcmp(tagLauf, gestern) > 0 && strcmp(letzterTag, gestern) < 0) { scopy(tagLauf, gestern); }
+                    } else { tagPlus(tagLauf, letzterTag, 1); }
+                    k = k + 1;
+                    delay(200);
+                }
+                else if (grob == 1 && ersterTag[0] == 0 && letzterTag[0] != 0) {   // 1.1.12: Grobsuche traf Werte
+                    grob = 0;                        // zurueck zum letzten leeren Tag, ab dort tageweise (nichts speichern)
+                    sprintf(X, "SMG%s: Werte am %s - suche tageweise ab dem Tag nach %s", zTag, tagLauf, letzterTag);
+                    addLog(X);
                     tagPlus(tagLauf, letzterTag, 1);
                     k = k + 1;
                     delay(200);
@@ -1431,7 +1493,7 @@ int sitzung(int mitTagen, int mitHeute) {
             }
         }
         if (nLeer > 0) {                             // v024
-            sprintf(X, "SMG%s: %d Tage ohne Zaehlerdaten uebersprungen (%s bis %s)", zTag, nLeer, leerVon, letzterTag);   // v027
+            sprintf(X, "SMG%s: %d Abfragen ohne Zaehlerdaten (%s bis %s)", zTag, nLeer, leerVon, letzterTag);   // v027
             addLog(X);
             if (ersterTag[0] == 0) { schreibeLeer(); }
         }
@@ -1527,7 +1589,7 @@ int fGroesse() {
 }
 
 void fPosLesen() {
-    fMon[0] = 0; fMsz = -1; fTsz = -1; fLsz = -1;
+    fMon[0] = 0; fMsz = -1; fTsz = -1; fLsz = -1; evuFtp[0] = 0;
     int h = fileOpen("/smgw_ftp.pos", 0);
     if (h < 0) { return; }
     int n = fileRead(h, fBuf, 120);
@@ -1542,13 +1604,17 @@ void fPosLesen() {
         fTrim();
         if (strlen(V9) == 10 && V9[4] == '-' && V9[7] == '-') { scopy(ftpOkTag, V9); }
     }
+    if (webParse(fBuf, "\n", 6, V9) > 0) {       // 1.1.13: letzter gesicherter EVU-Tag
+        fTrim();
+        if (strlen(V9) == 10 && V9[4] == '-' && V9[7] == '-') { scopy(evuFtp, V9); }
+    }
     if (strlen(fMon) != 7 || fMon[4] != '-') { fMon[0] = 0; fMsz = -1; }
 }
 
 void fPosSchreiben() {
     int h = fileOpen("/smgw_ftp.pos", 1);
     if (h < 0) { return; }
-    sprintf(fBuf, "%s\n%d\n%d\n%d\n%s\n", fMon, fMsz, fTsz, fLsz, ftpOkTag);   // 1.1.11: Zeilen 4 + 5
+    sprintf(fBuf, "%s\n%d\n%d\n%d\n%s\n%s\n", fMon, fMsz, fTsz, fLsz, ftpOkTag, evuFtp);   // 1.1.11: Zeilen 4 + 5, 1.1.13: 6
     fileWrite(h, fBuf, strlen(fBuf));
     fileClose(h);
 }
@@ -1562,10 +1628,36 @@ void fMonPlus() {
     sprintf(fMon, "%04d-%02d", y, m);
 }
 
+// 1.1.13: Ordner der Zieldatei fRem Ebene fuer Ebene anlegen (/share, /share/Geraet, /share/Geraet/evu).
+// Rueckgabe = Anzahl NEU angelegter Ordner; schon vorhandene Ebenen lehnt der Server ab (550), das ist hier kein Fehler.
+int fOrdnerAnlegen() {
+    int n = strlen(fRem);
+    while (n > 0 && fRem[n - 1] != '/') { n = n - 1; }   // bis zum letzten '/' = Ordner der Datei
+    n = n - 1;
+    int neu = 0;
+    int i = 1;
+    while (i <= n) {
+        if (i == n || fRem[i] == '/') {
+            strSub(fMk, fRem, 0, i);
+            if (ftpMkdir(fMk) == 0) {
+                neu = neu + 1;
+                sprintf(X, "SMG: FTP-Zielordner %s angelegt", fMk);
+                addLog(X);
+            }
+        }
+        i = i + 1;
+    }
+    fMk[0] = 0;
+    return neu;
+}
+
 // eine Datei (fLok) ganz senden; 0 = ok
 int fSende() {
     if (fD[0] != 0) { sprintf(fRem, "%s%s", fD, fLok); } else { scopy(fRem, fLok); }
     int r = ftpPut(fRem, fLok, 0);
+    if (r == -6) {                               // 1.1.13: Speichern abgelehnt -> Ordner anlegen, einmal neu senden
+        if (fOrdnerAnlegen() > 0) { r = ftpPut(fRem, fLok, 0); }
+    }                                            // (die Sicherung hoert beim ersten Fehler auf: kein MKD je Datei)
     if (r < 0) { return r; }
     return 0;
 }
@@ -1627,6 +1719,23 @@ void ftpRestore() {
                 k = fHole(); if (k > 0) { anz = anz + 1; }
             }
             lbLeseBis();
+        }
+    }
+    // 1.1.14: EVU-Zaehler (Slot 3) - Tagesdateien der letzten 370 Tage, Zaehlerbeschreibung nur wenn sie hier fehlt
+    if (k >= 0) {
+        fileMkdir("/evu");                       // SD neu: ohne Ordner scheitert das Schreiben (fHole -22)
+        tagPlus(evuTag, heute, -370);
+        int eRunde = 0;
+        while (k >= 0 && eRunde < 400 && strcmp(evuTag, heute) <= 0) {
+            sprintf(fLok, "/evu/%s.txt", evuTag);
+            k = fHole();
+            if (k > 0) { anz = anz + 1; }
+            tagPlus(evuTag, evuTag, 1);
+            eRunde = eRunde + 1;
+        }
+        if (k >= 0) {
+            scopy(fLok, "/sml_meter.def");
+            if (fGroesse() < 0) { k = fHole(); if (k > 0) { anz = anz + 1; addLog("SMG: /sml_meter.def vom Server geholt - SML Neustart noetig"); } }
         }
     }
     ftpClose();
@@ -1693,6 +1802,25 @@ void ftpSichern() {
         }
     }
     if (r == 0) { scopy(fLok, "/smgw_logbuch_bis.txt"); if (fGroesse() > 0) { r = fSende(); } }
+    // 1.1.13: EVU-Zaehler (Slot 3) - Tagesdateien /evu/JJJJ-MM-TT.txt ab dem Tag nach dem letzten vollstaendig gesicherten
+    // bis heute (heute waechst noch -> jedes Mal), dazu die Zaehlerbeschreibung. Ohne Merker oder bei Sync: 370 Tage zurueck.
+    if (r == 0) {
+        if (ftpForce == 2 || evuFtp[0] == 0) { tagPlus(evuTag, heute, -370); }
+        else { tagPlus(evuTag, evuFtp, 1); }
+        int eRunde = 0;
+        while (r == 0 && eRunde < 400 && strcmp(evuTag, heute) <= 0) {
+            sprintf(fLok, "/evu/%s.txt", evuTag);
+            if (fGroesse() > 0) {
+                r = fSende();
+                if (r == 0) { anz = anz + 1; }
+            }
+            if (r == 0 && strcmp(evuTag, heute) < 0) { scopy(evuFtp, evuTag); }   // vergangener Tag: fertig
+            tagPlus(evuTag, evuTag, 1);
+            eRunde = eRunde + 1;
+        }
+        if (r == 0) { fPosSchreiben(); }
+        if (r == 0) { scopy(fLok, "/sml_meter.def"); if (fGroesse() > 0) { r = fSende(); } }
+    }
     if (r == 0 && ftpForce == 2) {
         scopy(fLok, "/smgw.html"); if (fGroesse() > 0) { r = fSende(); if (r == 0) { anz = anz + 1; } }
         if (r == 0) { scopy(fLok, "/smgw.html.gz"); if (fGroesse() > 0) { r = fSende(); if (r == 0) { anz = anz + 1; } } }
@@ -2406,6 +2534,27 @@ void Command(char cmd[]) {
         responseCmnd("{\"SMGW\":\"Datumstest im Log\"}");
         return;
     }
+    if (strFind(cmd, "START") == 0) {            // 1.1.12: SMGWStart [JJJJ-MM-TT | 0]
+        strSub(cIn, cmd, 5, 0); strTrim(cIn);
+        if (cIn[0] != 0) {
+            datumHeute();
+            if (cIn[0] == '0' && cIn[1] == 0) { suchAb[0] = 0; }
+            else {
+                if (datumOk(cIn) == 0 || strcmp(cIn, heute) > 0) {
+                    responseCmnd("{\"SMGWStart\":\"ungueltig - JJJJ-MM-TT ab 2024-01-01 bis heute, 0 = leer\"}"); return;
+                }
+                scopy(suchAb, cIn);
+            }
+            schreibeCfg();
+            schreibeStatus();
+            addLog("SMG: erste Daten suchen ab '%s'", suchAb);
+        }
+        if (zn == 1) { sichern(1); }
+        if (s1et[0] != 0) { sprintf(r, "{\"SMGWStart\":\"%s\",\"Hinweis\":\"Daten ab %s vorhanden - wirkt erst ohne eigene Daten\"}", suchAb, s1et); }
+        else { sprintf(r, "{\"SMGWStart\":\"%s\"}", suchAb); }
+        responseCmnd(r);
+        return;
+    }
     if (strFind(cmd, "FREI") == 0) {
         nextTry = 0; backoff = 3600; s1nt = 0; s1bo = 3600; s2nt = 0; s2bo = 3600;   // v027: beide Zaehler
         schreibeStatus();
@@ -2450,7 +2599,7 @@ int main() {
     z2Init();
     addCommand("SMGW");
     if (zugangOk == 0) { addLog("SMG: /smgw_zugang.secret fehlt oder unvollstaendig - kein Abruf"); }
-    sprintf(X, "SMG: SMGW-Leser 1.1.11 startet, gespeichert bis '%s', Takt %d min, Versatz %d min, FTP %02d:%02d", letzterTag, takt, versatz, ftpUm / 60, ftpUm % 60);
+    sprintf(X, "SMG: SMGW-Leser 1.3.0 startet, gespeichert bis '%s', Takt %d min, Versatz %d min, FTP %02d:%02d", letzterTag, takt, versatz, ftpUm / 60, ftpUm % 60);
     addLog(X);
     sprintf(X, "SMG: Gateway https://%s:%d%s", gwHost, gwPort, gwPfad);   // v018: eigene Zeile (Logzeilen max. 127 Zeichen)
     addLog(X);

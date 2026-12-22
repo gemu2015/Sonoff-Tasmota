@@ -2,6 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<script>/* 1.3.0 Nachtrag 23.12.2026 (meierchen006): ueber Port 82 geoeffnet -> auf Port 80 umleiten (Befehle /cm gibt es nur dort) */if(location.port==="82")location.replace("http://"+location.hostname+location.pathname+location.search+location.hash);</script>
+<script>/* 1.3.0 Nachtrag 23.12.2026 (meierchen006): eingebettete Seite schon hier kennzeichnen, sonst blitzt beim ersten Reiterwechsel kurz die zweite Kopfleiste auf */if(/[?&]rahmen=1(&|$)/.test(location.search)&&window.top!==window)document.documentElement.classList.add("rahmenIn");</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Stromkosten</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2234%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%2337c871%22%20stroke-width%3D%226%22%2F%3E%3Cg%20transform%3D%22translate(32%2034)%20scale(1.5)%22%3E%3Cpath%20d%3D%22M2-9L-5%201H0L-2%209L6-2H1Z%22%20fill%3D%22%2337c871%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2213%22%20r%3D%2212%22%20fill%3D%22%23f5c518%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2249%22%20r%3D%2212%22%20fill%3D%22%2342a5f5%22%2F%3E%3Ccircle%20cx%3D%2252%22%20cy%3D%2249%22%20r%3D%2212%22%20fill%3D%22%23ff9800%22%2F%3E%3C%2Fsvg%3E">   <!-- v010 07.11.2026 (meierchen006): Logo im Browser-Tab wie HEMS, Steuerbox, SteuVE -->
@@ -296,6 +298,7 @@ table.matrix td.best{background:rgba(12,163,12,.18);outline:2px solid var(--good
 .seitenwahl a.sz2{color:#42a5f5;border-color:rgba(66,165,245,.45)}   /* v054: Zaehler 2 blau (v055: Klasse sz2 - .sb gab es schon: .sb span{width:62px}) */
 .seitenwahl a.sg.on{background:#a5e8a8;color:#14531a;border-color:#a5e8a8}
 .seitenwahl a.sk.on{background:#ffd3ad;color:#8a3c00;border-color:#ffd3ad}
+.seitenwahl a.se{color:#ef5350;border-color:rgba(239,83,80,.45)}   /* 1.3.0 (meierchen006 21.12.): Hauptreiter EVU-Zaehler rot */
 .seitenwahl a:not(.on){opacity:.85;margin-bottom:3px}
 .seitenwahl a:not(.on):hover{opacity:1}
 .seitenwahl:not([style*="none"]) + .tabs{border:2px solid var(--pf);border-radius:0 10px 10px 10px;padding:8px;background:linear-gradient(var(--pb),var(--pb)),var(--page)}
@@ -333,6 +336,20 @@ table.m3st td{vertical-align:top;padding:3px 8px;text-align:center;border-left:1
 .m3bal{display:flex;align-items:center;gap:10px;margin-top:6px}.m3bal .ql{width:82px;flex:none;font-weight:600;font-size:13px;line-height:1.15}.m3bal .ql small{display:block;font-weight:400;color:var(--muted);font-size:11px}.m3bal .tag24{flex:1}
 .m3q .achse24{margin-left:92px}.m3warn{color:var(--crit);font-size:12px;margin:2px 0}.m3aus{text-align:center;padding:2px 0}
 body.druckTarif .m3cp{display:none!important}body.druckTarif .m3q{padding:3px 0 0}body.druckTarif .m3st .fz{margin:0}body.druckTarif .m3bal{margin-top:2px}body.druckTarif .m3q .achse24{margin-bottom:2px}body.druckTarif .m3q.aus .m3bal,body.druckTarif .m3q.aus .achse24,body.druckTarif .m3q:has(+ .m3q) .achse24{display:none!important}body.druckTarif .m3q.aus{display:flex;gap:16px;align-items:baseline}body.druckTarif .m3q.aus .m3qk{margin:0}
+
+/* 1.3.0 Rahmen (meierchen006 21.12.): Karteireiter oben ohne Neuladen - Kopf und Reiter bleiben stehen, darunter wechselt
+   nur der Inhalt (die anderen Seiten im eingebetteten Fenster ohne eigenen Kopf). Gleicher Baustein in allen drei Seiten. */
+.seitenwahl a.sg.on{background:#a5e8a8;color:#14531a;border-color:#a5e8a8}
+.seitenwahl a.sb.on,.seitenwahl a.sz2.on{background:#bbdefb;color:#0d3c61;border-color:#bbdefb}
+.seitenwahl a.sk.on{background:#ffd3ad;color:#8a3c00;border-color:#ffd3ad}
+.seitenwahl a.se.on{background:#ffcdd2;color:#7f1d1d;border-color:#ffcdd2}
+.rahmenWeg{display:none!important}
+.seitenwahl a.sh{color:#ba68c8;border-color:rgba(186,104,200,.45)}
+.seitenwahl a.sh.on{background:#e1bee7;color:#4a148c;border-color:#e1bee7}
+html.rahmenIn header,html.rahmenIn .seitenwahl{display:none!important}
+html.rahmenIn body{background:transparent}
+html.rahmenIn .wrap{padding-top:0;margin-top:0}
+#rahmenBox iframe{display:block;width:100%;border:0;height:600px;overflow:hidden}
 </style>
 </head>
 <body>
@@ -350,7 +367,7 @@ body.druckTarif .m3cp{display:none!important}body.druckTarif .m3q{padding:3px 0 
 <div class="msg" id="msg"></div>
 <div id="druckKopf"></div>
 
-<div class="seitenwahl"><a class="sg" href="/smgw"><span>📈</span><span id="swZ1t">SMGW-Leser</span></a><a class="sz2" id="swZ2" href="/smgw?z=2" style="display:none"><span>📈</span><span id="swZ2t">Zähler 2</span></a><a class="sk on" href="/smgwkosten"><span>💶</span>Stromkosten</a></div>   <!-- v075/v053: eigene Zeile -->
+<div class="seitenwahl" style="visibility:hidden"><a class="sg" href="/smgw"><span>📈</span><span id="swZ1t">SMGW-Leser</span></a><a class="sz2" id="swZ2" href="/smgw?z=2" style="display:none"><span>📈</span><span id="swZ2t">Zähler 2</span></a><a class="sk on" href="/smgwkosten"><span>💶</span>Stromkosten</a><a class="se" id="swE" href="/smgwevu?seite=1" title="Live-Werte vom TTL-Lesekopf am Zähler (Slot 3)" style="display:none"><span>⚡</span>EVU-Zähler</a><a class="sh" id="swH" href="/smgwhm?seite=1" title="Live-Werte vom Home Manager (Slot 4)" style="display:none"><span>🏠</span>SMA-HM2</a></div>   <!-- v075/v053: eigene Zeile -->
 <nav class="tabs" role="tablist">
   <div class="rwahl" id="rwahl" style="display:none"><span class="l">Rechnung:</span><a href="/smgwkosten" id="rw1">Hauptzähler</a><a href="/smgwkosten?r=2" id="rw2">Zähler 2</a><a href="/smgwkosten?r=g" id="rw3">Gesamt</a></div>   <!-- v056, v059: Gesamt -->
   <button role="tab" data-t="tag">Tag</button>
@@ -550,6 +567,37 @@ body.druckTarif .m3cp{display:none!important}body.druckTarif .m3q{padding:3px 0 
 
 <script>
 'use strict';
+// 1.3.0 Nachtrag (22.12.2026, meierchen006): Dateiabrufe von der SD-Karte nacheinander, nie gleichzeitig.
+// Gemessen am S3-Leser: laufen ein Port-82-Abruf und eine Monats-/Tagesabfrage (/smgwf, /smgwb ?n=...) gleichzeitig,
+// steht der ganze Webserver rund 10 s (beide Abrufe ~23 s statt je ~1 s). Darum gilt fuer diese Abrufe eine gemeinsame
+// Warteschlange fuer die Hauptseite UND die eingebetteten Seiten (window.top, gleiche Adresse). Die Antwort wird erst
+// ganz gelesen, dann kommt der naechste dran. Antwortet Port 82 trotzdem "503 belegt" (z. B. ein zweiter Tab), kurz
+// warten und noch einmal (bis 8 Versuche). Vorher galt "belegt" als "keine Datei" (eigene Werte eines Jahres fehlten).
+(() => { const f0 = window.fetch.bind(window);
+  let Q; try { Q = window.top.__sdQ || (window.top.__sdQ = { p: Promise.resolve() }); } catch (e) { Q = { p: Promise.resolve() }; }
+  const SD = url => /:82\//.test(url) || /\/smgw[fb]\?n=(\d{4}|tage|heute|gw)/.test(url);
+  const ganz = async (u, o, p82) => {
+    for (let v = 0, n = 0; ; v++) {
+      // abgebrochene Uebertragung (Netzwerkfehler, z. B. WLAN-Aussetzer am Leser) bis zu 3-mal neu, statt den Monat leer zu lassen
+      let r; try { r = await f0(u, o); } catch (e) { if (++n > 3) throw e; await new Promise(z => setTimeout(z, 1000)); continue; }
+      if (p82 && r.status === 503 && v < 7) { await new Promise(z => setTimeout(z, 300 * (v + 1))); continue; }
+      let b = null;
+      if (r.status !== 204 && r.status !== 304) { try { b = await r.arrayBuffer(); } catch (e) { if (++n > 3) throw e; await new Promise(z => setTimeout(z, 1000)); continue; } }
+      return new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers });
+    }
+  };
+  window.fetch = (u, o) => {
+    const url = String((u && u.url) || u), get = !o || !o.method || String(o.method).toUpperCase() === 'GET';
+    if (!get || !SD(url)) return f0(u, o);
+    const lauf = Q.p.then(() => ganz(u, o, /:82\//.test(url)));
+    Q.p = Promise.race([lauf.then(() => { }, () => { }), new Promise(z => setTimeout(z, 30000))]);   // haengt einer, nach 30 s weiter
+    return lauf;
+  };
+})();
+// 1.3.0 Nachtrag: Hauptreiter erst zeigen, wenn alle Reiter-Abfragen beantwortet sind (sonst kam einer spaeter) - spaetestens nach 2,5 s
+const SWZ = { n: 2, f(){ if (--this.n === 0) this.a(); }, a(){ const s = document.querySelector('.seitenwahl'); if (s) s.style.visibility = ''; } };
+setTimeout(() => SWZ.a(), 2500);
+// SMGW-Leser smgw_kosten.html Version 1.3.0 (24.12.2026, meierchen006): Hauptreiter EVU-Zaehler; Hauptreiter oben ohne Neuladen (Rahmen-Baustein wie smgw.html).
 // SMGW-Leser smgw_kosten.html Version 1.2.8 (13.12.2026, meierchen006): § 14a Modul 3 mit Zeitfenstern JE QUARTAL. Tarifblatt (3) zeigt
 //   Q1 bis Q4 untereinander: je Quartal Spalten Niedriglast | Standardlast | Hochlast (Standardlast = alle uebrigen Zeiten, ergibt sich
 //   selbst), darunter der Tagesbalken; Haken "Modul 3 gilt in Qn", "Zeiten uebernehmen von". Daten: R.fensterQ[4]; alte Blaetter (eine
@@ -1750,7 +1798,9 @@ async function ladeTageJeMonat() {
 function tageImText(t) { const s = new Set(); for (const z of t.split(String.fromCharCode(10))) if (z.length >= 10) s.add(z.slice(0, 10)); return s.size; }
 async function holeMonat(url, ym) {
   const k = location.host + '|' + url;
-  if (ym < VORMONAT) {
+  // 1.3.0 Nachtrag (22.12.2026): auch der Vormonat kommt aus dem Speicher - aber nur, wenn die Tagesliste des Geraets da ist und
+  // gleich viele Tage nennt (am Monatsanfang fehlt dem Vormonat sonst noch der letzte Tag). Spart den groessten Abruf beim Oeffnen.
+  if (ym < VORMONAT || (ym === VORMONAT && TAGE_JE_MONAT)) {
     const c = await cGet(k);
     const passt = c && typeof c.t === 'string' && (!TAGE_JE_MONAT || url !== '/smgwf?n=' + ym + RQ || tageImText(c.t) === (TAGE_JE_MONAT[ym] || 0));
     if (passt && c.t.trim()) { if (c.d !== HEUTE_ISO) PRUEF.push({ url, k, t: c.t }); return c.t; }   // v047: leer = neu holen
@@ -2574,6 +2624,7 @@ function kopfZeit() {
   $('sub').textContent = jetzt.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) + ' · ' + jetzt.toLocaleTimeString('de-DE') + lauf;
 }
 function ladeLaufzeit() {
+  if (/[?&]rahmen=1/.test(location.search)) return Promise.resolve();   // 1.3.0 Rahmen: eingebettet ohne eigenen Kopf
   return fetch('/cm?cmnd=' + encodeURIComponent('Status 11'), { cache: 'no-store' }).then(r => r.json())
     .then(st => { const u = st && st.StatusSTS && +st.StatusSTS.UptimeSec; if (u >= 0) { UP_S = u; UP_AT = Date.now(); } }).catch(() => {});
 }
@@ -2756,6 +2807,92 @@ document.getElementById('anmelden').onclick = async () => {
 };
 anmeldungPruefen();
 setInterval(() => { if (!document.hidden) anmeldungPruefen(); }, 60000);
+</script>
+<script>/* 1.3.0 (meierchen006 21.12.): Reiter EVU-Zaehler nur, wenn Slot 3 antwortet */fetch('/smgwevu',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v)document.getElementById('swE').style.display='';}).catch(()=>{}).finally(()=>SWZ.f());</script>
+<script>/* 1.3.0 (meierchen006): Reiter SMA-HM2, nur wenn Slot 4 antwortet */fetch('/smgwhm',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v)document.getElementById('swH').style.display='';}).catch(()=>{}).finally(()=>SWZ.f());</script>
+<script>
+/* 1.3.0 Rahmen (meierchen006 21.12.): Karteireiter oben ohne Neuladen. Klick auf einen Hauptreiter laedt die andere Seite
+   (?rahmen=1, ohne Kopf und Reiter) unter den stehenbleibenden Kopf; einmal geladen bleibt sie liegen, ein erneuter Klick
+   zeigt sie sofort. Verdeckte Seiten fragen nichts ab (window.SEITE_AUS). Strg-/Mittelklick oeffnet wie bisher neu.
+   Merkt sich den Reiter in der Adresse (#reiter=...), F5 zeigt ihn wieder. Gleicher Baustein in allen drei Seiten. */
+(() => {
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('rahmen') === '1' && window.top !== window) {
+    document.documentElement.classList.add('rahmenIn');
+    const b = document.createElement('base'); b.target = '_top'; document.head.appendChild(b);
+    return;
+  }
+  if (window.top !== window) return;
+  const sw = document.querySelector('.seitenwahl');
+  if (!sw) return;
+  const wrap = sw.closest('.wrap') || document.body;
+  const zeile = [...wrap.children].find(c => c.contains(sw));
+  const eigen = [...wrap.children].filter(c => c.tagName !== 'HEADER' && c !== zeile && c.tagName !== 'SCRIPT');
+  const extra = zeile !== sw ? [...zeile.children].filter(c => c !== sw) : [];
+  const box = document.createElement('div'); box.id = 'rahmenBox'; box.className = 'rahmenWeg'; zeile.after(box);
+  const ziel = a => { const u = new URL(a.href, location.href); return u.pathname + u.search; };
+  const hier = location.pathname + location.search;
+  const istEigen = a => ziel(a) === hier;
+  const FR = {};
+  const titel = document.title;
+  let akt = null;
+  const hoehe = f => {
+    try {
+      const d = f.contentDocument, w = d && (d.querySelector('.wrap') || d.body);
+      if (!w) return;
+      f.style.height = Math.ceil(w.getBoundingClientRect().bottom + (d.defaultView.scrollY || 0) + 16) + 'px';
+    } catch (e) { }
+  };
+  const aus = (f, ja) => { try { f.contentWindow.SEITE_AUS = ja; } catch (e) { } };
+  function zeige(h, a) {
+    [...sw.querySelectorAll('a')].forEach(x => x.classList.toggle('on', x === a));
+    akt = h;
+    const weg = !!h;
+    eigen.concat(extra).forEach(e => e.classList.toggle('rahmenWeg', weg));
+    box.classList.toggle('rahmenWeg', !weg);
+    window.SEITE_AUS = weg;
+    Object.keys(FR).forEach(k => { FR[k].classList.toggle('rahmenWeg', k !== h); aus(FR[k], k !== h); });
+    if (h && !FR[h]) {
+      const f = document.createElement('iframe');
+      f.setAttribute('scrolling', 'no');
+      f.title = a ? a.textContent.trim() : '';
+      f.src = h + (h.indexOf('?') < 0 ? '?' : '&') + 'rahmen=1';
+      f.addEventListener('load', () => {
+        hoehe(f);
+        try {
+          const d = f.contentDocument, w = d.querySelector('.wrap') || d.body;
+          new ResizeObserver(() => hoehe(f)).observe(w);
+          if (akt === h) document.title = d.title || titel;
+        } catch (e) { }
+        aus(f, akt !== h);
+      });
+      FR[h] = f; box.appendChild(f);
+    }
+    if (h && FR[h]) { hoehe(FR[h]); try { document.title = FR[h].contentDocument.title || titel; } catch (e) { } }
+    if (!h) document.title = titel;
+    history.replaceState(null, '', h ? '#reiter=' + encodeURIComponent(h) : hier);
+    if (!h) window.dispatchEvent(new Event('resize'));   // eigene Diagramme neu zeichnen (waren verdeckt)
+  }
+  sw.addEventListener('click', e => {
+    const a = e.target.closest('a');
+    if (!a || !sw.contains(a) || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    zeige(istEigen(a) ? null : ziel(a), a);
+  });
+  // Hell/Dunkel an die eingebetteten Seiten weitergeben
+  const th = document.getElementById('theme');
+  if (th) th.addEventListener('click', () => {
+    const t = document.documentElement.dataset.theme;
+    Object.values(FR).forEach(f => { try {
+      const w = f.contentWindow; w.document.documentElement.dataset.theme = t;
+      if (typeof w.chartFarben === 'function') w.chartFarben();
+      w.dispatchEvent(new Event('resize'));
+    } catch (e) { } });
+  });
+  window.addEventListener('resize', () => { if (akt && FR[akt]) hoehe(FR[akt]); });
+  const m = location.hash.match(/^#reiter=(.+)$/);
+  if (m) { const h = decodeURIComponent(m[1]); const a = [...sw.querySelectorAll('a')].find(x => ziel(x) === h); if (a && !istEigen(a)) zeige(h, a); }
+})();
 </script>
 </body>
 </html>

@@ -1,0 +1,301 @@
+// @name: SMGW-HM2 (Slot 4)
+// @version: 1.3.0
+// slot4-smgw_hm_1.3.0.tc  -  24.12.2026 (meierchen006)
+// SMGW-Leser, Slot 4 (OPTIONAL): Live-Werte des SMA Sunny Home Manager 2.0 mithoeren (Speedwire, UDP-Multicast 239.12.255.254:9522).
+// Nur laden, wer einen Sunny Home Manager 2.0 im selben Netz hat. Slot 0 bis 3 bleiben unveraendert. Seite: smgw_hm.html(.gz).
+// Kein Produkt von SMA und nicht mit SMA abgestimmt.
+//
+// Liefert, was viele EVU-Zaehler nicht hergeben: Spannung, Strom, Wirk-/Schein-/Blindleistung und cos phi je Phase, Netzfrequenz.
+//
+// NUR EMPFANG. Der Slot fragt kein Geraet ab, schaltet nichts und speichert nichts (kein persist, keine Datei).
+// Fuer den Empfang meldet er sich nur im Netz fuer die Multicast-Gruppe an.
+// Alle Werte sind das MITTEL der Pakete einer Sekunde (der Home Manager sendet 5 je Sekunde).
+// Erkannt wird nur der Home Manager 2.0 (SUSyID 372). Gibt es mehrere im Netz, gilt der zuerst gehoerte bis zum Neustart des Slots.
+//
+// Gelesen wird in einem eigenen Task (TaskLoop), damit der Empfang nicht stockt, waehrend die Hauptschleife eine Seite sendet.
+// OnExit meldet die Gruppe ab: sonst bleibt der Anschluss offen, solange ein anderer Slot UDP-Globals hat, und niemand liest mehr.
+// FIRMWARE: braucht CONFIG_LWIP_L2_TO_L3_COPY=y (im fertigen Image, das mit 1.3.0 erscheint). Ohne die Zeile belegen ungelesene
+//      UDP-Pakete die WLAN-Empfangspuffer, und das WLAN des Lesers kann ausfallen.
+//
+// Multicast-Anmeldung: erneuert, sobald MAX_STILL s nichts kam.
+//      HMZREF <s> = zusaetzlich vorbeugend alle <s> Sekunden (0 = aus, Vorgabe; nach jedem Start wieder 0).
+//
+// Ausgabe:
+//   /smgwhm            Werte als JSON (w[] siehe W_...)
+//   /smgwhm?seite=1    Seite /smgw_hm.html
+//   /smgwhm?r=1        Leistung der letzten 15 min je Sekunde:  "<up>;v;v;...;v"  (aeltester zuerst, leer = kein Wert)
+//   /smgwhm?r=2        je Phase, 10-s-Mittel: "<Sekunden seit letztem Punkt>;P1,P2,P3,U1,U2,U3,I1,I2,I3;..."
+//   Konsole HMZ        Kurzstatus
+
+#define HM_VERSION "1.3.0"
+#define SPW_IP     "239.12.255.254"
+#define SPW_PORT   9522
+#define SUSY_HM    372          // Home Manager 2.0
+#define MAX_STILL  3            // s ohne Paket -> neu anmelden
+#define LEER       -999999.0
+
+// Reihenfolge in w[]: Vorzeichen + = Bezug, - = Einspeisung
+#define W_P   0                 // Wirkleistung gesamt, 1..3 = L1..L3   (W)
+#define W_U   4                 // Spannung L1..L3                      (V)
+#define W_I   7                 // Strom L1..L3, Betrag                 (A)
+#define W_S  10                 // Scheinleistung gesamt, 11..13        (VA)
+#define W_Q  14                 // Blindleistung gesamt, 15..17         (var)
+#define W_C  18                 // cos phi gesamt, 19..21
+#define W_F  22                 // Netzfrequenz                         (Hz)
+#define NM   23                 // so viele werden gemittelt
+#define NR  900                 // Leistung je Sekunde, 15 min
+#define PN   90                 // je Phase, 90 x 10 s
+#define PK    9
+
+char  pkt[720];
+int   raw[80];                  // 4-Byte-Werte des Pakets nach OBIS-Nummer
+float ebez; float eein;         // Zaehlerstaende des Home Managers (kWh)
+float su[NM]; int suN; int suT; // Summen der laufenden Sekunde
+float hw[NM];                    // letztes Sekundenmittel
+int   ok_t;                     // Uptime des letzten Sekundenmittels (-1 = nie)
+int   pk_t;                     // Uptime des letzten Pakets
+int   an;                       // Multicast angemeldet
+int   an_t;                     // Uptime der letzten Anmeldung
+int   ref_s;                    // vorbeugend neu anmelden alle ref_s s (0 = aus)
+int   snr; int snDa;            // Seriennummer des ersten Home Managers (nur zum Vergleichen, wird nie ausgegeben)
+int   nPkt; int nFremd; int nAn; int nAus; int start_t;
+int   secPk; int jeSek;         // Pakete der letzten vollen Sekunde
+
+float r1[NR]; int r1t[NR];      // Leistung + Uptime je Platz
+float pr[810]; int prp; int prT;
+float ps[PK]; int psN; int psT;
+
+char  jb[900];
+
+int   stau;                     // meiste Pakete in einem Durchgang
+
+int be32(int o) {
+    return ((pkt[o] & 255) << 24) | ((pkt[o + 1] & 255) << 16) | ((pkt[o + 2] & 255) << 8) | (pkt[o + 3] & 255);
+}
+
+float e8(int o) {               // 8 Byte Wattsekunden -> kWh
+    float f = 0.0;
+    for (int k = 0; k < 8; k++) f = f * 256.0 + (float)(pkt[o + k] & 255);
+    return f * 0.0000002777777778;
+}
+
+// Zaehlerpaket zerlegen; 1 = gueltig
+int lesen(int len) {
+    if (len < 60) return 0;
+    if (pkt[0] != 'S' || pkt[1] != 'M' || pkt[2] != 'A') return 0;
+    if ((pkt[16] & 255) != 0x60 || (pkt[17] & 255) != 0x69) return 0;
+    if ((((pkt[18] & 255) << 8) | (pkt[19] & 255)) != SUSY_HM) return 0;
+    int sn = be32(20);
+    if (snDa && sn != snr) return 0;
+    for (int i = 0; i < 80; i++) raw[i] = 0;
+    int o = 28; int da = 0;
+    while (o + 8 <= len) {
+        int ka = pkt[o] & 255;
+        int nr = pkt[o + 1] & 255;
+        int ty = pkt[o + 2] & 255;
+        if (ka != 0) break;                              // 0x90 = Softwarestand am Ende
+        if (ty == 4) {
+            if (nr < 80) { raw[nr] = be32(o + 4); if (nr == 1 || nr == 2) da = 1; }
+            o = o + 8;
+        } else if (ty == 8) {
+            if (o + 12 > len) break;
+            if (nr == 1) ebez = e8(o + 4);
+            if (nr == 2) eein = e8(o + 4);
+            o = o + 12;
+        } else break;                                    // 0 0 0 0 = Ende
+    }
+    if (!da) return 0;
+    snr = sn; snDa = 1;
+    return 1;
+}
+
+void addieren() {
+    for (int p = 0; p < 4; p++) {                        // 0 = gesamt, 1..3 = L1..L3
+        int b = p * 20;
+        su[W_P + p] = su[W_P + p] + (float)(raw[b + 1] - raw[b + 2]) * 0.1;
+        su[W_Q + p] = su[W_Q + p] + (float)(raw[b + 3] - raw[b + 4]) * 0.1;
+        su[W_S + p] = su[W_S + p] + (float)(raw[b + 9] + raw[b + 10]) * 0.1;
+        su[W_C + p] = su[W_C + p] + (float)raw[b + 13] * 0.001;
+        if (p > 0) {
+            su[W_I + p - 1] = su[W_I + p - 1] + (float)raw[b + 11] * 0.001;
+            su[W_U + p - 1] = su[W_U + p - 1] + (float)raw[b + 12] * 0.001;
+        }
+    }
+    su[W_F] = su[W_F] + (float)raw[14] * 0.001;
+    suN = suN + 1;
+}
+
+// Sekunde abschliessen: Mittel bilden, in die Ringe schreiben
+void abschluss() {
+    if (suN > 0) {
+        for (int i = 0; i < NM; i++) { hw[i] = su[i] / (float)suN; su[i] = 0.0; }
+        suN = 0;
+        ok_t = suT;
+        int q = suT % NR;
+        r1[q] = hw[W_P]; r1t[q] = suT;
+        for (int k = 0; k < 3; k++) {
+            ps[k] = ps[k] + hw[W_P + 1 + k];
+            ps[k + 3] = ps[k + 3] + hw[W_U + k];
+            ps[k + 6] = ps[k + 6] + hw[W_I + k];
+        }
+        psN = psN + 1;
+    }
+}
+
+void anmelden() {
+    an = udp(9, SPW_IP, SPW_PORT);
+    an_t = tasm_uptime;
+    nAn = nAn + 1;
+    udp(8, 1, 0);                                        // eigener Waechter unten statt des Firmware-Waechters
+}
+
+void empfang() {
+    if (!an) return;
+    for (int n = 0; n < 40; n++) {
+        int len = udp(1, pkt);
+        if (len <= 0) return;
+        if (n + 1 > stau) stau = n + 1;
+        if (lesen(len)) {
+            if (tasm_uptime != suT) { abschluss(); suT = tasm_uptime; }
+            addieren();
+            nPkt = nPkt + 1;
+            secPk = secPk + 1;
+            pk_t = tasm_uptime;
+        } else {
+            nFremd = nFremd + 1;
+        }
+    }
+}
+
+void TaskLoop() {                // eigener Task, liest auch waehrend die Hauptschleife eine Seite sendet
+    empfang();
+    delay(50);
+}
+
+void OnExit() {                  // Abmelden, sonst laufen die Empfangspuffer voll
+    if (an) udp(10, SPW_IP);
+    an = 0;
+}
+
+void EverySecond() {
+    if (!tasm_wifi) return;
+    int t = tasm_uptime;
+    jeSek = secPk; secPk = 0;
+    if (nPkt > 0 && t - pk_t >= 2) nAus = nAus + 1;      // Sekunden ohne Paket (nach dem ersten Empfang)
+    if (!an) {
+        if (nAn == 0 || t - an_t >= 5) anmelden();
+    } else {
+        int still = t - pk_t;
+        if (t - an_t < still) still = t - an_t;          // nach einer Anmeldung erst wieder MAX_STILL warten
+        if (still >= MAX_STILL) anmelden();
+        else if (ref_s > 0 && t - an_t >= ref_s) anmelden();
+    }
+    if (t - psT >= 10) {                                 // 10-s-Mittel je Phase
+        psT = t;
+        for (int k = 0; k < PK; k++) {
+            if (psN > 0) pr[prp * PK + k] = ps[k] / (float)psN;
+            else pr[prp * PK + k] = LEER;
+            ps[k] = 0.0;
+        }
+        psN = 0;
+        prT = t;
+        prp = prp + 1;
+        if (prp >= PN) prp = 0;
+    }
+}
+
+void kurz() {
+    int alter = -1;
+    if (ok_t >= 0) alter = tasm_uptime - ok_t;
+    sprintf(jb, "{\"v\":\"%s\",\"an\":%d,\"alter\":%d,\"jesek\":%d,\"pakete\":%d,\"fremd\":%d", HM_VERSION, an, alter, jeSek, nPkt, nFremd);
+    sprintfAppend(jb, ",\"anmeldungen\":%d,\"ohne\":%d,\"ref\":%d,\"seit\":%d,\"up\":%d", nAn, nAus, ref_s, tasm_uptime - start_t, tasm_uptime);
+}
+
+void WebOn() {
+    if (webHandler() != 1) return;
+    char a[8];
+    if (webArg("seite", a) > 0) { webSendFile("/smgw_hm.html"); return; }
+    if (webArg("r", a) > 0) {
+        if (a[0] == '2') {
+            sprintf(jb, "%d", tasm_uptime - prT);
+            for (int j = 0; j < PN; j++) {
+                int s = prp + j;
+                if (s >= PN) s = s - PN;
+                strcat(jb, ";");
+                if (pr[s * PK] > -999000.0) {
+                    for (int k = 0; k < PK; k++) {
+                        if (k > 0) strcat(jb, ",");
+                        float v = pr[s * PK + k];
+                        if (k < 3) sprintfAppend(jb, "%.0f", v);
+                        else if (k < 6) sprintfAppend(jb, "%.1f", v);
+                        else sprintfAppend(jb, "%.2f", v);
+                    }
+                }
+                if (j % 8 == 7) { webSend(jb); jb[0] = 0; }
+            }
+            webSend(jb);
+            return;
+        }
+        int bis = tasm_uptime;
+        sprintf(jb, "%d", bis);
+        for (int j = NR - 1; j >= 0; j--) {
+            int t = bis - j;
+            strcat(jb, ";");
+            if (t > 0 && r1t[t % NR] == t) sprintfAppend(jb, "%.0f", r1[t % NR]);
+            if (j % 80 == 0) { webSend(jb); jb[0] = 0; }
+        }
+        return;
+    }
+    kurz();
+    sprintfAppend(jb, ",\"stau\":%d", stau);
+    sprintfAppend(jb, ",\"bez\":%.3f,\"ein\":%.3f,\"w\":[", ebez, eein);
+    if (ok_t >= 0) {
+        for (int i = 0; i < NM; i++) {
+            if (i > 0) strcat(jb, ",");
+            sprintfAppend(jb, "%.3f", hw[i]);
+        }
+    }
+    strcat(jb, "]}");
+    webSend(jb);
+}
+
+// Tasmota-Hauptseite
+void WebCall() {
+    if (ok_t < 0 || tasm_uptime - ok_t > 10) {
+        webSend("{s}Home Manager{m}keine Werte{e}");
+        return;
+    }
+    sprintf(jb, "{s}Home Manager Netz{m}%.0f W{e}", hw[W_P]);
+    sprintfAppend(jb, "{s}Leistung L1 / L2 / L3{m}%.0f / %.0f / %.0f W{e}", hw[1], hw[2], hw[3]);
+    sprintfAppend(jb, "{s}Spannung L1 / L2 / L3{m}%.1f / %.1f / %.1f V{e}", hw[4], hw[5], hw[6]);
+    sprintfAppend(jb, "{s}Strom L1 / L2 / L3{m}%.2f / %.2f / %.2f A{e}", hw[7], hw[8], hw[9]);
+    sprintfAppend(jb, "{s}Netzfrequenz{m}%.2f Hz{e}", hw[W_F]);
+    webSend(jb);
+}
+
+void Command(char c[]) {
+    int i = 0; int z = 0; int v = 0;
+    while (c[i] != 0) {
+        if (c[i] >= '0' && c[i] <= '9') { v = v * 10 + (c[i] - '0'); z = 1; }
+        i = i + 1;
+    }
+    if (z && v <= 300) ref_s = v;                        // HMZREF <s>
+    kurz();
+    strcat(jb, "}");
+    responseCmnd(jb);
+}
+
+int main() {
+    ok_t = -1; pk_t = 0; suN = 0; suT = 0; an = 0; an_t = 0; ref_s = 0; snDa = 0;
+    nPkt = 0; nFremd = 0; nAn = 0; nAus = 0; secPk = 0; jeSek = 0;
+    start_t = tasm_uptime; psT = tasm_uptime; prT = tasm_uptime; psN = 0; prp = 0;
+    for (int i = 0; i < NM; i++) su[i] = 0.0;
+    for (int i = 0; i < PK; i++) ps[i] = 0.0;
+    for (int i = 0; i < NR; i++) r1t[i] = -1;
+    for (int i = 0; i < 810; i++) pr[i] = LEER;
+    stau = 0;
+    addCommand("HMZ");
+    webOn(1, "/smgwhm");
+    addLog("[HMZ] 1.3.0 gestartet (nur Empfang)");
+    return 0;
+}

@@ -1,0 +1,908 @@
+// @name: SMGW-EVU (Slot 3)
+// @version: 1.3.0
+// slot3-smgw_evu_1.3.0.tc  -  24.12.2026
+// SMGW-Leser, Slot 3 (OPTIONAL): TTL-Lesekopf am EVU-Zaehler (SML ueber die optische Schnittstelle).
+// Nur laden, wer einen TTL-Lesekopf (ohne eigenen ESP) am SMGW-Leser hat. Slot 0/1/2 bleiben unveraendert.
+//
+// Zaehlerauswahl und Einstellseite: sml_descriptor.tc + ui_common.tc von ottelo -
+//   https://github.com/ottelo9/tasmota-sml-script  (Verwendung mit seiner Zustimmung vom 22.12.2026, danke!)
+//   Fester Stand: die beiden Dateien im Tasmota-Repository, Commit e84cc39a09 vom 26.11.2026. Die Dateien sind
+//   keine feste Schnittstelle (ottelo aendert sie, auch Funktionsnamen) - neue Staende bewusst nachziehen und testen.
+//
+// 1.3.0 (24.12.2026): einheitliche Nummer fuer Slots, Seiten und Anleitung, Programm wie 1.0.11 (1.0.0 bis 1.0.11: unveroeffentlichte Zwischenstaende).
+// 1.0.11 (24.12.2026): keine Minute geht mehr verloren, wenn die SD-Karte gerade nicht schreibbar ist. Bis 1.0.10 wurde eine
+//        Minute verworfen, wenn die Tagesdatei sich nicht oeffnen liess, und das Ergebnis des Schreibens nicht geprueft
+//        (Nacht 23./24.12.: 3 Minuten fehlten, alle zur Zeit des Gateway-Abrufs). Jetzt: Warteschlange fuer 60 Minuten;
+//        jede Zeile wird nach dem Schreiben zurueckgelesen und erst dann ausgetragen, sonst alle 10 s neu versucht.
+//        JSON neu: "wartet" = Minuten in der Warteschlange, "verworfen" = trotzdem verloren (Schlange voll).
+//        /smgwevu?r=3 = die letzten 16 Stoerungen, je Zeile "Zeit<TAB>Art<TAB>wartet<TAB>freier Speicher<TAB>groesster Block";
+//        Art: oeffnen | schreiben | pruefen | nachgeschrieben | kein Zaehlerwert | Minute uebersprungen | verworfen.
+// 1.0.10 (22.12.2026): nur Kopf - Nennung ottelo mit Link und fester Stand seiner Bausteine. Programm wie 1.0.9.
+// 1.0.9 (22.12.2026): UDP nur noch, solange der Zaehler liefert. Bis 1.0.8 schickte das Lebenszeichen (alle 10 s)
+//        den LETZTEN Wert immer weiter, auch ohne Zaehler: Lesekopf abgezogen -> "Po" = 1349 alle 10 s, gleicher
+//        Name wie der echte Lesekopf (.99) -> Abnehmer ohne Absenderpruefung (HEMS Slot 3) bekamen Spitzen.
+//        Jetzt: kein Wert vom Zaehler seit FRISCH_S Sekunden (letzteOk) -> gar nichts senden.
+// 1.0.8 (Gegentest 21.12. abends): Zeile sp1 in /sml_meter.def ergaenzt, SML-Treiber noch NICHT neu gestartet -> 1.0.7
+//        meldete sp1 als "kommt" mit 544 V (= Leistung): der Treiber kennt nur so viele Werte, wie er beim Start gelesen
+//        hat; smlGetV()/smlGet() mit groesserer Nummer landen bei Wert 1. Jetzt: Wertnummer > smlGet(0) (Anzahl im
+//        Treiber) = kommt nicht, Wert nie gelesen; Hinweis in den Einstellungen "SML Neustart". JSON "smlN" = Anzahl.
+//        Nach dem Neustart des Treibers war 1.0.7 richtig (da 71, kommt 7, sp1 leer, Hinweis "kommt nicht").
+// 1.0.7 (meierchen006 21.12. abends): Phasen-Diagramme. Slot 3 merkt sich die letzten 15 Minuten der Werte je Phase
+//        (Leistung po1-3, Spannung sp1-3, Strom st1-3) als Mittelwert je 10 s: 90 x 9 Werte (~3,2 KB). Abruf
+//        /smgwevu?r=2 = "s;z0;z1;...;z89": s = Sekunden seit dem Ende des neuesten 10-s-Schritts, je Zeile z
+//        9 Werte mit Komma (po1,po2,po3,sp1,sp2,sp3,st1,st2,st3), leer = kein Wert; aeltester Schritt zuerst.
+//        Nur Werte, die in /sml_meter.def stehen. Seite smgw_evu.html ab 1.0.6 zeichnet sie.
+//        Neu: "kommt" = der Zaehler LIEFERT den Wert wirklich (nicht nur: er steht in der Beschreibung). Weg 1: das
+//        Merkmal des SML-Treibers (dvalid, TinyC smlGetV) - nur, wenn die Firmware es hergibt (Probe am Bezug, der
+//        immer kommt; JSON "gv":1). Weg 2 (sonst): der Wert war seit dem Start mindestens einmal ungleich 0 - was der
+//        Zaehler nie schickt, bleibt im Treiber genau 0. UDP, Tasmota-Hauptseite, JSON "w" und die Phasen-Diagramme
+//        nehmen nur Werte, die kommen. JSON "kommt" = Bitmaske wie "da".
+// 1.0.6 (meierchen006 21.12. abends): Pfeil der Aufklapp-Zeile wie bei den Auswahlfeldern (schmaler Winkel als SVG, offen gedreht);
+//        Haken-Kaesten so breit und buendig wie die Auswahlfelder.
+// 1.0.5 (meierchen006 21.12. abends): Slot 3 speichert selbst (wie der Datensammler): jede Minute den Mittelwert der Leistung
+//        als Zeile "hh:mm<TAB>W" in /evu/JJJJ-MM-TT.txt (SD, ~16 KB je Tag, nur Minuten mit Werten vom Zaehler).
+//        Dazu die letzten 15 Minuten je Sekunde im Speicher: /smgwevu?r=1 = 900 Werte (aeltester zuerst, leer = kein
+//        Wert), damit die Kurve der Seite beim Oeffnen gleich voll ist. Die Tagesdateien holt die Seite ueber Port 82.
+//        Aufklapp-Zeile "Welche Werte senden" mit Pfeil rechts (zu: nach unten, offen: nach oben) wie die Auswahlfelder.
+// 1.0.4 (meierchen006 21.12. abends): Abschnitt Weitergabe grau hinterlegt wie die Auswahlfelder oben (Zaehler, RX, TX).
+// 1.0.3 (meierchen006 21.12. abends): die 24 Haken stehen in einem Bereich zum Aufklappen ("Welche Werte senden - x angehakt,
+//        y von 24 liefert der Zaehler"); er bleibt nach einem Haken offen.
+// 1.0.2 (meierchen006 21.12. abends): UDP-Weitergabe als Untermenue - Hauptschalter "Werte per UDP (globale Variablen)
+//        senden" und darunter je Wert ein Haken (24 Werte, Namen wie im alten bitShake-Skript vom 14.01.2026:
+//        Tis Tos Po, po1-3, sp1-3 + sp, st1-3 + st0, fr, dazu cosp, sl/sl1-3, bl/bl1-3). Der Slot liest
+//        /sml_meter.def selbst und findet jeden Wert an seiner OBIS-Kennzahl (SML-hex oder ASCII); was dort nicht
+//        steht, wird nie gesendet (keine Nullen). sp und st0 rechnet der Slot aus L1-L3. Jeder Wert geht bei
+//        Aenderung raus, sonst spaetestens alle 10 s. /smgwevu liefert die Werte mit (Seite smgw_evu.html 1.0.1).
+//        Tis/Tos/Po bleiben wie bisher Wert 2/3/1 (ottelos Liste); Tos beim Bezugszaehler aus sml_export().
+//        Tasmota-Startseite: unter Leistung/Bezug/Einspeisung nur die Werte, die der Zaehler liefert (je Phase).
+// 1.0.1 (meierchen006 21.12. abends): liefert die eigene Seite smgw_evu.html aus (/smgwevu?seite=1) - alles zum
+//        EVU-Zaehler ist damit getrennt: ohne Lesekopf weder Slot 3 noch smgw_evu.html laden.
+// 1.0.0 (meierchen006 21.12.): erste Fassung.
+//
+// Was der Slot macht:
+//  - Zaehlereinstellung = ottelos Baustein sml_descriptor.tc (unveraendert per #include, mit ui_common.tc):
+//    Zaehlerauswahl aus ottelos Liste (github.com/ottelo9/tasmota-sml-script), RX/TX-Pin, Filter, "Zaehler aktiv".
+//    Die Einstellseite erscheint im Tasmota-Hauptmenue als Knopf "EVU-Zaehler". Die IDE holt die beiden
+//    Bausteine beim Uebersetzen selbst (Geraet, sonst Repo tasmota/tinyc/examples/common).
+//  - Liest den Zaehler ueber den SML-Treiber von Tasmota (Firmware mit USE_SML_M). Werte nach ottelos Liste:
+//    1 = Leistung W, 2 = Bezug kWh (1.8.0), 3 = Einspeisung kWh (2.8.0; sml_export() rechnet sie beim
+//    "Bezugszaehler" aus der negativen Leistung). Weitere Werte (Spannung, Strom ...) nur, wenn sie als Zeilen in
+//    /sml_meter.def stehen - Wertnummer wie im Treiber: jede Zeile "1,..." zaehlt, ausser "1,=h" und "1,=so".
+//  - /smgwevu = JSON (fuer die Seite und jeden anderen Abnehmer); /smgwevu?seite=1 = Seite smgw_evu.html (SD).
+//  - Auf Wunsch (Hauptschalter, ab Werk AUS) die angehakten Werte als globale Variablen per UDP wie ein Lesekopf mit
+//    eigenem ESP (Abnehmer z. B. Datensammler/HEMS). AUS, damit nicht zwei Geraete dieselben Namen senden.
+//  - Konsole: EVU = Status als JSON.
+//
+// Anschluss ESP32-S3-ETH (Stiftleiste H1): Kopf-VCC an 3V3 (Pin 5), GND (Pin 8), Kopf-RX (Daten vom Zaehler)
+// an GPIO16 (Pin 9), Kopf-TX an GPIO17 (Pin 7) - TX nur bei Zaehlern, die geweckt werden muessen oder eine PIN
+// wollen; sonst in den Einstellungen TX leer lassen.
+//
+// Gut zu wissen (kommt aus ottelos ui_common.tc, nicht von uns):
+//  - Beim Start wird "WifiConfig 5" gesetzt (ohne WLAN wartet das Geraet auf den Router statt neu zu starten).
+//  - "Energiesparmodus aus" (Sleep 0) und "Zeitzone Mitteleuropa" wirken erst beim Anklicken.
+//  - Die Einstellungen stehen in /tc_options.cfg (Datei aller Programme von ottelos SML-Familie).
+//  - "Zaehler aktiv" schaltet Rule1 (tasm_rule) - ohne Rule1 startet der SML-Treiber nicht.
+//
+// Web-Adressen: /smgwevu (webOn 1, mit ?seite=1 die Seite - keine zweite Adresse noetig).
+
+#include "ui_common.tc"
+#include "sml_descriptor.tc"
+
+#define EVU_VERSION "1.3.0"
+#define SENDE_MAX_S 10          // UDP: jeder angehakte Wert spaetestens alle 10 s (Lebenszeichen)
+#define FRISCH_S 20             // 1.0.9: UDP nur, wenn der Zaehler in den letzten 20 s etwas Neues geliefert hat
+#define NW 24                   // Anzahl der Werte (Reihenfolge = Bit in evu_mask)
+
+// ---------- Einstellungen (persist zuerst; die .pvs ordnet nach Namen zu) ----------
+persist int evu_udp;            // Hauptschalter: 1 = angehakte Werte per UDP senden (ab Werk 0)
+persist int evu_erst;           // 0 = erster Start (Sprache auf Deutsch stellen)
+persist int evu_mask;           // 1.0.2: Bit i = Wert i senden (Reihenfolge siehe evuSetze)
+persist int evu_mset;           // 1.0.2: 0 = evu_mask noch nie gesetzt -> Vorgabe Tis/Tos/Po (wie bis 1.0.1)
+
+// ---------- UDP: globale Variablen (Namen wie im alten bitShake-Skript, Scripter-kompatibel) ----------
+global float Tis;
+global float Tos;
+global float Po;
+global float po1;
+global float po2;
+global float po3;
+global float sp1;
+global float sp2;
+global float sp3;
+global float sp;
+global float st1;
+global float st2;
+global float st3;
+global float st0;
+global float fr;
+global float cosp;
+global float sl;
+global float sl1;
+global float sl2;
+global float sl3;
+global float bl;
+global float bl1;
+global float bl2;
+global float bl3;
+
+// ---------- Bearbeitungspuffer, "Speichern" uebernimmt ----------
+int evu_e_udp;
+int evu_w00; int evu_w01; int evu_w02; int evu_w03; int evu_w04; int evu_w05; int evu_w06; int evu_w07; int evu_w08; int evu_w09; int evu_w10; int evu_w11; int evu_w12; int evu_w13; int evu_w14; int evu_w15; int evu_w16; int evu_w17; int evu_w18; int evu_w19; int evu_w20; int evu_w21; int evu_w22; int evu_w23;
+
+// ---------- Laufzeit ----------
+float aBez; float aEin; float aPw;   // zuletzt gesehene Werte (Aenderungserkennung, Takt je Minute)
+int   letzteOk;                 // tasm_uptime der letzten Wertaenderung, -1 = noch nie
+int   gesendet;                 // UDP-Sendungen seit Start (je Wert gezaehlt)
+int   neuZ; int neuMin;         // Wertaenderungen in der laufenden / letzten vollen Minute
+int   minZ;                     // Sekunden in der laufenden Minute
+int   do_reset;                 // Knopf "SML Neustart"
+int   widx[NW];                 // Wertnummer im SML-Treiber je Wert, 0 = steht nicht in /sml_meter.def
+float wAlt[NW];                 // zuletzt gesendeter Wert
+int   wZ[NW];                   // Sekunden seit dem letzten Senden je Wert
+int   defZ;                     // Sekunden bis zum naechsten Lesen von /sml_meter.def
+int   defWerte;                 // Wertzeilen in /sml_meter.def (wie der Treiber zaehlt), -1 = Datei fehlt
+byte  evuBuf[1100];
+
+// ---------- 1.0.5: Verlauf ----------
+#define R_N 900                 // 15 min je Sekunde
+#define R_LEER -999999.0        // kein Wert in dieser Sekunde
+float r15[R_N];                 // Leistung je Sekunde (W)
+int   r15pos;                   // naechste Schreibstelle = aeltester Wert
+float mSum; int mN;             // Summe/Anzahl der laufenden Minute
+int   mStd; int mMinu; int mTag; int mMon; int mJahr;   // zu welcher Minute mSum gehoert (-1 = noch keine)
+int   mFehler;                  // Schreibfehler seit Start
+char  fnL[40];                  // Dateiname des Tages
+char  lb[40];                   // eine Zeile
+char  vb[44];                   // 1.0.11: zurueckgelesene Zeile
+char  nz[4];                    // Zeilenende allein
+// ---------- 1.0.11: Warteschlange der Minuten und Stoerungsliste ----------
+#define Q_N 60
+int   qD[Q_N];                  // Datum JJJJMMTT
+int   qM[Q_N];                  // Minute des Tages
+float qP[Q_N];                  // Mittelwert (W)
+int   qA; int qC;               // aelteste Minute, Anzahl
+int   qV; int qT;               // Fehlversuche der aeltesten, Uptime des naechsten Versuchs
+int   qWeg;                     // verworfen (Schlange voll)
+int   mGut;                     // 1 = vorige Minute hatte Werte
+#define E_N 16
+int   eD[E_N]; int eS[E_N]; int eA[E_N]; int eQ[E_N]; int eH[E_N]; int eB[E_N];
+int   eP; int eC;
+byte  rbig[7400];               // Antwort /smgwevu?r=1 (900 Werte)
+byte  rhdr[140];
+
+// ---------- 1.0.7: je Phase, letzte 15 min in 10-s-Schritten ----------
+#define P_N 90                  // 90 Schritte x 10 s = 15 min
+#define P_K 9                   // po1-3, sp1-3, st1-3
+#define P_S 10                  // Sekunden je Schritt
+float pr[810];                  // P_N * P_K, Schritt j Wert k an j*9+k
+int   prpos;                    // naechster Schritt = aeltester
+float pS[9];                    // Summen im laufenden Schritt
+int   pC;                       // Sekunden mit Werten im laufenden Schritt
+int   pT;                       // Sekunden im laufenden Schritt
+int   wErst[NW];                // 1.0.7: Wert war seit dem Start (bzw. Speichern) einmal ungleich 0
+int   gvOk;                     // 1.0.7: 1 = smlGetV (dvalid des Treibers) liefert, 0 = nicht in der Firmware
+
+// ---------- /sml_meter.def lesen: Wertnummer je OBIS-Kennzahl ----------
+char  dl[160];                  // eine Zeile
+int   dn;                       // Laenge der Zeile
+char  rb[128];                  // Lesepuffer
+char  dt[8];                    // Stueck hinter der Zaehlernummer
+int   inM;                      // 1 = im Abschnitt >M
+int   dix;                      // Wertnummer der laufenden Zeile
+
+void evuObis(int ix) {
+    if (strContains(dl, "0100240700ff") || strContains(dl, "1-0:36.7.0")) { if (widx[3] == 0) widx[3] = ix; return; }
+    if (strContains(dl, "0100380700ff") || strContains(dl, "1-0:56.7.0")) { if (widx[4] == 0) widx[4] = ix; return; }
+    if (strContains(dl, "01004c0700ff") || strContains(dl, "1-0:76.7.0")) { if (widx[5] == 0) widx[5] = ix; return; }
+    if (strContains(dl, "0100200700ff") || strContains(dl, "1-0:32.7.0")) { if (widx[6] == 0) widx[6] = ix; return; }
+    if (strContains(dl, "0100340700ff") || strContains(dl, "1-0:52.7.0")) { if (widx[7] == 0) widx[7] = ix; return; }
+    if (strContains(dl, "0100480700ff") || strContains(dl, "1-0:72.7.0")) { if (widx[8] == 0) widx[8] = ix; return; }
+    if (strContains(dl, "01001f0700ff") || strContains(dl, "1-0:31.7.0")) { if (widx[10] == 0) widx[10] = ix; return; }
+    if (strContains(dl, "0100330700ff") || strContains(dl, "1-0:51.7.0")) { if (widx[11] == 0) widx[11] = ix; return; }
+    if (strContains(dl, "0100470700ff") || strContains(dl, "1-0:71.7.0")) { if (widx[12] == 0) widx[12] = ix; return; }
+    if (strContains(dl, "01000e0700ff") || strContains(dl, "1-0:14.7.0")) { if (widx[14] == 0) widx[14] = ix; return; }
+    if (strContains(dl, "01000d0700ff") || strContains(dl, "1-0:13.7.0")) { if (widx[15] == 0) widx[15] = ix; return; }
+    if (strContains(dl, "0100090700ff") || strContains(dl, "1-0:9.7.0")) { if (widx[16] == 0) widx[16] = ix; return; }
+    if (strContains(dl, "01001d0700ff") || strContains(dl, "1-0:29.7.0")) { if (widx[17] == 0) widx[17] = ix; return; }
+    if (strContains(dl, "0100310700ff") || strContains(dl, "1-0:49.7.0")) { if (widx[18] == 0) widx[18] = ix; return; }
+    if (strContains(dl, "0100450700ff") || strContains(dl, "1-0:69.7.0")) { if (widx[19] == 0) widx[19] = ix; return; }
+    if (strContains(dl, "0100030700ff") || strContains(dl, "1-0:3.7.0")) { if (widx[20] == 0) widx[20] = ix; return; }
+    if (strContains(dl, "0100170700ff") || strContains(dl, "1-0:23.7.0")) { if (widx[21] == 0) widx[21] = ix; return; }
+    if (strContains(dl, "01002b0700ff") || strContains(dl, "1-0:43.7.0")) { if (widx[22] == 0) widx[22] = ix; return; }
+    if (strContains(dl, "01003f0700ff") || strContains(dl, "1-0:63.7.0")) { if (widx[23] == 0) widx[23] = ix; return; }
+}
+
+// eine Zeile auswerten; 1 = Ende des Abschnitts (#)
+int evuZeile() {
+    dl[dn] = 0;
+    strTrim(dl);
+    int c0 = dl[0];
+    if (c0 == 0 || c0 == ';') return 0;
+    if (c0 == '>') {
+        inM = 0;
+        if (dl[1] == 'M') inM = 1;
+        return 0;
+    }
+    if (c0 == '#') return inM;
+    if (inM == 0) return 0;
+    if (!((c0 >= '0' && c0 <= '9') || c0 == '-')) return 0;
+    int k = strFind(dl, ",");
+    if (k < 0) return 0;
+    strSub(dt, dl, k, 4);
+    if (strStartsWith(dt, ",=h")) return 0;
+    if (strStartsWith(dt, ",=so")) return 0;
+    dix = dix + 1;
+    if (!(c0 == '1' && k == 1)) return 0;   // nur Zaehler 1
+    strToLower(dl);
+    evuObis(dix);
+    return 0;
+}
+
+void evuDefLesen() {
+    for (int i = 0; i < NW; i++) widx[i] = 0;
+    widx[0] = 2; widx[1] = 3; widx[2] = 1;   // Tis/Tos/Po wie ottelos Liste
+    defWerte = -1;
+    int h = fileOpen("/sml_meter.def", 0);
+    if (h < 0) return;
+    dn = 0; dix = 0; inM = 1;
+    int ende = 0;
+    while (ende == 0) {
+        int n = fileRead(h, rb, 128);
+        if (n <= 0) break;
+        for (int k = 0; k < n; k++) {
+            int c = rb[k];
+            if (c == 10 || c == 13) {
+                if (dn > 0) { ende = evuZeile(); dn = 0; }
+                if (ende) break;
+            } else if (dn < 158) {
+                dl[dn] = c;
+                dn = dn + 1;
+            }
+        }
+    }
+    if (dn > 0 && ende == 0) evuZeile();
+    fileClose(h);
+    defWerte = dix;
+}
+
+// Wert i liegt vor (steht in der Beschreibung bzw. ist aus L1-L3 rechenbar)
+int evuDa(int i) {
+    if (i <= 2) return 1;
+    if (i == 9)  return (widx[6] > 0 && widx[7] > 0 && widx[8] > 0);
+    if (i == 13) return (widx[10] > 0 && widx[11] > 0 && widx[12] > 0);
+    return (widx[i] > 0);
+}
+
+float evuWert(int i) {
+    if (i == 0) return smlGet(2);
+    if (i == 1) return sml_export();
+    if (i == 2) return smlGet(1);
+    if (i == 9)  return (smlGet(widx[6]) + smlGet(widx[7]) + smlGet(widx[8])) / 3.0;
+    if (i == 13) return smlGet(widx[10]) + smlGet(widx[11]) + smlGet(widx[12]);
+    return smlGet(widx[i]);
+}
+
+// 1.0.7: Wert i kommt wirklich vom Zaehler (steht in der Beschreibung UND wurde geliefert)
+// 1.0.8: Wertnummer, die der SML-Treiber (noch) nicht kennt - Beschreibung geaendert, Treiber nicht neu gestartet
+int evuFremd(int i) {
+    if (i <= 2 || i == 9 || i == 13) return 0;
+    float n = smlGet(0);
+    float w = widx[i];
+    if (w > n + 0.5) return 1;
+    return 0;
+}
+
+int evuKommt1(int i) {
+    if (evuDa(i) == 0) return 0;
+    if (i <= 2) return 1;
+    if (evuFremd(i)) return 0;          // 1.0.8
+    if (gvOk == 1) return (smlGetV(widx[i]) != 0);
+    return wErst[i];
+}
+int evuKommt(int i) {
+    if (i == 9)  return (evuKommt1(6) && evuKommt1(7) && evuKommt1(8));
+    if (i == 13) return (evuKommt1(10) && evuKommt1(11) && evuKommt1(12));
+    return evuKommt1(i);
+}
+
+// 1.0.7: jede Sekunde - Probe smlGetV am Bezug, Merker "einmal ungleich 0"
+void evuKommtPruefen() {
+    if (sml_activ == 0) return;
+    if (gvOk != 1) {
+        if (smlGetV(2) != 0) gvOk = 1;
+        else gvOk = 0;
+    }
+    for (int i = 3; i < NW; i++) {
+        if (i == 9 || i == 13) continue;
+        if (wErst[i] == 0 && widx[i] > 0 && evuFremd(i) == 0) {
+            if (smlGet(widx[i]) != 0.0) wErst[i] = 1;
+        }
+    }
+}
+
+// 1.0.11: Stoerung merken (nur im Speicher). 1 oeffnen, 2 schreiben, 3 pruefen, 4 nachgeschrieben, 5 kein Zaehlerwert,
+// 6 Minute uebersprungen, 7 verworfen
+void evuMerk(int art) {
+    eD[eP] = tasm_year * 10000 + tasm_month * 100 + tasm_day;
+    eS[eP] = tasm_hour * 3600 + tasm_minute * 60 + tasm_second;
+    eA[eP] = art; eQ[eP] = qC; eH[eP] = tasm_heap; eB[eP] = tasm_maxblock;
+    eP = eP + 1;
+    if (eP >= E_N) eP = 0;
+    if (eC < E_N) eC = eC + 1;
+}
+
+// 1.0.11: Ende der Tagesdatei fnL ansehen: 1 = letzte Zeile ist lb, 0 = eine andere, 2 = letzte Zeile ohne Zeilenende,
+// -1 = nicht lesbar
+int evuEnde() {
+    int h = fileOpen(fnL, 0);
+    if (h < 0) return -1;
+    int n = strlen(lb);
+    fileSeek(h, 0, 2);
+    int g = fileTell(h);
+    if (g < 0) { fileClose(h); return -1; }
+    if (g == 0) { fileClose(h); return 0; }
+    int ab = g - n;
+    if (ab < 0) ab = 0;
+    fileSeek(h, ab, 0);
+    int k = fileRead(h, vb, g - ab);
+    fileClose(h);
+    if (k != g - ab) return -1;
+    vb[k] = 0;
+    if (vb[k - 1] != 10) return 2;
+    if (strcmp(vb, lb) == 0) return 1;
+    return 0;
+}
+
+void evuAustragen() {
+    if (qV > 0) evuMerk(4);
+    qA = qA + 1;
+    if (qA >= Q_N) qA = 0;
+    qC = qC - 1;
+    qV = 0; qT = 0;
+}
+
+void evuFehler(int art) {
+    mFehler = mFehler + 1;
+    if (qV == 0) evuMerk(art);          // nur der erste Fehlversuch je Minute
+    qV = qV + 1;
+    qT = tasm_uptime + 10;
+}
+
+// 1.0.11: Minuten aus der Schlange an die Tagesdatei anhaengen, hoechstens 4 je Aufruf
+void evuAblegen() {
+    for (int j = 0; j < 4; j++) {
+        if (qC == 0) return;
+        int d = qD[qA]; int m = qM[qA];
+        sprintf(fnL, "/evu/%04d-%02d-%02d.txt", d / 10000, (d / 100) % 100, d % 100);
+        sprintf(lb, "%02d:%02d\t%.0f\n", m / 60, m % 60, qP[qA]);
+        int e = 0;
+        if (qV > 0) {                   // der letzte Versuch kann doch angekommen sein
+            e = evuEnde();
+            if (e < 0 && fileExists(fnL) != 0) { evuFehler(1); return; }
+        }
+        if (e == 1) {
+            evuAustragen();
+        } else {
+            int h = fileOpen(fnL, 2);
+            if (h < 0) { fileMkdir("/evu"); h = fileOpen(fnL, 2); }
+            if (h < 0) { evuFehler(1); return; }
+            int gut = 1;
+            if (e == 2) {               // halbe Zeile abschliessen, die Seite ueberliest sie
+                nz[0] = 10; nz[1] = 0;
+                if (fileWrite(h, nz, 1) != 1) gut = 0;
+            }
+            int l = strlen(lb);
+            if (gut) { if (fileWrite(h, lb, l) != l) gut = 0; }
+            fileClose(h);
+            if (gut == 0) { evuFehler(2); return; }
+            if (evuEnde() != 1) { evuFehler(3); return; }
+            evuAustragen();
+        }
+    }
+}
+
+// 1.0.5/1.0.11: fertige Minute in die Warteschlange
+void evuMinuteFertig() {
+    if (qC >= Q_N) {                    // eine Stunde lang nicht schreibbar: aelteste aufgeben
+        qA = qA + 1;
+        if (qA >= Q_N) qA = 0;
+        qC = qC - 1; qV = 1;           // gestoert ist schon gemerkt
+        if (qWeg == 0) evuMerk(7);
+        qWeg = qWeg + 1;
+    }
+    int i = qA + qC;
+    if (i >= Q_N) i = i - Q_N;
+    qD[i] = mJahr * 10000 + mMon * 100 + mTag;
+    qM[i] = mStd * 60 + mMinu;
+    qP[i] = mSum / (float)mN;
+    qC = qC + 1;
+}
+
+// 1.0.11: /smgwevu?r=3 - Stoerungsliste, aelteste zuerst
+void evuMerkSenden() {
+    rbig[0] = 0;
+    for (int j = 0; j < eC; j++) {
+        int i = eP - eC + j;
+        if (i < 0) i = i + E_N;
+        int s = eS[i];
+        sprintfAppend(rbig, "%04d-%02d-%02d ", eD[i] / 10000, (eD[i] / 100) % 100, eD[i] % 100);
+        sprintfAppend(rbig, "%02d:%02d:%02d\t", s / 3600, (s / 60) % 60, s % 60);
+        if (eA[i] == 1) strcat(rbig, "oeffnen");
+        if (eA[i] == 2) strcat(rbig, "schreiben");
+        if (eA[i] == 3) strcat(rbig, "pruefen");
+        if (eA[i] == 4) strcat(rbig, "nachgeschrieben");
+        if (eA[i] == 5) strcat(rbig, "kein Zaehlerwert");
+        if (eA[i] == 6) strcat(rbig, "Minute uebersprungen");
+        if (eA[i] == 7) strcat(rbig, "verworfen");
+        sprintfAppend(rbig, "\t%d\t%d\t%d\n", eQ[i], eH[i], eB[i]);
+    }
+    webRawMode();
+    sprintf(rhdr, "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nCache-Control: no-store\r\nContent-Length: %d\r\nConnection: close\r\n\r\n", strlen(rbig));
+    webRawWrite(rhdr);
+    webRawWrite(rbig);
+}
+
+// 1.0.7: Index k (0..8) der Phasenwerte -> Index im Werte-Feld (po1-3 = 3-5, sp1-3 = 6-8, st1-3 = 10-12)
+int evuPhIdx(int k) {
+    if (k < 6) return k + 3;
+    return k + 4;
+}
+
+// 1.0.7: jede Sekunde - Phasenwerte aufsummieren, alle P_S Sekunden den Mittelwert in den Ring
+void evuPhase(int ok) {
+    if (ok && sml_activ) {
+        for (int k = 0; k < P_K; k++) {
+            int i = evuPhIdx(k);
+            if (evuKommt(i)) pS[k] = pS[k] + evuWert(i);
+        }
+        pC = pC + 1;
+    }
+    pT = pT + 1;
+    if (pT < P_S) return;
+    int b = prpos * P_K;
+    for (int k = 0; k < P_K; k++) {
+        if (pC > 0 && evuKommt(evuPhIdx(k))) pr[b + k] = pS[k] / pC;
+        else pr[b + k] = R_LEER;
+        pS[k] = 0.0;
+    }
+    pC = 0; pT = 0;
+    prpos = prpos + 1;
+    if (prpos >= P_N) prpos = 0;
+}
+
+// 1.0.7: /smgwevu?r=2 - "s;z0;...;z89", aeltester Schritt zuerst (Aufbau siehe Kopf)
+void evuPhSenden() {
+    sprintf(rbig, "%d", pT);
+    for (int j = 0; j < P_N; j++) {
+        int s = prpos + j;
+        if (s >= P_N) s = s - P_N;
+        strcat(rbig, ";");
+        for (int k = 0; k < P_K; k++) {
+            if (k > 0) strcat(rbig, ",");
+            float v = pr[s * P_K + k];
+            if (v > -999000.0) {
+                if (k < 3) sprintfAppend(rbig, "%.0f", v);
+                else if (k < 6) sprintfAppend(rbig, "%.1f", v);
+                else sprintfAppend(rbig, "%.2f", v);
+            }
+        }
+    }
+    webRawMode();
+    sprintf(rhdr, "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nCache-Control: no-store\r\nContent-Length: %d\r\nConnection: close\r\n\r\n", strlen(rbig));
+    webRawWrite(rhdr);
+    webRawWrite(rbig);
+}
+
+// 1.0.5: jede Sekunde - Ring der letzten 15 min und Minutenmittel
+void evuVerlauf() {
+    int ok = 0;
+    float p = 0.0;
+    if (sml_activ && smlGet(2) > 0.0 && letzteOk >= 0 && (tasm_uptime - letzteOk) <= 30) {
+        ok = 1;
+        p = smlGet(1);
+    }
+    if (ok) r15[r15pos] = p;
+    else    r15[r15pos] = R_LEER;
+    r15pos = r15pos + 1;
+    if (r15pos >= R_N) r15pos = 0;
+    evuPhase(ok);                       // 1.0.7
+    if (tasm_year < 2026) return;       // Uhrzeit noch nicht gestellt
+    if (tasm_minute != mMinu || tasm_hour != mStd) {
+        if (mJahr > 0 && mStd >= 0) {
+            if (mN > 0) { evuMinuteFertig(); mGut = 1; }
+            else { if (mGut) evuMerk(5); mGut = 0; }
+            int spr = tasm_hour * 60 + tasm_minute - (mStd * 60 + mMinu);
+            if (spr < 0) spr = spr + 1440;
+            if (spr > 1 && sml_activ) evuMerk(6);
+        }
+        mSum = 0.0; mN = 0;
+        mStd = tasm_hour; mMinu = tasm_minute; mTag = tasm_day; mMon = tasm_month; mJahr = tasm_year;
+    }
+    if (ok) { mSum = mSum + p; mN = mN + 1; }
+    if (qC > 0 && tasm_uptime >= qT) evuAblegen();   // 1.0.11
+}
+
+// 1.0.5: /smgwevu?r=1 - die letzten 900 s, aeltester Wert zuerst, leer = kein Wert
+void evuRingSenden() {
+    rbig[0] = 0;
+    for (int k = 0; k < R_N; k++) {
+        int i = r15pos + k;
+        if (i >= R_N) i = i - R_N;
+        if (k > 0) strcat(rbig, ",");
+        if (r15[i] > -999000.0) sprintfAppend(rbig, "%.0f", r15[i]);
+    }
+    webRawMode();
+    sprintf(rhdr, "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nCache-Control: no-store\r\nContent-Length: %d\r\nConnection: close\r\n\r\n", strlen(rbig));
+    webRawWrite(rhdr);
+    webRawWrite(rbig);
+}
+
+// Zuweisung an die globale Variable = Senden per UDP
+void evuSetze(int i, float v) {
+    if (i == 0) { Tis = v; return; }
+    if (i == 1) { Tos = v; return; }
+    if (i == 2) { Po = v; return; }
+    if (i == 3) { po1 = v; return; }
+    if (i == 4) { po2 = v; return; }
+    if (i == 5) { po3 = v; return; }
+    if (i == 6) { sp1 = v; return; }
+    if (i == 7) { sp2 = v; return; }
+    if (i == 8) { sp3 = v; return; }
+    if (i == 9) { sp = v; return; }
+    if (i == 10) { st1 = v; return; }
+    if (i == 11) { st2 = v; return; }
+    if (i == 12) { st3 = v; return; }
+    if (i == 13) { st0 = v; return; }
+    if (i == 14) { fr = v; return; }
+    if (i == 15) { cosp = v; return; }
+    if (i == 16) { sl = v; return; }
+    if (i == 17) { sl1 = v; return; }
+    if (i == 18) { sl2 = v; return; }
+    if (i == 19) { sl3 = v; return; }
+    if (i == 20) { bl = v; return; }
+    if (i == 21) { bl1 = v; return; }
+    if (i == 22) { bl2 = v; return; }
+    if (i == 23) { bl3 = v; return; }
+}
+
+// Status als JSON in evuBuf (fuer /smgwevu und die Konsole); mitW = 1: auch die weiteren Werte
+void evuJson(int mitW) {
+    int alter = -1;
+    if (letzteOk >= 0) alter = tasm_uptime - letzteOk;
+    sprintf(evuBuf, "{\"v\":\"%s\",\"aktiv\":%d,\"zaehler\":%d,\"rx\":%d,\"tx\":%d,\"bezugszaehler\":%d",
+            EVU_VERSION, sml_activ, sml_meter_sel, sml_rx_pin, sml_tx_pin, sml_bezug);
+    sprintfAppend(evuBuf, ",\"p\":%.0f,\"bez\":%.4f,\"ein\":%.4f,\"alter\":%d,\"neu_min\":%d",
+            smlGet(1), smlGet(2), sml_export(), alter, neuMin);
+    int daM = 0;
+    int koM = 0;
+    for (int i = 0; i < NW; i++) { if (evuDa(i)) daM = daM | (1 << i); if (evuKommt(i)) koM = koM | (1 << i); }
+    sprintfAppend(evuBuf, ",\"schreibfehler\":%d,\"wartet\":%d,\"verworfen\":%d", mFehler, qC, qWeg);
+    sprintfAppend(evuBuf, ",\"kommt\":%d", koM);       // 1.0.7
+    sprintfAppend(evuBuf, ",\"gv\":%d", gvOk);
+    sprintfAppend(evuBuf, ",\"smlN\":%.0f", smlGet(0));   // 1.0.8: Anzahl Werte im SML-Treiber
+    sprintfAppend(evuBuf, ",\"udp\":%d,\"mask\":%d,\"da\":%d,\"def\":%d,\"gesendet\":%d,\"up\":%d",
+            evu_udp, evu_mask, daM, defWerte, gesendet, tasm_uptime);
+    if (mitW) {
+        strcat(evuBuf, ",\"w\":[");
+        for (int i = 0; i < NW; i++) {
+            if (i > 0) strcat(evuBuf, ",");
+            if (evuKommt(i) && sml_activ) sprintfAppend(evuBuf, "%.3f", evuWert(i));
+            else strcat(evuBuf, "null");
+        }
+        strcat(evuBuf, "]");
+    }
+    strcat(evuBuf, "}");
+}
+
+void EverySecond() {
+    uiApplyBegin();
+    if (ui_reloading) {
+        evu_e_udp = evu_udp;
+        evu_w00 = (evu_mask >> 0) & 1;
+        evu_w01 = (evu_mask >> 1) & 1;
+        evu_w02 = (evu_mask >> 2) & 1;
+        evu_w03 = (evu_mask >> 3) & 1;
+        evu_w04 = (evu_mask >> 4) & 1;
+        evu_w05 = (evu_mask >> 5) & 1;
+        evu_w06 = (evu_mask >> 6) & 1;
+        evu_w07 = (evu_mask >> 7) & 1;
+        evu_w08 = (evu_mask >> 8) & 1;
+        evu_w09 = (evu_mask >> 9) & 1;
+        evu_w10 = (evu_mask >> 10) & 1;
+        evu_w11 = (evu_mask >> 11) & 1;
+        evu_w12 = (evu_mask >> 12) & 1;
+        evu_w13 = (evu_mask >> 13) & 1;
+        evu_w14 = (evu_mask >> 14) & 1;
+        evu_w15 = (evu_mask >> 15) & 1;
+        evu_w16 = (evu_mask >> 16) & 1;
+        evu_w17 = (evu_mask >> 17) & 1;
+        evu_w18 = (evu_mask >> 18) & 1;
+        evu_w19 = (evu_mask >> 19) & 1;
+        evu_w20 = (evu_mask >> 20) & 1;
+        evu_w21 = (evu_mask >> 21) & 1;
+        evu_w22 = (evu_mask >> 22) & 1;
+        evu_w23 = (evu_mask >> 23) & 1;
+    }
+    if (ui_applying) {
+        evu_udp = evu_e_udp;
+        int m = 0;
+        if (evu_w00) m = m | (1 << 0);
+        if (evu_w01) m = m | (1 << 1);
+        if (evu_w02) m = m | (1 << 2);
+        if (evu_w03) m = m | (1 << 3);
+        if (evu_w04) m = m | (1 << 4);
+        if (evu_w05) m = m | (1 << 5);
+        if (evu_w06) m = m | (1 << 6);
+        if (evu_w07) m = m | (1 << 7);
+        if (evu_w08) m = m | (1 << 8);
+        if (evu_w09) m = m | (1 << 9);
+        if (evu_w10) m = m | (1 << 10);
+        if (evu_w11) m = m | (1 << 11);
+        if (evu_w12) m = m | (1 << 12);
+        if (evu_w13) m = m | (1 << 13);
+        if (evu_w14) m = m | (1 << 14);
+        if (evu_w15) m = m | (1 << 15);
+        if (evu_w16) m = m | (1 << 16);
+        if (evu_w17) m = m | (1 << 17);
+        if (evu_w18) m = m | (1 << 18);
+        if (evu_w19) m = m | (1 << 19);
+        if (evu_w20) m = m | (1 << 20);
+        if (evu_w21) m = m | (1 << 21);
+        if (evu_w22) m = m | (1 << 22);
+        if (evu_w23) m = m | (1 << 23);
+        evu_mask = m;
+        evu_mset = 1;
+        defZ = 2;                       // gleich neu lesen (Zaehler evtl. gewechselt)
+        for (int i = 0; i < NW; i++) wErst[i] = 0;   // 1.0.7: "kommt" neu feststellen
+    }
+    sml_descriptor_apply();
+
+    if (do_reset) {
+        tasmCmd("Sensor53 r", sml_buf);
+        do_reset = 0;
+    }
+
+    defZ = defZ - 1;
+    if (defZ <= 0) {                    // /sml_meter.def alle 60 s neu lesen (Zaehlerwechsel in ottelos Liste)
+        evuDefLesen();
+        defZ = 60;
+    }
+
+    // Takt des Zaehlers je volle Minute (wie Lesekopf .99 v003)
+    minZ = minZ + 1;
+    if (minZ >= 60) {
+        neuMin = neuZ;
+        neuZ = 0;
+        minZ = 0;
+    }
+
+    evuKommtPruefen();                  // 1.0.7: liefert der Zaehler die Werte wirklich?
+    evuVerlauf();                       // 1.0.5: vor den Ausstiegen, damit auch "kein Wert" im Ring landet
+
+    if (sml_activ == 0) return;
+    float pw  = smlGet(1);
+    float bez = smlGet(2);
+    float ein = sml_export();
+    if (bez <= 0.0) return;             // Zaehler hat noch nichts geliefert
+
+    if (bez != aBez || ein != aEin || pw != aPw) {
+        neuZ = neuZ + 1;
+        letzteOk = tasm_uptime;
+        aBez = bez; aEin = ein; aPw = pw;
+    }
+
+    if (evu_udp == 0) return;           // Hauptschalter
+    if (letzteOk < 0 || tasm_uptime - letzteOk > FRISCH_S) return;   // 1.0.9: Zaehler liefert nicht -> nichts senden
+    for (int i = 0; i < NW; i++) {
+        wZ[i] = wZ[i] + 1;
+        if (((evu_mask >> i) & 1) == 0) continue;
+        if (evuKommt(i) == 0) continue;
+        float v = evuWert(i);
+        if (v != wAlt[i] || wZ[i] >= SENDE_MAX_S) {
+            evuSetze(i, v);
+            wAlt[i] = v;
+            wZ[i] = 0;
+            gesendet = gesendet + 1;
+        }
+    }
+}
+
+void WebOn() {
+    if (webHandler() != 1) return;      // /smgwevu
+    char sa[8];
+    if (webArg("seite", sa) > 0) { webSendFile("/smgw_evu.html"); return; }   // 1.0.1: Seite
+    if (webArg("r", sa) > 0) {
+        if (sa[0] == '3') { evuMerkSenden(); return; }                          // 1.0.11: Stoerungen
+        if (sa[0] == '2') { evuPhSenden(); return; }                            // 1.0.7: je Phase, 10-s-Schritte
+        evuRingSenden(); return;                                                // 1.0.5: letzte 15 min
+    }
+    evuJson(1);
+    smlSendJson(evuBuf);
+}
+
+// Tasmota-Hauptseite: Leistung, Bezug, Einspeisung und darunter nur, was der Zaehler wirklich liefert
+// (1.0.2: je Phase aus /sml_meter.def statt ottelos "L1 / L2 / L3", das ohne Phasenwerte 0 / 0 / 0 zeigte)
+void WebCall() {
+    if (!sml_activ) {
+        webSend("{s}EVU-Zähler{m}aus{e}");
+        return;
+    }
+    uiSep();
+    sprintf(sml_buf, "{s}EVU Leistung{m}%.0f W{e}", smlGet(1));          webSend(sml_buf);
+    sprintf(sml_buf, "{s}EVU Bezug{m}%.3f kWh{e}", smlGet(2));           webSend(sml_buf);
+    sprintf(sml_buf, "{s}EVU Einspeisung{m}%.3f kWh{e}", sml_export());  webSend(sml_buf);
+    if (evuKommt(3) && evuKommt(4) && evuKommt(5)) {
+        sprintf(sml_buf, "{s}Leistung L1 / L2 / L3{m}%.0f / %.0f / %.0f W{e}", evuWert(3), evuWert(4), evuWert(5)); webSend(sml_buf);
+    }
+    if (evuKommt(6) && evuKommt(7) && evuKommt(8)) {
+        sprintf(sml_buf, "{s}Spannung L1 / L2 / L3{m}%.1f / %.1f / %.1f V{e}", evuWert(6), evuWert(7), evuWert(8)); webSend(sml_buf);
+    }
+    if (evuKommt(10) && evuKommt(11) && evuKommt(12)) {
+        sprintf(sml_buf, "{s}Strom L1 / L2 / L3{m}%.2f / %.2f / %.2f A{e}", evuWert(10), evuWert(11), evuWert(12)); webSend(sml_buf);
+    }
+    if (evuKommt(17) && evuKommt(18) && evuKommt(19)) {
+        sprintf(sml_buf, "{s}Scheinleistung L1 / L2 / L3{m}%.0f / %.0f / %.0f VA{e}", evuWert(17), evuWert(18), evuWert(19)); webSend(sml_buf);
+    }
+    if (evuKommt(16)) { sprintf(sml_buf, "{s}Scheinleistung{m}%.0f VA{e}", evuWert(16)); webSend(sml_buf); }
+    if (evuKommt(21) && evuKommt(22) && evuKommt(23)) {
+        sprintf(sml_buf, "{s}Blindleistung L1 / L2 / L3{m}%.0f / %.0f / %.0f var{e}", evuWert(21), evuWert(22), evuWert(23)); webSend(sml_buf);
+    }
+    if (evuKommt(20)) { sprintf(sml_buf, "{s}Blindleistung{m}%.0f var{e}", evuWert(20)); webSend(sml_buf); }
+    if (evuKommt(14)) { sprintf(sml_buf, "{s}Frequenz{m}%.2f Hz{e}", evuWert(14)); webSend(sml_buf); }
+    if (evuKommt(15)) { sprintf(sml_buf, "{s}cos φ{m}%.3f{e}", evuWert(15)); webSend(sml_buf); }
+}
+
+// Hinweis unter einem Haken: liefert der Zaehler den Wert?
+void evuHinweis(int i) {
+    if (!evuDa(i)) {
+        webSend("<div class='hint'>fehlt in /sml_meter.def – wird nicht gesendet</div>");
+        return;
+    }
+    if (evuFremd(i)) {                  // 1.0.8
+        webSend("<div class='hint'>steht in /sml_meter.def, der SML-Treiber hat die Beschreibung aber noch nicht neu gelesen – unten „SML Neustart“</div>");
+        return;
+    }
+    if (!evuKommt(i)) {                 // 1.0.7
+        webSend("<div class='hint'>steht in /sml_meter.def, kommt aber (noch) nicht vom Zähler – wird nicht gesendet (Info-Schnittstelle mit PIN freigeschaltet?)</div>");
+        return;
+    }
+    if (i == 9 || i == 13) sprintf(sml_buf, "<div class='hint'>gerechnet aus L1–L3 · jetzt %.2f</div>", evuWert(i));
+    else sprintf(sml_buf, "<div class='hint'>Wert %d der Zählerbeschreibung · jetzt %.3f</div>", widx[i], evuWert(i));
+    webSend(sml_buf);
+}
+
+// Einstellseite (Knopf "EVU-Zaehler" im Tasmota-Menue)
+void WebUI() {
+    if (webPage() != 0) return;
+    sml_render_settings_panel();        // ottelo: Sprache, Zaehler, Pins, Filter (Div bleibt offen)
+
+    uiHead("&#x1F4E1;", "Hand-over", "Weitergabe", "sml/#telemetry");
+    // 1.0.4: Haken und Aufklapp-Zeile grau hinterlegt wie ottelos Auswahlfelder oben (#ddd, Rahmen #767676)
+    webSend("<style>.evuW label,.evuW summary{display:block;background:#ddd;border:1px solid #767676;padding:6px 8px;margin-top:4px}.evuW details[open] summary{margin-bottom:6px}.evuW summary{list-style:none;position:relative;padding-right:30px;cursor:pointer}.evuW summary::-webkit-details-marker{display:none}.evuW summary::after{content:'';position:absolute;right:9px;top:50%;width:10px;height:6px;margin-top:-3px;background:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E\") no-repeat}.evuW details[open] summary::after{transform:rotate(180deg)}.evuW div:has(>label){padding-left:0;padding-right:0}</style><div class='evuW'>");
+    webCheckbox(evu_e_udp, "Werte per UDP (globale Variablen) senden");
+    webSend("<div class='hint'>Hauptschalter. Nur einschalten, wenn kein anderes Gerät im Netz dieselben Namen sendet (z. B. ein Lesekopf mit eigenem ESP). Darunter je Wert ein Haken; gesendet wird bei Änderung, sonst spätestens alle 10 s.</div>");
+    // 1.0.3: die 24 Haken zum Aufklappen. Die Seite ersetzt nach jedem Haken ihren Inhalt (seva -> la -> innerHTML),
+    // dabei klappte <details> zu - window.evuOff merkt sich "offen", das Skript am Ende oeffnet wieder.
+    int nAn = 0; int nDa = 0;
+    for (int i = 0; i < NW; i++) {
+        if (evuDa(i)) nDa = nDa + 1;
+        if ((evu_mask >> i) & 1) nAn = nAn + 1;
+    }
+    webSend("<details id='evuUdpD' ontoggle='window.evuOff=this.open' style='margin-top:6px'>");
+    sprintf(sml_buf, "<summary style='cursor:pointer'><b>Welche Werte senden</b> – %d angehakt, ", nAn);
+    webSend(sml_buf);
+    sprintf(sml_buf, "%d von 24 liefert der Zähler (/sml_meter.def: %d Wertzeilen)</summary>", nDa, defWerte);
+    webSend(sml_buf);
+    webSend("<div class='n' style='margin-top:8px'><b>Zählerstände</b></div>");
+    webCheckbox(evu_w00, "Tis – Bezug 1.8.0 (kWh)"); evuHinweis(0);
+    webCheckbox(evu_w01, "Tos – Einspeisung 2.8.0 (kWh)"); evuHinweis(1);
+    webSend("<div class='n' style='margin-top:8px'><b>Wirkleistung</b></div>");
+    webCheckbox(evu_w02, "Po – Leistung gesamt 16.7.0 (W)"); evuHinweis(2);
+    webCheckbox(evu_w03, "po1 – Leistung L1 36.7.0 (W)"); evuHinweis(3);
+    webCheckbox(evu_w04, "po2 – Leistung L2 56.7.0 (W)"); evuHinweis(4);
+    webCheckbox(evu_w05, "po3 – Leistung L3 76.7.0 (W)"); evuHinweis(5);
+    webSend("<div class='n' style='margin-top:8px'><b>Spannung</b></div>");
+    webCheckbox(evu_w06, "sp1 – Spannung L1 32.7.0 (V)"); evuHinweis(6);
+    webCheckbox(evu_w07, "sp2 – Spannung L2 52.7.0 (V)"); evuHinweis(7);
+    webCheckbox(evu_w08, "sp3 – Spannung L3 72.7.0 (V)"); evuHinweis(8);
+    webCheckbox(evu_w09, "sp – ø Spannung (gerechnet aus L1–L3)"); evuHinweis(9);
+    webSend("<div class='n' style='margin-top:8px'><b>Strom</b></div>");
+    webCheckbox(evu_w10, "st1 – Strom L1 31.7.0 (A)"); evuHinweis(10);
+    webCheckbox(evu_w11, "st2 – Strom L2 51.7.0 (A)"); evuHinweis(11);
+    webCheckbox(evu_w12, "st3 – Strom L3 71.7.0 (A)"); evuHinweis(12);
+    webCheckbox(evu_w13, "st0 – Σ Ströme (gerechnet aus L1–L3)"); evuHinweis(13);
+    webSend("<div class='n' style='margin-top:8px'><b>Netz</b></div>");
+    webCheckbox(evu_w14, "fr – Frequenz 14.7.0 (Hz)"); evuHinweis(14);
+    webCheckbox(evu_w15, "cosp – Leistungsfaktor cos φ 13.7.0"); evuHinweis(15);
+    webSend("<div class='n' style='margin-top:8px'><b>Scheinleistung</b></div>");
+    webCheckbox(evu_w16, "sl – Scheinleistung gesamt 9.7.0 (VA)"); evuHinweis(16);
+    webCheckbox(evu_w17, "sl1 – Scheinleistung L1 29.7.0 (VA)"); evuHinweis(17);
+    webCheckbox(evu_w18, "sl2 – Scheinleistung L2 49.7.0 (VA)"); evuHinweis(18);
+    webCheckbox(evu_w19, "sl3 – Scheinleistung L3 69.7.0 (VA)"); evuHinweis(19);
+    webSend("<div class='n' style='margin-top:8px'><b>Blindleistung</b></div>");
+    webCheckbox(evu_w20, "bl – Blindleistung gesamt 3.7.0 (var)"); evuHinweis(20);
+    webCheckbox(evu_w21, "bl1 – Blindleistung L1 23.7.0 (var)"); evuHinweis(21);
+    webCheckbox(evu_w22, "bl2 – Blindleistung L2 43.7.0 (var)"); evuHinweis(22);
+    webCheckbox(evu_w23, "bl3 – Blindleistung L3 63.7.0 (var)"); evuHinweis(23);
+    webSend("</details></div><script>if(window.evuOff)document.getElementById('evuUdpD').open=true;</script>");
+    webSend("<div class='n' style='margin-top:8px'>Seite: <a href='/smgwevu?seite=1'>EVU-Zähler</a> &nbsp; JSON: <a href='/smgwevu' target='_blank'>/smgwevu</a></div>");
+
+    webSend("<hr>");
+    uiSaveButton();
+    if (ui_de) webButton(do_reset, "SML Neustart|OK");
+    else       webButton(do_reset, "Restart SML|OK");
+
+    uiUptime();
+    sprintf(sml_buf, "slot3-smgw_evu &middot; Version %s<br>", EVU_VERSION);
+    webSend(sml_buf);
+    webSend("Zählereinstellung: <a href='https://ottelo.jimdofree.com' target='_blank'>ottelo</a> &amp; gemu2015 (sml_descriptor.tc)</div></div>");
+}
+
+void Command(char cmd[]) {
+    evuJson(0);
+    responseCmnd(evuBuf);
+}
+
+int main() {
+    // -1 laesst den Platzhalter %0?rxpin% in /sml_meter.def stehen, bis ein Pin gewaehlt ist (wie sml_simple.tc)
+    if (sml_rx_pin == 0 && sml_tx_pin == 0) {
+        sml_rx_pin = -1;
+        sml_tx_pin = -1;
+    }
+    if (evu_erst == 0) {                // erster Start: Oberflaeche deutsch, UDP aus
+        evu_erst = 1;
+        ui_de = 1;
+        evu_udp = 0;
+        saveVars();
+    }
+    if (evu_mset == 0) {                // 1.0.2: Vorgabe wie bis 1.0.1 - Tis/Tos/Po
+        evu_mask = 7;
+        evu_mset = 1;
+        saveVars();
+    }
+    if (sml_activ != tasm_rule) {
+        tasm_rule = sml_activ;
+    }
+    evu_e_udp = evu_udp;
+    evu_w00 = (evu_mask >> 0) & 1;
+    evu_w01 = (evu_mask >> 1) & 1;
+    evu_w02 = (evu_mask >> 2) & 1;
+    evu_w03 = (evu_mask >> 3) & 1;
+    evu_w04 = (evu_mask >> 4) & 1;
+    evu_w05 = (evu_mask >> 5) & 1;
+    evu_w06 = (evu_mask >> 6) & 1;
+    evu_w07 = (evu_mask >> 7) & 1;
+    evu_w08 = (evu_mask >> 8) & 1;
+    evu_w09 = (evu_mask >> 9) & 1;
+    evu_w10 = (evu_mask >> 10) & 1;
+    evu_w11 = (evu_mask >> 11) & 1;
+    evu_w12 = (evu_mask >> 12) & 1;
+    evu_w13 = (evu_mask >> 13) & 1;
+    evu_w14 = (evu_mask >> 14) & 1;
+    evu_w15 = (evu_mask >> 15) & 1;
+    evu_w16 = (evu_mask >> 16) & 1;
+    evu_w17 = (evu_mask >> 17) & 1;
+    evu_w18 = (evu_mask >> 18) & 1;
+    evu_w19 = (evu_mask >> 19) & 1;
+    evu_w20 = (evu_mask >> 20) & 1;
+    evu_w21 = (evu_mask >> 21) & 1;
+    evu_w22 = (evu_mask >> 22) & 1;
+    evu_w23 = (evu_mask >> 23) & 1;
+    letzteOk = -1;
+    neuMin = -1;
+    for (int i = 0; i < NW; i++) { wZ[i] = SENDE_MAX_S; wAlt[i] = -999999.0; }
+    for (int i = 0; i < R_N; i++) r15[i] = R_LEER;   // 1.0.5
+    for (int i = 0; i < 810; i++) pr[i] = R_LEER;    // 1.0.7
+    prpos = 0; pC = 0; pT = 0;
+    mStd = -1; mMinu = -1;
+    qA = 0; qC = 0; qV = 0; qT = 0; qWeg = 0; eP = 0; eC = 0; mGut = 0;   // 1.0.11
+    fileMkdir("/evu");
+    evuDefLesen();
+    defZ = 60;
+    webPageLabel(0, "&#x26A1; EVU-Zähler");
+    webOn(1, "/smgwevu");
+    smlScripterLoad("/sml_meter.def");
+    addCommand("EVU");
+    addLog("SMG-EVU: Slot 3 %s startet (Zaehler aktiv %d, RX %d, UDP %d, Maske %d, Wertzeilen %d)", EVU_VERSION, sml_activ, sml_rx_pin, evu_udp, evu_mask, defWerte);
+    return 0;
+}

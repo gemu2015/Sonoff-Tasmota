@@ -1,9 +1,14 @@
-// @name: SMGW-Kosten
+// @name: SMGW-Kosten (Slot 2)
+// @version: 1.3.0
 // ============================================================================
-// slot2-smgwkosten_1.1.1.tc - Boersenpreise fuer die Kostenrechnung des SMGW-Lesers (Erweiterung)
+// slot2-smgwkosten_1.3.0.tc - Boersenpreise fuer die Kostenrechnung des SMGW-Lesers (Erweiterung)
+// Version 1.3.0 (24.12.2026): einheitliche Nummer fuer Slots, Seiten und Anleitung, Programm wie 1.1.2 (unveroeffentlichter Zwischenstand).
+// Version 1.1.2 (24.12.2026): antwortet der Preisserver nicht, waechst die Pause bis zum naechsten Versuch: 10, 30, dann
+//   immer 60 min (vorher immer 10 min; jeder Fehlversuch haelt den Leser rund 10 s auf). Nach einem gelungenen Abruf wieder
+//   10 min. Status neu: "fehlversuche" = Fehlversuche in Folge.
 // Version 1.1.1 (16.11.2026): wartet, bis Slot 0 alle Tage bis gestern hat ("nach":0 im Status, ab slot0-smgw 1.1.3) - beim
-//   Erstabruf hielt der Preis-Download 2 der nur 4 Dateien fuer alle Slots, Slot 0 verlor dadurch Tage (meierchen006 16.11.:
-//   erst Gateway-Daten, dann Boersenpreise). Ohne "nach" im Status (aelterer Slot 0) wie bisher nur "aktiv".
+//   Erstabruf hielt der Preis-Download 2 der nur 4 Dateien fuer alle Slots, Slot 0 verlor dadurch Tage (erst Gateway-Daten,
+//   dann Boersenpreise). Ohne "nach" im Status (aelterer Slot 0) wie bisher nur "aktiv".
 // Version 1.1.0 (16.11.2026, Programm unveraendert gegenueber 1.0.0 vom 13.11.2026). Teil des SMGW-Lesers (Slot 0 slot0-smgw, Slot 1 slot1-smgwweb, Erweiterung
 // Slot 2 slot2-smgwkosten, Seiten smgw.html und smgw_kosten.html); Bau- und Bedienungsanleitung im selben Ordner.
 //
@@ -41,6 +46,7 @@ char fehler[100];
 char fehlerZeit[24];
 char okZeit[24];
 int  nextTry = 0;
+int  fehlN = 0;        // 1.1.2: Fehlversuche in Folge
 int  anzLetzt = 0;
 int  cacheJ = 0;
 int  sBeg = 0;
@@ -292,7 +298,7 @@ void TaskLoop() {
         if (strcmp(bis, grenze) < 0) { bis[0] = 0; }
         schreibeStand();
         timeStamp(okZeit);
-        fehler[0] = 0;
+        fehler[0] = 0; fehlN = 0;
         sprintf(W, "SMG-Boerse: %s bis %s gespeichert (%d Werte)", monA, bis, anzLetzt);
         addLog(W);
         nextTry = tasm_uptime + 20;                    // naechster Monat in 20 s
@@ -308,7 +314,11 @@ void TaskLoop() {
         nextTry = tasm_uptime + 900;
         return;
     }
-    nextTry = tasm_uptime + 600;
+    fehlN = fehlN + 1;                                 // 1.1.2: Pause 10 -> 30 -> 60 min
+    int pause = 3600;
+    if (fehlN == 1) { pause = 600; }
+    if (fehlN == 2) { pause = 1800; }
+    nextTry = tasm_uptime + pause;
 }
 
 void sendeDatei(char f[]) {
@@ -331,8 +341,8 @@ void WebOn() {
         int n = webArg("n", na);
         if (strcmp(na, "tarif") == 0) { sendeDatei("/smgw_tarif.json"); return; }
         if (strcmp(na, "status") == 0) {
-            sprintf(W, "{\"bis\":\"%s\",\"von\":\"%s\",\"grenze\":\"%s\",\"start\":\"%s\",\"ok\":\"%s\",\"fehler\":\"%s\",\"fehlerzeit\":\"%s\",\"version\":\"1.0.0\"}",
-                bis, grenze, grenze, startTag, okZeit, fehler, fehlerZeit);
+            sprintf(W, "{\"bis\":\"%s\",\"von\":\"%s\",\"grenze\":\"%s\",\"start\":\"%s\",\"ok\":\"%s\",\"fehler\":\"%s\",\"fehlerzeit\":\"%s\",\"fehlversuche\":%d,\"version\":\"1.3.0\"}",
+                bis, grenze, grenze, startTag, okZeit, fehler, fehlerZeit, fehlN);
             webSend(W);
             return;
         }
@@ -353,7 +363,7 @@ int main() {
     webOn(1, "/smgwkosten");
     webOn(2, "/smgwb");
     if (startTag[0] == 0) { scopy(dTmp2, "noch keinem Messwert"); } else { scopy(dTmp2, startTag); }
-    sprintf(W, "SMG-Kosten: 1.1.0 bereit, Boerse bis '%s' (Monatsabruf), Messung ab %s", bis, dTmp2);
+    sprintf(W, "SMG-Kosten: 1.3.0 bereit, Boerse bis '%s' (Monatsabruf), Messung ab %s", bis, dTmp2);
     addLog(W);
     return 0;
 }

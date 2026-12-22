@@ -5,6 +5,8 @@
 ; SMGW reader (meierchen006, 25.11.2026): ready-made firmware for the Waveshare ESP32-S3-ETH (W5500 + SD over SPI), see docs/smgw/. Device block =
 ; the TINYC_SMGW section at the end of the TINYC_TESTING part of user_config_override.h (his block `esp32S3_waveshare_ETH_SMGW_TinyC`, private values
 ; left out). NOT the EEBUS flag of the base env (it would set the SDIO template); no EEBUS driver, no FTP server (it would hand out the .secret files).
+; CONFIG_LWIP_L2_TO_L3_COPY=y belongs to the 64 below: without it every unread UDP packet keeps one of the 32 WiFi receive buffers, and with UDP
+; globals in a slot the WiFi went deaf for 10-20 s while a large page was being sent (measured 23.12.2026: 35 of 154 pings lost, with the line 2 of 221).
 ; Same SDK settings as the EEBUS images + CONFIG_MBEDTLS_SHA512_C (from his env). ⚠️ EXACTLY 24 columns of indent for the continuation lines.
 [env:tinyc32s3-eth-smgw]
 extends                 = env:tinyc32s3_eth_base
@@ -18,6 +20,7 @@ custom_sdkconfig        = CONFIG_ETH_ENABLED=y
                           CONFIG_ETH_USE_SPI_ETHERNET=y
                           CONFIG_ETH_SPI_ETHERNET_W5500=y
                           CONFIG_LWIP_UDP_RECVMBOX_SIZE=64
+                          CONFIG_LWIP_L2_TO_L3_COPY=y
                           CONFIG_MBEDTLS_SHA512_C=y
                           CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=n
                           CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=32768

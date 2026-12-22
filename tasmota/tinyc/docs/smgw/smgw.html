@@ -2,6 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<script>/* 1.3.0 Nachtrag 23.12.2026 (meierchen006): ueber Port 82 geoeffnet -> auf Port 80 umleiten (Befehle /cm gibt es nur dort) */if(location.port==="82")location.replace("http://"+location.hostname+location.pathname+location.search+location.hash);</script>
+<script>/* 1.3.0 Nachtrag 23.12.2026 (meierchen006): eingebettete Seite schon hier kennzeichnen, sonst blitzt beim ersten Reiterwechsel kurz die zweite Kopfleiste auf */if(/[?&]rahmen=1(&|$)/.test(location.search)&&window.top!==window)document.documentElement.classList.add("rahmenIn");</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SMGW-Leser</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2234%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%2337c871%22%20stroke-width%3D%226%22%2F%3E%3Cg%20transform%3D%22translate(32%2034)%20scale(1.5)%22%3E%3Cpath%20d%3D%22M2-9L-5%201H0L-2%209L6-2H1Z%22%20fill%3D%22%2337c871%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2213%22%20r%3D%2212%22%20fill%3D%22%23f5c518%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2249%22%20r%3D%2212%22%20fill%3D%22%2342a5f5%22%2F%3E%3Ccircle%20cx%3D%2252%22%20cy%3D%2249%22%20r%3D%2212%22%20fill%3D%22%23ff9800%22%2F%3E%3C%2Fsvg%3E">   <!-- v010 07.11.2026 (meierchen006): Logo im Browser-Tab wie HEMS, Steuerbox, SteuVE -->
@@ -53,6 +55,12 @@ h1{font-size:22px;margin:0;font-weight:650}
 /* v075 15.11.2026 (meierchen006, Mockup 2026-11-15--1600 Variante B in den Farben von A): Seitenwahl SMGW-Leser / Stromkosten
    als Karteireiter in eigener Zeile, Reiterleiste als gruenes Band darunter. */
 /* v077 16.11.2026 (meierchen006): Excel / Power Query als Knopf "Excel" rechts in der Reiterzeile, Karte darunter (vorher unter Einstellungen) */
+/* SMGW-Leser smgw.html Version 1.3.0 (24.12.2026, meierchen006): Hauptreiter oben ohne Neuladen (Rahmen: Kopf + Reiter bleiben, Stromkosten/EVU darunter eingebettet);Einstellungen "Erste Daten suchen ab" (SMGWStart, slot0 ab 1.3.0);
+   "wartet nach Neustart bis hh:mm:ss" oben und bei "jetzt abrufen" (der Leser ruft erst 2 min nach dem Start ab).
+   Karteireiter "EVU-Zaehler" oben neben
+   SMGW-Leser / Stromkosten (rot). Er erscheint nur, wenn der optionale Slot 3 (slot3-smgw_evu, TTL-Lesekopf am Zaehler)
+   auf /smgwevu antwortet, und fuehrt auf die eigene Seite /smgwevu?seite=1 (Datei smgw_evu.html, liefert Slot 3).
+   Ohne Slot 3 braucht es weder Slot 3 noch smgw_evu.html. */
 /* SMGW-Leser smgw.html Version 1.2.12 (18.12.2026, meierchen006): Reiter Logbuch - Filterzeile ueber "Alle Eintraege": ID (Liste aus
    dem geladenen Logbuch, haeufigste zuerst, mit Anzahl und Meldungsanfang), Stufe (alle / nur WARNING+ERROR), Haken "10165 ausblenden"
    (taegliche Meldung "Messwerte bereitgestellt", am Anfang gesetzt), Freitextsuche, Zaehler "x von y". Klick auf eine ID in der Tabelle
@@ -142,6 +150,12 @@ h1{font-size:22px;margin:0;font-weight:650}
 .seitenwahl a.sk{color:#ff9800;border-color:rgba(255,152,0,.45)}
 .seitenwahl a.sg.on{background:#a5e8a8;color:#14531a;border-color:#a5e8a8}
 .seitenwahl a.sk.on{background:#ffd3ad;color:#8a3c00;border-color:#ffd3ad}
+/* 1.3.0 (meierchen006 21.12.): Karteireiter EVU-Zaehler rot (Netz), Seite smgw_evu.html */
+.seitenwahl a.se{color:#ef5350;border-color:rgba(239,83,80,.45)}
+/* 1.3.0: "Abruf einstellen" - Auswahl/Datum/jetzt abrufen gleich breit und hoch, alle "speichern" gleich, sauber untereinander */
+#eTakt,#eVers,#eStart,#eAbruf{width:150px;height:30px;box-sizing:border-box;padding:4px 8px!important;vertical-align:middle}
+#eAbruf{text-align:center}
+#eTaktSet,#eVersSet,#eStartSet{width:90px;height:30px;box-sizing:border-box;margin-left:6px;vertical-align:middle;text-align:center}
 .seitenwahl a:not(.on){opacity:.85;margin-bottom:3px}
 .seitenwahl a:not(.on):hover{opacity:1}
 .seitenzeile + .tabs{border:2px solid var(--pf);border-radius:0 10px 10px 10px;padding:8px;background:linear-gradient(var(--pb),var(--pb)),var(--page)}
@@ -256,6 +270,20 @@ footer{margin:22px 0 8px;color:var(--muted);font-size:12px;display:flex;flex-wra
 footer a{color:var(--ink-2)}
 .msg{background:var(--surface-2);border:1px dashed var(--muted);color:var(--ink-2);border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:12px;display:none}
 #druckKopf{display:none}@page{size:A4 portrait;margin:10mm}body.druck .seitenwahl{display:none!important}.nav .druckBtn{margin-left:auto}body.druck{background:#fff}body.druck header,body.druck #chips,body.druck #msg,body.druck nav.tabs,body.druck .unterkopf,body.druck .pane .nav button,body.druck .pane .nav input,body.druck details:not([open]),body.druck details>summary{display:none!important}body.druck .wrap{max-width:none;width:1000px;margin:0;padding:0}body.druck #druckKopf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:2px solid #1fa3ec;padding:0 0 6px;margin:0 0 10px;font-size:13px;color:#52514e}body.druck #druckKopf b{font-size:20px;color:#0b0b0b;margin-right:12px}body.druck #druckKopf .dkQuelle{flex-basis:100%;font-size:12px}body.druck .pane .nav{display:none}body.druck .tblwrap{overflow:visible;max-height:none}body.druck .card,body.druck section{break-inside:avoid}body.druck *{-webkit-print-color-adjust:exact;print-color-adjust:exact}body.druck .g4{grid-template-columns:repeat(4,minmax(0,1fr))!important}body.druck .g2{grid-template-columns:repeat(2,minmax(0,1fr))!important}body.druck .g5{grid-template-columns:repeat(3,minmax(0,1fr))!important}body.druck footer .btn,body.druck footer button{display:none!important}@media print{body.druck .wrap{zoom:var(--dz,1)}}
+
+/* 1.3.0 Rahmen (meierchen006 21.12.): Karteireiter oben ohne Neuladen - Kopf und Reiter bleiben stehen, darunter wechselt
+   nur der Inhalt (die anderen Seiten im eingebetteten Fenster ohne eigenen Kopf). Gleicher Baustein in allen drei Seiten. */
+.seitenwahl a.sg.on{background:#a5e8a8;color:#14531a;border-color:#a5e8a8}
+.seitenwahl a.sb.on,.seitenwahl a.sz2.on{background:#bbdefb;color:#0d3c61;border-color:#bbdefb}
+.seitenwahl a.sk.on{background:#ffd3ad;color:#8a3c00;border-color:#ffd3ad}
+.seitenwahl a.se.on{background:#ffcdd2;color:#7f1d1d;border-color:#ffcdd2}
+.rahmenWeg{display:none!important}
+.seitenwahl a.sh{color:#ba68c8;border-color:rgba(186,104,200,.45)}
+.seitenwahl a.sh.on{background:#e1bee7;color:#4a148c;border-color:#e1bee7}
+html.rahmenIn header,html.rahmenIn .seitenwahl{display:none!important}
+html.rahmenIn body{background:transparent}
+html.rahmenIn .wrap{padding-top:0;margin-top:0}
+#rahmenBox iframe{display:block;width:100%;border:0;height:600px;overflow:hidden}
 </style>
 </head>
 <body>
@@ -273,7 +301,7 @@ footer a{color:var(--ink-2)}
 <div class="msg" id="msg"></div>
 
 <div class="seitenzeile">   <!-- v076: Karteireiter je Zaehler + Stromkosten links, Gateway-Reiter rechts -->
-  <div class="seitenwahl" id="seitenwahl"><a class="sg on" id="swZ1" href="/smgw"><span>📈</span><span id="swZ1t">SMGW-Leser</span></a><a class="sb" id="swZ2" href="/smgw?z=2" style="display:none"><span>📈</span><span id="swZ2t">Zähler 2</span></a><a class="sk" id="swK" href="/smgwkosten" title="Stromkosten aus den Viertelstunden (Slot 2)" style="display:none"><span>💶</span>Stromkosten</a></div>
+  <div class="seitenwahl" id="seitenwahl" style="visibility:hidden"><a class="sg on" id="swZ1" href="/smgw"><span>📈</span><span id="swZ1t">SMGW-Leser</span></a><a class="sb" id="swZ2" href="/smgw?z=2" style="display:none"><span>📈</span><span id="swZ2t">Zähler 2</span></a><a class="sk" id="swK" href="/smgwkosten" title="Stromkosten aus den Viertelstunden (Slot 2)" style="display:none"><span>💶</span>Stromkosten</a><a class="se" id="swE" href="/smgwevu?seite=1" title="Live-Werte vom TTL-Lesekopf am Zähler (Slot 3)" style="display:none"><span>⚡</span>EVU-Zähler</a><a class="sh" id="swH" href="/smgwhm?seite=1" title="Live-Werte vom Home Manager (Slot 4)" style="display:none"><span>🏠</span>SMA-HM2</a></div>   <!-- 1.3.0: Hauptreiter EVU-Zaehler (meierchen006 21.12.) -->
   <span class="gwreiter"><button role="tab" data-t="einst">Einstellungen</button><button role="tab" data-t="status">Status</button><button role="tab" data-t="taf">TAF</button></span>
 </div>
 <nav class="tabs" role="tablist">
@@ -456,6 +484,9 @@ footer a{color:var(--ink-2)}
         <option value="0">0 min</option><option value="1">1 min</option><option value="2">2 min</option>
         <option value="3">3 min</option><option value="5">5 min</option><option value="10">10 min</option></select>
         <button class="btn" id="eVersSet">speichern</button> <span class="note" id="eVersInfo"></span></span>
+      <span>Erste Daten suchen ab</span>
+      <span><input type="date" id="eStart" class="btn" style="padding:3px 6px" min="2024-01-01">
+        <button class="btn" id="eStartSet">speichern</button> <span class="note" id="eStartInfo"></span></span>
       <span>Abruf</span>
       <span><button class="btn" id="eAbruf">jetzt abrufen</button></span>
       <span>Antwort des Geräts</span>
@@ -464,6 +495,7 @@ footer a{color:var(--ink-2)}
     <details class="beschr"><summary class="btn"><span class="auf">Beschreibung ansehen</span><span class="zu">Beschreibung einklappen</span></summary>
     <div class="note" style="margin-top:10px;line-height:1.6">
       <b>Takt heute:</b> holt zusätzlich die Viertelstunden des <b>laufenden</b> Tages (bis jetzt), und zwar nach der Uhr des Geräts: zum Abstand nach dem Viertelstundenende (Vorgabe 2 min), bei Takt 60 also um hh:02, bei Takt 30 um :02 und :32, bei Takt 15 um :02 / :17 / :32 / :47, bei 2 h um 00:02, 02:02, 04:02 … Der Abstand gibt dem Gateway Zeit, die gerade beendete Viertelstunde abzulegen. Aus: der laufende Tag erscheint erst morgen ab 00:20 mit dem ganzen Tag. Jeder Takt ist eine eigene Anmeldung am Gateway. Der Wert bleibt nach einem Neustart erhalten (<code>/smgw_cfg.txt</code>).<br>
+      <b>Erste Daten suchen ab:</b> nur für den allerersten Abruf, solange der Leser noch keinen Tag mit Werten hat. Das Gateway sagt nicht, ab wann es Daten hat – der Leser fragt deshalb zuerst nur jeden 30. Tag ab (ab 01.01.2024 oder ab diesem Datum) und sucht nach dem ersten Treffer tageweise den genauen ersten Tag. Wer weiß, seit wann das Gateway misst (Einbau), trägt den Tag hier ein und spart die Suche. Leer = ab 01.01.2024. Bleibt nach einem Neustart erhalten (<code>/smgw_cfg.txt</code>, Konsole <code>SMGWStart JJJJ-MM-TT</code>, <code>SMGWStart 0</code> = leer). Sind schon Daten da, ist das Feld gesperrt.<br>
       <b>Jetzt abrufen:</b> holt sofort alle fehlenden ganzen Tage (und bei eingestelltem Takt den laufenden Tag). Läuft nach einem Fehler noch eine Wartezeit, bleibt sie bestehen; der Abruf ist dann vorgemerkt und läuft, sobald sie vorbei ist.
     </div></details>
   </section>
@@ -554,9 +586,9 @@ footer a{color:var(--ink-2)}
 <details class="beschr"><summary class="btn"><span class="auf">Beschreibung ansehen</span><span class="zu">Beschreibung einklappen</span></summary>
     <div class="note" style="font-size:13px;line-height:1.6">
       Werte = signierte Zählerstände des Gateways (eingerichtete Profile: Monatswerte und 15-Minuten-Werte).<br>
-      Ganze Tage werden einmal täglich nach 00:20 abgeholt; fehlen mehrere Tage, holt der Leser bis zu 400 Tage je Abruf und macht danach 10 Minuten Pause. Beim ersten Abruf sucht er ab 01.01.2024 und überspringt Tage, für die das Gateway „Keine Zählerdaten vorhanden“ meldet. Der laufende Tag nur bei eingestelltem Takt (Einstellungen → Abruf einstellen).<br>
+      Ganze Tage werden einmal täglich nach 00:20 abgeholt; fehlen mehrere Tage, holt der Leser bis zu 400 Tage je Abruf und macht danach 10 Minuten Pause. Beim ersten Abruf sucht er ab 01.01.2024 (oder ab „Erste Daten suchen ab“ unter Einstellungen) zuerst in 30-Tage-Schritten, dann tageweise, und überspringt Tage, für die das Gateway „Keine Zählerdaten vorhanden“ meldet. Der laufende Tag nur bei eingestelltem Takt (Einstellungen → Abruf einstellen).<br>
       Nach einem Fehler wartet der Abruf 60 Minuten; bei jedem weiteren Fehler verdoppelt sich die Wartezeit bis höchstens 24 Stunden. Nach abgelehnter Anmeldung wartet er 12 Stunden (das Gateway sperrt sonst). Ein erfolgreicher Abruf setzt die Wartezeit zurück.<br>
-      Konsole: <code>SMGW</code> Status · <code>SMGWAbruf</code> jetzt abrufen · <code>SMGWTakt &lt;min&gt;</code> (0 = aus, sonst mind. 15) · <code>SMGWVersatz &lt;min&gt;</code> (0–14) · <code>SMGWHost</code> / <code>SMGWPort</code> / <code>SMGWPfad</code> Gateway-Adresse · <code>SMGWFtp</code> Daten jetzt sichern (<code>SMGWFtp SYNC</code> / <code>SMGWFtp RESTORE</code>, Schreibweise egal) · <code>SMGWFtpZeit HH:MM</code> · <code>SMGWFrei</code> Wartezeit nach einem Fehler aufheben (nur bewusst benutzen: das Gateway sperrt bei zu vielen Fehlversuchen, deshalb nicht hier auf der Seite). Zugangsdaten gibt es absichtlich nicht als Konsolenbefehl.
+      Konsole: <code>SMGW</code> Status · <code>SMGWAbruf</code> jetzt abrufen · <code>SMGWTakt &lt;min&gt;</code> (0 = aus, sonst mind. 15) · <code>SMGWVersatz &lt;min&gt;</code> (0–14) · <code>SMGWStart JJJJ-MM-TT</code> erste Daten suchen ab (0 = leer) · <code>SMGWHost</code> / <code>SMGWPort</code> / <code>SMGWPfad</code> Gateway-Adresse · <code>SMGWFtp</code> Daten jetzt sichern (<code>SMGWFtp SYNC</code> / <code>SMGWFtp RESTORE</code>, Schreibweise egal) · <code>SMGWFtpZeit HH:MM</code> · <code>SMGWFrei</code> Wartezeit nach einem Fehler aufheben (nur bewusst benutzen: das Gateway sperrt bei zu vielen Fehlversuchen, deshalb nicht hier auf der Seite). Zugangsdaten gibt es absichtlich nicht als Konsolenbefehl.
     </div></details>
   </section>
 </div>
@@ -624,6 +656,36 @@ footer a{color:var(--ink-2)}
 
 <script>
 'use strict';
+// 1.3.0 Nachtrag (22.12.2026, meierchen006): Dateiabrufe von der SD-Karte nacheinander, nie gleichzeitig.
+// Gemessen am S3-Leser: laufen ein Port-82-Abruf und eine Monats-/Tagesabfrage (/smgwf, /smgwb ?n=...) gleichzeitig,
+// steht der ganze Webserver rund 10 s (beide Abrufe ~23 s statt je ~1 s). Darum gilt fuer diese Abrufe eine gemeinsame
+// Warteschlange fuer die Hauptseite UND die eingebetteten Seiten (window.top, gleiche Adresse). Die Antwort wird erst
+// ganz gelesen, dann kommt der naechste dran. Antwortet Port 82 trotzdem "503 belegt" (z. B. ein zweiter Tab), kurz
+// warten und noch einmal (bis 8 Versuche). Vorher galt "belegt" als "keine Datei" (eigene Werte eines Jahres fehlten).
+(() => { const f0 = window.fetch.bind(window);
+  let Q; try { Q = window.top.__sdQ || (window.top.__sdQ = { p: Promise.resolve() }); } catch (e) { Q = { p: Promise.resolve() }; }
+  const SD = url => /:82\//.test(url) || /\/smgw[fb]\?n=(\d{4}|tage|heute|gw)/.test(url);
+  const ganz = async (u, o, p82) => {
+    for (let v = 0, n = 0; ; v++) {
+      // abgebrochene Uebertragung (Netzwerkfehler, z. B. WLAN-Aussetzer am Leser) bis zu 3-mal neu, statt den Monat leer zu lassen
+      let r; try { r = await f0(u, o); } catch (e) { if (++n > 3) throw e; await new Promise(z => setTimeout(z, 1000)); continue; }
+      if (p82 && r.status === 503 && v < 7) { await new Promise(z => setTimeout(z, 300 * (v + 1))); continue; }
+      let b = null;
+      if (r.status !== 204 && r.status !== 304) { try { b = await r.arrayBuffer(); } catch (e) { if (++n > 3) throw e; await new Promise(z => setTimeout(z, 1000)); continue; } }
+      return new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers });
+    }
+  };
+  window.fetch = (u, o) => {
+    const url = String((u && u.url) || u), get = !o || !o.method || String(o.method).toUpperCase() === 'GET';
+    if (!get || !SD(url)) return f0(u, o);
+    const lauf = Q.p.then(() => ganz(u, o, /:82\//.test(url)));
+    Q.p = Promise.race([lauf.then(() => { }, () => { }), new Promise(z => setTimeout(z, 30000))]);   // haengt einer, nach 30 s weiter
+    return lauf;
+  };
+})();
+// 1.3.0 Nachtrag: Hauptreiter erst zeigen, wenn alle Reiter-Abfragen beantwortet sind (sonst kam einer spaeter) - spaetestens nach 2,5 s
+const SWZ = { n: 3, f(){ if (--this.n === 0) this.a(); }, a(){ const s = document.querySelector('.seitenwahl'); if (s) s.style.visibility = ''; } };
+setTimeout(() => SWZ.a(), 2500);
 // ---------- Daten ----------
 // /smgwj            Status (JSON)
 // /smgwf?n=tage     je Tag: Datum, Bezug 00:00, Bezug letzte Viertelstunde (23:45), Einsp. 00:00, Einsp. 23:45, Anzahl
@@ -670,10 +732,11 @@ function zeigeZaehlerReiter(){
   $('swZ2').style.display = (z2 || ZN === 2) ? '' : 'none';
   $('swZ1t').textContent = (z2 || ZN === 2) ? 'Hauptzähler' : 'SMGW-Leser';
   $('swZ2t').textContent = name2;
-  $('swZ1').classList.toggle('on', ZN === 1);
-  $('swZ2').classList.toggle('on', ZN === 2);
+  // 1.3.0 Nachtrag: zeigt der Rahmen gerade eine andere Seite (Stromkosten/EVU), deren Reiter und Titel nicht ueberschreiben
+  // (sonst waren nach langsamem Laden zwei Reiter gleichzeitig farbig)
+  if (!window.SEITE_AUS) { $('swZ1').classList.toggle('on', ZN === 1); $('swZ2').classList.toggle('on', ZN === 2); }
   $('zTitel').textContent = (z2 || ZN === 2) ? (ZN === 2 ? name2 : 'Hauptzähler') + ' · ' : '';
-  document.title = ZN === 2 ? 'SMGW-Leser · ' + name2 : 'SMGW-Leser';
+  if (!window.SEITE_AUS) document.title = ZN === 2 ? 'SMGW-Leser · ' + name2 : 'SMGW-Leser';
 }
 async function ladeTage(){
   ST.tageFehler = '';                            // 1.2.9: Grund, wenn die Tagesliste nicht ankam (Kopf zeigt ihn)
@@ -701,9 +764,39 @@ async function ladeTage(){
 }
 // 1.2.9: ein fehlgeschlagener Monat wird NICHT als leer gemerkt (vorher bis zum Neuladen der Seite "keine Daten");
 // ST.monFehler[ym] = Grund, solange der letzte Versuch fehlschlug. Leere Antwort = Datei fehlt = wirklich keine Daten.
+// 1.3.0 Nachtrag (22.12.2026, meierchen006): abgeschlossene Monate im Browser merken (IndexedDB 'smgw_kosten', dieselben
+// Schluessel wie die Stromkosten-Seite -> beide Seiten teilen sich die Monate). Ein gemerkter Monat gilt nur, wenn er so viele
+// Tage hat wie die Tagesliste des Geraets fuer diesen Monat; einmal am Tag wird er im Hintergrund frisch geholt und verglichen.
+// Spart beim Oeffnen gut 1 MB Uebertragung (bei wackeligem WLAN hing sonst ab und zu ein Monat ~10 s).
+const MDB = { db: undefined };
+function mdbOffen(){ if (MDB.db !== undefined) return Promise.resolve(MDB.db); return new Promise(res => {
+  try { const r = indexedDB.open('smgw_kosten', 1); r.onupgradeneeded = () => r.result.createObjectStore('m');
+    r.onsuccess = () => res(MDB.db = r.result); r.onerror = () => res(MDB.db = null); r.onblocked = () => res(MDB.db = null); } catch(e){ res(MDB.db = null); } }); }
+async function mGet(k){ const db = await mdbOffen(); if (!db) return null; return new Promise(res => { try { const q = db.transaction('m').objectStore('m').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch(e){ res(null); } }); }
+async function mPut(k, v){ const db = await mdbOffen(); if (!db) return; try { db.transaction('m', 'readwrite').objectStore('m').put(v, k); } catch(e){} }
+function mTage(t){ const s = new Set(); for (const z of t.split('\n')) if (z.length >= 10) s.add(z.slice(0, 10)); return s.size; }
+function mHeute(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+const M_PRUEF = [];
+async function mNachpruefen(){   // einmal am Tag: gemerkte Monate frisch holen (laeuft nach dem Seitenaufbau, nacheinander)
+  await new Promise(z => setTimeout(z, 15000));
+  while (M_PRUEF.length){ const p = M_PRUEF.shift();
+    try { const t = await holeText(p.url); if (t.trim()){ mPut(p.k, { t, d: mHeute() }); if (t !== p.t) ST.monate[p.ym] = zeilen(t); } } catch(e){} }
+}
 async function ladeMonat(ym){
   if (ST.monate[ym]) return ST.monate[ym];
-  try { ST.monate[ym] = zeilen(await holeText('/smgwf?n=' + ym + ZQ)); delete ST.monFehler[ym]; return ST.monate[ym]; }
+  const url = '/smgwf?n=' + ym + ZQ, k = location.host + '|' + url, akt = mHeute().slice(0, 7);
+  if (ym < akt){
+    const soll = (ST.tage || []).filter(x => x.d && x.d.startsWith(ym)).length;
+    const c = soll ? await mGet(k) : null;
+    if (c && typeof c.t === 'string' && c.t.trim() && mTage(c.t) === soll){
+      ST.monate[ym] = zeilen(c.t); delete ST.monFehler[ym];
+      if (c.d !== mHeute()){ M_PRUEF.push({ url, k, ym, t: c.t }); if (M_PRUEF.length === 1) mNachpruefen(); }
+      return ST.monate[ym];
+    }
+  }
+  try { const t = await holeText(url); ST.monate[ym] = zeilen(t); delete ST.monFehler[ym];
+    if (ym < akt && t.trim()) mPut(k, { t, d: mHeute() });
+    return ST.monate[ym]; }
   catch(e){ ST.monFehler[ym] = ladeGrund(e); return []; }
 }
 async function ladeHeute(){
@@ -742,8 +835,14 @@ function zeigeKopf(){
   if (s){
     const fehler = s.fehler && s.fehler.length > 0;
     ch.push(`<span class="chip"><span class="dot ${fehler ? 'wa' : (s.ok ? 'ok' : '')}"></span>${fehler ? 'Fehler: <b>' + esc(s.fehler) + '</b>' : 'Abruf <b>' + (s.ok ? 'in Ordnung' : (s.aktiv ? 'läuft gerade' : (s.bis ? 'seit Neustart noch keiner' : 'noch keiner'))) + '</b>'}</span>`);
+    // 1.3.0: in den ersten 2 min nach dem Start ruft der Leser nicht ab (Netz + Uhrzeit abwarten)
+    if (!s.aktiv && s.up != null && s.up < 120) {
+      const bisUm = new Date(Date.now() + (120 - s.up) * 1000).toLocaleTimeString('de-DE');
+      ch.push(`<span class="chip" title="Nach jedem Neustart wartet der Leser 2 Minuten, bis Netz und Uhrzeit sicher stehen; ein vorgemerkter Abruf startet danach von selbst."><span class="dot wa"></span>wartet nach Neustart <b>bis ${bisUm}</b></span>`);
+      if (!window.wnTimer) window.wnTimer = setTimeout(() => { window.wnTimer = 0; ladeStatus().then(() => { zeigeKopf(); zeigeStatus(); }); }, (121 - s.up) * 1000);   // danach gleich neu anzeigen (nur ein Zeitgeber)
+    }
     if (s.ok) ch.push(`<span class="chip">letzter Abruf <b>${esc(s.ok.replace('T', ' '))}</b></span>`);
-    if (!s.bis && s.such && s.aktiv) ch.push(`<span class="chip" title="Vor dem ersten Messwert prüft der Leser Tag für Tag, ab wann das Gateway Daten hat. Leere Tage werden nicht gespeichert.">sucht erste Daten · geprüft bis <b>${deDate(s.such)}</b></span>`);   // 1.1.2: Suchstand
+    if (!s.bis && s.such && s.aktiv) ch.push(`<span class="chip" title="Vor dem ersten Messwert sucht der Leser, ab wann das Gateway Daten hat (ab 1.3.0 erst in 30-Tage-Schritten, Startdatum unter Einstellungen). Leere Tage werden nicht gespeichert.">sucht erste Daten · geprüft bis <b>${deDate(s.such)}</b></span>`);   // 1.1.2: Suchstand
     else ch.push(`<span class="chip">gespeichert bis <b>${s.bis ? deDate(s.bis) : '–'}</b></span>`);
     ch.push(`<span class="chip" title="Ganze Tage holt der Leser automatisch täglich ab 00:20 (alle fehlenden bis gestern).">nächster Abruf <b>${esc(naechsterAbruf(s))}</b></span>`);
     if (s.z2){                                   // v073: Zaehler 2
@@ -1170,6 +1269,7 @@ async function start(){
   const letzter = ST.tage.length ? ST.tage[ST.tage.length - 1].d : heuteIso();
   let tab = 'tag';
   try { tab = localStorage.getItem('smgwTab') || 'tag'; } catch(e){}
+  if (tab === 'evu') tab = 'tag';                       // 1.3.0: alter Stand aus der Testfassung -> Tag
   zeigeTab(tab);
   // v022: Inhalt des wiederhergestellten Reiters laden (vorher nur beim Klick - nach Neuladen im Reiter Einstellungen blieben
   // FTP-Zugang und Uhrzeit leer, im Reiter Status/TAF die Gateway-Angaben)
@@ -1186,6 +1286,7 @@ async function start(){
 // Status jede Minute auffrischen (die Werte selbst ändern sich höchstens je Abruf)
 let NEU_BIS = null, NEU_OK = null, NEU_TAG = heuteIso();   // v071
 setInterval(async () => {
+  if (window.SEITE_AUS) return;   // 1.3.0 Rahmen: verdeckt (anderer Hauptreiter) - nichts abfragen, nicht neu laden
   await ladeStatus(); zeigeKopf(); zeigeStatus();
   const s = ST.status || {}, p = document.querySelector('.pane.on'), reiter = p ? p.dataset.p : '';
   if (NEU_BIS === null) { NEU_BIS = s.bis || ''; NEU_OK = s.ok || ''; return; }
@@ -1208,6 +1309,7 @@ function kopfZeit(){
                          ' · ' + jetzt.toLocaleTimeString('de-DE') + lauf;
 }
 function ladeLaufzeit(){
+  if (/[?&]rahmen=1/.test(location.search)) return Promise.resolve();   // 1.3.0 Rahmen: eingebettet ohne eigenen Kopf
   return fetch('/cm?cmnd=' + encodeURIComponent('Status 11'), {cache:'no-store'}).then(r => r.json())
     .then(st => { const u = st && st.StatusSTS && +st.StatusSTS.UptimeSec; if (u >= 0) { UP_S = u; UP_AT = Date.now(); } }).catch(() => {});
 }
@@ -1488,7 +1590,22 @@ function zeigeEinst(){
   const v = (s.versatz == null) ? 2 : +s.versatz;
   $('eVers').value = String([0,1,2,3,5,10].includes(v) ? v : 2);
   $('eVersInfo').textContent = (s.versatz == null) ? '(Gerät meldet noch keinen Abstand – slot0-smgw_1.1.0.tc laden)' : '';
+  // 1.3.0: "Erste Daten suchen ab" (slot0 ab 1.3.0) - gesperrt, sobald Daten da sind
+  const fe = $('eStart'), fb = $('eStartSet'), fi = $('eStartInfo'), hz = new Date();
+  fe.max = hz.getFullYear() + '-' + String(hz.getMonth() + 1).padStart(2, '0') + '-' + String(hz.getDate()).padStart(2, '0');
+  if (s.suchab === undefined) { fe.disabled = fb.disabled = true; fi.textContent = '(erst ab slot0-smgw_1.3.0.tc)'; }
+  else if (s.start) { fe.disabled = fb.disabled = true; fe.value = s.suchab || ''; fi.textContent = `Daten ab ${deDate(s.start)} vorhanden – nur für den ersten Abruf`; }
+  else {
+    fe.disabled = fb.disabled = false;
+    if (document.activeElement !== fe) fe.value = s.suchab || '';
+    fi.textContent = s.suchab ? '' : 'leer = ab 01.01.2024';
+  }
 }
+$('eStartSet').onclick = async () => {
+  $('eAntwort').textContent = 'sende …';
+  $('eAntwort').textContent = await smgwBefehl('SMGWStart ' + ($('eStart').value || '0'));
+  await ladeStatus(); zeigeKopf(); zeigeStatus(); zeigeEinst();
+};
 $('eVersSet').onclick = async () => {
   $('eAntwort').textContent = 'sende …';
   $('eAntwort').textContent = await smgwBefehl('SMGWVersatz ' + $('eVers').value);
@@ -1521,11 +1638,15 @@ $('eAbruf').onclick = async () => {
     const r = await smgwBefehl('SMGWAbruf');
     if (!/vorgemerkt/.test(r)) { a.textContent = r; return; }
     const t0 = Date.now();
-    let s = null;
-    while (Date.now() - t0 < 120000) {
-      a.textContent = `Abruf läuft … ${Math.round((Date.now() - t0) / 1000)} s`;
+    // 1.3.0: der Leser ruft erst 2 min nach dem Start ab (Netz + Uhrzeit) - so lange "wartet" statt "laeuft" zeigen
+    const wartNs = (s0.up != null && s0.up < 120) ? (120 - s0.up) * 1000 : 0;
+    let s = null, st = s0;
+    while (Date.now() - t0 < 120000 + wartNs) {
+      a.textContent = (st && !st.aktiv && st.up != null && st.up < 120)
+        ? `vorgemerkt – der Leser wartet nach dem Neustart noch ${120 - st.up} s, dann startet der Abruf`
+        : `Abruf läuft … ${Math.round((Date.now() - t0) / 1000)} s`;
       await new Promise(w => setTimeout(w, 3000));
-      await ladeStatus(); s = ST.status;
+      await ladeStatus(); s = ST.status; st = s;
       if (s && !s.aktiv && ((s.ok || '') !== ok0 || (s.fehlerzeit || '') !== fz0)) break;
       s = null;
     }
@@ -1589,7 +1710,7 @@ async function cmJson(c){
   try { const r = await fetch('/cm?cmnd=' + encodeURIComponent(c), {cache:'no-store'}); return await r.json(); }
   catch(e){ return null; }
 }
-const SEITE_VERSION = '1.2.12';   // 1.2.12 (18.12.): Logbuch-Filter (ID, Stufe, 10165 ausblenden, Suche), .csv nach Filter; 1.2.11 (17.12.): Tagesende des letzten gespeicherten Tages aus smgw_heute.txt (00:00 des Folgetages) - letzte Viertelstunde 23:45-24:00 und Tagessumme schon vor 00:20 vollstaendig; 1.2.10 (17.12.): Viertelstunden-Tabelle "Bezug kW (berechnet)" / "Einsp. kW (berechnet)" + Hinweis beim Darueberfahren; 1.2.9 (13.12.): Ladefehler sichtbar (Kopf, Reiter Tag, Logbuch); 1.2.8 (13.12.): Knopf "Als PDF drucken" heisst "Drucken" (Papier oder PDF je nach Drucker); 1.2.7 (12.12.): Tabellen-Knoepfe gruen, Nummer stand seit 1.2.4 noch auf 1.2.3; 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (meierchen006 21.11.)
+const SEITE_VERSION = '1.3.0';   // 1.3.0 (21.12.): Karteireiter EVU-Zaehler -> eigene Seite smgw_evu.html (Slot 3); 1.2.12 (18.12.): Logbuch-Filter (ID, Stufe, 10165 ausblenden, Suche), .csv nach Filter; 1.2.11 (17.12.): Tagesende des letzten gespeicherten Tages aus smgw_heute.txt (00:00 des Folgetages) - letzte Viertelstunde 23:45-24:00 und Tagessumme schon vor 00:20 vollstaendig; 1.2.10 (17.12.): Viertelstunden-Tabelle "Bezug kW (berechnet)" / "Einsp. kW (berechnet)" + Hinweis beim Darueberfahren; 1.2.9 (13.12.): Ladefehler sichtbar (Kopf, Reiter Tag, Logbuch); 1.2.8 (13.12.): Knopf "Als PDF drucken" heisst "Drucken" (Papier oder PDF je nach Drucker); 1.2.7 (12.12.): Tabellen-Knoepfe gruen, Nummer stand seit 1.2.4 noch auf 1.2.3; 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (meierchen006 21.11.)
 const gb = kb => (kb / 1048576).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' GB';
 const mb = kb => (kb / 1024).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' MB';
 const gr = kb => kb >= 1048576 ? gb(kb) : (kb >= 1024 ? mb(kb) : kb.toLocaleString('de-DE') + ' KB');   // passende Einheit
@@ -1885,9 +2006,19 @@ function ftpWort(s){
   return z + (s.ftptext || 'noch nicht gelaufen');
 }
 function knopfMeldung(t, farbe){ $('ftp_msg').textContent = t; $('ftp_msg').style.color = farbe || ''; }
+// 1.3.0 Nachtrag 23.12.2026 (meierchen006): /smgwzugang verlangt ab Slot 1 1.3.0 einen Schluessel. Den gibt nur der
+// Befehl ZugangTok ueber /cm, also nur einer angemeldeten Seite. Slot 1 1.1.0 kennt den Befehl nicht und braucht ihn nicht.
+let ZTOK = null;
+function zTok(neu){
+  if (ZTOK !== null && !neu) return Promise.resolve(ZTOK);
+  return fetch('/cm?cmnd=ZugangTok', {cache:'no-store'}).then(r => r.json()).then(j => (ZTOK = String(j.ZugangTok || '')), () => (ZTOK = ''));
+}
 function zugang(f){
-  return fetch('/smgwzugang', { method: 'POST', body: new URLSearchParams(f) }).then(r => { if (!r.ok) { throw 'HTTP ' + r.status; } return r.text(); })
-    .then(t => { let j = null; try { j = JSON.parse(t); } catch (e) { throw 'Slot 1 zu alt – slot1-smgwweb_1.1.0.tc laden'; } if (!j.ok) { throw j.err || 'abgelehnt'; } return j; });
+  const los = tok => { const p = new URLSearchParams(f); if (tok) p.set('tok', tok);
+    return fetch('/smgwzugang', { method: 'POST', body: p }).then(r => { if (!r.ok) { throw 'HTTP ' + r.status; } return r.text(); })
+      .then(t => { try { return JSON.parse(t); } catch (e) { throw 'Slot 1 zu alt – slot1-smgwweb_1.3.0.tc laden'; } }); };
+  return zTok().then(los).then(j => (j.ok || j.tok !== 0) ? j : zTok(true).then(los))
+    .then(j => { if (!j.ok) { throw j.err || 'abgelehnt'; } return j; });
 }
 function zeigeFtp(){
   const s = ST.status; if (s) { $('ftp_st').textContent = ftpWort(s); $('ftp_st').style.color = s.ftp === 2 ? ROT : ''; }
@@ -2007,7 +2138,9 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 // v057: Seitenwahl SMGW-Leser | Stromkosten nur zeigen, wenn Slot 2 (Kostenrechnung, freiwillig) antwortet
 fetch('/smgwb?n=status', { cache: 'no-store' }).then(r => r.ok ? r.json() : null)
-  .then(j => { if (j && j.version) document.getElementById('swK').style.display = ''; }).catch(() => { });   // v076: nur der Reiter Stromkosten
+  .then(j => { if (j && j.version) document.getElementById('swK').style.display = ''; }).catch(() => { }).finally(() => SWZ.f());   // v076: nur der Reiter Stromkosten
+// 1.3.0: Karteireiter EVU-Zaehler nur, wenn Slot 3 antwortet (nur Hauptzaehler); Nachtrag: gleich beim Start, zusammen mit Stromkosten
+if (ZN === 1) fetch('/smgwevu', {cache:'no-store'}).then(r => r.json()).then(j => { if (j && j.v) $('swE').style.display = ''; }).catch(() => { }).finally(() => SWZ.f()); else SWZ.f();
 
 // v067: Diagrammfarben nach dem Farbschema neu setzen (Drucken hell; auch beim Umschalten Hell/Dunkel)
 function chartFarben(){
@@ -2097,6 +2230,91 @@ document.getElementById('anmelden').onclick = async () => {
 };
 anmeldungPruefen();
 setInterval(() => { if (!document.hidden) anmeldungPruefen(); }, 60000);
+</script>
+<script>/* 1.3.0 (meierchen006): Reiter SMA-HM2, nur wenn Slot 4 antwortet */fetch('/smgwhm',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v)document.getElementById('swH').style.display='';}).catch(()=>{}).finally(()=>SWZ.f());</script>
+<script>
+/* 1.3.0 Rahmen (meierchen006 21.12.): Karteireiter oben ohne Neuladen. Klick auf einen Hauptreiter laedt die andere Seite
+   (?rahmen=1, ohne Kopf und Reiter) unter den stehenbleibenden Kopf; einmal geladen bleibt sie liegen, ein erneuter Klick
+   zeigt sie sofort. Verdeckte Seiten fragen nichts ab (window.SEITE_AUS). Strg-/Mittelklick oeffnet wie bisher neu.
+   Merkt sich den Reiter in der Adresse (#reiter=...), F5 zeigt ihn wieder. Gleicher Baustein in allen drei Seiten. */
+(() => {
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('rahmen') === '1' && window.top !== window) {
+    document.documentElement.classList.add('rahmenIn');
+    const b = document.createElement('base'); b.target = '_top'; document.head.appendChild(b);
+    return;
+  }
+  if (window.top !== window) return;
+  const sw = document.querySelector('.seitenwahl');
+  if (!sw) return;
+  const wrap = sw.closest('.wrap') || document.body;
+  const zeile = [...wrap.children].find(c => c.contains(sw));
+  const eigen = [...wrap.children].filter(c => c.tagName !== 'HEADER' && c !== zeile && c.tagName !== 'SCRIPT');
+  const extra = zeile !== sw ? [...zeile.children].filter(c => c !== sw) : [];
+  const box = document.createElement('div'); box.id = 'rahmenBox'; box.className = 'rahmenWeg'; zeile.after(box);
+  const ziel = a => { const u = new URL(a.href, location.href); return u.pathname + u.search; };
+  const hier = location.pathname + location.search;
+  const istEigen = a => ziel(a) === hier;
+  const FR = {};
+  const titel = document.title;
+  let akt = null;
+  const hoehe = f => {
+    try {
+      const d = f.contentDocument, w = d && (d.querySelector('.wrap') || d.body);
+      if (!w) return;
+      f.style.height = Math.ceil(w.getBoundingClientRect().bottom + (d.defaultView.scrollY || 0) + 16) + 'px';
+    } catch (e) { }
+  };
+  const aus = (f, ja) => { try { f.contentWindow.SEITE_AUS = ja; } catch (e) { } };
+  function zeige(h, a) {
+    [...sw.querySelectorAll('a')].forEach(x => x.classList.toggle('on', x === a));
+    akt = h;
+    const weg = !!h;
+    eigen.concat(extra).forEach(e => e.classList.toggle('rahmenWeg', weg));
+    box.classList.toggle('rahmenWeg', !weg);
+    window.SEITE_AUS = weg;
+    Object.keys(FR).forEach(k => { FR[k].classList.toggle('rahmenWeg', k !== h); aus(FR[k], k !== h); });
+    if (h && !FR[h]) {
+      const f = document.createElement('iframe');
+      f.setAttribute('scrolling', 'no');
+      f.title = a ? a.textContent.trim() : '';
+      f.src = h + (h.indexOf('?') < 0 ? '?' : '&') + 'rahmen=1';
+      f.addEventListener('load', () => {
+        hoehe(f);
+        try {
+          const d = f.contentDocument, w = d.querySelector('.wrap') || d.body;
+          new ResizeObserver(() => hoehe(f)).observe(w);
+          if (akt === h) document.title = d.title || titel;
+        } catch (e) { }
+        aus(f, akt !== h);
+      });
+      FR[h] = f; box.appendChild(f);
+    }
+    if (h && FR[h]) { hoehe(FR[h]); try { document.title = FR[h].contentDocument.title || titel; } catch (e) { } }
+    if (!h) document.title = titel;
+    history.replaceState(null, '', h ? '#reiter=' + encodeURIComponent(h) : hier);
+    if (!h) window.dispatchEvent(new Event('resize'));   // eigene Diagramme neu zeichnen (waren verdeckt)
+  }
+  sw.addEventListener('click', e => {
+    const a = e.target.closest('a');
+    if (!a || !sw.contains(a) || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    zeige(istEigen(a) ? null : ziel(a), a);
+  });
+  // Hell/Dunkel an die eingebetteten Seiten weitergeben
+  const th = document.getElementById('theme');
+  if (th) th.addEventListener('click', () => {
+    const t = document.documentElement.dataset.theme;
+    Object.values(FR).forEach(f => { try {
+      const w = f.contentWindow; w.document.documentElement.dataset.theme = t;
+      if (typeof w.chartFarben === 'function') w.chartFarben();
+      w.dispatchEvent(new Event('resize'));
+    } catch (e) { } });
+  });
+  window.addEventListener('resize', () => { if (akt && FR[akt]) hoehe(FR[akt]); });
+  const m = location.hash.match(/^#reiter=(.+)$/);
+  if (m) { const h = decodeURIComponent(m[1]); const a = [...sw.querySelectorAll('a')].find(x => ziel(x) === h); if (a && !istEigen(a)) zeige(h, a); }
+})();
 </script>
 </body>
 </html>
