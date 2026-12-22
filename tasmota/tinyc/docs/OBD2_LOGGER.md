@@ -128,7 +128,7 @@ Buttons: **Logging on/off**, **Read fault codes** (modes 03 and 07; a CAN answer
 *Set time from phone* sets the clock and writes a `#TIME` row (uptime and clock) so the earlier rows can be corrected.
 
 **Log files**: `/obd_<number>.csv`, one row per second while connected and logging is on. The number goes up at every start
-and every 1 MB. Fetch them with the file manager of the device (`http://<ip>/ufsd`). Special rows start with `#` (`#CAR` = which profile, `#TIME`, events).
+and when the file gets big (at most 1 MB). Fetch them with the file manager of the device (`http://<ip>/ufsd`). Special rows start with `#` (`#CAR` = which profile, `#TIME`, events).
 
 | Column | Unit |
 |---|---|
@@ -142,16 +142,17 @@ and every 1 MB. Fetch them with the file manager of the device (`http://<ip>/ufs
 Console commands: `OBD STATUS`, `OBD DTC`, `OBD TIMEMARK`, `OBD SIM 0|1`, `OBD FIND` (forget the stored adapter),
 `OBD MAC <address> [type]`, `OBD CAR AUTO|IONIQ|YARIS|GENERIC`, `OBD EV 1|0` (battery requests on/off),
 `OBD DBG 1|0` (log every request and answer in the console), `OBD RAW <header> <request>`, `OBD DISPLAY 0|1`,
-`OBD ALERT 0|1|2|TEST`.
+`OBD ALERT 0|1|2|TEST [1..5]`.
 
 ### Log space (wrap-around)
 
 Every 30 s the program checks the free room of the file system it writes to (SD card if there is one, otherwise the flash).
-Below **512 KB** it deletes the **oldest** log files first (`/obd_<number>.csv`, lowest number first) until there is room
+Below **1/16 of the file system** (24 KB to 512 KB) it deletes the **oldest** log files first (`/obd_<number>.csv`, lowest number first) until there is room
 again. If only the current file is left it is dropped and a new one is started. If the file system is still full after
 that (something else fills it) logging **pauses** and the page and the display say *LOG FULL*; nothing is written into a
-full file system. The web page shows the free room and how many old files were removed. The limits are `LOG_MAX_KB`
-(1024) and `LOG_MIN_FREE_KB` (512) at the top of the program.
+full file system. The web page shows the free room and how many old files were removed. The size of
+one file adapts too: 1/8 of the file system, less if other files take the room, at most 1 MB. So it also works on a small internal
+flash. The upper limits are `LOG_MAX_KB` (1024) and `LOG_MIN_FREE_KB` (512) at the top of the program.
 
 ### Display and sound (M5Stack Core2)
 
@@ -161,9 +162,14 @@ speed, engine speed, coolant, load, fuel and the 12 V voltage. The title bar sho
 line is the log state and turns **red** if the log cannot be written (SD card not found, file system full). A device without
 a display draws nothing (`dspWidth()` is 0). `OBD DISPLAY 0` switches the screen off, `OBD DISPLAY 1` on again.
 
-With the audio plugin (`I2SAUDIO`) the program can also warn by **sound**: `OBD ALERT 1` speaks one short phrase (`I2SSay`:
-*check engine*, *battery low*, *battery warning*, *engine hot*, *adapter lost*), `OBD ALERT 2` plays `/alarm.mp3` instead,
-`OBD ALERT 0` is silent (default), `OBD ALERT TEST` plays a sample. A warning is given when the lamp or a fault code
+The program can also warn by **sound**. This part is **not compiled in** by default, because most devices have no audio. If yours
+has the audio plugin (`I2SAUDIO`) and a speaker, remove the `//` in front of `#define OBD_AUDIO` in `obd2_logger.tc` and compile it
+yourself; without it `OBD ALERT` only answers *no sound in this build*. Then: `OBD ALERT 1` speaks one short phrase (`I2SSay`:
+*check engine*, *battery low*, *battery warning*, *engine hot*, *adapter lost*), `OBD ALERT 2` plays an MP3 file per
+warning: `/obd_mil.mp3` (fault), `/obd_soc.mp3` (battery low), `/obd_bat.mp3` (battery values), `/obd_hot.mp3` (coolant),
+`/obd_lost.mp3` (adapter lost). Record them yourself in your language and put them on the SD card (mono, 44.1 kHz, a few seconds).
+A missing file is replaced by `/alarm.mp3`, and without that the phrase is spoken.
+`OBD ALERT 0` is silent (default), `OBD ALERT TEST 1` to `TEST 5` play each warning once. A warning is given when the lamp or a fault code
 appears, the traction battery is below 20 % or above 50 C or its cells are more than 150 mV apart, the coolant is above
 110 C, or the adapter is lost after 30 s connected. Each warning is spoken once until it has gone away, at least 10 s apart.
 The limits are `ALERT_*` at the top of the program.

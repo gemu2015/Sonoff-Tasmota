@@ -15,11 +15,11 @@
 //   * codes: "Read fault codes" (OBD DTC) sends mode 03 (stored) and 07 (pending); read only,
 //            nothing is ever cleared. Also read once by itself when the MIL count changes.
 //            Limit: a CAN answer that spans several frames (more than 2 codes) is not joined.
-//   * log:   /obd_<file number>.csv (a new number at every start and every 1 MB), one row per second while connected and logging is on; the
+//   * log:   /obd_<file number>.csv (a new number at every start and when it gets big, at most 1 MB), one row per second while connected and logging is on; the
 //            first column is the uptime in seconds, because the clock is wrong after a start
 //            without network (1970). "Set time from phone" sets the clock and writes a #TIME row
 //            (uptime + clock) so rows before it can be corrected afterwards.
-//            Space: every 30 s the free room is checked. Below 512 KB the OLDEST log files are deleted (wrap-around),
+//            Space: every 30 s the free room is checked. Below 1/16 of the file system (at most 512 KB) the OLDEST log files are deleted (wrap-around),
 //            if only the current file is left it is dropped and a new one started; if the file system is still full
 //            logging pauses and the page / display say so. Needs no card: it uses whatever fileOpen uses (SD card, else flash).
 //
@@ -50,14 +50,15 @@
 //            the program shows the most important values by itself: battery %, power, pack, temperature,
 //            cells and fault codes for the electric/hybrid profiles, speed, rpm, coolant, load, fuel for
 //            other cars. Without a display dspWidth() is 0 and nothing is drawn. OBD DISPLAY 0|1 switches it.
-// Alerts (optional, OBD ALERT 1): with the audio plugin (I2SAUDIO) the program speaks one short warning when
+// Alerts (optional): only compiled in with  #define OBD_AUDIO  (below, off by default), for devices with the audio
+//            plugin (I2SAUDIO). Then OBD ALERT 1 speaks one short warning when
 //            the fault lamp or a fault code appears, the traction battery is low (< 20 %), hot (> 50 C) or
 //            unbalanced (cells > 150 mV apart), the coolant is above 110 C, or the adapter is lost after
 //            30 s connected. Each warning is spoken once until it has gone away; 10 s between two warnings.
 //
 // Console / web commands:  OBD STATUS | OBD DTC | OBD TIMEMARK | OBD MAC aa:bb:cc:dd:ee:ff [type]
 //                          OBD DISPLAY 0|1   (screen off / on; stays after a restart)
-//                          OBD ALERT 0|1|2|TEST   (off / speak with I2SSay / tone /alarm.mp3; needs the audio plugin)
+//                          OBD ALERT 0|1|2|TEST [1..5]  (off / speak with I2SSay / MP3 files; only with OBD_AUDIO)
 //                          OBD SIM 0|1   (0 = real adapter, 1 = simulation; stays after a restart)
 //                          OBD FIND      (forget the stored adapter, scan for one again)
 //                          OBD CAR AUTO|IONIQ|YARIS|GENERIC   (AUTO = detect again)
@@ -90,9 +91,12 @@
 #define EV_CVMAX     25         // highest cell voltage, x 20 mV           (unverified)
 #define EV_CVMIN     27         // lowest cell voltage, x 20 mV            (unverified)
 #define TMO_CMD      2500
-// log space: a new file at LOG_MAX_KB, the oldest files are deleted (wrap-around) below LOG_MIN_FREE_KB
+// log space: upper limits. logLimits() makes both smaller on a small file system (file 1/8, reserve 1/16 of its size)
 #define LOG_MAX_KB       1024
 #define LOG_MIN_FREE_KB  512
+// Sound: remove the // in front of the next line if the device has the audio plugin (I2SAUDIO) and a speaker.
+//#define OBD_AUDIO
+#ifdef OBD_AUDIO
 // alerts (OBD ALERT 1): spoken or toned warning when something is wrong, one at a time
 #define A_MIL        1
 #define A_SOC        2
@@ -104,6 +108,7 @@
 #define ALERT_CELLS  150        // mV between the highest and the lowest cell
 #define ALERT_COOL   110        // degrees C coolant
 #define ALERT_GAP    10         // seconds between two announcements
+#endif
 // display (only used when the device has one, e.g. the M5Stack Core2 with 320x240): RGB565 colours
 #define C_BG         0x0000
 #define C_BAR        0x0010
@@ -130,15 +135,19 @@ persist int macB;      // adapter address, last three bytes
 persist int carMan;    // 0 = detect the car, 1 Ioniq, 2 Yaris, 3 generic (set by hand)
 persist int simSet;    // 0 = use the SIM define, 1 = simulation, 2 = real adapter (OBD SIM 1|0)
 persist int addrT;     // BLE address type of the stored adapter (0 public, 1..3 random)
-persist int alertMode; // 0 = silent, 1 = speak (I2SSay), 2 = tone file /alarm.mp3 (OBD ALERT 0|1|2); needs the audio plugin
+#ifdef OBD_AUDIO
+persist int alertMode; // 0 = silent, 1 = speak (I2SSay), 2 = MP3 per warning, /obd_*.mp3 (OBD ALERT 0|1|2); needs the audio plugin
+#endif
 persist int dispOff;   // 1 = never draw on the display (OBD DISPLAY 0); 0 = draw when the device has one
 
+#ifdef OBD_AUDIO
 int aSaid = 0;         // alert bits already announced
 int alertQ = 0;        // alert bit waiting to be played (the task loop plays it)
 int aLast = -100;      // uptime of the last announcement
 int upSecs = 0;        // seconds connected in a row
 int lost = 0;          // 1 = was connected for 30 s and then lost the adapter
 char ares[48];
+#endif
 int dispOk = 0;        // a display is present and switched on
 int dLayout = -1;      // 0 status only, 1 engine car, 2 battery car; a change clears the screen
 int dHash[8];       // display: checksum of the value / the label of each row
@@ -975,6 +984,7 @@ void pollStep() {
 }
 
 
+#ifdef OBD_AUDIO
 // ---- alerts: the audio plugin (I2SSay / I2SPlay) speaks or plays a tone when something is wrong ----
 void alertPlay() {
     char txt[24];
@@ -983,12 +993,20 @@ void alertPlay() {
     alertQ = 0;
     aLast = tasm_uptime;
     addLog("OBD alert %d", q);
-    if (alertMode == 2) { tasmCmd("I2SPlay /alarm.mp3", ares); return; }
-    if (q == A_MIL) { strcpy(txt, "check engine"); }
-    else if (q == A_SOC) { strcpy(txt, "battery low"); }
-    else if (q == A_BAT) { strcpy(txt, "battery warning"); }
-    else if (q == A_HOT) { strcpy(txt, "engine hot"); }
-    else { strcpy(txt, "adapter lost"); }
+    char mp[20];
+    if (q == A_MIL) { strcpy(txt, "check engine"); strcpy(mp, "/obd_mil.mp3"); }
+    else if (q == A_SOC) { strcpy(txt, "battery low"); strcpy(mp, "/obd_soc.mp3"); }
+    else if (q == A_BAT) { strcpy(txt, "battery warning"); strcpy(mp, "/obd_bat.mp3"); }
+    else if (q == A_HOT) { strcpy(txt, "engine hot"); strcpy(mp, "/obd_hot.mp3"); }
+    else { strcpy(txt, "adapter lost"); strcpy(mp, "/obd_lost.mp3"); }
+    if (alertMode == 2) {
+        if (fileExists(mp) == 0) { strcpy(mp, "/alarm.mp3"); }   // no recording for this warning: common tone
+        if (fileExists(mp)) {
+            sprintf(c, "I2SPlay %s", mp);
+            tasmCmd(c, ares);
+            return;
+        }
+    }                                                            // no file at all (SD card missing?): speak
     sprintf(c, "I2SSay %s", txt);
     tasmCmd(c, ares);
 }
@@ -1018,9 +1036,12 @@ void alertCheck() {
     aSaid = aSaid | b;
     alertQ = b;
 }
+#endif  // OBD_AUDIO
 
 void TaskLoop() {
+#ifdef OBD_AUDIO
     if (alertQ != 0 && waiting == 0) { alertPlay(); }
+#endif
     if (simulate == 0) {
         if (st == 0) { connectBle(); return; }
         if (!bleSppState()) { st = 0; waiting = 0; return; }
@@ -1048,12 +1069,30 @@ void TaskLoop() {
 
 // ---------------------------------------------------------------- log + web
 // ---- log space: roll the file, wrap around when the file system gets full ----
+int logRes = LOG_MIN_FREE_KB;   // KB that always stay free
+int logMax = LOG_MAX_KB;        // KB per file
+
+void logLimits() {
+    int total = fsInfo(0);
+    logRes = total / 16;
+    if (logRes > LOG_MIN_FREE_KB) { logRes = LOG_MIN_FREE_KB; }
+    if (logRes < 24) { logRes = 24; }
+    logMax = total / 8;
+    if (logOld >= logNo) {                   // no older file: the room for logs is what is free plus this file.
+        int room = (fsInfo(1) + logBytes / 1024 - logRes) / 3;   // a third of it, so that older rows survive the wrap-around
+        if (room < logMax) { logMax = room; }
+    }
+    if (logMax > LOG_MAX_KB) { logMax = LOG_MAX_KB; }
+    if (logMax < 4) { logMax = 4; }
+}
+
 void logSpace() {
     if (fsInfo(0) <= 0) { return; }          // no file system at all: the write errors show it
     char path[24];
-    if (logBytes > LOG_MAX_KB * 1024) { logNo++; hdrDone = 0; logBytes = 0; }
+    logLimits();
+    if (logBytes > logMax * 1024) { logNo++; hdrDone = 0; logBytes = 0; }
     int n = 0;
-    while (fsInfo(1) < LOG_MIN_FREE_KB && n < 8) {
+    while (fsInfo(1) < logRes && n < 8) {
         n++;
         if (logOld < logNo) {
             sprintf(path, "/obd_%d.csv", logOld);
@@ -1072,7 +1111,7 @@ void logSpace() {
             wrapN++;
         }
     }
-    logFull = (fsInfo(1) < LOG_MIN_FREE_KB) ? 1 : 0;
+    logFull = (fsInfo(1) < logRes) ? 1 : 0;
     if (logFull) { addLog("OBD log: file system full, %d KB free", fsInfo(1)); }
 }
 
@@ -1212,7 +1251,9 @@ void dispDraw() {
 }
 
 void EverySecond() {
+#ifdef OBD_AUDIO
     alertCheck();
+#endif
     dispDraw();
     if (logOn && tasm_uptime % 30 == 7) { logSpace(); }
     if (logOn == 0 || st != 2) { return; }
@@ -1356,15 +1397,24 @@ void Command(char c[]) {
         wantRq = 1;
         responseCmnd("raw request queued, see /obd_raw.txt");
     } else if (strFind(c2, "ALERT") == 0) {
-        if (strlen(c2) > 6 && c2[6] == 84) { alertQ = A_MIL; responseCmnd("test alert queued"); }
+#ifdef OBD_AUDIO
+        if (strlen(c2) > 6 && c2[6] == 84) {
+            int tn = (strlen(c2) > 11) ? c2[11] - 48 : 1;        // OBD ALERT TEST 1..5: one after the other
+            if (tn < 1 || tn > 5) { tn = 1; }
+            alertQ = 1 << (tn - 1);
+            responseCmnd("test alert queued");
+        }
         else {
             alertMode = (strlen(c2) > 6) ? c2[6] - 48 : 1;
             if (alertMode < 0 || alertMode > 2) { alertMode = 0; }
             aSaid = 0;
             if (alertMode == 0) { responseCmnd("alerts off"); }
             else if (alertMode == 1) { responseCmnd("alerts: spoken"); }
-            else { responseCmnd("alerts: tone /alarm.mp3"); }
+            else { responseCmnd("alerts: MP3 (/obd_*.mp3 or /alarm.mp3)"); }
         }
+#else
+        responseCmnd("no sound in this build (see #define OBD_AUDIO)");
+#endif
     } else if (strFind(c2, "DISPLAY") == 0) {
         if (strlen(c2) > 8 && c2[8] == 48) { dispOff = 1; dspClear(); responseCmnd("display off"); }
         else { dispOff = 0; dLayout = -1; dKey = -1; responseCmnd("display on (if the device has one)"); }
