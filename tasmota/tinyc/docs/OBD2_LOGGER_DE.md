@@ -130,7 +130,7 @@ zusammengesetzt), **Set time from phone**.
 (Uptime)**; *Set time from phone* stellt die Uhr und schreibt eine `#TIME`-Zeile (Uptime und Uhr), damit sich die früheren
 Zeilen nachträglich korrigieren lassen.
 
-**Protokolldateien**: `/obd_<Startnummer>.csv`, eine Zeile pro Sekunde, solange verbunden und Logging an ist. Abholen mit dem
+**Protokolldateien**: `/obd_<Nummer>.csv`, eine Zeile pro Sekunde, solange verbunden und Logging an ist. Die Nummer wächst bei jedem Start und alle 1 MB. Abholen mit dem
 Dateimanager des Geräts (`http://<ip>/ufsd`). Besondere Zeilen beginnen mit `#` (`#CAR` = welches Profil, `#TIME`, Ereignisse).
 
 | Spalte | Einheit |
@@ -144,7 +144,38 @@ Dateimanager des Geräts (`http://<ip>/ufsd`). Besondere Zeilen beginnen mit `#`
 
 Konsolenbefehle: `OBD STATUS`, `OBD DTC`, `OBD TIMEMARK`, `OBD SIM 0|1`, `OBD FIND` (gemerkten Adapter vergessen),
 `OBD MAC <Adresse> [Typ]`, `OBD CAR AUTO|IONIQ|YARIS|GENERIC`, `OBD EV 1|0` (Batterieabfragen an/aus),
-`OBD DBG 1|0` (jede Abfrage und Antwort in der Konsole protokollieren), `OBD RAW <Header> <Abfrage>`.
+`OBD DBG 1|0` (jede Abfrage und Antwort in der Konsole protokollieren), `OBD RAW <Header> <Abfrage>`, `OBD DISPLAY 0|1`,
+`OBD ALERT 0|1|2|TEST`.
+
+### Speicherplatz im Log (Wrap-Around)
+
+Alle 30 s prüft das Programm den freien Platz des Dateisystems, auf das es schreibt (SD-Karte, falls vorhanden, sonst der
+Flash). Unter **512 KB** löscht es die **ältesten** Protokolldateien zuerst (`/obd_<Nummer>.csv`, kleinste Nummer zuerst), bis
+wieder Platz ist. Bleibt nur die aktuelle Datei übrig, wird sie verworfen und eine neue begonnen. Ist das Dateisystem danach
+immer noch voll (etwas anderes füllt es), **pausiert** das Logging, die Seite und das Display zeigen *LOG FULL*; in ein volles
+Dateisystem wird nichts geschrieben. Die Webseite zeigt den freien Platz und wie viele alte Dateien entfernt wurden. Die Grenzen
+sind `LOG_MAX_KB` (1024) und `LOG_MIN_FREE_KB` (512) am Anfang des Programms.
+
+### Display und Ton (M5Stack Core2)
+
+Ein Gerät mit Bildschirm zeigt die wichtigsten Werte von selbst, ohne Einstellung im Programm: bei einem Elektro- oder
+Hybridauto Ladezustand, Leistung, Packspannung und -strom, Temperaturen, Zellstreuung, Geschwindigkeit und Fehlercodes; bei
+jedem anderen Auto Geschwindigkeit, Drehzahl, Kühlmittel, Last, Tank und die 12-V-Spannung. Die Titelzeile zeigt das Auto und
+`LIVE` oder `SIM`; die letzte Zeile ist der Log-Zustand und wird **rot**, wenn das Log nicht geschrieben werden kann (SD-Karte
+nicht erkannt, Dateisystem voll). Ein Gerät ohne Display zeichnet nichts (`dspWidth()` ist 0). `OBD DISPLAY 0` schaltet den
+Bildschirm ab, `OBD DISPLAY 1` wieder an.
+
+Mit dem Audio-Plugin (`I2SAUDIO`) kann das Programm auch per **Ton** warnen: `OBD ALERT 1` spricht einen kurzen Satz
+(`I2SSay`: *check engine*, *battery low*, *battery warning*, *engine hot*, *adapter lost*), `OBD ALERT 2` spielt stattdessen
+`/alarm.mp3`, `OBD ALERT 0` ist stumm (Voreinstellung), `OBD ALERT TEST` spielt eine Probe. Gewarnt wird, wenn die Lampe oder
+ein Fehlercode erscheint, die Antriebsbatterie unter 20 % oder über 50 C liegt oder ihre Zellen mehr als 150 mV auseinander
+liegen, das Kühlmittel über 110 C steigt oder der Adapter nach 30 s Verbindung verloren geht. Jede Warnung wird einmal
+gesprochen, bis sie verschwunden ist, mindestens 10 s Abstand. Die Grenzen sind `ALERT_*` am Anfang des Programms.
+
+**Stand auf dem Core2 (22.12.2026):** der Tonweg läuft dort noch NICHT. Das Plugin `I2SAUDIO` lädt, bringt das Gerät aber beim
+Initialisieren (`iniz 1`) zum Absturz, `I2SSay` gibt es also nicht und die Alarme bleiben stumm (der Befehl wird nur als *Unknown*
+protokolliert). Auf dem Core2 `OBD ALERT 0` lassen, bis das gelöst ist; Display und Log hängen nicht davon ab. Auf einem Board, auf
+dem `I2SSay` läuft (z. B. das S3-Testboard), sprechen die Alarme.
 
 ## 7. An das eigene Auto anpassen
 

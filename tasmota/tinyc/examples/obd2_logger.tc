@@ -15,10 +15,13 @@
 //   * codes: "Read fault codes" (OBD DTC) sends mode 03 (stored) and 07 (pending); read only,
 //            nothing is ever cleared. Also read once by itself when the MIL count changes.
 //            Limit: a CAN answer that spans several frames (more than 2 codes) is not joined.
-//   * log:   /obd_<boot number>.csv, one row per second while connected and logging is on; the
+//   * log:   /obd_<file number>.csv (a new number at every start and every 1 MB), one row per second while connected and logging is on; the
 //            first column is the uptime in seconds, because the clock is wrong after a start
 //            without network (1970). "Set time from phone" sets the clock and writes a #TIME row
 //            (uptime + clock) so rows before it can be corrected afterwards.
+//            Space: every 30 s the free room is checked. Below 512 KB the OLDEST log files are deleted (wrap-around),
+//            if only the current file is left it is dropped and a new one started; if the file system is still full
+//            logging pauses and the page / display say so. Needs no card: it uses whatever fileOpen uses (SD card, else flash).
 //
 //   * Battery values (extra, car specific): the traction battery is NOT reachable with standard PIDs.
 //            Every few commands the program sends a manufacturer request (service 22 with a
@@ -43,7 +46,18 @@
 //            <source>,<VIN>  (source 1 = VIN, 2 = guessed, 3 = set by hand) and shown on the page.
 //            Not recognised right? OBD CAR IONIQ|YARIS|GENERIC sets it by hand.
 //
+// Display (optional): on a device with a screen (e.g. M5Stack Core2, 320x240, firmware tasmota32-core2-obd)
+//            the program shows the most important values by itself: battery %, power, pack, temperature,
+//            cells and fault codes for the electric/hybrid profiles, speed, rpm, coolant, load, fuel for
+//            other cars. Without a display dspWidth() is 0 and nothing is drawn. OBD DISPLAY 0|1 switches it.
+// Alerts (optional, OBD ALERT 1): with the audio plugin (I2SAUDIO) the program speaks one short warning when
+//            the fault lamp or a fault code appears, the traction battery is low (< 20 %), hot (> 50 C) or
+//            unbalanced (cells > 150 mV apart), the coolant is above 110 C, or the adapter is lost after
+//            30 s connected. Each warning is spoken once until it has gone away; 10 s between two warnings.
+//
 // Console / web commands:  OBD STATUS | OBD DTC | OBD TIMEMARK | OBD MAC aa:bb:cc:dd:ee:ff [type]
+//                          OBD DISPLAY 0|1   (screen off / on; stays after a restart)
+//                          OBD ALERT 0|1|2|TEST   (off / speak with I2SSay / tone /alarm.mp3; needs the audio plugin)
 //                          OBD SIM 0|1   (0 = real adapter, 1 = simulation; stays after a restart)
 //                          OBD FIND      (forget the stored adapter, scan for one again)
 //                          OBD CAR AUTO|IONIQ|YARIS|GENERIC   (AUTO = detect again)
@@ -76,9 +90,37 @@
 #define EV_CVMAX     25         // highest cell voltage, x 20 mV           (unverified)
 #define EV_CVMIN     27         // lowest cell voltage, x 20 mV            (unverified)
 #define TMO_CMD      2500
+// log space: a new file at LOG_MAX_KB, the oldest files are deleted (wrap-around) below LOG_MIN_FREE_KB
+#define LOG_MAX_KB       1024
+#define LOG_MIN_FREE_KB  512
+// alerts (OBD ALERT 1): spoken or toned warning when something is wrong, one at a time
+#define A_MIL        1
+#define A_SOC        2
+#define A_BAT        4
+#define A_HOT        8
+#define A_LOST       16
+#define ALERT_SOC    20         // percent of the traction battery
+#define ALERT_TEMP   50         // degrees C, hottest battery module
+#define ALERT_CELLS  150        // mV between the highest and the lowest cell
+#define ALERT_COOL   110        // degrees C coolant
+#define ALERT_GAP    10         // seconds between two announcements
+// display (only used when the device has one, e.g. the M5Stack Core2 with 320x240): RGB565 colours
+#define C_BG         0x0000
+#define C_BAR        0x0010
+#define C_TXT        0xFFFF
+#define C_DIM        0x8410
+#define C_OK         0x07E0
+#define C_WARN       0xFFE0
+#define C_BAD        0xF800
+#define C_INFO       0x07FF
+#define D_ROW0       30         // first row (y) and row height in pixels, font 2
+#define D_ROWH       26
+#define D_VALX       118        // x of the value column
 #define TMO_SLOW     9000
 
 persist int boots;
+persist int logNo;     // number of the current log file /obd_<logNo>.csv: +1 at every start and every size roll
+persist int logOld;    // number of the oldest log file that may still exist (wrap-around deletes from here)
 persist int logOn;
 persist int first;
 persist int evOn;
@@ -88,7 +130,23 @@ persist int macB;      // adapter address, last three bytes
 persist int carMan;    // 0 = detect the car, 1 Ioniq, 2 Yaris, 3 generic (set by hand)
 persist int simSet;    // 0 = use the SIM define, 1 = simulation, 2 = real adapter (OBD SIM 1|0)
 persist int addrT;     // BLE address type of the stored adapter (0 public, 1..3 random)
+persist int alertMode; // 0 = silent, 1 = speak (I2SSay), 2 = tone file /alarm.mp3 (OBD ALERT 0|1|2); needs the audio plugin
+persist int dispOff;   // 1 = never draw on the display (OBD DISPLAY 0); 0 = draw when the device has one
 
+int aSaid = 0;         // alert bits already announced
+int alertQ = 0;        // alert bit waiting to be played (the task loop plays it)
+int aLast = -100;      // uptime of the last announcement
+int upSecs = 0;        // seconds connected in a row
+int lost = 0;          // 1 = was connected for 30 s and then lost the adapter
+char ares[48];
+int dispOk = 0;        // a display is present and switched on
+int dLayout = -1;      // 0 status only, 1 engine car, 2 battery car; a change clears the screen
+int dKey = -1;
+int dW = 0;
+int dH = 0;
+int logBytes = 0;      // bytes written to the current log file (it is a new file at every start)
+int logFull = 0;       // 1 = the file system is full even after deleting the old logs: logging pauses
+int wrapN = 0;         // old log files deleted to make room since the start
 int mac[6];
 int pid[13];           // PID codes in display order
 int val[13];
@@ -384,7 +442,7 @@ void logCar() {
     char ts[24];
     char path[24];
     timeStamp(ts);
-    sprintf(path, "/obd_%d.csv", boots);
+    sprintf(path, "/obd_%d.csv", logNo);
     sprintf(lb, "#CAR,%d,%s,%d,%d,%s\n", tasm_uptime, ts, veh, vehSrc, vin);
     int f = fileOpen(path, 2);
     if (f < 0) { logErr++; return; }
@@ -804,7 +862,7 @@ void logEvent(char what[]) {
     char ts[24];
     char path[24];
     timeStamp(ts);
-    sprintf(path, "/obd_%d.csv", boots);
+    sprintf(path, "/obd_%d.csv", logNo);
     sprintf(lb, "#%s,%d,%s,%s\n", what, tasm_uptime, ts, dtcTxt);
     int f = fileOpen(path, 2);
     if (f < 0) { logErr++; return; }
@@ -912,7 +970,53 @@ void pollStep() {
     sendPid(idx);
 }
 
+
+// ---- alerts: the audio plugin (I2SSay / I2SPlay) speaks or plays a tone when something is wrong ----
+void alertPlay() {
+    char txt[24];
+    char c[48];
+    int q = alertQ;
+    alertQ = 0;
+    aLast = tasm_uptime;
+    addLog("OBD alert %d", q);
+    if (alertMode == 2) { tasmCmd("I2SPlay /alarm.mp3", ares); return; }
+    if (q == A_MIL) { strcpy(txt, "check engine"); }
+    else if (q == A_SOC) { strcpy(txt, "battery low"); }
+    else if (q == A_BAT) { strcpy(txt, "battery warning"); }
+    else if (q == A_HOT) { strcpy(txt, "engine hot"); }
+    else { strcpy(txt, "adapter lost"); }
+    sprintf(c, "I2SSay %s", txt);
+    tasmCmd(c, ares);
+}
+
+void alertCheck() {
+    if (alertMode == 0) { aSaid = 0; return; }
+    int a = 0;
+    if (st == 2) {
+        upSecs++;
+        lost = 0;
+        if (milOn || dtcCount > 0) { a = a | A_MIL; }
+        if (evHave) {
+            if (evVal[0] < ALERT_SOC) { a = a | A_SOC; }
+            if (evVal[3] > ALERT_TEMP || (evVal[5] - evVal[6]) > ALERT_CELLS) { a = a | A_BAT; }
+        }
+        if (have[2] && val[2] > ALERT_COOL) { a = a | A_HOT; }
+    } else {
+        if (upSecs >= 30) { lost = 1; }
+        upSecs = 0;
+        if (lost) { a = a | A_LOST; }
+    }
+    aSaid = aSaid & a;                       // a condition that went away may be announced again later
+    int nw = a & (~aSaid);
+    if (nw == 0 || alertQ != 0 || tasm_uptime - aLast < ALERT_GAP) { return; }
+    int b = 1;
+    while ((nw & b) == 0) { b = b * 2; }
+    aSaid = aSaid | b;
+    alertQ = b;
+}
+
 void TaskLoop() {
+    if (alertQ != 0 && waiting == 0) { alertPlay(); }
     if (simulate == 0) {
         if (st == 0) { connectBle(); return; }
         if (!bleSppState()) { st = 0; waiting = 0; return; }
@@ -939,18 +1043,164 @@ void TaskLoop() {
 }
 
 // ---------------------------------------------------------------- log + web
+// ---- log space: roll the file, wrap around when the file system gets full ----
+void logSpace() {
+    if (fsInfo(0) <= 0) { return; }          // no file system at all: the write errors show it
+    char path[24];
+    if (logBytes > LOG_MAX_KB * 1024) { logNo++; hdrDone = 0; logBytes = 0; }
+    int n = 0;
+    while (fsInfo(1) < LOG_MIN_FREE_KB && n < 8) {
+        n++;
+        if (logOld < logNo) {
+            sprintf(path, "/obd_%d.csv", logOld);
+            fileDelete(path);                // the oldest one goes first (also a number that no longer exists)
+            logOld++;
+            wrapN++;
+        } else {
+            // only the current file is left and there is still no room: drop it and start a new one
+            sprintf(path, "/obd_%d.csv", logNo);
+            fileDelete(path);
+            logNo++;
+            logOld = logNo;
+            hdrDone = 0;
+            logLines = 0;
+            logBytes = 0;
+            wrapN++;
+        }
+    }
+    logFull = (fsInfo(1) < LOG_MIN_FREE_KB) ? 1 : 0;
+    if (logFull) { addLog("OBD log: file system full, %d KB free", fsInfo(1)); }
+}
+
+// ---- display (optional): the most important values on the device's own screen ----
+void dRow(int n, char lab[], char v[], int col) {
+    int y = D_ROW0 + n * D_ROWH;
+    dspFont(2);
+    dspSize(1);
+    dspPad(0);
+    dspColor(C_DIM, C_BG);
+    dspPos(6, y);
+    dspDraw(lab);
+    dspColor(col, C_BG);
+    dspPos(D_VALX, y);
+    dspPad(15);
+    dspDraw(v);
+    dspPad(0);
+}
+
+void kwText(char out[], int w) {
+    char sg[2];
+    sg[0] = 0;
+    if (w < 0) { strcpy(sg, "-"); }
+    int a = abs(w);
+    sprintf(out, "%s%d.%d kW", sg, a / 1000, (a % 1000) / 100);
+}
+
+void dispDraw() {
+    dW = dspWidth();
+    dH = dspHeight();
+    if (dW <= 0 || dispOff) { dispOk = 0; return; }
+    dispOk = 1;
+    int lay = 0;
+    if (st == 2) { lay = 1; if (evHave) { lay = 2; } }
+    int key = st * 100 + veh * 10 + simulate;
+    char t[48];
+    char v[48];
+    dspText("[D0]");
+    if (lay != dLayout || key != dKey) {
+        if (lay != dLayout) { dspClear(); }
+        dLayout = lay;
+        dKey = key;
+        dspColor(C_BAR, C_BG);
+        dspPos(0, 0);
+        dspFillRect(dW, 24);
+        dspFont(2);
+        dspSize(1);
+        dspColor(C_TXT, C_BAR);
+        dspPos(6, 3);
+        if (veh == 1) { strcpy(t, "Ioniq Electric"); }
+        else if (veh == 2) { strcpy(t, "Yaris Hybrid"); }
+        else if (veh == 3) { strcpy(t, "OBD-II"); }
+        else { strcpy(t, "OBD logger"); }
+        dspPad(22);
+        dspDraw(t);
+        dspPad(0);
+        dspColor(simulate ? C_WARN : C_OK, C_BAR);
+        dspPos(dW - 54, 3);
+        if (simulate) { dspDraw("SIM"); } else if (st == 2) { dspDraw("LIVE"); } else { dspDraw("..."); }
+    }
+    if (lay == 0) {
+        if (st == 1) { strcpy(v, "starting up"); }
+        else if (simulate == 0 && macA == 0 && macB == 0) { strcpy(v, "searching..."); }
+        else { strcpy(v, "connecting..."); }
+        dRow(0, "Adapter", v, C_WARN);
+        sprintf(v, "%d", connFails);
+        dRow(1, "Failed tries", v, C_DIM);
+    } else if (lay == 1) {
+        if (have[1]) { sprintf(v, "%d km/h", val[1]); } else { strcpy(v, "-"); }
+        dRow(0, "Speed", v, C_TXT);
+        if (have[0]) { sprintf(v, "%d rpm", val[0]); } else { strcpy(v, "-"); }
+        dRow(1, "Engine", v, C_TXT);
+        if (have[2]) { sprintf(v, "%d C", val[2]); } else { strcpy(v, "-"); }
+        dRow(2, "Coolant", v, val[2] > 105 ? C_BAD : C_INFO);
+        if (have[3]) { sprintf(v, "%d %%", val[3]); } else { strcpy(v, "-"); }
+        dRow(3, "Load", v, C_INFO);
+        if (have[9]) { sprintf(v, "%d %%", val[9]); } else { strcpy(v, "-"); }
+        dRow(4, "Fuel", v, (have[9] && val[9] < 15) ? C_BAD : C_INFO);
+        if (have[7]) { sprintf(v, "%d.%d V", val[7] / 1000, (val[7] % 1000) / 100); } else { strcpy(v, "-"); }
+        dRow(5, "12 V", v, C_INFO);
+    } else {
+        sprintf(v, "%d %%", evVal[0]);
+        dRow(0, "Battery", v, evVal[0] < 20 ? C_BAD : (evVal[0] < 40 ? C_WARN : C_OK));
+        kwText(v, evVal[7]);
+        dRow(1, "Power", v, C_TXT);
+        sprintf(v, "%d.%d V %d.%d A", evVal[2] / 10, evVal[2] % 10, evVal[1] / 10, abs(evVal[1]) % 10);
+        dRow(2, "Pack", v, C_INFO);
+        sprintf(v, "%d..%d C", evVal[4], evVal[3]);
+        dRow(3, "Temp", v, evVal[3] > 45 ? C_BAD : C_INFO);
+        sprintf(v, "d %d mV", evVal[5] - evVal[6]);
+        dRow(4, "Cells", v, (evVal[5] - evVal[6]) > 100 ? C_WARN : C_INFO);
+        if (have[1]) { sprintf(v, "%d km/h", val[1]); } else { strcpy(v, "-"); }
+        if (have[0]) { sprintf(t, "  %d rpm", val[0]); strcat(v, t); }
+        dRow(5, "Speed", v, C_TXT);
+    }
+    if (lay != 0) {
+        if (dtcCount == 0) { strcpy(v, "none"); }
+        else { sprintf(v, "%d stored", dtcCount); }
+        dRow(6, milOn ? "Fault (MIL)" : "Fault codes", v, dtcCount == 0 ? C_OK : C_BAD);
+    }
+    dspFont(1);
+    dspSize(1);
+    dspPad(0);
+    dspColor((logErr > 0 || logFull) ? C_BAD : C_DIM, C_BG);   // red = the log cannot be written (SD card missing? full?)
+    dspPos(6, dH - 14);
+    if (logFull) { sprintf(t, "LOG FULL - %d KB free", fsInfo(1)); }
+    else if (logErr > 0) { sprintf(t, "LOG ERROR x%d - SD card? (%d rows)", logErr, logLines); }
+    else { sprintf(t, "log %d rows, file %d, %d KB free", logLines, logNo, fsInfo(1)); }
+    dspPad(40);
+    dspDraw(t);
+    dspPad(0);
+    dspText("[D1]");
+    dspUpdate();
+}
+
 void EverySecond() {
+    alertCheck();
+    dispDraw();
+    if (logOn && tasm_uptime % 30 == 7) { logSpace(); }
     if (logOn == 0 || st != 2) { return; }
+    if (logFull) { logErr++; return; }
     char ts[24];
     char path[24];
     char t[16];
     timeStamp(ts);
-    sprintf(path, "/obd_%d.csv", boots);
+    sprintf(path, "/obd_%d.csv", logNo);
     int f = fileOpen(path, 2);
     if (f < 0) { logErr++; return; }
     if (hdrDone == 0) {
         strcpy(lb, "uptime_s,time,rpm,speed_kmh,coolant_C,load_pct,throttle_pct,map_kpa,intake_C,volt_mV,oil_C,fuel_pct,ambient_C,fuel_rate_cL_h,hybbat_pct,soc_pct,pack_dA,pack_dV,tmax_C,tmin_C,cellmax_mV,cellmin_mV,power_W\n");
         fileWrite(f, lb, strlen(lb));
+        logBytes += strlen(lb);
         hdrDone = 1;
     }
     sprintf(lb, "%d,%s", tasm_uptime, ts);
@@ -966,6 +1216,7 @@ void EverySecond() {
     }
     strcat(lb, "\n");
     fileWrite(f, lb, strlen(lb));
+    logBytes += strlen(lb);
     fileClose(f);
     logLines++;
 }
@@ -1028,7 +1279,7 @@ void WebCall() {
         else { sprintf(wb, "{s}Fault codes{m}%s{e}", m1); }
         webSend(wb);
     }
-    sprintf(wb, "{s}Log{m}%d rows, %d errors, /obd_%d.csv{e}", logLines, logErr, boots);
+    sprintf(wb, "{s}Log{m}%d rows, %d errors, /obd_%d.csv, %d KB free, %d old files removed{e}", logLines, logErr, logNo, fsInfo(1), wrapN);
     webSend(wb);
     webToggle(logOn, "Logging on|Logging off");
     webSend("<button onclick=\"fetch('/cm?cmnd=OBD%20DTC')\">Read fault codes</button> ");
@@ -1077,6 +1328,19 @@ void Command(char c[]) {
         rqPhase = 0;
         wantRq = 1;
         responseCmnd("raw request queued, see /obd_raw.txt");
+    } else if (strFind(c2, "ALERT") == 0) {
+        if (strlen(c2) > 6 && c2[6] == 84) { alertQ = A_MIL; responseCmnd("test alert queued"); }
+        else {
+            alertMode = (strlen(c2) > 6) ? c2[6] - 48 : 1;
+            if (alertMode < 0 || alertMode > 2) { alertMode = 0; }
+            aSaid = 0;
+            if (alertMode == 0) { responseCmnd("alerts off"); }
+            else if (alertMode == 1) { responseCmnd("alerts: spoken"); }
+            else { responseCmnd("alerts: tone /alarm.mp3"); }
+        }
+    } else if (strFind(c2, "DISPLAY") == 0) {
+        if (strlen(c2) > 8 && c2[8] == 48) { dispOff = 1; dspClear(); responseCmnd("display off"); }
+        else { dispOff = 0; dLayout = -1; dKey = -1; responseCmnd("display on (if the device has one)"); }
     } else if (strFind(c2, "SIM ") == 0) {
         if (c2[4] == 48) {
             simSet = 2;
@@ -1120,6 +1384,8 @@ void CleanUp() {
 
 int main() {
     boots++;
+    if (logNo == 0) { logNo = boots; } else { logNo++; }
+    if (logOld == 0) { logOld = 1; }
     if (first == 0) { first = 1; logOn = 1; }
     if (evInit == 0) { evInit = 1; evOn = EV_DEFAULT; }
     pid[0] = 0x0C; pid[1] = 0x0D; pid[2] = 0x05; pid[3] = 0x04;
