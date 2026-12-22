@@ -211,7 +211,27 @@ MODULE_PART picopal_double picopal_fabs(const picopal_double a) { return PICO_FA
 MODULE_PART picopal_double picopal_quick_exp(const picopal_double y) { return PICO_EXPF(y); }
 
 // the engine's own exp hook (esp_picotts.c defines it for the firmware build)
+#if defined(__riscv) && !defined(__riscv_flen)
 MODULE_PART picoos_double picoos_quick_exp(const picoos_double y) { return PICO_EXPF(y); }
+#else
+// env_spec calls this 129 times per 4 ms frame; the firmware's expf takes about 700 cycles there.
+// 2^(y * log2 e) = 2^i * 2^f, f in [0,1) by a polynomial of degree 5 (relative error below 3e-7)
+MODULE_PART picoos_double picoos_quick_exp(const picoos_double y) {
+  float t = y * 1.44269504f;
+  int32_t i = (int32_t)t;
+  if (t < (float)i) { i--; }
+  if (i < -126) { return 0.0f; }
+  if (i > 127) { i = 127; }
+  float f = t - (float)i;
+  float p = 1.0f + f * (0.69314757f + f * (0.24020719f + f * (0.05565705f + f * (0.00919939f + f * 0.00178837f))));
+  return __builtin_bit_cast(float, __builtin_bit_cast(int32_t, p) + (i << 23));
+}
+#endif
+
+// position of the highest set bit, 1 based, x > 0 (at most 31 like the original compare cascade)
+#if defined(__XTENSA__) || defined(PICOTTS_HOST_TEST)
+#define PICO_BITLEN(x)  ((uint32_t)(x) >= 0x40000000u ? 31 : 32 - __builtin_clz((uint32_t)(x)))
+#endif
 
 // ---- file access: the plugin never opens files (voices arrive as memory blocks) --------------
 MODULE_PART picopal_char picopal_eol(void) { return '\n'; }

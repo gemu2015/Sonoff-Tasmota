@@ -56,6 +56,25 @@ sentences on the device and compare the sample count in the log (`PTT: utterance
 | Achtung, die Haustür ist offen. | 43136 |
 | Wie spät ist es? | 26816 |
 
+## Speed on a classic ESP32 (22.12.2026, M5Stack Core2, 240 MHz)
+
+Engine time per second of speech, reference sentence of 63104 samples:
+
+| Flash | old plugin | compact transforms (`../picotts_fastdsp.h`) |
+|---|---|---|
+| dio / 40 MHz | 1.36 - 1.40 | 0.73 |
+| qio / 80 MHz | 0.72 | 0.50 |
+
+The time went into fetching CODE, not into arithmetic or PSRAM data: one flash cache line costs 961 cycles at dio/40
+(297 at qio/80), and the unrolled FFT (14 KB) was evicted between two frames. One `rdft` took 48 000 cycles from a
+warm cache, 249 000 in the running engine. Changed: `picofftsg.c` replaced by small loops, the cosine transform is a
+direct sum over the 25 non-zero inputs, own `exp`, bit width by `nsau` in picocep. The flash clock is fixed at build
+time (`board_build.f_flash`, `board_build.flash_mode`), patching the image header does not change it.
+
+DC offset, an old engine bug: `env_spec` never wrote bin 0 of unvoiced frames, so an offset of up to 21000 lay under
+the speech and the pauses (rms 10571 instead of 3188 for the reference sentence). Fixed in the generator's `EDITS`;
+the untouched library, used by firmware with `-DTINYC_TTS`, still has it.
+
 ## Traps met on the way
 
 * PlatformIO builds every `.c` under `tasmota/Plugins/` into the firmware: host programs there must be guarded.

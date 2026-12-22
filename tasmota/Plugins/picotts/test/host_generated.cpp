@@ -37,6 +37,7 @@ static float h_expf(float x) { return expf(x); }
 typedef struct {
   uint32_t strs[PICO_STR_WORDS];
   void *sys, *rta, *rsg, *eng;
+  int32_t sin_tab[320];
   uint32_t dbg[2048]; uint32_t ndbg, rd;
 } MODULE_MEMORY;
 
@@ -57,6 +58,7 @@ static ModTable *gettbl(void) { return &g_tbl; }
 #include "picotts/engine/picoos.h"
 #include "picotts/engine/picorsrc.h"
 #include "picotts/engine/picotts_plugin_pal.h"
+#include "picotts/picotts_fastdsp.h"
 #include "picotts/engine/picotts_engine_c.h"
 
 static const uint32_t blob[PICO_STR_WORDS] = { PICO_STR_BLOB_INIT };
@@ -88,6 +90,7 @@ int main(int argc, char **argv) {
   jt_tab[205] = (jt_fn)h_sinf;  jt_tab[206] = (jt_fn)h_cosf;
   jt_tab[208] = (jt_fn)h_sqrtf; jt_tab[215] = (jt_fn)h_expf;
   memcpy(g_mem.strs, blob, sizeof(blob));
+  { static const uint32_t q[65] = { PICO_SIN_QUARTER_INIT }; memcpy(g_mem.sin_tab, q, sizeof(q)); pico_sin_expand(g_mem.sin_tab); }
 
   size_t tasz, sgsz;
   uint8_t *ta = slurp(argv[1], &tasz), *sg = slurp(argv[2], &sgsz);

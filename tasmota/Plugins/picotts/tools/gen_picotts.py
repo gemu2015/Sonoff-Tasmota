@@ -34,8 +34,9 @@ OUT_INC = os.path.join(PLUG, "engine")
 OUT_SRC = os.path.join(PLUG, "engine")
 
 # engine files in link order; picopal.c is replaced by picotts_plugin_pal.h, picodbg.c is debug only,
-# picorsrc.c is pulled in through esp_picorsrc.c exactly like upstream does
-SKIP = {"picopal.c", "picodbg.c", "picorsrc.c"}
+# picorsrc.c is pulled in through esp_picorsrc.c exactly like upstream does; picofftsg.c is replaced by the
+# compact transforms of picotts_fastdsp.h
+SKIP = {"picopal.c", "picodbg.c", "picorsrc.c", "picofftsg.c"}
 
 # static helpers that exist in two files (a unity build has ONE namespace)
 RENAMES = {
@@ -58,6 +59,14 @@ EDITS = [
     ("picosig2.c", "E = (E > 5) ? 9 : (E > 1) ? 2 * E - 1 : E;", "E = (E > 5) ? (picoos_single)9 : (E > 1) ? 2 * E - 1 : E;"),
     # a function-local static counter that only feeds a debug message
     ("picosig.c", "static int nFrame = 0;", "int nFrame = 0;"),
+    # bit width by CPU instruction instead of a cascade of up to 5 compares and branches per operand
+    ("picocep.c", "#define picocep_highestBitU(x) (x==0?0:picocep_highestBitNZ(x))",
+     "#ifdef PICO_BITLEN\n#undef picocep_highestBitNZ\n#define picocep_highestBitNZ(x) PICO_BITLEN(x)\n#endif\n"
+     "#define picocep_highestBitU(x) (x==0?0:picocep_highestBitNZ(x))"),
+    # unvoiced frames never wrote bin 0, so the DC term of the impulse response was whatever the buffer held:
+    # an offset of up to 21000 under the speech and in the pauses, different from run to run
+    ("picosig2.c", "        co = sig_inObj->outCosTbl + 1;\n        so = sig_inObj->outSinTbl + 1;\n",
+     "        Fr[0] = Fi[0] = 0;\n        co = sig_inObj->outCosTbl + 1;\n        so = sig_inObj->outSinTbl + 1;\n"),
     # C++ does not increment enums
     ("picotok.c", "for (mId = MIDummyStart; mId <= MIDummyEnd; mId++) {",
                   "for (mId = MIDummyStart; mId <= MIDummyEnd; mId = (MarkupId)(mId + 1)) {"),
@@ -76,8 +85,6 @@ EDITS = [
 # computes these in double; single precision is enough for speech (tested on the host, README).
 # (file, regex, replacement, expected number of matches)
 FLOAT_EDITS = [
-    ("picofftsg.c", r"return \(picoos_single\)sqrt\(\(double\)E/16\.0\)/m2;",
-     "return PICO_FDIV((picoos_single)PICO_SQRTF(PICO_FDIV((float)E, 16.0f)), m2);", 1),
     ("picopam.c", r"lfz = \(picoos_single\) lfum / \(picoos_single\) lfivar;",
      "lfz = PICO_FDIV((picoos_single) lfum, (picoos_single) lfivar);", 1),
     ("picopam.c", r"f0avg /= \(picoos_single\) numstates;",

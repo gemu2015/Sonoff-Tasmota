@@ -61,6 +61,7 @@ typedef struct {
   void       *rta;            // pico_Resource (text analysis)
   void       *rsg;            // pico_Resource (signal generation)
   void       *eng;            // pico_Engine
+  int32_t     sin_tab[320];   // picotts_fastdsp.h (PICO_SIN_LEN)
   uint32_t    dbg[PICO_DBG_WORDS];   // PICO_TRACE log (debug aid, read with blibtest picotts_pv)
   uint32_t    ndbg, rd;
 } MODULE_MEMORY;
@@ -105,6 +106,7 @@ MODULE_PART int32_t mod_func_execute(uint32_t sel);
 #include "picotts/engine/picoos.h"
 #include "picotts/engine/picorsrc.h"
 #include "picotts/engine/picotts_plugin_pal.h"
+#include "picotts/picotts_fastdsp.h"
 #include "picotts/engine/picotts_engine_c.h"
 
 // ---- exported API --------------------------------------------------------------------------
@@ -253,6 +255,13 @@ int32_t mod_func_execute(uint32_t sel) {
     for (uint32_t i = 0; i < PICO_STR_WORDS; i++) {
       mem->strs[i] = sb[i];
     }
+    // sine table of the transforms: first quarter from the module, the rest by symmetry
+    static const uint32_t quarter[65] PROGMEM = { PICO_SIN_QUARTER_INIT };
+    sb = (const volatile uint32_t *)((const uint8_t *)quarter + EXEC_OFFSET);
+    for (uint32_t i = 0; i < 65; i++) {
+      mem->sin_tab[i] = (int32_t)sb[i];
+    }
+    pico_sin_expand(mem->sin_tab);
     initialized = 1;
     return 1;
   }
