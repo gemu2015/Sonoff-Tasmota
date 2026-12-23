@@ -2379,7 +2379,89 @@ int main() {
         ]);
         const HL_BOOLS = new Set(['true', 'false']);
 
-        function highlightSyntax(code) {
+        // Find out which variables are text (char arrays) and which are numbers, so the
+        // editor can draw them like string and number literals. This is a light scan,
+        // not the parser: it has to cope with half-typed code. Returns a function
+        // (position, word) -> 's' text, 'n' number, '' unknown (structs, names from an
+        // #include, typos).
+        function collectVarTypes(code) {
+            const blank = m => m.replace(/[^\n]/g, ' ');
+            // same length as code; comments blank, literals reduced to their quotes
+            const src = code.replace(/\/\/[^\n]*|\/\*[^]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?/g,
+                m => m[0] === '/' ? blank(m) : m[0] + blank(m.slice(1)));
+            const globals = new Map(), fields = new Map(), at = new Map();
+            for (const m of src.matchAll(/^[ \t]*#[ \t]*define[ \t]+(\w+)[ \t]+(["']|[-(\s]*\.?\d)/gm))
+                globals.set(m[1], m[2] === '"' ? 's' : 'n');
+            const text = src.replace(/^[ \t]*#(?:[^\n]*\\\n)*[^\n]*/gm, blank);
+
+            const tokens = [...text.matchAll(/[A-Za-z_]\w*|->|\S/g)];
+            const scopes = [{ vars: globals }];     // innermost last
+            let params = new Map();                 // of the function whose '{' is still to come
+            let depth = 0, init = 0;                // open ( and [; open braces of an initialiser
+            let decl = null, body = '';             // declaration being read; 'struct' / 'enum' before its '{'
+            const isWord = t => t !== undefined && /^[A-Za-z_]/.test(t);
+            const aliases = new Map();              // typedef names of plain types
+            let alias = false;
+            const isType = t => HL_TYPES.has(t) || aliases.has(t);
+
+            for (let k = 0; k < tokens.length; k++) {
+                const t = tokens[k][0], prev = k ? tokens[k - 1][0] : '', next = tokens[k + 1] ? tokens[k + 1][0] : '';
+                const scope = scopes[scopes.length - 1];
+                if (t === '(' || t === '[') depth++;
+                else if (t === ')' || t === ']') {
+                    depth = Math.max(0, depth - 1);
+                    body = '';
+                    if (decl && depth < decl.depth) decl = null;
+                }
+                else if (t === '{') {
+                    if (init || prev === '=') init++;
+                    else {
+                        alias = false;
+                        scopes.push({ vars: body === 'struct' ? fields : body === 'enum' ? globals : params, body });
+                        params = new Map(); decl = null; body = ''; depth = 0;
+                    }
+                }
+                else if (t === '}') {
+                    if (init) init--;
+                    else { if (scopes.length > 1) scopes.pop(); decl = null; depth = 0; }
+                }
+                else if (t === ';') {
+                    decl = null; init = 0; body = ''; alias = false;
+                    if (!depth) params = new Map();
+                }
+                else if (t === ',') { if (decl && depth === decl.depth && !init) decl.name = true; }
+                else if (t === 'struct' || t === 'enum') body = t;
+                else if (t === 'typedef') alias = true;
+                else if (isType(t)) decl = { type: aliases.get(t) || t, depth, name: true };
+                else if (isWord(t) && !HL_KEYWORDS.has(t) && !HL_BOOLS.has(t)) {
+                    const member = prev === '.' || prev === '->';
+                    if (scope.body === 'enum' && (prev === '{' || prev === ',')) globals.set(t, 'n');
+                    // `struct Point p` or `Point p`: a type we do not know, so no colour for p
+                    else if (!decl && !member && isWord(next) && !HL_KEYWORDS.has(next) && !isType(next)) {
+                        decl = { type: body === 'enum' ? 'int' : '', depth, name: true };
+                        continue;
+                    }
+                    else if (decl && decl.name && next === '(') decl = null;        // a function
+                    else if (decl && decl.name && alias) { aliases.set(t, decl.type); decl = null; }
+                    else if (decl && decl.name) {
+                        const v = !decl.type ? '' : decl.type === 'char' && (next === '[' || prev === '*') ? 's' : 'n';
+                        const vars = scopes.length === 1 && depth ? params : scope.vars;
+                        // two structs may use one field name for different types: then no colour
+                        vars.set(t, vars === fields && fields.has(t) && fields.get(t) !== v ? '' : v);
+                        decl.name = false;
+                    }
+                    // names of an outer function level are looked up at the end: a global may be declared further down
+                    if (member) at.set(tokens[k].index, fields.get(t) || '');
+                    else for (let n = scopes.length - 1; n >= 0; n--) {
+                        const vars = n ? scopes[n].vars : params;
+                        if (vars.has(t) && vars !== globals) { at.set(tokens[k].index, vars.get(t)); break; }
+                    }
+                }
+            }
+            return (pos, word) => at.has(pos) ? at.get(pos) : globals.get(word) || '';
+        }
+
+        function highlightSyntax(code, varType) {
             function esc(s) {
                 return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             }
@@ -2464,7 +2546,8 @@ int main() {
                     } else if (end < len && code[end] === '(') {
                         result.push(`<span style="color:var(--blue)">${esc(word)}</span>`);
                     } else {
-                        result.push(esc(word));
+                        const v = varType ? varType(i, word) : '';
+                        result.push(v ? `<span style="color:var(--${v === 's' ? 'green' : 'peach'})">${esc(word)}</span>` : esc(word));
                     }
                     i = end;
                     continue;
@@ -2478,7 +2561,7 @@ int main() {
 
         function updateHighlight() {
             const code = document.getElementById('editor').value;
-            let html = highlightSyntax(code);
+            let html = highlightSyntax(code, collectVarTypes(code));
             // Overlay find matches if active
             if (findQuery && findMatches.length > 0) {
                 html = overlayFindMatches(code, html);
