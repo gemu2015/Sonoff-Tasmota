@@ -62,6 +62,8 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ## Unreleased
 
+- ⚠️ **Release images no longer contain built-in versions of the engines that exist as plugins** (Matter, PicoTTS, I2S audio). `tinyc32s3-matter.bin` is dropped: S3 users with Matter move to `tinyc32s3.bin` + `MATTERF_32.bin`; `docs/MATTER_PLUGIN.md` describes how to take the pairing along. The SML driver stays built in.
+- ⚠️ **`tinyc32-p4-full`: speech now comes from the `PICOTTS_32r.bin` plugin**, the engine is no longer built in (142 KB smaller). A P4 that speaks (`I2STTS`) needs the plugin after this update; the voice files stay the same. Tested on a P4 (8 reference sentences, 0.25 s of computing per second of speech). The plugin also has no DC offset under the speech, the built-in engine did. See `docs/PICOTTS_PLUGIN.md`.
 - **`webOn` pages also on port 82 (ESP32), and 10 instead of 7 endpoints** (Andreas, for the SMGW reader). An unknown address on port 82 is looked up in the `webOn` table and answered by the same handler as on port 80, so programs that poll no longer compete with the browser for port 80; scripts need no change. `TC_MAX_WEB_HANDLERS` is 10 now; a compile-time check ties the number to the list of handler functions.
 
 ## 1.6.90 — 2026-12-21

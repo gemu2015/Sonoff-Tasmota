@@ -7,14 +7,14 @@ out, because it costs about 33 KB of RAM on every device — including all the d
 that never use Matter (measured on the S3: 33.5 KB of static RAM and 48 KB of flash).
 If you want Matter on one of them, you load it as a plugin (`MATTERF`). Scripts,
 pairing and the `/mt` page are the same as with the built-in engine. Up to 1.6.80 the
-S3 had the engine built in; that build is still released as `tinyc32s3-matter`.
+S3 had the engine built in, up to 1.6.90 that build was released as `tinyc32s3-matter`.
+Since then no release firmware has Matter built in.
 
 ## Which firmware, which file
 
 | Firmware (testing release) | Matter | Plugin file |
 |---|---|---|
 | `tinyc32s3` | **plugin only** (since 1.6.81); its factory image has the plugin partition already | `MATTERF_32.bin` |
-| `tinyc32s3-matter` | built in — the plugin is optional; when loaded, it is used instead | `MATTERF_32.bin` |
 | `tinyc32c3`, `tinyc32c6`, `tinyc32-p4-full` | **plugin only** | `MATTERF_32r.bin` |
 | `tinyc32-4M-plain`, `tinyc8266-4M` | not available | — |
 
@@ -26,11 +26,18 @@ rejected when you upload it.
 Own builds: `-DTINYC_MATTER -DUSE_MATTER_C_PLUGIN_ONLY` gives the same
 plugin-only firmware; `-DTINYC_MATTER` alone keeps the built-in engine.
 
-⚠️ **You run Matter on an ESP32-S3 and update over the air?** Flash `tinyc32s3-matter.bin`:
-Matter stays built in and nothing else changes. `tinyc32s3.bin` over the air leaves
-you without Matter until the plugin partition exists (step 1 below, it formats the
-file system) and the plugin is loaded. A fresh install with `tinyc32s3.factory.bin`
-already has the partition (256 KB, the S3 table `app3904k_fs11328k`): skip step 1.
+⚠️ **You run Matter on an ESP32-S3 with the built-in engine (`tinyc32s3-matter`)?** You can change without
+pairing again if you take the pairing file `/mtr_fab` along:
+
+1. Download all files (*Manage File System*), including `/mtr_fab`. ⚠️ It holds the keys of the pairing: do not
+   pass it on, and restore it to the **same** device only.
+2. Flash `tinyc32s3.bin` over the air. From here Matter is off until the plugin runs.
+3. Step 1 below (`chkpt a`, formats the file system), then upload all files again.
+4. Step 2 below: upload `MATTERF_32.bin`, tick autostart, restart.
+
+Done this way on a C6, the Apple Home pairing was kept; not tried on an S3 yet. If it fails, remove the device in the
+controller app and pair again. A fresh install with `tinyc32s3.factory.bin` already has the partition (256 KB, the S3 table
+`app3904k_fs11328k`): skip step 1.
 
 ## Before you start
 
@@ -130,7 +137,7 @@ tens of milliseconds.
   from the plugin page), or the 🔥 icon on the plugin page; then upload the new
   file (step 2) and restart. The pairing lives in the file system and is kept.
 - **Remove:** as above, without uploading a new file. After the restart Matter
-  is off on C3/C6/P4; the S3 falls back to its built-in engine.
+  is off.
 - **Give back the partition:** `chkpt r`. This formats the file system again
   (firmware 1.6.69 or newer only, see above).
 
@@ -141,7 +148,7 @@ tens of milliseconds.
 | No **Plugins directory** button | No plugin partition — step 1 is missing; or the firmware has no plugin support (`tinyc32-4M-plain`, ESP8266). Log: `Plugins: Partition not found`. |
 | Log: `MTR: no Matter plugin (MATTERF) - this firmware has no built-in Matter` | Plugin not uploaded, or no restart after the upload. |
 | Matter works after one restart and not after another, or the plugin shows no RAM | Autostart is not ticked (step 2.4): without it the plugin is only started when a script starts Matter, and on a device without PSRAM the 71 KB block may be gone by then. |
-| Log: `MTR: using the built-in Matter` on the S3 | No plugin loaded — fine if intended, the S3 has the engine built in. |
+| Log: `MTR: using the built-in Matter` on the S3 | An older firmware (`tinyc32s3-matter`, up to 1.6.90) or an own build with the engine built in, and no plugin loaded. |
 | Upload refused | Wrong file for the CPU (`_32` vs `_32r`), or the partition is full (other plugins — use `chkpt a2`). |
 | Matter was paired and is gone | Step 1 formats the file system and with it `/mtr_fab`. Remove the device in the controller app and pair again. |
 | Home app says "No response", or commands arrive late or never, although the web page opens | Wi-Fi power saving: step 4 (`SetOption127 1`, `Sleep 0`, restart). The option only works after the restart. |

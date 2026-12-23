@@ -7,14 +7,14 @@ weg, weil sie auf jedem Gerät rund 33 KB RAM kostet — auch auf allen Geräten
 Matter nie benutzen (auf dem S3 gemessen: 33,5 KB statisches RAM und 48 KB Flash).
 Wer Matter dort haben möchte, lädt es als Plugin (`MATTERF`). Skripte, Kopplung und
 die Seite `/mt` sind dieselben wie mit der eingebauten Engine. Bis 1.6.80 hatte der
-S3 die Engine fest eingebaut; dieser Bau erscheint weiter als `tinyc32s3-matter`.
+S3 die Engine fest eingebaut, bis 1.6.90 gab es diesen Bau noch als `tinyc32s3-matter`.
+Seitdem hat keine Release-Firmware Matter mehr eingebaut.
 
 ## Welche Firmware, welche Datei
 
 | Firmware (Testing-Release) | Matter | Plugin-Datei |
 |---|---|---|
 | `tinyc32s3` | **nur als Plugin** (seit 1.6.81); sein Factory-Image hat die Plugin-Partition schon | `MATTERF_32.bin` |
-| `tinyc32s3-matter` | eingebaut — das Plugin ist freiwillig; ist es geladen, wird es statt der eingebauten Engine benutzt | `MATTERF_32.bin` |
 | `tinyc32c3`, `tinyc32c6`, `tinyc32-p4-full` | **nur als Plugin** | `MATTERF_32r.bin` |
 | `tinyc32-4M-plain`, `tinyc8266-4M` | nicht verfügbar | — |
 
@@ -26,12 +26,18 @@ wird beim Hochladen abgewiesen.
 Eigene Bauten: `-DTINYC_MATTER -DUSE_MATTER_C_PLUGIN_ONLY` ergibt dieselbe
 Nur-Plugin-Firmware; `-DTINYC_MATTER` allein behält die eingebaute Engine.
 
-⚠️ **Du betreibst Matter auf einem ESP32-S3 und aktualisierst per OTA?** Flashe
-`tinyc32s3-matter.bin`: Matter bleibt eingebaut, sonst ändert sich nichts.
-`tinyc32s3.bin` per OTA lässt Dich ohne Matter zurück, bis die Plugin-Partition
-existiert (Schritt 1 unten, formatiert das Dateisystem) und das Plugin geladen ist.
-Eine Neuinstallation mit `tinyc32s3.factory.bin` hat die Partition schon (256 KB,
-die S3-Tabelle `app3904k_fs11328k`): Schritt 1 entfällt.
+⚠️ **Du betreibst Matter auf einem ESP32-S3 mit eingebauter Engine (`tinyc32s3-matter`)?** Der Umstieg geht
+ohne neues Koppeln, wenn Du die Kopplungsdatei `/mtr_fab` mitnimmst:
+
+1. Alle Dateien herunterladen (*Dateisystem verwalten*), auch `/mtr_fab`. ⚠️ Darin stehen die Schlüssel der
+   Kopplung: nicht weitergeben, und nur auf **dasselbe** Gerät zurückspielen.
+2. `tinyc32s3.bin` per OTA flashen. Ab hier ist Matter aus, bis das Plugin läuft.
+3. Schritt 1 unten (`chkpt a`, formatiert das Dateisystem), dann alle Dateien zurückspielen.
+4. Schritt 2 unten: `MATTERF_32.bin` hochladen, Autostart anhaken, neu starten.
+
+So auf einem C6 gemacht, die Apple-Home-Kopplung blieb erhalten; auf einem S3 noch nicht ausprobiert. Klappt es
+nicht, das Gerät in der Steuer-App entfernen und neu koppeln. Eine Neuinstallation mit `tinyc32s3.factory.bin` hat die
+Partition schon (256 KB, die S3-Tabelle `app3904k_fs11328k`): Schritt 1 entfällt.
 
 ## Vorher wissen
 
@@ -132,8 +138,7 @@ in wenigen zehn Millisekunden zeigen.
   von der Plugin-Seite) oder das 🔥-Symbol auf der Plugin-Seite; danach die neue
   Datei hochladen (Schritt 2) und neu starten. Die Kopplung liegt im
   Dateisystem und bleibt erhalten.
-- **Entfernen:** wie oben, nur ohne neue Datei. Nach dem Neustart ist Matter auf
-  C3/C6/P4 aus; der S3 nimmt wieder seine eingebaute Engine.
+- **Entfernen:** wie oben, nur ohne neue Datei. Nach dem Neustart ist Matter aus.
 - **Partition zurückgeben:** `chkpt r`. Das formatiert das Dateisystem erneut
   (nur mit Firmware 1.6.69 oder neuer, siehe oben).
 
@@ -144,7 +149,7 @@ in wenigen zehn Millisekunden zeigen.
 | Kein Knopf **Plugins directory** | Keine Plugin-Partition — Schritt 1 fehlt; oder die Firmware kann keine Plugins (`tinyc32-4M-plain`, ESP8266). Log: `Plugins: Partition not found`. |
 | Log: `MTR: no Matter plugin (MATTERF) - this firmware has no built-in Matter` | Plugin nicht hochgeladen, oder nach dem Hochladen nicht neu gestartet. |
 | Matter geht nach einem Neustart und nach dem nächsten nicht, oder das Plugin zeigt kein RAM | Autostart nicht angehakt (Schritt 2.4): ohne ihn wird das Plugin erst gestartet, wenn ein Skript Matter startet, und auf einem Gerät ohne PSRAM ist der 71-KB-Block dann womöglich schon zerstückelt. |
-| Log: `MTR: using the built-in Matter` auf dem S3 | Kein Plugin geladen — in Ordnung, wenn so gewollt, der S3 hat die Engine eingebaut. |
+| Log: `MTR: using the built-in Matter` auf dem S3 | Eine ältere Firmware (`tinyc32s3-matter`, bis 1.6.90) oder ein eigener Bau mit eingebauter Engine, und kein Plugin geladen. |
 | Hochladen abgewiesen | Falsche Datei für die CPU (`_32` statt `_32r` oder umgekehrt), oder die Partition ist voll (weitere Plugins — `chkpt a2` nehmen). |
 | Matter war gekoppelt und ist weg | Schritt 1 formatiert das Dateisystem und damit `/mtr_fab`. Das Gerät in der Steuer-App entfernen und neu koppeln. |
 | Home-App meldet „Keine Antwort“, oder Befehle kommen spät oder gar nicht an, obwohl die Weboberfläche aufgeht | WLAN-Energiesparen: Schritt 4 (`SetOption127 1`, `Sleep 0`, Neustart). Die Option wirkt erst nach dem Neustart. |

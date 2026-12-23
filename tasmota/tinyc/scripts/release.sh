@@ -58,7 +58,6 @@ STD_TARGETS=(
   #                # ~2 KB as of 1.6.58); not shippable on the 4M WROVER until
   #                # something big moves out of DRAM. Re-enable when it links.
   tinyc32s3-plugin # ESP32-S3 16MB flash, Matter as plugin only (ships as tinyc32s3.bin, see asset_name); camera + LVGL + USB host with hub support
-  tinyc32s3        # the same with Matter built in (ships as tinyc32s3-matter.bin, see asset_name)
   tinyc32c3        # ESP32-C3           (Matter as plugin only)
   tinyc32c6        # ESP32-C6           (Matter as plugin only)
   tinyc32-p4-full  # ESP32-P4 16MB+PSRAM — FULL: DSI display + LVGL, MIPI camera, audio; Matter as plugin only
@@ -78,13 +77,12 @@ pio_cmd() {
   esac
 }
 
-# Build environment -> name of the shipped file. The plugin-only S3 build is THE tinyc32s3 for the testers (1.6.81: the built-in
-# Matter engine costs ~33 KB of static RAM on every S3); the one with Matter built in keeps its environment name tinyc32s3 locally
-# (other local environments extend it) and ships as tinyc32s3-matter.
+# Build environment -> name of the shipped file. No release image has an engine built in that exists as a plugin (Matter, PicoTTS, I2S audio;
+# 23.12.2026). The local environment tinyc32s3 still has Matter built in (other local environments extend it) and is NOT released.
 asset_name() {
   case "$1" in
     tinyc32s3-plugin) echo tinyc32s3 ;;
-    tinyc32s3)        echo tinyc32s3-matter ;;
+    tinyc32s3)        die "tinyc32s3 has Matter built in, release tinyc32s3-plugin" ;;
     *)                echo "$1" ;;
   esac
 }
@@ -285,16 +283,15 @@ for env in "${STD_TARGETS[@]}"; do
   fi
 done
 
-# Matter as a plugin (1.6.70): only the S3 build has the engine built in (it
-# costs ~33 KB of static RAM on every device, used or not); C3/C6/P4 load
+# Matter only as a plugin, in every image (the engine costs ~33 KB of static RAM, used or not): S3/C3/C6/P4 load
 # MATTERF. _32 = Xtensa (S3), _32r = RISC-V (C3, C6 and P4 — the P4 accepts the
 # soft-float module). Built by tasmota/Plugins/build_plugin.py, audited there.
 PLUGIN_DIR="$FW_DIR/Plugins/ESP32"
 # I2SAUDIO_32 is the audio plugin (module 42: audioPlay/audioSay/i2s*, mic level). In this
 # firmware the built-in I2S audio is OFF (USE_BINPLUGINS), so audio I/O needs this plugin.
-# PICOTTS_32 is the text-to-speech engine (SVOX Pico) as a plugin: spoken text (I2STTS) needs it unless the
+# PICOTTS_32 / _32r (P4, S31) is the text-to-speech engine (SVOX Pico) as a plugin: spoken text (I2STTS) needs it unless the
 # firmware was built with -DTINYC_TTS. Docs: docs/PICOTTS_PLUGIN.md.
-for plg in TENSILICA/MATTERF_32.bin RISC/MATTERF_32r.bin TENSILICA/I2SAUDIO_32.bin TENSILICA/PICOTTS_32.bin; do
+for plg in TENSILICA/MATTERF_32.bin RISC/MATTERF_32r.bin TENSILICA/I2SAUDIO_32.bin TENSILICA/PICOTTS_32.bin RISC/PICOTTS_32r.bin; do
   [[ -f "$PLUGIN_DIR/$plg" ]] || $DRY_RUN \
     || die "Missing $PLUGIN_DIR/$plg — build it: python3 tasmota/Plugins/build_plugin.py --plugin USE_MATTER_FULL_MOD --cpu esp32 / esp32_riscv"
   run "cp '$PLUGIN_DIR/$plg' '$STAGE_DIR/'"
@@ -374,7 +371,6 @@ cat > "$COMBINED_NOTES" <<HEADER
 |------|-------------|
 | \`tinyc32-4M-plain.bin\` / \`.factory.bin\` | ESP32 4MB classic WROOM — plain (no Matter / no camera) |
 | \`tinyc32s3.bin\` / \`.factory.bin\` | ESP32-S3 — Matter as a **plugin** (about 33 KB more RAM) + camera + **LVGL** GUI + **USB host** on the OTG socket (flash drive as \`/usb\`, USB audio stick, FTDI, behind a hub; see \`USB_HOST.md\`). Partition table with the \`custom\` plugin partition |
-| \`tinyc32s3-matter.bin\` / \`.factory.bin\` | The same ESP32-S3 build with **Matter built in**. Flash this one over the air if you already run Matter on an S3 |
 | \`tinyc32c3.bin\` / \`.factory.bin\` | ESP32-C3 — Matter as plugin |
 | \`tinyc32c6.bin\` / \`.factory.bin\` | ESP32-C6 — Matter as plugin |
 | \`tinyc32-p4-full.bin\` / \`.factory.bin\` | ESP32-P4 16MB+PSRAM — **FULL**: DSI display + **LVGL**, MIPI camera, audio; Matter as plugin |
@@ -385,9 +381,10 @@ cat > "$COMBINED_NOTES" <<HEADER
 | \`tinyc32s31.bin\` / \`.factory.bin\` | **ESP32-S31** (16 MB flash + OPI PSRAM, 320 MHz), first test image: ES8389 audio codec (plugin \`I2SAUDIO_32r.bin\`), USB flash drive as \`/usb\`, SD card, BLE; no camera yet. The layout has no plugin partition: run \`chkpt a4\` once before loading the plugin |
 | \`EEBUS_ETHERNET.md\`, \`steuerbox.html\`, \`steuve.html\`, \`xdrv_128_eebus_steuve.md\` | Guide (EN/DE), the two pages, SteuVE description |
 | \`MATTERF_32.bin\` / \`MATTERF_32r.bin\` | Matter plugin — \`_32\` for the S3, \`_32r\` for C3 / C6 / P4 |
-| \`I2SAUDIO_32r.bin\` | Audio plugin for the ESP32-S31 (RISC-V, ES8389 codec); same installation as \`I2SAUDIO_32.bin\` |
+| \`I2SAUDIO_32r.bin\` | Audio plugin for the ESP32-S31 (ES8389 codec) and ESP32-P4 (RISC-V); same installation as \`I2SAUDIO_32.bin\` |
 | \`I2SAUDIO_32.bin\` | Audio plugin (S3/ESP32): audio I/O needs it, the built-in I2S audio is off in these builds. Load like the Matter plugin, tick "Autostart plugins at boot" — see tasmota/tinyc/dfrobot/ANLEITUNG.md |
 | \`PICOTTS_32.bin\` | Text-to-speech plugin (S3/ESP32): \`I2STTS\` speaks with it, no special firmware needed. Needs \`I2SAUDIO_32.bin\` and the voice files, see PICOTTS_PLUGIN.md |
+| \`PICOTTS_32r.bin\` | Text-to-speech plugin for the ESP32-P4 and ESP32-S31 (RISC-V). ⚠️ The P4 firmware no longer has the speech engine built in. Needs \`I2SAUDIO_32r.bin\` |
 | \`MATTER_PLUGIN.md\` / \`_DE.md\` | How to install the Matter plugin, EN/DE |
 | \`PICOTTS_PLUGIN.md\` / \`_DE.md\` | How to install the speech plugin, EN/DE |
 | \`espnow_button_esp8266.bin\`, \`ESPNOW_BUTTON_ESP12.md\` / \`_DE.md\` | **ESP-NOW wall button** for a bare ESP-12 (ESP8266, Arduino sketch, not Tasmota): receiver, channel and button code are entered on a web form (config mode, captive portal), one file for every button. Wiring, flashing (\`esptool ... write-flash --flash-mode dout 0x0\`) and first start in the guide. Receiver: \`gm24g_lamp.tc\` |
@@ -397,8 +394,9 @@ cat > "$COMBINED_NOTES" <<HEADER
 
 **Matter** (Apple Home / Google / Alexa): the S3 (\`tinyc32s3.bin\`), C3, C6 and P4
 builds load it as a plugin (\`MATTERF_32.bin\` for the S3, \`MATTERF_32r.bin\` for the
-others) — the built-in engine would cost every device about 33 KB of RAM, used or
-not. \`tinyc32s3-matter.bin\` is the S3 with Matter built in. Installing the plugin
+others), no image has it built in: the engine would cost every device about 33 KB of
+RAM, used or not. ⚠️ \`tinyc32s3-matter.bin\` (S3 with Matter built in) is no longer
+released; \`MATTER_PLUGIN.md\` describes the change without pairing again. Installing the plugin
 formats the file system; follow \`MATTER_PLUGIN.md\` step by step. After that a
 script defines the device (see \`matter_*.tc\` examples); open pairing from the
 \`/mt\` web page (Bind) and add the QR in your controller app.
