@@ -465,8 +465,8 @@ One-liner per group — full signatures in `TinyC_Reference.md §Built-in Functi
     **`Tinyc->slots[0]`** unconditionally: an endpoint registered from slot 1 was reachable but
     invoked slot 0's `WebOn()` — no error, no log. ⭐ Since 03.11.2026 the table entry remembers the
     registering slot (`web_handler_slot[]`) and the program's own number (`web_handler_num[]`,
-    what `webHandler()` returns), so every slot may use `webOn(1, …)`; the table still holds 7
-    endpoints in total (an eighth is dropped with a log line). Tested on .190: `web_handler.tc` in
+    what `webHandler()` returns), so every slot may use `webOn(1, …)`; the table holds 10
+    endpoints in total (7 before 23.12.2026; one more is dropped with a log line). Tested on .190: `web_handler.tc` in
     slot 0 and `filemanager.tc` in slot 1, both `webOn(1, …)`. On older firmware merge the two
     programs via `#include`. Symptom decoder: *"TinyC not ready"* = slot 0 empty/errored;
     *"TinyC busy — reloading in 1 s ..."* = slot 0 loaded but its VM stayed non-halted for

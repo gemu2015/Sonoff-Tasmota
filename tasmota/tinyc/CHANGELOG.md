@@ -60,6 +60,10 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ---
 
+## Unreleased
+
+- **`webOn` pages also on port 82 (ESP32), and 10 instead of 7 endpoints** (Andreas, for the SMGW reader). An unknown address on port 82 is looked up in the `webOn` table and answered by the same handler as on port 80, so programs that poll no longer compete with the browser for port 80; scripts need no change. `TC_MAX_WEB_HANDLERS` is 10 now; a compile-time check ties the number to the list of handler functions.
+
 ## 1.6.90 — 2026-12-21
 
 - ⚠️ **Fix: `tasm_uptime` no longer wraps after 49.7 days** (issue #148, mib1982). It was `millis() / 1000`, which restarts at 0 after 49.7 days and broke every `tasm_uptime - last < limit` check; it now returns `TasmotaGlobal.uptime`, a real seconds counter (same as `UptimeSec`). Checked on the S3 test board: 187, 188, 189 ... next to `UptimeSec` 193.

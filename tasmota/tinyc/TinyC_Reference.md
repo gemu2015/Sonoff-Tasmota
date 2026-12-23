@@ -4071,7 +4071,7 @@ Register custom HTTP endpoints on the Tasmota web server. When a request arrives
 
 | Function | Description |
 |----------|-------------|
-| `webOn(int num, "url")` | Register handler 1–4 for the given URL path |
+| `webOn(int num, "url")` | Register handler 1–10 for the given URL path (10 endpoints in total over all slots, 7 before 23.12.2026) |
 | `int webHandler()` | Returns the handler number (1–4) inside `WebOn()` callback |
 | `int webArg("name", buf)` | Read HTTP request argument into char buffer, returns length (0 if missing) |
 
@@ -4123,6 +4123,7 @@ int main() {
 - Up to 4 handlers can be registered (1–4)
 - URLs must start with `/` (e.g., `/v1/json`, `/api/data`)
 - `webOn()` is called in `main()` — handlers are registered at program start
+- On the ESP32 every `webOn` page also answers on **port 82** (`http://<ip>:82/v1/json`, since 23.12.2026). Let programs that poll use port 82, then port 80 stays free for the browser
 - `WebOn()` callback runs after `main()` has returned (same as other callbacks)
 - `webArg()` reads both GET query parameters and POST form fields
 - Equivalent to Scripter's `won(N, "/url")` + `>onN` section

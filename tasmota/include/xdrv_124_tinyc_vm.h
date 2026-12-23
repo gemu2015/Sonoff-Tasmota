@@ -2162,7 +2162,7 @@ struct TINYC {
   uint8_t  page_count;            // number of registered pages
   uint8_t  current_page;          // current page being rendered (for wPage())
   // Custom web handlers (webOn)
-#define TC_MAX_WEB_HANDLERS 7
+#define TC_MAX_WEB_HANDLERS 10
   char     web_handler_url[TC_MAX_WEB_HANDLERS][32];
   uint8_t  web_handler_count;
   // webOn(n, url) belongs to the slot that called it, and n is that program's OWN number: the table index is
@@ -2227,7 +2227,15 @@ struct TINYC {
 #endif
 #ifdef ESP32
   // Port 82 download server — background task for large file serving
+#ifdef USE_WEBSERVER
+  // 21.12.2026: a TasmotaWebServer, so webOn pages can be served on port 82 too
+  // (TC_DLWebOnDispatch hands it to the handler as the global Webserver). On ESP32
+  // TasmotaWebServer and ESP8266WebServer are siblings (both derive from WebServer),
+  // a cast between them is not possible.
+  TasmotaWebServer *dl_server;       // download server on port TC_DLPORT
+#else
   ESP8266WebServer *dl_server;       // download server on port TC_DLPORT
+#endif
   volatile bool     dl_busy;         // download task is running
 #endif
   // Email state (requires USE_SENDMAIL)
@@ -13873,7 +13881,7 @@ static int tc_syscall_impl(TcVM *vm, uint16_t id) {
     case SYS_WEB_ON: {
       // Register custom web endpoint: webOn(handler_num, "/url/path")
       int32_t ci = TC_POP(vm);   // url const index
-      int32_t hn = TC_POP(vm);   // handler number (1-4)
+      int32_t hn = TC_POP(vm);   // handler number (1..TC_MAX_WEB_HANDLERS)
       const char *url = tc_get_const_str(vm, ci);
 #ifdef USE_WEBSERVER
       if (url && Tinyc && hn >= 1 && hn <= TC_MAX_WEB_HANDLERS) {

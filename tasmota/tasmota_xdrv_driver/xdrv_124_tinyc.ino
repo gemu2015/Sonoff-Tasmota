@@ -105,9 +105,13 @@ static void HandleTinyCWebOn4(void);
 static void HandleTinyCWebOn5(void);
 static void HandleTinyCWebOn6(void);
 static void HandleTinyCWebOn7(void);
+static void HandleTinyCWebOn8(void);
+static void HandleTinyCWebOn9(void);
+static void HandleTinyCWebOn10(void);
 static void (*const TinyCWebOnHandlers[])(void) = {
   HandleTinyCWebOn1, HandleTinyCWebOn2, HandleTinyCWebOn3, HandleTinyCWebOn4,
-  HandleTinyCWebOn5, HandleTinyCWebOn6, HandleTinyCWebOn7
+  HandleTinyCWebOn5, HandleTinyCWebOn6, HandleTinyCWebOn7, HandleTinyCWebOn8,
+  HandleTinyCWebOn9, HandleTinyCWebOn10
 };
 
 // mDNS support (for SYS_MDNS syscall)
@@ -211,6 +215,8 @@ int32_t tc_dl_person_get(int32_t sel);
 #define USE_TINYC_REPO_IDE
 #endif
 #include "include/xdrv_124_tinyc_vm.h"
+// one wrapper per slot of the webOn table: raising TC_MAX_WEB_HANDLERS alone would read past the end
+static_assert(sizeof(TinyCWebOnHandlers) / sizeof(TinyCWebOnHandlers[0]) == TC_MAX_WEB_HANDLERS, "TinyCWebOnHandlers[] must have TC_MAX_WEB_HANDLERS entries");
 #include "include/xdrv_124_tinyc_repoide.h"   // /tcrepo page (USE_TINYC_REPO_IDE)
 
 // 16.11.2026 (Andreas, SMGW reader): upload token for port 83. With a web password set, port 83 accepts a file only
@@ -7100,6 +7106,9 @@ static void HandleTinyCWebOn4(void) { HandleTinyCWebOn(4); }
 static void HandleTinyCWebOn5(void) { HandleTinyCWebOn(5); }
 static void HandleTinyCWebOn6(void) { HandleTinyCWebOn(6); }
 static void HandleTinyCWebOn7(void) { HandleTinyCWebOn(7); }
+static void HandleTinyCWebOn8(void) { HandleTinyCWebOn(8); }
+static void HandleTinyCWebOn9(void) { HandleTinyCWebOn(9); }
+static void HandleTinyCWebOn10(void) { HandleTinyCWebOn(10); }
 
 // ---- Camera JPEG endpoint: /tc_cam?slot=N — serve PSRAM slot directly ----
 #if defined(ESP32) && (defined(USE_WEBCAM) || defined(USE_TINYC_CAMERA))
@@ -8384,14 +8393,53 @@ static void tc_ul_poll(void) {
   }
 }
 
+// 21.12.2026: webOn pages on port 82 too. Port 82 knew only /ufs/*, /ide and /, so a
+// script page like /smgwevu answered "Not found" there and had to be fetched from
+// port 80. Every unknown URL on port 82 is now looked up in the webOn table; on a
+// hit the same handler as on port 80 answers. The handler and the WSContent*/webSend
+// path write through the global Webserver, so it points at the port-82 server for
+// the duration of the call. Both servers are polled from the same loop (FUNC_LOOP),
+// so the port-80 server cannot run in between.
+static void TC_DLWebOnDispatch(void) {
+#ifdef USE_WEBSERVER
+  if (Tinyc && Tinyc->dl_server) {
+    String uri = Tinyc->dl_server->uri();
+    for (int i = 0; i < Tinyc->web_handler_count && i < TC_MAX_WEB_HANDLERS; i++) {
+      if (Tinyc->web_handler_url[i][0] && uri == Tinyc->web_handler_url[i]) {
+        TasmotaWebServer *port80 = Webserver;
+        Webserver = Tinyc->dl_server;      // a TasmotaWebServer under USE_WEBSERVER (see the Tinyc struct)
+        HandleTinyCWebOn(i + 1);
+        Webserver = port80;
+        return;
+      }
+    }
+  }
+#endif
+  if (Tinyc && Tinyc->dl_server) Tinyc->dl_server->send(404, "text/plain", "Not found");
+}
+
 // Initialize port 82 download server
 static void TC_DLServerInit(void) {
   if (!Tinyc || Tinyc->dl_server) return;  // already initialized
+#ifdef USE_WEBSERVER
+  // A TasmotaWebServer so TC_DLWebOnDispatch can hand it to the webOn handler as the
+  // global Webserver. Note: its own handleClient() (keep-alive override) now polls
+  // port 82; without webKeepAlive() in a handler it behaves like the framework one.
+  Tinyc->dl_server = new TasmotaWebServer(TC_DLPORT);
+  if (Tinyc->dl_server) {
+    // setKeepAlive() asks whether the client wanted the socket held; a header that is not collected reads as "".
+    // Host and Referer are what the core's access checks read.
+    static const char *hk[] = { "Referer", "Host", "Connection" };
+    Tinyc->dl_server->collectHeaders(hk, sizeof(hk) / sizeof(hk[0]));
+  }
+#else
   Tinyc->dl_server = new ESP8266WebServer(TC_DLPORT);
+#endif
   if (Tinyc->dl_server) {
     Tinyc->dl_server->on(UriGlob("/ufs/*"), HTTP_GET, TC_DLServeFile);
     Tinyc->dl_server->on("/ide", HTTP_GET, TC_DLServeIDE);
     Tinyc->dl_server->on("/", HTTP_GET, TC_DLRoot);
+    Tinyc->dl_server->onNotFound(TC_DLWebOnDispatch);   // webOn pages (see above)
     Tinyc->dl_server->begin();
     AddLog(LOG_LEVEL_INFO, PSTR("TCC: Download server started on port %d"), TC_DLPORT);
   }
