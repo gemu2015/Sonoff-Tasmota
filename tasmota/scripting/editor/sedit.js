@@ -3,11 +3,12 @@
    place that holds the text. Saving works like the Mac script editor: the full source
    (comments, indents) is kept as /<name>.tas on the device, the stripped version becomes
    /script.txt. Its second line ;<name>.tas tells which source it was made from.
-   Needs a device with a file system. */
+   A device without a file system (ESP8266 1M) keeps one source, gzipped here, in flash. */
 (function () {
   var d = document, T = d.getElementById('t1');
   if (!T || T._se) return;
   T._se = 1;
+  var ROM = /&f/.test((d.currentScript || {}).src);     // source in flash instead of files
   var ml = T.maxLength;               // buffer size incl. terminating zero
   function el(tag, css, parent) {
     var e = d.createElement(tag);
@@ -62,7 +63,15 @@
   Q.title = 'Ctrl/Cmd+F';
   R.placeholder = 'replace';
   bar = row();
-  var L = el('select', '', bar), F = el('input', 'fn', bar), I = el('span', '', bar);
+  var L = el('select', '', bar), F = el('input', 'fn', bar);
+  btn('\u2b07', 'save a copy on this computer', function () {
+    var a = el('a', '', bar);
+    a.href = URL.createObjectURL(new Blob([T.value]));
+    a.download = F.value;
+    a.click();
+    a.remove();
+  });
+  var I = el('span', '', bar);
   F.title = 'source file on the device';
   F.value = 'script.tas';
   var B = d.createElement('div');
@@ -281,8 +290,30 @@
       .catch(function (e) { if (n > 1) throw e; return post(u, name, text, more, (n || 0) + 1); })
       .then(function (r) { if (r && !r.ok) throw r.status; });
   }
+  // Flash store: 'SCE1', length (2 bytes, low first), gzip data. gzip brings its own checksum.
+  function pipe(data, how) { return new Response(new Blob([data]).stream().pipeThrough(how)); }
+  function romGet() {
+    return fetch('/se.src', { cache: 'no-store', signal: AbortSignal.timeout(9000) }).then(function (r) {
+      if (!r.ok) throw r.status;
+      return r.arrayBuffer();
+    }).then(function (b) {
+      b = new Uint8Array(b);
+      var n = b[4] + b[5] * 256;
+      if (b[0] != 83 || b[1] != 67 || b[2] != 69 || b[3] != 49 || n > b.length - 6) return '';
+      // damaged, for example half overwritten by an update: the same as no source
+      return pipe(b.slice(6, 6 + n), new DecompressionStream('gzip')).text().catch(function () { return ''; });
+    });
+  }
+  function romPut(src) {
+    return pipe(src, new CompressionStream('gzip')).arrayBuffer().then(function (z) {
+      var n = z.byteLength;
+      if (n > 8186) throw 'source too large, packed ' + n + '/8186';
+      return post('/se.src', 'src', new Blob([new Uint8Array([83, 67, 69, 49, n & 255, n >> 8]), z]));
+    }).then(romGet).then(function (t) { if (t !== src) throw 'not written'; });
+  }
   // names of all .tas files, and their sizes in files.size; also resets the upload folder to the root
   function files() {
+    if (ROM) return Promise.resolve([]);
     return get('/ufsd?dir=1').then(function (h) {
       var a = [];
       if (!h) throw 'no file system';
@@ -302,12 +333,15 @@
     busy = 2;                         // 2 = saving: warn when the page is left half way
     info('\u2026 saving');
     files().then(function (a) {
-      if (n != own && a.indexOf(n) >= 0 && !confirm('Overwrite ' + n + ' on the device?')) throw 'not saved';
+      if (ROM ? !own && !confirm('Replace the script on the device?') :
+        n != own && a.indexOf(n) >= 0 && !confirm('Overwrite ' + n + ' on the device?')) throw 'not saved';
       step = n + ': ';
-      return post('/ufsu?fsz=' + len, n, src);
-    }).then(files).then(function () {
-      if (files.size[n] !== len) throw 'not written';   // disk full or write error: keep the old script.txt
-      step = 'script.txt: ';
+      if (ROM) return romPut(src);
+      return post('/ufsu?fsz=' + len, n, src).then(files).then(function () {
+        if (files.size[n] !== len) throw 'not written'; // disk full or write error: keep the old script.txt
+      });
+    }).then(function () {
+      step = 'script: ';
       return post('/ta', 't1', txt, more);
     }).then(function () { own = n; saved = src; lost = 0; list(); busy = 0; info('\u2713'); },
       function (e) { busy = 0; info('\u2717 ' + step + e); });
@@ -325,13 +359,15 @@
     var act = T.value, n;
     busy = 1;                         // no saving before the source is there
     saved = act;
-    get('/ufs/script.txt').then(function (t) {          // raw file: the page decodes &nbsp; and friends
+    (ROM ? Promise.resolve('') : get('/ufs/script.txt')).then(function (t) {   // raw file: the page decodes &nbsp; and friends
       act = t || act;
       n = (act.match(/^.*\n;(\S+\.tas)\n/) || [0, 'script.tas'])[1];
-      return get('/ufs/' + n);
+      return ROM ? romGet() : get('/ufs/' + n);
     }).then(function (src) {
       if (T.value !== saved) return;                    // already typing
-      var ok = src && (strip(src) === strip(act) || confirm(n + ' differs from the active script. Load it?'));
+      var same = strip(src), x = d.createElement('textarea');
+      if (ROM) { x.innerHTML = same; same = x.value; }  // only the decoded script is at hand
+      var ok = src && (same === strip(act) || confirm(n + ' differs from the active script. Load it?'));
       show(ok ? src : act, n, ok || !src);
     }).catch(function () { lost = n || 'script.txt'; info('\u2717 ' + lost); })
       .then(list).then(function () { busy = 0; });
@@ -396,6 +432,7 @@
       L.length = 0;
       L.add(new Option('Load \u2026', ''));
       a.forEach(function (n) { L.add(new Option(n, '/ufs/' + n)); });
+      L.add(new Option('Computer \u2026', '#'));
       if (!repo.length) L.add(new Option('GitHub \u2026', '*'));
       repo.forEach(function (f) { L.add(new Option('GitHub: ' + f.name, f.download_url)); });
     }).catch(function (e) { info('\u2717 ' + e); });
@@ -407,6 +444,16 @@
     var u = L.value, n = u.split('/').pop(), dev = /^\/ufs/.test(u);
     L.selectedIndex = 0;
     if (!u || busy) return;
+    if (u == '#') {
+      var c = d.createElement('input');
+      c.type = 'file';
+      c.onchange = function () {
+        var f = c.files[0];
+        if (f && (T.value === saved || confirm('Discard unsaved changes?')))
+          f.text().then(function (t) { lost = 0; show(t.replace(/\r\n?/g, '\n'), f.name); });
+      };
+      return c.click();
+    }
     if (u == '*') {
       info('\u2026');
       return web('https://api.github.com/repos/' + REPO + '/contents/' + DIR + '?ref=' + REF)

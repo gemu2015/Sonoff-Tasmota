@@ -4,11 +4,12 @@ Optional add-on for `/s10` ("Configure script"). It turns the plain text field i
 editor. **Off by default**; without the define the firmware is unchanged.
 
 ```c
-#define USE_SCRIPT_WEB_EDITOR   // about 6.3k flash on an ESP8266
+#define USE_SCRIPT_WEB_EDITOR   // about 6.9k flash on an ESP8266, 7.6k without a file system
 ```
 
-It needs `USE_UFILESYS` and `USE_SCRIPT_WEB_DISPLAY`, otherwise the compiler warns and leaves
-it out. Tested on an ESP8266 (4M) with Safari/WebKit and Chromium. Not tested: ESP32, Firefox,
+With a file system it needs `USE_SCRIPT_WEB_DISPLAY`, otherwise the compiler warns and leaves it
+out. An ESP8266 without a file system (1M) is supported too, see below. Tested on an ESP8266 with
+4M (Safari/WebKit and Chromium) and 1M (WebKit). Not tested: ESP32, Firefox,
 phones, a device with a web password.
 
 ## What it does
@@ -21,6 +22,7 @@ phones, a device with a web password.
   comments behind a statement stay.
 - "Load ..." lists the `*.tas` files on the device and, on request, the examples in this
   repository. The browser fetches those itself, only when that entry is picked.
+- "Load ... / Computer" opens a local file, the arrow button saves a copy on the computer.
 - Saving stays on the page.
 
 | Function | Keys |
@@ -31,6 +33,15 @@ phones, a device with a web password.
 | Comment on/off | `;` button, Ctrl/Cmd+`/` or `#` |
 | Move / duplicate a line | Alt+Up, Alt+Down / Ctrl/Cmd+D |
 | Save | Ctrl/Cmd+S |
+
+## ESP8266 without a file system (1M)
+
+For builds with `EEP_SCRIPT_SIZE 8192` (or 4096). The browser packs the commented source (gzip) and
+the device keeps it in two flash sectors at `0xEF000`, below the script. There is room for one
+source, up to 8186 bytes packed. The device never unpacks it. Address: `/se.src`.
+
+**An OTA update overwrites both the source and the active script** (the script also without this
+editor). Save a copy on the computer first.
 
 ## Firmware side
 

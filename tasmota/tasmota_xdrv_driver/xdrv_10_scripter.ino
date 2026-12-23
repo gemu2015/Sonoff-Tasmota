@@ -10230,12 +10230,24 @@ const char HTTP_FORM_SCRIPT1b[] PROGMEM =
 
 // USE_SCRIPT_WEB_EDITOR: optional editor on the script page (highlighting, search, scripts
 // from the device or the repository), about 6.3k flash. Off by default. Tested on ESP8266.
-// It keeps the commented sources as *.tas in the file system and reads them through /ufs/.
+// With a file system the commented sources are *.tas files, read through /ufs/. An ESP8266
+// without one (1M) keeps one source, packed by the browser, in two flash sectors below the
+// script (SPEC_SCRIPT_FLASH). An OTA update overwrites them.
 // Source and description: tasmota/scripting/editor
-#if defined(USE_SCRIPT_WEB_EDITOR) && !(defined(USE_UFILESYS) && defined(USE_SCRIPT_WEB_DISPLAY))
-#warning "USE_SCRIPT_WEB_EDITOR needs USE_UFILESYS and USE_SCRIPT_WEB_DISPLAY, editor left out"
+#ifdef USE_SCRIPT_WEB_EDITOR
+#ifdef USE_UFILESYS
+#ifndef USE_SCRIPT_WEB_DISPLAY
+#warning "USE_SCRIPT_WEB_EDITOR needs USE_SCRIPT_WEB_DISPLAY, editor left out"
 #undef USE_SCRIPT_WEB_EDITOR
 #endif
+#elif defined(ESP8266)
+#define SCRIPT_EDITOR_FLASH 0x000EF000
+#define SCRIPT_EDITOR_FLASH_SIZE (2 * SPI_FLASH_SEC_SIZE)
+#else
+#warning "USE_SCRIPT_WEB_EDITOR needs USE_UFILESYS, editor left out"
+#undef USE_SCRIPT_WEB_EDITOR
+#endif
+#endif // USE_SCRIPT_WEB_EDITOR
 #ifdef USE_SCRIPT_WEB_EDITOR
 #include "include/script_editor.h"
 #endif
@@ -10262,7 +10274,11 @@ const char HTTP_SCRIPT_FORM_END[] PROGMEM =
       "}"
       "</script>"
 #ifdef USE_SCRIPT_WEB_EDITOR
+#ifdef SCRIPT_EDITOR_FLASH
+      "<script src='/se.js?" SCRIPT_EDITOR_VER "&f'></script>"   // &f: source in flash, no files
+#else
       "<script src='/se.js?" SCRIPT_EDITOR_VER "'></script>"
+#endif
 #endif
       ;
 
@@ -10636,6 +10652,54 @@ void HandleScriptEditorJs(void) {
   Webserver->sendHeader(F("Cache-Control"), F("max-age=604800"));
   Webserver->send_P(200, PSTR("application/javascript"), (const char*)SCRIPT_EDITOR_GZ, sizeof(SCRIPT_EDITOR_GZ));
 }
+
+#ifdef SCRIPT_EDITOR_FLASH
+// The device only stores the bytes. Header, packing and checksum are up to the browser.
+void HandleScriptEditorRead(void) {
+  if (!HttpCheckPriviledgedAccess()) { return; }
+  uint32_t buf[128];
+  Webserver->sendHeader(F("Connection"), F("close"));
+  Webserver->setContentLength(SCRIPT_EDITOR_FLASH_SIZE);
+  Webserver->send(200, F("application/octet-stream"), "");
+  for (uint32_t pos = 0; pos < SCRIPT_EDITOR_FLASH_SIZE; pos += sizeof(buf)) {
+    ESP.flashRead(SCRIPT_EDITOR_FLASH + pos, buf, sizeof(buf));
+    Webserver->client().write((const uint8_t*)buf, sizeof(buf));
+  }
+}
+
+uint32_t script_editor_pos;           // bytes written, above the size = failed
+
+void HandleScriptEditorUpload(void) {
+  HTTPUpload& upload = Webserver->upload();
+  if (UPLOAD_FILE_START == upload.status) {
+    script_editor_pos = SCRIPT_EDITOR_FLASH_SIZE +1;
+    if (!HttpCheckPriviledgedAccess()) { return; }
+    if (ESP_getSketchSize() > SCRIPT_EDITOR_FLASH) { return; }
+    script_editor_pos = 0;
+  }
+  else if (UPLOAD_FILE_WRITE == upload.status) {
+    // full 2k chunks except for the last one, so every write starts on a word
+    if (script_editor_pos + upload.currentSize > SCRIPT_EDITOR_FLASH_SIZE) {
+      script_editor_pos = SCRIPT_EDITOR_FLASH_SIZE +1;
+      return;
+    }
+    uint32_t addr = SCRIPT_EDITOR_FLASH + script_editor_pos;
+    if (!(addr % SPI_FLASH_SEC_SIZE)) { ESP.flashEraseSector(addr / SPI_FLASH_SEC_SIZE); }
+    if (ESP.flashWrite(addr, (uint32_t*)upload.buf, (upload.currentSize +3) & ~3)) {
+      script_editor_pos += upload.currentSize;
+    } else {
+      script_editor_pos = SCRIPT_EDITOR_FLASH_SIZE +1;
+    }
+  }
+}
+
+void HandleScriptEditorUploadDone(void) {
+  if (!HttpCheckPriviledgedAccess()) { return; }
+  bool ok = (script_editor_pos <= SCRIPT_EDITOR_FLASH_SIZE);
+  Webserver->sendHeader(F("Connection"), F("close"));
+  Webserver->send(ok ? 200 : 500, F("text/plain"), ok ? F("ok") : F("failed"));
+}
+#endif // SCRIPT_EDITOR_FLASH
 #endif // USE_SCRIPT_WEB_EDITOR
 
 void HandleScriptConfiguration(void) {
@@ -15185,6 +15249,10 @@ bool Xdrv10(uint32_t function) {
       Webserver->on("/" WEB_HANDLE_SCRIPT, HandleScriptConfiguration);
 #ifdef USE_SCRIPT_WEB_EDITOR
       Webserver->on("/se.js", HTTP_GET, HandleScriptEditorJs);
+#ifdef SCRIPT_EDITOR_FLASH
+      Webserver->on("/se.src", HTTP_GET, HandleScriptEditorRead);
+      Webserver->on("/se.src", HTTP_POST, HandleScriptEditorUploadDone, HandleScriptEditorUpload);
+#endif
 #endif
       Webserver->on("/ta",HTTP_POST, HandleScriptTextareaConfiguration, HandleScriptUpload);
 #ifdef USE_SML_SCRIPT_CMD
