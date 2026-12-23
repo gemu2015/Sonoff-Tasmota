@@ -10228,6 +10228,18 @@ const char HTTP_FORM_SCRIPT1b[] PROGMEM =
 
     "</script>";
 
+// USE_SCRIPT_WEB_EDITOR: optional editor on the script page (highlighting, search, scripts
+// from the device or the repository), about 6.3k flash. Off by default. Tested on ESP8266.
+// It keeps the commented sources as *.tas in the file system and reads them through /ufs/.
+// Source and description: tasmota/scripting/editor
+#if defined(USE_SCRIPT_WEB_EDITOR) && !(defined(USE_UFILESYS) && defined(USE_SCRIPT_WEB_DISPLAY))
+#warning "USE_SCRIPT_WEB_EDITOR needs USE_UFILESYS and USE_SCRIPT_WEB_DISPLAY, editor left out"
+#undef USE_SCRIPT_WEB_EDITOR
+#endif
+#ifdef USE_SCRIPT_WEB_EDITOR
+#include "include/script_editor.h"
+#endif
+
 // Save posts the textarea as a multipart *file part* (Blob) so the
 // ESP8266 WebServer streams it to HandleScriptUpload() chunk-by-chunk
 // instead of buffering the whole body + a second arg() copy. `save`/`c1`
@@ -10248,7 +10260,11 @@ const char HTTP_SCRIPT_FORM_END[] PROGMEM =
       ".then(function(h){document.open();document.write(h);document.close();})"
       ".catch(function(){alert('save failed');});"
       "}"
-      "</script>";
+      "</script>"
+#ifdef USE_SCRIPT_WEB_EDITOR
+      "<script src='/se.js?" SCRIPT_EDITOR_VER "'></script>"
+#endif
+      ;
 
 #ifdef USE_SCRIPT_FATFS
 const char HTTP_FORM_SCRIPT1c[] PROGMEM =
@@ -10613,6 +10629,15 @@ void HandleScriptTextareaConfiguration(void) {
   }
 }
 
+#ifdef USE_SCRIPT_WEB_EDITOR
+// gzipped JavaScript straight from flash; the version in the URL allows a long cache time
+void HandleScriptEditorJs(void) {
+  Webserver->sendHeader(F("Content-Encoding"), F("gzip"));
+  Webserver->sendHeader(F("Cache-Control"), F("max-age=604800"));
+  Webserver->send_P(200, PSTR("application/javascript"), (const char*)SCRIPT_EDITOR_GZ, sizeof(SCRIPT_EDITOR_GZ));
+}
+#endif // USE_SCRIPT_WEB_EDITOR
+
 void HandleScriptConfiguration(void) {
 
     if (!HttpCheckPriviledgedAccess()) { return; }
@@ -10644,7 +10669,13 @@ void HandleScriptConfiguration(void) {
     // script is too large for WSContentSend_P
     if (glob_script_mem.script_ram[0]) {
       WSContentFlush();
+#ifdef USE_SCRIPT_WEB_EDITOR
+      // with the length the script is sent from its buffer. Without it a String copy of up
+      // to 8k is made, which can restart an ESP8266 when the script is nearly full.
+      _WSContentSend(glob_script_mem.script_ram, strlen(glob_script_mem.script_ram));
+#else
       _WSContentSend(glob_script_mem.script_ram);
+#endif
     }
     WSContentSend_P(HTTP_FORM_SCRIPT1b);
 
@@ -15152,6 +15183,9 @@ bool Xdrv10(uint32_t function) {
       Webserver->on("/ctreg", HTTP_POST, HandleCt002Registration);
 #endif
       Webserver->on("/" WEB_HANDLE_SCRIPT, HandleScriptConfiguration);
+#ifdef USE_SCRIPT_WEB_EDITOR
+      Webserver->on("/se.js", HTTP_GET, HandleScriptEditorJs);
+#endif
       Webserver->on("/ta",HTTP_POST, HandleScriptTextareaConfiguration, HandleScriptUpload);
 #ifdef USE_SML_SCRIPT_CMD
       // SML-descriptor save (smlpd dropdown) POSTs the descriptor as a RAW
