@@ -26,8 +26,10 @@
 // older one it shows a dash.
 // UDP column: does the device still SEND its global variables? A second listener on
 // the group 239.255.255.250:1999 notes the time of the last packet per sender, live
-// (not only during a scan). "ok" = heard within UDP_QUIET, "mute" = it used to send
-// and stopped, a dash = never heard (most devices do not send anything). It shows
+// (not only during a scan). "ok" = heard within its limit, "mute" = it used to send
+// and stopped. The limit is UDP_QUIET, or 3 times the second longest pause seen from
+// that device: one that only sends now and then (a lamp) is not reported after its
+// second long pause, while a single outage does not make the rule blind. A dash = never heard (most devices do not send anything). It shows
 // what arrives HERE: many senders mute at once = the network, not the devices.
 // SCANUDP 0 / 1 switches the listener off / on.
 //
@@ -134,7 +136,7 @@ int scan_no = 0;
 // ELEMENTS, so the name/ver/cpu char arrays are NOT persisted; they refill
 // each scan). Lets SCANSHOW + the table survive the host's own reboot.
 #define SC_MAGIC 0x44530007        // 'DS' v7 (persist PUBLISHED int arrays)
-int sc_hdr[4];                      // [3] = 1: two more arrays follow (ap, snd)
+int sc_hdr[4];                      // [3] = 1: two more arrays follow (ap, snd), 2: also udp_gap
 
 // ── Access point names from /aps.txt ──
 #define MAXAP 10
@@ -180,7 +182,10 @@ void ap_text(char out[], int key) {
 }
 
 // ── Who still sends UDP variables? ──
-#define UDP_QUIET 600               // seconds without a packet until "mute"
+#define UDP_QUIET 600               // seconds without a packet until "mute" (the shortest limit)
+int udp_gap[256];                   // the two longest pauses per octet in MINUTES: longest * 65536 + second;
+                                    // only pauses above UDP_QUIET count, fading by a quarter per day
+int gap_day = 0;                    // tasm_uptime of the last fading
 int udp_last[256];                  // tasm_uptime of the last packet per octet, 0 = never sent,
                                     // -1 = has sent before our own restart (from the .bin), not since
 int udp_on = 1;
@@ -196,11 +201,38 @@ int ip_octet(char a[]) {
     return o;
 }
 
+// How long this device may be silent, in seconds
+int udp_limit(int oct) {
+    int l = (udp_gap[oct] & 65535) * 180;      // 3 x the second longest pause
+    if (l < UDP_QUIET) return UDP_QUIET;
+    return l;
+}
+
+void gap_note(int oct, int sec) {
+    if (sec < UDP_QUIET) return;
+    int m = sec / 60;
+    if (m > 20000) m = 20000;
+    int a = udp_gap[oct] >> 16; int b = udp_gap[oct] & 65535;
+    if (m > a) { b = a; a = m; }
+    else if (m > b) { b = m; }
+    udp_gap[oct] = a * 65536 + b;
+}
+
+void gap_fade() {
+    int o = 0;
+    while (o < 256) {
+        int a = (udp_gap[o] >> 16) * 3 / 4; int b = (udp_gap[o] & 65535) * 3 / 4;
+        udp_gap[o] = a * 65536 + b;
+        o++;
+    }
+}
+
 // 0 = never sent, 1 = ok, 2 = mute, 3 = too early to tell
 int udp_state(int oct) {
     if (!udp_joined || udp_last[oct] == 0) return 0;
-    if (udp_last[oct] > 0 && tasm_uptime - udp_last[oct] < UDP_QUIET) return 1;
-    if (tasm_uptime - udp_t0 < UDP_QUIET) return 3;
+    int lim = udp_limit(oct);
+    if (udp_last[oct] > 0 && tasm_uptime - udp_last[oct] < lim) return 1;
+    if (tasm_uptime - udp_t0 < lim) return 3;
     return 2;
 }
 
@@ -213,6 +245,7 @@ void Every50ms() {
         if (udp_buf[0] == '=' && udp_buf[1] == '>') {
             udp(4, udp_ip);
             int o = ip_octet(udp_ip);
+            if (udp_last[o] > 0) gap_note(o, tasm_uptime - udp_last[o]);
             udp_last[o] = tasm_uptime;
         }
         k++;
@@ -226,7 +259,7 @@ void Every50ms() {
 void scan_save() {
     int h = fileOpen("/device_scanner.bin", "w");
     if (h < 0) { addLog("SCAN: save fileOpen failed"); return; }
-    sc_hdr[0] = SC_MAGIC; sc_hdr[1] = pub_scan_no; sc_hdr[2] = pub_n; sc_hdr[3] = 1;
+    sc_hdr[0] = SC_MAGIC; sc_hdr[1] = pub_scan_no; sc_hdr[2] = pub_n; sc_hdr[3] = 2;
     fileWriteBin(h, sc_hdr,     4);
     fileWriteBin(h, pub_hosts,  MAXH);
     fileWriteBin(h, pub_up,     MAXH);
@@ -236,6 +269,7 @@ void scan_save() {
     fileWriteBin(h, pub_frag,   MAXH);
     fileWriteBin(h, pub_ap,     MAXH);
     fileWriteBin(h, pub_snd,    MAXH);
+    fileWriteBin(h, udp_gap,    256);
     fileClose(h);
 }
 
@@ -252,7 +286,8 @@ void scan_load() {
     fileReadBin(h, pub_flags,  MAXH);
     fileReadBin(h, pub_rssi,   MAXH);
     fileReadBin(h, pub_frag,   MAXH);
-    if (sc_hdr[3] == 1) { fileReadBin(h, pub_ap, MAXH); fileReadBin(h, pub_snd, MAXH); }
+    if (sc_hdr[3] >= 1) { fileReadBin(h, pub_ap, MAXH); fileReadBin(h, pub_snd, MAXH); }
+    if (sc_hdr[3] >= 2) { fileReadBin(h, udp_gap, 256); }
     fileClose(h);
     pub_n = sc_hdr[2];
     int i = 0;
@@ -731,6 +766,7 @@ void EverySecond() {
         udp_joined = udp(9, "239.255.255.250", 1999);
         if (udp_joined) udp_t0 = tasm_uptime;
     }
+    if (tasm_uptime - gap_day >= 86400) { gap_day = tasm_uptime; gap_fade(); }
     if (sc_active) {
         // Probe only once every TICK_GAP seconds. The intervening idle ticks let
         // CPU0's WiFi/lwIP quiesce and the idle task run, so the task-WDT never
@@ -759,6 +795,12 @@ void EverySecond() {
     //     addLog("SCAN: daily 03:00 sweep");
     //     scan_begin();
     // }
+}
+
+// Leave the group: a stopped slot no longer reads the socket, and the firmware keeps
+// it open as long as another slot uses global variables.
+void OnExit() {
+    if (udp_joined) { udp(10, "239.255.255.250"); udp_joined = 0; }
 }
 
 int main() {
