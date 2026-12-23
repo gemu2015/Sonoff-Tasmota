@@ -19,6 +19,18 @@
 // fetch is retried up to MAX_TRY times so transient busy-spikes don't leave blank
 // fields. A full /24 scan takes ~20-30 min on purpose — it runs at 03:00.
 //
+// ACCESS POINT column: the BSSId is part of the Status 11 answer, so it costs no
+// extra request. The last three bytes identify the access point / repeater; names
+// come from an optional file /aps.txt, one per line: "248CEF Fritzbox".
+// The own "(self)" row needs a firmware whose tasmCmd() returns the answer; on an
+// older one it shows a dash.
+// UDP column: does the device still SEND its global variables? A second listener on
+// the group 239.255.255.250:1999 notes the time of the last packet per sender, live
+// (not only during a scan). "ok" = heard within UDP_QUIET, "mute" = it used to send
+// and stopped, a dash = never heard (most devices do not send anything). It shows
+// what arrives HERE: many senders mute at once = the network, not the devices.
+// SCANUDP 0 / 1 switches the listener off / on.
+//
 // Needs the bounded-connect firmware (tcpConnectTimeout, syscall 491). The
 // device's own octet is auto-derived from its IP (derive_self_oct), so the
 // "(self)" row follows the app when it's moved between hosts — nothing to set.
@@ -84,6 +96,7 @@ int st_flags[MAXH];   // F_UP | F_TINYC | F_FAIL | F_REBT
 int st_rssi[MAXH];    // WiFi RSSI %, -1 unknown
 int st_frag[MAXH];    // heap fragmentation % (0=healthy), -1 unknown. Only TinyC
                       // devices on fw with the tc_api "frag" field report it.
+int st_ap[MAXH];      // last three BSSID bytes of its access point, 0 = unknown / cable
 char host_name[MAXH][28];
 char host_ver[MAXH][18];
 char host_cpu[MAXH][8];
@@ -99,6 +112,8 @@ int pub_heap[MAXH];
 int pub_flags[MAXH];
 int pub_rssi[MAXH];
 int pub_frag[MAXH];
+int pub_ap[MAXH];
+int pub_snd[MAXH];     // 1 = has sent UDP variables at some time
 char pub_name[MAXH][28];
 char pub_ver[MAXH][18];
 char pub_cpu[MAXH][8];
@@ -119,7 +134,90 @@ int scan_no = 0;
 // ELEMENTS, so the name/ver/cpu char arrays are NOT persisted; they refill
 // each scan). Lets SCANSHOW + the table survive the host's own reboot.
 #define SC_MAGIC 0x44530007        // 'DS' v7 (persist PUBLISHED int arrays)
-int sc_hdr[4];
+int sc_hdr[4];                      // [3] = 1: two more arrays follow (ap, snd)
+
+// ── Access point names from /aps.txt ──
+#define MAXAP 10
+int ap_key[MAXAP];
+char ap_nam[MAXAP][14];
+int ap_n = 0;
+
+int hexval(int c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    return -1;
+}
+
+void ap_load() {
+    char txt[400];
+    ap_n = 0;
+    int h = fileOpen("/aps.txt", "r");
+    if (h < 0) return;
+    int len = fileRead(h, txt, 399);
+    fileClose(h);
+    int i = 0;
+    while (i < len && ap_n < MAXAP) {
+        int key = 0; int d = 0;
+        while (i < len && d < 6 && hexval(txt[i]) >= 0) { key = key * 16 + hexval(txt[i]); i++; d++; }
+        while (i < len && txt[i] == ' ') i++;
+        int k = 0;
+        while (i < len && txt[i] != 10) {
+            if (k < 13 && txt[i] != 13 && txt[i] != '<') { ap_nam[ap_n][k] = txt[i]; k++; }
+            i++;
+        }
+        ap_nam[ap_n][k] = 0;
+        i++;
+        if (d == 6 && k > 0) { ap_key[ap_n] = key; ap_n++; }
+    }
+}
+
+void ap_text(char out[], int key) {
+    if (key <= 0) { strcpy(out, "-"); return; }
+    int i = 0;
+    while (i < ap_n) { if (ap_key[i] == key) { strcpy(out, ap_nam[i]); return; } i++; }
+    sprintf(out, "%06X", key);
+}
+
+// ── Who still sends UDP variables? ──
+#define UDP_QUIET 600               // seconds without a packet until "mute"
+int udp_last[256];                  // tasm_uptime of the last packet per octet, 0 = never sent,
+                                    // -1 = has sent before our own restart (from the .bin), not since
+int udp_on = 1;
+int udp_joined = 0;
+int udp_t0 = 0;                     // tasm_uptime when listening began
+char udp_buf[24];
+char udp_ip[20];
+
+int ip_octet(char a[]) {
+    int i = strlen(a) - 1; int o = 0; int m = 1;
+    while (i >= 0 && a[i] != '.') { o = o + (a[i] - 48) * m; m = m * 10; i = i - 1; }
+    if (o < 0 || o > 255) return 0;
+    return o;
+}
+
+// 0 = never sent, 1 = ok, 2 = mute, 3 = too early to tell
+int udp_state(int oct) {
+    if (!udp_joined || udp_last[oct] == 0) return 0;
+    if (udp_last[oct] > 0 && tasm_uptime - udp_last[oct] < UDP_QUIET) return 1;
+    if (tasm_uptime - udp_t0 < UDP_QUIET) return 3;
+    return 2;
+}
+
+void Every50ms() {
+    if (!udp_joined) return;
+    int k = 0;
+    while (k < 12) {
+        int n = udp(1, udp_buf);
+        if (n <= 0) return;
+        if (udp_buf[0] == '=' && udp_buf[1] == '>') {
+            udp(4, udp_ip);
+            int o = ip_octet(udp_ip);
+            udp_last[o] = tasm_uptime;
+        }
+        k++;
+    }
+}
 
 // Persist the PUBLISHED (last-completed) int arrays only — names/ver/cpu stay
 // RAM-only (fileWriteBin's count is int32 ELEMENTS; the [18]-wide char rows don't
@@ -128,7 +226,7 @@ int sc_hdr[4];
 void scan_save() {
     int h = fileOpen("/device_scanner.bin", "w");
     if (h < 0) { addLog("SCAN: save fileOpen failed"); return; }
-    sc_hdr[0] = SC_MAGIC; sc_hdr[1] = pub_scan_no; sc_hdr[2] = pub_n; sc_hdr[3] = 0;
+    sc_hdr[0] = SC_MAGIC; sc_hdr[1] = pub_scan_no; sc_hdr[2] = pub_n; sc_hdr[3] = 1;
     fileWriteBin(h, sc_hdr,     4);
     fileWriteBin(h, pub_hosts,  MAXH);
     fileWriteBin(h, pub_up,     MAXH);
@@ -136,6 +234,8 @@ void scan_save() {
     fileWriteBin(h, pub_flags,  MAXH);
     fileWriteBin(h, pub_rssi,   MAXH);
     fileWriteBin(h, pub_frag,   MAXH);
+    fileWriteBin(h, pub_ap,     MAXH);
+    fileWriteBin(h, pub_snd,    MAXH);
     fileClose(h);
 }
 
@@ -152,8 +252,11 @@ void scan_load() {
     fileReadBin(h, pub_flags,  MAXH);
     fileReadBin(h, pub_rssi,   MAXH);
     fileReadBin(h, pub_frag,   MAXH);
+    if (sc_hdr[3] == 1) { fileReadBin(h, pub_ap, MAXH); fileReadBin(h, pub_snd, MAXH); }
     fileClose(h);
     pub_n = sc_hdr[2];
+    int i = 0;
+    while (i < pub_n) { if (pub_snd[i] == 1) udp_last[pub_hosts[i] & 255] = -1; i++; }
     addLog("SCAN: state restored from /device_scanner.bin");
 }
 
@@ -229,6 +332,7 @@ void scan_begin() {
     while (k < pub_n) { pmap_oct[k] = pub_hosts[k]; pmap_up[k] = pub_up[k]; k++; }
     nhosts = 0;
     sc_active = 1; sc_phase = 0; sc_oct = 1; sc_di = 0;
+    ap_load();             // names may have been changed
     addLog("SCAN: discovery sweep started (slow/gentle, ~15-20 min)");
 }
 
@@ -236,9 +340,23 @@ void add_host(int oct) {
     if (nhosts >= MAXH) return;
     int i = nhosts;
     hosts[i] = oct;
-    st_up[i] = -1; st_heap[i] = 0; st_flags[i] = 0; st_rssi[i] = -1; st_frag[i] = -1;
+    st_up[i] = -1; st_heap[i] = 0; st_flags[i] = 0; st_rssi[i] = -1; st_frag[i] = -1; st_ap[i] = 0;
     host_name[i][0] = 0; host_ver[i][0] = 0; host_cpu[i][0] = 0;
     nhosts++;
+}
+
+// last three bytes of "BSSId":"AA:BB:CC:DD:EE:FF" in resp, 0 = not there
+int bssid_key() {
+    int p = strFind(resp, "\"BSSId\":\"");
+    if (p < 0) return 0;
+    int key = 0; int k = 0;
+    p = p + 18;                            // skip the name (9) and AA:BB:CC: (9)
+    while (k < 8) {
+        int v = hexval(resp[p + k]);
+        if (v >= 0) key = key * 16 + v;
+        k++;
+    }
+    return key;
 }
 
 // Probe one octet during discovery. Two-step so a busy device is never missed:
@@ -261,6 +379,9 @@ int sweep_one(int oct, int isRetry) {
         st_heap[i] = tasm_heap / 1024;
         st_flags[i] = F_UP | F_TINYC;
         strcpy(host_name[i], "(self)");
+        resp[0] = 0;
+        tasmCmd("Status 11", resp);
+        st_ap[i] = bssid_key();
         int p0 = pmap_find_up(oct);
         if (p0 > 0 && st_up[i] >= 0 && st_up[i] < p0) st_flags[i] = st_flags[i] | F_REBT;
         return 1;
@@ -284,6 +405,7 @@ int sweep_one(int oct, int isRetry) {
     if (ph >= 0) { strSub(numbuf, resp, ph + 7, 18); st_heap[i] = atoi(numbuf); }
     int pr = strFind(resp, "\"RSSI\":");
     if (pr >= 0) { strSub(numbuf, resp, pr + 7, 6); st_rssi[i] = atoi(numbuf); }
+    st_ap[i] = bssid_key();
     int pnm = strFind(resp, "\"Hostname\":\"");
     if (pnm >= 0) {
         strSub(host_name[i], resp, pnm + 12, 26);
@@ -386,6 +508,7 @@ void scan_finish() {
     while (j < nhosts) {
         pub_hosts[j] = hosts[j]; pub_up[j] = st_up[j]; pub_heap[j] = st_heap[j];
         pub_flags[j] = st_flags[j]; pub_rssi[j] = st_rssi[j]; pub_frag[j] = st_frag[j];
+        pub_ap[j] = st_ap[j]; pub_snd[j] = udp_last[hosts[j] & 255] != 0;
         strcpy(pub_name[j], host_name[j]); strcpy(pub_ver[j], host_ver[j]); strcpy(pub_cpu[j], host_cpu[j]);
         j++;
     }
@@ -421,15 +544,17 @@ void scan_step() {
 // ── Reporting ──────────────────────────────────────────────────────
 void scan_log_detail() {
     int i = 0;
-    char line[140];
+    char line[180]; char apn[16];
     while (i < pub_n) {                       // the published (last-completed) scan
         int f = pub_flags[i];
         char tags[48]; tags[0] = 0;
         if (f & F_TINYC) strcat(tags, "TinyC ");
         if (f & F_FAIL)  strcat(tags, "[FAIL] ");
         if (f & F_REBT)  strcat(tags, "[REBOOTED]");
-        sprintf(line, "  .%d %s up=%ds heap=%dKB rssi=%d %s",
-                pub_hosts[i], pub_name[i], pub_up[i], pub_heap[i], pub_rssi[i], tags);
+        ap_text(apn, pub_ap[i]);
+        if (udp_state(pub_hosts[i]) == 2) strcat(tags, "[UDP MUTE]");
+        sprintf(line, "  .%d %s up=%ds heap=%dKB rssi=%d ap=%s %s",
+                pub_hosts[i], pub_name[i], pub_up[i], pub_heap[i], pub_rssi[i], apn, tags);
         addLog(line);
         i++;
     }
@@ -460,7 +585,7 @@ void WebPage() {
         if (f & F_REBT) rebt++;
         i++;
     }
-    webSend("<fieldset style='border:1px solid rgba(150,150,150,.4);border-radius:8px;margin:8px auto;padding:2px 12px 10px;max-width:680px;box-sizing:border-box'><legend style='font-size:12px;opacity:.6;padding:0 6px'>&#128225; Fleet-Scanner</legend><div style='width:100%;box-sizing:border-box'>");
+    webSend("<fieldset style='border:1px solid rgba(150,150,150,.4);border-radius:8px;margin:8px auto;padding:2px 12px 10px;max-width:760px;box-sizing:border-box'><legend style='font-size:12px;opacity:.6;padding:0 6px'>&#128225; Fleet-Scanner</legend><div style='width:100%;box-sizing:border-box'>");
     sprintf(wrow, "<div style='font-weight:bold;margin:4px 0 2px'>#%d: %d Geraete", pub_scan_no, pub_n);
     webSend(wrow);
     if (fail > 0) { sprintf(wrow, " &middot; <span style='color:#c00'>%d FAIL</span>", fail); webSend(wrow); }
@@ -473,9 +598,9 @@ void WebPage() {
     webSend(".fsc th{background:#2b2b2b;color:#fff}.fsc td.hn{text-align:left}.fsc a{color:inherit;text-decoration:underline}");
     webSend(".fsc tr.r-ok{background:rgba(40,170,70,.16)}.fsc tr.r-fail{background:rgba(210,40,40,.26)}");
     webSend(".fsc tr.r-down{background:rgba(140,140,140,.22)}.fsc tr.r-rebt{background:rgba(235,150,20,.24)}</style>");
-    webSend("<table class='fsc'><colgroup><col style='width:24%'><col style='width:12%'><col style='width:11%'><col style='width:9%'><col style='width:10%'><col style='width:11%'><col style='width:14%'><col style='width:9%'></colgroup>");
-    webSend("<tr><th style='text-align:left'>Host</th><th>Up</th><th>Heap</th><th>Frag</th><th>RSSI</th><th>CPU</th><th>Ver</th><th>TinyC</th></tr>");
-    char up_s[24];
+    webSend("<table class='fsc'><colgroup><col style='width:22%'><col style='width:10%'><col style='width:8%'><col style='width:7%'><col style='width:8%'><col style='width:14%'><col style='width:9%'><col style='width:10%'><col style='width:6%'><col style='width:6%'></colgroup>");
+    webSend("<tr><th style='text-align:left'>Host</th><th>Up</th><th>Heap</th><th>Frag</th><th>RSSI</th><th>AP</th><th>CPU</th><th>Ver</th><th>TinyC</th><th>UDP</th></tr>");
+    char up_s[24]; char ap_s[16];
     i = 0;
     while (i < pub_n) {
         int f = pub_flags[i];
@@ -502,6 +627,8 @@ void WebPage() {
             } else webSend("<td>&mdash;</td>");
             if (pub_rssi[i] >= 0) { sprintf(wrow, "<td>%d%%</td>", pub_rssi[i]); webSend(wrow); }
             else webSend("<td>&mdash;</td>");
+            ap_text(ap_s, pub_ap[i]);
+            sprintf(wrow, "<td style='font-size:10px'>%s</td>", ap_s); webSend(wrow);
             if (strlen(pub_cpu[i]) > 0) { sprintf(wrow, "<td style='font-size:10px'>%s</td>", pub_cpu[i]); webSend(wrow); }
             else webSend("<td>&mdash;</td>");
             if (strlen(pub_ver[i]) > 0) { sprintf(wrow, "<td style='font-size:10px'>%s</td>", pub_ver[i]); webSend(wrow); }
@@ -509,8 +636,13 @@ void WebPage() {
             if (f & F_FAIL)       webSend("<td><b>FAIL</b></td>");
             else if (f & F_TINYC) webSend("<td>ok</td>");
             else                  webSend("<td>&mdash;</td>");
+            int us = udp_state(pub_hosts[i]);
+            if (us == 1)      webSend("<td>ok</td>");
+            else if (us == 2) webSend("<td style='color:#c00'><b>stumm</b></td>");
+            else if (us == 3) webSend("<td>?</td>");
+            else              webSend("<td>&mdash;</td>");
         } else {
-            webSend("<td colspan='7'>DOWN</td>");
+            webSend("<td colspan='9'>DOWN</td>");
         }
         webSend("</tr>");
         i++;
@@ -530,6 +662,19 @@ int web_tick = 0;
 
 void WebCall() {
     web_tick = web_tick + 1;
+    if (udp_joined) {
+        // live, independent of the scan: who sends, who has stopped
+        int ok = 0; int mute = 0; int o = 1; char ml[90]; char one[8]; ml[0] = 0;
+        while (o < 255) {
+            int u = udp_state(o);
+            if (u == 1) ok++;
+            if (u == 2) { mute++; if (strlen(ml) < 80) { sprintf(one, " .%d", o); strcat(ml, one); } }
+            o++;
+        }
+        if (mute > 0) sprintf(wrow, "{s}UDP-Sender{m}%d ok &middot; <span style='color:#ea4335'>%d stumm:%s</span>{e}", ok, mute, ml);
+        else          sprintf(wrow, "{s}UDP-Sender{m}%d ok{e}", ok);
+        webSend(wrow);
+    }
     // Render as standard {s}..{m}..{e} card rows so the firmware's per-slot card
     // frames it cleanly (a raw <td colspan=2> banner gets hoisted out of the card's
     // <table> wrapper by the browser and intermixes with the other slots).
@@ -567,8 +712,13 @@ void Command(char cmd[]) {
     } else if (strFind(cmd, "HOSTS") >= 0) {
         sprintf(cbuf, "SCAN: %d devices discovered", pub_n);   // last-completed count
         responseCmnd(cbuf);
+    } else if (strFind(cmd, "UDP") >= 0) {
+        if (strFind(cmd, "0") >= 0) { udp_on = 0; udp_joined = 0; udp(10, "239.255.255.250"); }
+        if (strFind(cmd, "1") >= 0) { udp_on = 1; }
+        sprintf(cbuf, "SCAN: UDP listener %d joined %d", udp_on, udp_joined);
+        responseCmnd(cbuf);
     } else {
-        responseCmnd("SCAN: SCANGO | SCANSHOW | SCANHOSTS");
+        responseCmnd("SCAN: SCANGO | SCANSHOW | SCANHOSTS | SCANUDP 0/1");
     }
 }
 
@@ -577,6 +727,10 @@ void Command(char cmd[]) {
 //  disarm boot_cd — see there.)
 
 void EverySecond() {
+    if (udp_on && !udp_joined && tasm_wifi && tasm_uptime > 15 && tasm_uptime % 10 == 0) {
+        udp_joined = udp(9, "239.255.255.250", 1999);
+        if (udp_joined) udp_t0 = tasm_uptime;
+    }
     if (sc_active) {
         // Probe only once every TICK_GAP seconds. The intervening idle ticks let
         // CPU0's WiFi/lwIP quiesce and the idle task run, so the task-WDT never
@@ -608,6 +762,7 @@ void EverySecond() {
 }
 
 int main() {
+    ap_load();
     scan_load();          // restore last results (table populated before first sweep)
     self_oct = derive_self_oct();   // who am I (refreshed again at each scan_begin)
     addCommand("SCAN");
