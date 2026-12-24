@@ -61,6 +61,10 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ---
 
+## Unreleased
+
+- New example **`meter_e320_inf.tc`**: enters the PIN of a Landis+Gyr E320 through the IR LED of the reading head and switches "InF" on, so that the meter sends the momentary power and decimals. Progress with countdown on the page, LED test, at most one long pulse per menu visit. Tested on a real meter.
+
 ## 1.6.91 — 2026-12-24
 
 - **`webOn(n, "/url", 1)`: a page that asks for the web password** (ABI 37; idea by Andreas, agreed with Hans). The page is checked like Tasmota's own pages (web password, referer) before the script runs, on port 80 and on port 82, and it is sent without `Access-Control-Allow-Origin: *`, so foreign web pages cannot read it. Meant for pages with settings or access data. `webOn(n, "/url")` stays as it is: open and with CORS.

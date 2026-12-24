@@ -135,6 +135,7 @@ matter_sensors.tcb
 matter_shutter.tcb
 max30102.tcb
 max31855.tcb
+meter_e320_inf.tcb
 meter_pin_unlock.tcb
 mic_plugin_level.tcb
 mlx90614.tcb

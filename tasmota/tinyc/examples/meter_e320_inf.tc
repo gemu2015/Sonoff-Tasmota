@@ -1,0 +1,424 @@
+// @name: Landis+Gyr E320: PIN + InF
+// meter_e320_inf.tc - enters the PIN of a Landis+Gyr E320 through the IR LED of the reading head, walks the meter's menu to "InF"
+// and switches it on, until the meter's SML telegram contains the momentary power. The SML telegram itself is the feedback.
+//
+// WHY NOT meter_pin_unlock.tc: the E320 wants one WAKE pulse, runs a 4 s display test, takes a digit after 3 s without light and starts
+// every digit at 0 (digit 0 = no pulse at all). After the PIN the full data set still has to be switched on in the menu ("InF on").
+//
+// MENU after the PIN (short pulse = next, long pulse > 5 s = change), from the manual of Stadtwerke Pforzheim, 02.12.2022:
+//   P -> E -> 1d -> 7d -> 30d -> 365d -> HIS CLr -> InF -> PIn       (InF = 7 short pulses after P)
+//   some meters have only P -> InF (InF = 1 short pulse; real E320, 24.12.2026)
+//   meters that show import and export separately have two pages for E..365d (InF = 12 short pulses - assumed, not in the manual)
+//
+// ⚠️ "HIS CLr" sits right before InF: TWO long pulses in a row there delete the history for good. Therefore
+//   - at most ONE long pulse per menu visit, and a new visit only after 130 s of darkness (the meter leaves the menu after 120 s)
+//   - a second long pulse by hand is refused until a short one was sent or the 130 s are over
+// The billing registers 1.8.0 / 2.8.0 cannot be changed from the menu at all.
+//
+// Use: own slot, page /tc_ui. RX/TX of a TTL head on two free GPIOs. No other program may use these pins at the same time.
+// Console: LGMAUTO, LGMSHORT, LGMLONG, LGMPIN, LGMTEST, LGMSTOP, LGMSTAT (no digits in the prefix: Tasmota would take them as an index).   The PIN is never written to the log.
+
+// The compiler ignores initial values of persist variables (they start as 0), main() sets the defaults once, see cfg_ver.
+persist int cfg_ver;           // 1 = defaults were set
+persist int pin;               // 0..9999, -1 = not entered
+persist int rx_pin;            // head TX -> GPIO (Waveshare ESP32-S3-ETH: 16)
+persist int led_pin;           // head RX = IR LED (Waveshare ESP32-S3-ETH: 17)
+persist int led_low;           // 1 = LED lights at LOW (usual TTL heads), 0 = at HIGH
+persist int need_pin;          // 1 = the meter asks for the PIN, 0 = PIN protection is off
+persist int inf_pos;           // short pulses from P to InF, 0 = search
+persist int on_ms;             // short pulse
+persist int off_ms;            // darkness after a short pulse
+persist int long_ms;           // long pulse (> 5 s)
+
+#define VISIT_GAP   130000     // darkness before a new menu visit, ms (the meter needs 120 s)
+#define T_PROMPT    5200       // wake pulse -> middle of the first digit window (2 x 2 s display test)
+#define T_DIGIT     4000       // last pulse of a digit -> next digit (the meter takes it after 3 s)
+#define T_ZERO      3000       // a digit 0: only wait
+#define T_WATCH     25000      // time for the power to show up after the long pulse
+
+int b_auto = 0; int b_short = 0; int b_long = 0; int b_pin = 0; int b_stop = 0; int b_test = 0;   // web buttons
+int job = 0;                   // 0 idle, 1 auto, 2 short, 3 long, 4 PIN only, 5 LED test
+int stopreq = 0;
+int step = 0;                  // what the runner does now, see WebUI
+int result = 0;                // 0 none, 1 power is there, 2 was already on, 3 LED test done, -1 no telegrams, -2 tried all, -3 stopped, -4 PIN missing, -5 pins, -6 long refused, -7 timing
+int try_pos = 0; int try_no = 0;
+int left_s = 0;                // countdown of the current wait, s
+int last_light = 0;            // millis() of the last light
+int last_long = 0;             // 1 = the last pulse was a long one
+int lit = 0;
+
+int h = -1; int open_rx = -1; int open_led = -1; int open_low = -1; int pin_seen = -1;
+byte rb[128];
+byte fb[1100];                 // one SML telegram
+int fn = 0; int in_fr = 0; int esc = 0; int endn = 0;
+int tel_ok = 0; int tel_bad = 0; int tel_ms = 0;
+int pw_ok = 0;                 // telegrams in a row WITH the momentary power
+int watt = 0; float kwh_in = 0.0; float kwh_out = 0.0;
+
+// ---------------------------------------------------------------- SML telegram
+int crc_ok(int n) {            // CRC16/X.25 over the whole telegram without its last two bytes
+    int c = 0xFFFF; int i = 0; int k = 0;
+    for (i = 0; i < n - 2; i = i + 1) {
+        c = c ^ (fb[i] & 255);
+        for (k = 0; k < 8; k = k + 1) { if (c & 1) { c = (c >> 1) ^ 0x8408; } else { c = c >> 1; } }
+    }
+    c = c ^ 0xFFFF;
+    if ((c & 255) == (fb[n - 2] & 255) && ((c >> 8) & 255) == (fb[n - 1] & 255)) { return 1; }
+    return 0;
+}
+
+int skip_el(int p) {           // position behind the SML element at p (one level of list is enough: valTime)
+    int t = fb[p] & 255; int k = 0; int n = 0;
+    if ((t & 0xF0) == 0x70) {
+        n = t & 15; p = p + 1;
+        for (k = 0; k < n; k = k + 1) { t = fb[p] & 15; if (t < 1) { t = 1; } p = p + t; }
+        return p;
+    }
+    n = t & 15; if (n < 1) { n = 1; }
+    return p + n;
+}
+
+int val_i = 0; float val_f = 0.0;
+int find_obis(int c, int d) {  // value of 1-0:c.d.0*255 -> val_i (scaled) and val_f, 1 = found
+    int p = 0; int k = 0; int n = 0; int sc = 0; int v = 0; float f = 0.0; int neg = 0;
+    for (p = 8; p < fn - 24; p = p + 1) {
+        if (fb[p] == 0x77 && fb[p + 1] == 0x07 && fb[p + 2] == 1 && fb[p + 3] == 0 && fb[p + 4] == c && fb[p + 5] == d && fb[p + 6] == 0 && (fb[p + 7] & 255) == 255) {
+            p = skip_el(p + 8);                      // status
+            p = skip_el(p);                          // valTime
+            p = skip_el(p);                          // unit
+            if ((fb[p] & 255) == 0x52) { sc = fb[p + 1] & 255; if (sc > 127) { sc = sc - 256; } }
+            p = skip_el(p);                          // scaler
+            k = fb[p] & 0xF0; n = (fb[p] & 15) - 1;
+            if ((k != 0x50 && k != 0x60) || n < 1 || n > 8) { return 0; }
+            if (k == 0x50 && (fb[p + 1] & 128)) { neg = 1; }
+            for (k = 1; k <= n; k = k + 1) {
+                v = fb[p + k] & 255;
+                if (neg) { v = 255 - v; }
+                f = f * 256.0 + v;
+            }
+            if (neg) { f = -f - 1.0; }
+            while (sc > 0) { f = f * 10.0; sc = sc - 1; }
+            while (sc < 0) { f = f / 10.0; sc = sc + 1; }
+            val_f = f; val_i = f;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+void telegram() {
+    if (fn < 40 || crc_ok(fn) == 0) { tel_bad = tel_bad + 1; return; }
+    tel_ok = tel_ok + 1; tel_ms = millis();
+    if (find_obis(1, 8)) { kwh_in = val_f / 1000.0; }
+    if (find_obis(2, 8)) { kwh_out = val_f / 1000.0; }
+    if (find_obis(16, 7) || find_obis(1, 7)) { watt = val_i; pw_ok = pw_ok + 1; }
+    else { pw_ok = 0; }
+}
+
+void sml_byte(int c) {
+    if (in_fr == 0) {                                // wait for 1B1B1B1B 01010101
+        if (fn < 4) { if (c == 0x1B) { fb[fn] = c; fn = fn + 1; } else { fn = 0; } }
+        else if (c == 1) { fb[fn] = c; fn = fn + 1; if (fn == 8) { in_fr = 1; esc = 0; endn = 0; } }
+        else if (c != 0x1B) { fn = 0; }
+        return;
+    }
+    if (fn >= 1100) { in_fr = 0; fn = 0; tel_bad = tel_bad + 1; return; }
+    fb[fn] = c; fn = fn + 1;
+    if (endn > 0) {                                  // 1A, fill count, CRC low, CRC high
+        endn = endn - 1;
+        if (endn == 3 && c != 0x1A) {                // not the end: a new start or damaged data
+            endn = 0; esc = 0;
+            if (c == 1) { fb[0] = 0x1B; fb[1] = 0x1B; fb[2] = 0x1B; fb[3] = 0x1B; fb[4] = 1; fn = 5; in_fr = 0; }
+            return;
+        }
+        if (endn == 0) { telegram(); in_fr = 0; fn = 0; }
+        return;
+    }
+    if (c == 0x1B) { esc = esc + 1; if (esc == 4) { endn = 4; esc = 0; } }
+    else { esc = 0; }
+}
+
+void sml_poll() {
+    int n = 0; int i = 0;
+    if (h < 0) { return; }
+    n = serialReadArray(h, rb, 128);
+    for (i = 0; i < n; i = i + 1) { sml_byte(rb[i] & 255); }
+}
+
+// ---------------------------------------------------------------- light
+void led(int on) {
+    if (open_led < 0) { return; }
+    if (on) { digitalWrite(open_led, 1 - open_low); } else { digitalWrite(open_led, open_low); }
+    lit = on;
+}
+
+// ---------------------------------------------------------------- the run, as a list of states
+// ⚠️ NOTHING here may wait. A TaskLoop() that waits inside a function keeps WebUI(), EverySecond() and Command() out: the page said
+// "TinyC busy" for minutes and the stop button did nothing (24.12.2026). So every state starts one pulse or one pause and returns;
+// run() moves on when the time is over, the only delay() is in the body of TaskLoop().
+int st = 0;                    // state, see next()
+int t0 = 0; int dur = 0;       // start and length of the current pulse / pause
+int late = 0;                  // 1 = a pulse or a pause of this visit took too long, the menu position is no longer certain
+int late_n = 0;
+int test_n = 0; int test_bad = 0;     // LED test: half periods done, and those where the pin did not have the level it should have
+int digit = 0; int k = 0; int np = 0; int tel0 = 0; int ntry = 11;
+int cand[11] = {1, 7, 12, 7, 12, 6, 11, 10, 9, 13, 8};   // 1: a meter whose menu has only P and InF (seen 24.12.2026)
+      // order of the search. 8 and 13 would be "PIn" (switches the PIN protection), so last
+
+void pause_to(int ms, int state) { led(0); t0 = millis(); dur = ms; st = state; }
+void pulse_to(int ms, int state) { led(1); t0 = millis(); dur = ms; st = state; }
+
+void finish(int r) {
+    led(0);
+    if (r == 1 || r == 2) { addLog("E320: the momentary power is there"); }
+    result = r; st = 0; step = 0; job = 0; stopreq = 0; left_s = 0;
+    addLog("E320: finished, result %d", r);
+}
+
+int digit_val() {              // digit 0..3 of the PIN, first digit = 0
+    int v = pin; int i = 0;
+    for (i = digit; i < 3; i = i + 1) { v = v / 10; }
+    return v % 10;
+}
+
+void visit_begin() {           // darkness first, so that the meter has left the menu
+    int t = VISIT_GAP - (millis() - last_light);
+    if (t < 0) { t = 0; }
+    step = 2; late = 0; digit = 0; k = 0; np = 0;
+    pause_to(t, 20);
+}
+
+void next_try() {
+    if (try_no >= ntry) { finish(-2); return; }
+    try_pos = cand[try_no];
+    if (inf_pos > 0) { try_pos = inf_pos; }
+    try_no = try_no + 1; late_n = 0;
+    addLog("E320: try %d, InF after %d short pulses", try_no, try_pos);
+    visit_begin();
+}
+
+void found() { inf_pos = try_pos; saveVars(); finish(1); }
+
+void next() {                  // the pulse / pause of the state before is over
+    if (st == 10) {            // 12 s of telegrams counted
+        if (tel_ok - tel0 < 2) { finish(-1); return; }          // without telegrams success could not be seen
+        if (pw_ok >= 2) { finish(2); return; }
+        ntry = 11; if (inf_pos > 0) { ntry = 1; }      // position known: one try only, a second long pulse would switch InF off again
+        next_try(); return;
+    }
+    if (st == 20) { step = 3; addLog("E320: wake pulse"); pulse_to(on_ms, 21); return; }
+    if (st == 21) { pause_to(T_PROMPT, 22); return; }           // display test
+    if (st == 22) {                                             // next digit of the PIN
+        if (need_pin == 0 || digit > 3) { step = 4; np = 0; pause_to(2000, 30); return; }
+        k = 0;
+        if (digit_val() == 0) { pause_to(T_ZERO, 25); return; }
+        pulse_to(on_ms, 23); return;
+    }
+    if (st == 23) { k = k + 1; pause_to(off_ms, 24); return; }
+    if (st == 24) {
+        if (k < digit_val()) { pulse_to(on_ms, 23); return; }
+        pause_to(T_DIGIT - off_ms, 25); return;
+    }
+    if (st == 25) { digit = digit + 1; pause_to(0, 22); return; }
+    if (st == 30) {                                             // page P
+        if (job == 4) { finish(0); return; }
+        addLog("E320: PIN sent, now %d short pulses", try_pos);
+        pause_to(0, 32); return;
+    }
+    if (st == 31) { np = np + 1; pause_to(off_ms, 32); return; }
+    if (st == 32) {
+        if (np < try_pos) { pulse_to(on_ms, 31); return; }
+        pause_to(1000, 33); return;
+    }
+    if (st == 33) {
+        if (late) {                                             // never a long pulse at an uncertain position
+            late_n = late_n + 1;
+            addLog("E320: timing was disturbed, this visit is repeated");
+            if (late_n > 3) { finish(-7); return; }
+            visit_begin(); return;
+        }
+        step = 5; addLog("E320: long pulse after %d short ones", try_pos);
+        pulse_to(long_ms, 34); return;
+    }
+    if (st == 34) { step = 6; pw_ok = 0; pause_to(T_WATCH, 35); return; }
+    if (st == 35) { step = 1; tel0 = tel_ok; pause_to(8000, 36); return; }
+    if (st == 36) {
+        if (pw_ok >= 2) { found(); return; }
+        if (tel_ok == tel0) { finish(-1); return; }             // head moved: do not go on blindly
+        addLog("E320: no power after %d pulses", try_pos);
+        next_try(); return;
+    }
+    if (st == 60 || st == 61) {                                 // LED test: blinks once a second, for a phone camera
+        test_n = test_n + 1;
+        if (test_n >= 60) { addLog("E320: LED test on GPIO %d: %d of 60 levels wrong", open_led, test_bad); finish(3); return; }
+        if (st == 60) { pulse_to(500, 61); } else { pause_to(500, 60); }
+        return;
+    }
+    if (st == 40) { pause_to(off_ms, 41); return; }             // one short pulse by hand
+    finish(0);                                                  // 41, 50
+}
+
+void start_job() {
+    result = 0; stopreq = 0; late = 0; late_n = 0; try_no = 0;
+    if (h < 0) { finish(-5); return; }
+    if ((job == 1 || job == 4) && need_pin && (pin < 0 || pin > 9999)) { finish(-4); return; }
+    if (job == 1) { step = 1; tel0 = tel_ok; pause_to(12000, 10); return; }
+    if (job == 2) { addLog("E320: one short pulse by hand"); step = 7; pulse_to(on_ms, 40); return; }
+    if (job == 3) {
+        if (last_long && millis() - last_light < VISIT_GAP) { finish(-6); return; }
+        step = 5; pulse_to(long_ms, 50); return;
+    }
+    if (job == 5) { step = 8; test_n = 0; test_bad = 0; pulse_to(500, 61); return; }
+    digit = 0; k = 0; step = 3; pause_to(0, 20);
+}
+
+void run() {
+    int el = 0;
+    if (job == 0) { return; }
+    if (stopreq) { if (lit) { last_light = millis(); if (dur > 5000) { last_long = 1; } } finish(-3); return; }
+    if (st == 0) { start_job(); return; }
+    el = millis() - t0;
+    if (st == 35 && pw_ok >= 3) { found(); return; }
+    if (el < dur) { left_s = (dur - el + 999) / 1000; return; }
+    if (el - dur > 500 && st > 20 && st < 34) { late = 1; }     // the slot was held up
+    if (job == 5) {                                             // read the pin back while it still has the level
+        if (digitalRead(open_led) != (lit ? 1 - open_low : open_low)) { test_bad = test_bad + 1; }
+    }
+    if (lit) { led(0); last_light = millis(); last_long = 0; if (dur > 5000) { last_long = 1; } }
+    next();
+}
+
+void open_pins() {
+    if (h >= 0) { serialClose(h); h = -1; }
+    open_rx = rx_pin; open_led = -1; open_low = led_low;
+    if (rx_pin < 0 || led_pin < 0 || rx_pin == led_pin || pinFree(rx_pin) == 0 || pinFree(led_pin) == 0) { result = -5; pin_seen = led_pin; return; }
+    pin_seen = led_pin;
+    if (result == -5) { result = 0; }
+    // ⚠️ TX must be -1: with the LED pin given as TX the meter saw no light at all (24.12.2026, real E320). The LED pin is a plain output.
+    h = serialBegin(rx_pin, -1, 9600, 3, 1024);
+    pinMode(led_pin, 3);
+    open_led = led_pin;
+    led(0);
+    fn = 0; in_fr = 0;
+    addLog("E320: serial %d, RX GPIO %d", h, rx_pin);
+}
+
+void TaskLoop() {
+    if (job == 0 && (open_rx != rx_pin || open_low != led_low || pin_seen != led_pin)) { open_pins(); saveVars(); }
+    sml_poll();
+    run();
+    delay(10);                 // here and nowhere else, see above
+}
+
+// ---------------------------------------------------------------- user interface
+void EverySecond() {
+    if (b_stop) { if (job) { stopreq = 1; } b_stop = 0; b_auto = 0; b_short = 0; b_long = 0; b_pin = 0; b_test = 0; }
+    if (job == 0) {
+        if (b_auto) { saveVars(); job = 1; }
+        else if (b_pin) { saveVars(); job = 4; }
+        else if (b_long) { job = 3; }
+        else if (b_short) { job = 2; }
+        else if (b_test) { job = 5; }
+    }
+    b_auto = 0; b_short = 0; b_long = 0; b_pin = 0; b_test = 0;
+}
+
+void WebUI() {
+    char o[256]; char s[96];
+    webSend("<div style='max-width:360px;margin:8px auto;text-align:left'><h3>Landis+Gyr E320: PIN + InF</h3>");
+    if (h < 0) { strcpy(s, "<b style='color:#e00'>GPIOs pr&uuml;fen</b>"); }
+    else if (tel_ok == 0 || millis() - tel_ms > 15000) { strcpy(s, "<b style='color:#e00'>kein Telegramm vom Z&auml;hler</b>"); }
+    else if (pw_ok > 0) { strcpy(s, "<b style='color:#0a0'>vollst&auml;ndig, mit Leistung</b>"); }
+    else { strcpy(s, "<b style='color:#c80'>nur Z&auml;hlerst&auml;nde, ohne Leistung</b>"); }
+    sprintf(o, "Telegramm: %s<br>gelesen %d, fehlerhaft %d<br>", s, tel_ok, tel_bad); webSend(o);
+    sprintf(o, "Bezug %.1f kWh, Einspeisung %.1f kWh<br>", kwh_in, kwh_out); webSend(o);
+    if (pw_ok > 0) { sprintf(o, "<b>Leistung %d W</b><br>", watt); webSend(o); }
+    webSend("<hr>");
+    s[0] = 0;
+    if (step == 1) { strcpy(s, "Telegramme pr&uuml;fen"); }
+    if (step == 2) { strcpy(s, "Dunkelpause, der Z&auml;hler verl&auml;sst das Men&uuml;"); }
+    if (step == 3) {
+        if (st <= 22) { strcpy(s, "wecken, Displaytest abwarten"); } else { sprintf(s, "PIN eingeben, Ziffer %d von 4", digit < 4 ? digit + 1 : 4); }
+    }
+    if (step == 4) { sprintf(s, "Men&uuml;: %d ", np); sprintfAppend(s, "von %d kurzen Impulsen", try_pos); }
+    if (step == 5) { strcpy(s, "langer Impuls"); }
+    if (step == 6) { strcpy(s, "warten auf die Leistung"); }
+    if (step == 7) { strcpy(s, "kurzer Impuls"); }
+    if (step == 8) { sprintf(s, "LED-Test: blinkt, noch %d s", (60 - test_n) / 2); }
+    if (job || b_auto || b_short || b_long || b_pin || b_test) {           // a run, or a button that EverySecond() picks up in a moment
+        if (job == 0) { strcpy(s, "startet"); }
+        if (job == 1 && try_no > 0) { sprintf(o, "Versuch %d ", try_no); sprintfAppend(o, "von %d: ", ntry); sprintfAppend(o, "InF nach %d kurzen Impulsen<br>", try_pos); webSend(o); }
+        sprintf(o, "<b style='font-size:1.2em'>%s</b><br>", s); sprintfAppend(o, "noch %d s, ", left_s);
+        if (lit) { strcat(o, "LED <b style='color:#e00'>an</b><br>"); } else { strcat(o, "LED aus<br>"); }
+        webSend(o);
+        webSend("<script>rfsh=1;clearTimeout(lt);lt=setTimeout(la,1000);</script>");
+        webButton(b_stop, "Stopp");
+        webSend("</div>");
+        return;                                                  // short page during a run: drawing must not hold up the pulses
+    }
+    if (job == 0) {
+        if (result == 3) {
+            if (test_bad == 0) { webSend("<b>LED-Test: Der Pin schaltet richtig.</b> Hat die LED in der Handykamera nicht geblinkt, liegt es an der Leitung oder am Lesekopf.<br>"); }
+            else { sprintf(o, "<b style='color:#e00'>LED-Test: Der Pin folgt nicht (%d von 60).</b><br>", test_bad); webSend(o); }
+        }
+        if (result == 1) { webSend("<b style='color:#0a0'>Geschafft: InF ist an, die Leistung kommt.</b><br>"); }
+        if (result == 2) { webSend("<b style='color:#0a0'>Die Leistung war schon da, nichts umgestellt.</b><br>"); }
+        if (result == -1) { webSend("<b style='color:#e00'>Kein Telegramm: Sitz und RX des Lesekopfs pr&uuml;fen.</b><br>"); }
+        if (result == -2) { webSend("<b style='color:#e00'>Alle Positionen versucht. Bitte am Display mitz&auml;hlen und die Position eintragen.</b><br>"); }
+        if (result == -3) { webSend("<b>Abgebrochen.</b><br>"); }
+        if (result == -4) { webSend("<b style='color:#e00'>Bitte erst die PIN eintragen.</b><br>"); }
+        if (result == -5) { webSend("<b style='color:#e00'>Diese GPIOs sind nicht frei.</b><br>"); }
+        if (result == -7) { webSend("<b style='color:#e00'>Das Ger&auml;t war zu besch&auml;ftigt, die Impulse kamen nicht genau genug.</b><br>"); }
+        if (result == -6) { webSend("<b style='color:#e00'>Gesperrt: zwei lange Impulse hintereinander k&ouml;nnten den Verlauf l&ouml;schen.</b><br>"); }
+    }
+    webSend("<hr>");
+    webNumber(pin, 0, 9999, "PIN (4 Ziffern)");
+    webButton(b_auto, "Automatisch: PIN + InF einschalten");
+    webSend("<hr><b>Von Hand</b> (Display dabei ansehen)");
+    webButton(b_short, "1 x kurz");
+    webButton(b_long, "1 x lang (6 s)");
+    webButton(b_pin, "Nur PIN eingeben");
+    webButton(b_test, "LED-Test (30 s blinken)");
+    webSend("<hr><b>Einstellungen</b>");
+    webNumber(inf_pos, 0, 20, "Kurze Impulse von P bis InF (0 = suchen)");
+    webPulldown(need_pin, "PIN-Schutz am Z&auml;hler", "aus|an");
+    webNumber(rx_pin, 0, 48, "GPIO RX (Empfang)");
+    webNumber(led_pin, 0, 48, "GPIO der Sende-LED");
+    webPulldown(led_low, "LED leuchtet bei", "HIGH|LOW (&uuml;blich)");
+    webNumber(on_ms, 100, 1900, "Kurzer Impuls (ms)");
+    webNumber(off_ms, 200, 2000, "Pause danach (ms)");
+    webNumber(long_ms, 5200, 9000, "Langer Impuls (ms)");
+    webSend("</div>");
+}
+
+void Command(char cmd[]) {
+    char o[160];
+    int j = 0;
+    if (strFind(cmd, "AUTO") == 0) { j = 1; }
+    if (strFind(cmd, "SHORT") == 0) { j = 2; }
+    if (strFind(cmd, "LONG") == 0) { j = 3; }
+    if (strFind(cmd, "PIN") == 0) { j = 4; }
+    if (strFind(cmd, "TEST") == 0) { j = 5; }
+    if (strFind(cmd, "STOP") == 0) { if (job) { stopreq = 1; } responseCmnd("stop"); return; }
+    if (j > 0) {
+        if (job != 0) { responseCmnd("busy"); return; }
+        job = j; responseCmnd("started"); return;
+    }
+    sprintf(o, "job %d step %d try %d pos %d result %d | telegrams %d bad %d power %d", job, step, try_no, try_pos, result, tel_ok, tel_bad, pw_ok);
+    responseCmnd(o);
+}
+
+int main() {
+    if (cfg_ver != 1) {
+        pin = -1; rx_pin = 16; led_pin = 17; led_low = 1; need_pin = 1; inf_pos = 0; on_ms = 400; off_ms = 600; long_ms = 6000;
+        cfg_ver = 1;
+        saveVars();
+    }
+    if (on_ms < 100 || on_ms > 1900) { on_ms = 400; }
+    if (off_ms < 200 || off_ms > 2000) { off_ms = 600; }
+    if (long_ms < 5200 || long_ms > 9000) { long_ms = 6000; }
+    last_light = millis();                           // unknown what happened before: the first visit waits, too
+    addCommand("LGM");
+    webPageLabel(0, "E320 PIN + InF");
+    return 0;
+}
