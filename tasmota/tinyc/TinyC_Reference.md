@@ -4072,7 +4072,8 @@ Register custom HTTP endpoints on the Tasmota web server. When a request arrives
 | Function | Description |
 |----------|-------------|
 | `webOn(int num, "url")` | Register handler 1–10 for the given URL path (10 endpoints in total over all slots, 7 before 23.12.2026) |
-| `int webHandler()` | Returns the handler number (1–4) inside `WebOn()` callback |
+| `webOn(int num, "url", 1)` | The same, but the page asks for the web password (ABI 37, see below) |
+| `int webHandler()` | Returns the handler number (1–10) inside `WebOn()` callback |
 | `int webArg("name", buf)` | Read HTTP request argument into char buffer, returns length (0 if missing) |
 
 Use `webSend(buf)` to emit the response body. The response content type is `text/plain` by default.
@@ -4120,14 +4121,16 @@ int main() {
 ```
 
 **Notes:**
-- Up to 4 handlers can be registered (1–4)
+- Up to 10 handlers can be registered (1–10), over all slots together
 - URLs must start with `/` (e.g., `/v1/json`, `/api/data`)
 - `webOn()` is called in `main()` — handlers are registered at program start
 - On the ESP32 every `webOn` page also answers on **port 82** (`http://<ip>:82/v1/json`, since 23.12.2026). Let programs that poll use port 82, then port 80 stays free for the browser
 - `WebOn()` callback runs after `main()` has returned (same as other callbacks)
 - `webArg()` reads both GET query parameters and POST form fields
 - Equivalent to Scripter's `won(N, "/url")` + `>onN` section
-- CORS is enabled so endpoints are accessible from external apps
+- CORS is enabled so endpoints are accessible from external apps (not for pages with web password)
+
+**Pages with web password** *(ABI 37)*: `webOn(3, "/settings", 1)` protects a page like Tasmota's own pages. Without a login the browser gets 401 and `WebOn()` does not run. Such a page is sent without the CORS header, so a page from another address (port 80 and 82 count as different) cannot read it. If no web password is set on the device, the page is open like the rest of the web interface. As with `/cm`, the request must also come from a page of the device (referer check, on unless `SetOption128 1`): links and `fetch()` from your own pages work, an address typed by hand or a bookmark is dropped without an answer. So keep the page itself open and protect the endpoint it reads and saves its data with. Use it for settings and access data; leave pages open that other devices poll (EcoTracker, EVCC).
 
 #### Raw HTTP responses + keep-alive *(since 1.6.0)*
 

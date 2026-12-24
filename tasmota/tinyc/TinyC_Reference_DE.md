@@ -3979,8 +3979,9 @@ Benutzerdefinierte HTTP-Endpunkte auf dem Tasmota-Webserver registrieren. Wenn e
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `webOn(int num, "url")` | Handler 1–4 für den angegebenen URL-Pfad registrieren |
-| `int webHandler()` | Gibt die Handler-Nummer (1–4) innerhalb des `WebOn()`-Callbacks zurück |
+| `webOn(int num, "url")` | Handler 1–10 für den angegebenen URL-Pfad registrieren (10 Endpunkte insgesamt über alle Slots, 7 vor dem 23.12.2026) |
+| `webOn(int num, "url", 1)` | Dasselbe, aber die Seite verlangt das Web-Passwort (ABI 37, siehe unten) |
+| `int webHandler()` | Gibt die Handler-Nummer (1–10) innerhalb des `WebOn()`-Callbacks zurück |
 | `int webArg("name", buf)` | HTTP-Anfrageparameter in char-Puffer lesen, gibt Länge zurück (0 wenn fehlend) |
 
 Verwenden Sie `webSend(buf)`, um den Antwortkörper auszugeben. Der Standard-Inhaltstyp der Antwort ist `text/plain`.
@@ -4028,13 +4029,16 @@ int main() {
 ```
 
 **Hinweise:**
-- Bis zu 4 Handler können registriert werden (1–4)
+- Bis zu 10 Handler können registriert werden (1–10), über alle Slots zusammen
 - URLs müssen mit `/` beginnen (z.B. `/v1/json`, `/api/data`)
 - `webOn()` wird in `main()` aufgerufen — Handler werden beim Programmstart registriert
+- Auf dem ESP32 antwortet jede `webOn`-Seite auch auf **Port 82** (`http://<ip>:82/v1/json`, seit 23.12.2026). Programme, die regelmäßig abfragen, nehmen besser Port 82, dann bleibt Port 80 für den Browser frei
 - Der `WebOn()`-Callback läuft nachdem `main()` zurückgekehrt ist (wie andere Callbacks)
 - `webArg()` liest sowohl GET-Abfrageparameter als auch POST-Formularfelder
 - Äquivalent zu Scripter's `won(N, "/url")` + `>onN`-Abschnitt
-- CORS ist aktiviert, sodass Endpunkte von externen Anwendungen zugänglich sind
+- CORS ist aktiviert, sodass Endpunkte von externen Anwendungen zugänglich sind (nicht bei Seiten mit Web-Passwort)
+
+**Seiten mit Web-Passwort** *(ABI 37)*: `webOn(3, "/einstellungen", 1)` schützt eine Seite wie die eigenen Seiten von Tasmota. Ohne Anmeldung bekommt der Browser 401, und `WebOn()` läuft nicht. Eine solche Seite wird ohne CORS-Kopfzeile gesendet, eine Seite von einer anderen Adresse (Port 80 und 82 zählen als verschieden) kann sie also nicht lesen. Ist auf dem Gerät kein Web-Passwort gesetzt, ist die Seite offen wie die übrige Weboberfläche. Wie bei `/cm` muss der Aufruf außerdem von einer Seite des Geräts kommen (Referer-Prüfung, an außer bei `SetOption128 1`): Links und `fetch()` aus eigenen Seiten gehen, eine von Hand eingetippte Adresse oder ein Lesezeichen wird ohne Antwort abgewiesen. Deshalb die Seite selbst offen lassen und den Endpunkt schützen, über den sie ihre Daten liest und speichert. Gedacht für Einstellungen und Zugangsdaten; Seiten, die andere Geräte abfragen (EcoTracker, EVCC), bleiben besser offen.
 
 ### UDP-Multicast (Scripter-kompatibel)
 

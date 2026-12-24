@@ -3874,6 +3874,11 @@ export class CodeGenerator {
             return this.compileFileReadArray(node);
         }
 
+        // webOn(n, "/url", flags) — the plain two-argument form stays with the builtin table (byte-identical)
+        if (node.name === 'webOn' && node.args.length === 3) {
+            return this.compileWebOnFlags(node);
+        }
+
         // timeOffset — optional zeroFlag: timeOffset(buf, days) or timeOffset(buf, days, zeroFlag)
         if (node.name === 'timeOffset') {
             return this.compileTimeOffset(node);
@@ -4713,6 +4718,27 @@ export class CodeGenerator {
         if (nargs >= 3) this.compileExpr(node.args[2]); else this.emitPushInt(-1);  // count (default -1 = cap)
         this.emit(Op.SYSCALL);
         this.emitByte(Syscall.FILE_READ_ARR);
+    }
+
+    // webOn(n, "/url", flags): flags bit 0 = the page asks for the web password and is sent without CORS.
+    // Same syscall as webOn(n, "/url"); the flags travel in bits 8..15 of the handler number. Older
+    // firmware must not run this: hence the ABI stamp, the loader refuses the program with a message.
+    compileWebOnFlags(node) {
+        let url = node.args[1];
+        if (url.type === NodeType.Identifier && this.defines.has(url.name)) url = this.defines.get(url.name);
+        if (url.type !== NodeType.StringLiteral) {
+            throw new CodeGenError('webOn argument 2 must be a string literal', node.args[1].line || node.line);
+        }
+        this._abiVerlangen(37, 'webOn() with flags', node.line);
+        this.compileExpr(node.args[0]);
+        this.compileExpr(node.args[2]);
+        this.emitPushInt(8);
+        this.emit(Op.SHL);
+        this.emit(Op.BIT_OR);
+        this.emit(Op.LOAD_CONST);
+        this.emitU16(this.addConstant(url.value));
+        this.emit(Op.SYSCALL);
+        this.emitByte(Syscall.WEB_ON);
     }
 
     compileTimeOffset(node) {

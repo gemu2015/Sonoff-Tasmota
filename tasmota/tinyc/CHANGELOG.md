@@ -22,6 +22,7 @@ running.
 
 | ABI | Firmware | Change |
 |---|---|---|
+| 37 | after 1.6.90 | `webOn(n, "/url", 1)`: page with web password. Only programs that use the third argument need it |
 | 36 | 1.6.88 | Raw BLE advertising: `bleAdvRaw(addr6, data, len, ms)` sends an ADV_NONCONN_IND from a chosen random address, `bleAdvBusy()` (581–582). Needs USE_TINYC_BLE and `BLEMode 1` (the continuous scan blocks the address change, rc=524) |
 | 35 | 1.6.80 | Hardware pulse counter (ESP32 PCNT) with a glitch filter: `pcntBegin`, `pcntRead`, `pcntClear`, `pcntEnd` (577–580) |
 | 34 | 1.6.78 | ESP-NOW: `espnowBegin`, `espnowKey`, `espnowPeer`, `espnowSend`, `espnowAvailable`, `espnowRecv`, `espnowRssi`, `espnowEnd` (569–576) |
@@ -62,6 +63,7 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ## Unreleased
 
+- **`webOn(n, "/url", 1)`: a page that asks for the web password** (ABI 37; idea by Andreas, agreed with Hans). The page is checked like Tasmota's own pages (web password, referer) before the script runs, on port 80 and on port 82, and it is sent without `Access-Control-Allow-Origin: *`, so foreign web pages cannot read it. Meant for pages with settings or access data. `webOn(n, "/url")` stays as it is: open and with CORS.
 - ⚠️ **Fix: MQTT connection destroyed by commands from a slot task** (found and patched by Andreas, ESP32). `tasmCmd()`, `mqttPublish()`, `mqttSubscribe()`, `mqttUnsubscribe()` and writing `tasm_power` / `tasm_dimmer` from `TaskLoop()`, `main()` or a `spawnTask()` worker used the MQTT client at the same time as the loop task; the broker dropped the device with "malformed packet". These calls now run on the loop task and the slot task waits for the result (up to 2 s, then the old way with a log line). Each such call can therefore take as long as one pass of the main loop.
 - ⚠️ **Fix: MQTT subscriptions are renewed on every reconnect.** They were sent on the first connection after boot only, so `OnMqttData()` stayed silent after the first broker restart. `OnMqttConnect()` now runs on every connect too, not just the first.
 - **Fix: `spawnTask()` in `main()` failed now and then with "no active slot"** (Andreas), or searched the function in another slot. The pointer to the current slot was shared by all tasks; it is per task now, and `spawnTask()`, `killTask()` and `taskRunning()` take the slot from the calling program. `print()` output no longer lands in the buffer of another slot.

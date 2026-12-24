@@ -3702,7 +3702,7 @@ export class VM {
                 const urlIdx = this.pop();
                 const handlerNum = this.pop();
                 const url = this.constants[urlIdx] || '?';
-                this.onOutput(`[Web] Registered handler ${handlerNum}: "${url}"\n`);
+                this.onOutput(`[Web] Registered handler ${handlerNum & 0xFF}: "${url}"${(handlerNum >> 8) & 1 ? ' (web password)' : ''}\n`);
                 break;
             }
             case 162: { // WEB_HANDLER

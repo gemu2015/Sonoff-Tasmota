@@ -458,7 +458,7 @@ extern uint16_t tc_vm_stack_bytes;
 #include "xdrv_124_tinyc_espnow.h"   // ESP-NOW (USE_TINYC_ESPNOW): espnowBegin/Key/Peer/Send/Available/Recv/Rssi/End
 #include "xdrv_124_tinyc_pcnt.h"     // hardware pulse counter with glitch filter (USE_TINYC_PCNT, ESP32 PCNT): pcntBegin/Read/Clear/End
 
-#define TC_SYSCALL_ABI     36    // V36: bleAdvRaw/bleAdvBusy (581-582). V35: pcnt* hardware pulse counter (577-580). V34: ESP-NOW (569-576). V33: sensorGetNaN/isNan (567-568). V32: FTP client (556-566). Every ABI step is listed in tasmota/tinyc/CHANGELOG.md
+#define TC_SYSCALL_ABI     37    // V37: webOn(n, url, flags). V36: bleAdvRaw/bleAdvBusy (581-582). V35: pcnt* hardware pulse counter (577-580). V34: ESP-NOW (569-576). V33: sensorGetNaN/isNan (567-568). V32: FTP client (556-566). Every ABI step is listed in tasmota/tinyc/CHANGELOG.md
 extern uint32_t Touch_Status(int32_t sel);   // xdrv_55_touch: 0=pressed,1=x,2=y, -1/-2=raw (SYS_TOUCH_GET); declared even on no-touch builds (call is guarded)
 // When bumping TC_RELEASE or TC_SYSCALL_ABI, add the entry to tasmota/tinyc/CHANGELOG.md
 // (and to its ABI table) -- the release text is taken from there. Keep these comments short.
@@ -2169,6 +2169,8 @@ struct TINYC {
   // the internal handler, web_handler_num[] the n the script sees from webHandler(), web_handler_slot[] who is called.
   uint8_t  web_handler_slot[TC_MAX_WEB_HANDLERS];
   uint8_t  web_handler_num[TC_MAX_WEB_HANDLERS];
+  uint8_t  web_handler_flags[TC_MAX_WEB_HANDLERS];   // third argument of webOn(), TC_WEBON_AUTH
+  uint8_t  web_no_cors;                              // set while a TC_WEBON_AUTH page is answered: no Access-Control-Allow-Origin
   uint8_t  current_web_handler;   // handler number (the script's own n) during WebOn callback
   // Per-request state for HandleTinyCWebOn. web_content_begun: set the first
   // time webSend() runs inside a WebOn callback — triggers lazy WSContentBegin
@@ -3138,6 +3140,7 @@ static void tc_send_response(const char *buf, int len) {
 }
 #ifdef USE_WEBSERVER
 extern void TCSendCORS(const char *methods_ram);  // defined in xdrv_124_tinyc.ino
+#define TC_WEBON_AUTH  0x01   // webOn(n, url, 1): web password + referer check like the core pages, no CORS header
 
 // Lazy WSContentBegin: triggered on the first webSend()/webSendStr()/etc
 // call inside a WebOn callback. Allows raw-mode handlers (those that
@@ -3158,7 +3161,7 @@ extern void TCSendCORS(const char *methods_ram);  // defined in xdrv_124_tinyc.i
 static inline void tc_web_lazy_begin(void) {
   if (Tinyc && Tinyc->current_web_handler > 0 &&
       !Tinyc->web_content_begun && !Tinyc->web_raw_active) {
-    TCSendCORS("GET, POST, OPTIONS");
+    if (!Tinyc->web_no_cors) { TCSendCORS("GET, POST, OPTIONS"); }
     WSContentBegin(200, CT_HTML);
     Tinyc->web_content_begun = 1;
   }
@@ -13960,7 +13963,9 @@ static int tc_syscall_impl(TcVM *vm, uint16_t id) {
     case SYS_WEB_ON: {
       // Register custom web endpoint: webOn(handler_num, "/url/path")
       int32_t ci = TC_POP(vm);   // url const index
-      int32_t hn = TC_POP(vm);   // handler number (1..TC_MAX_WEB_HANDLERS)
+      int32_t hn = TC_POP(vm);   // handler number (1..TC_MAX_WEB_HANDLERS), flags of webOn(n, url, flags) in bits 8..15 (ABI 37)
+      uint8_t hflags = 0;
+      if (hn > 0) { hflags = (hn >> 8) & 0xFF; hn &= 0xFF; }
       const char *url = tc_get_const_str(vm, ci);
 #ifdef USE_WEBSERVER
       if (url && Tinyc && hn >= 1 && hn <= TC_MAX_WEB_HANDLERS) {
@@ -13984,6 +13989,7 @@ static int tc_syscall_impl(TcVM *vm, uint16_t id) {
           strlcpy(Tinyc->web_handler_url[e], url, sizeof(Tinyc->web_handler_url[0]));
           Tinyc->web_handler_slot[e] = own_si;
           Tinyc->web_handler_num[e]  = (uint8_t)hn;
+          Tinyc->web_handler_flags[e] = hflags;      // always written: a re-registration without the flag opens the page again
           if (e + 1 > Tinyc->web_handler_count) Tinyc->web_handler_count = e + 1;
           if (Webserver) {
             Webserver->on(Tinyc->web_handler_url[e], TinyCWebOnHandlers[e]);
