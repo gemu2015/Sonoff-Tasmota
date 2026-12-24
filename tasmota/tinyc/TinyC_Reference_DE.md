@@ -442,7 +442,7 @@ Definieren Sie einfach Funktionen mit diesen bekannten Namen — keine Registrie
 | `Command(char cmd[])` | Benutzerdefinierter Konsolenbefehl | Wenn Benutzer registriertes Präfix in Konsole eingibt | Benutzerdefinierte Tasmota-Befehle verarbeiten (z.B. MP3Play, MP3Stop) |
 | `Event(char cmd[])` | Tasmota-Event-Regel-Trigger | Bei `Event`-Befehl aus Regeln oder Konsole | Auf Tasmota-Regel-Events reagieren |
 | `OnExit()` | Skript-Stopp | Wenn VM gestoppt oder Skript ersetzt wird | Serielle Ports schließen, Ressourcen freigeben |
-| `OnMqttConnect()` | FUNC_MQTT_INIT | MQTT-Broker verbunden | Topics abonnieren, Status publizieren |
+| `OnMqttConnect()` | FUNC_MQTT_SUBSCRIBE | MQTT-Broker verbunden (bei jeder Verbindung und Neuverbindung) | Topics abonnieren, Status publizieren |
 | `OnMqttDisconnect()` | mqtt_disconnected Flag | MQTT-Broker getrennt | Offline-Status setzen, Publizierung stoppen |
 | `OnMqttData(char topic[], char payload[])` | FUNC_MQTT_DATA | Nachricht auf abonniertem Topic eingetroffen | Fernbefehle verarbeiten, Sensordaten empfangen |
 | `OnInit()` | Erstes FUNC_NETWORK_UP | Einmal nach erster WiFi-Verbindung | Einmalige Init: Dienste starten, MQTT abonnieren |
@@ -3575,7 +3575,7 @@ Nachricht und beantwortet überhaupt keinen MQTT-Befehl mehr — `MqttHost` meld
 - Wildcard `'#'` wird ausschließlich als **Präfix-Match am Ende** unterstützt (`"sensors/#"` matcht `sensors/temp`, `sensors/humi/1` usw.). MQTTs `+`-Single-Level-Wildcard wird nicht unterstützt.
 - Passende Topics lösen den `OnMqttData(char topic[], char payload[])` Callback aus. Beide Strings werden für die Dauer des Callbacks in den VM-Heap kopiert.
 - Abonnements bleiben über `TinyCRun`-Neuladen desselben Slots erhalten. `mqttUnsubscribe()` in `OnExit()` aufrufen, wenn bei Neustart eine saubere Basis gewünscht ist.
-- Abonnements werden bei Reconnect automatisch neu an den Broker gesendet (über `FUNC_MQTT_INIT`).
+- Abonnements werden bei Reconnect automatisch neu an den Broker gesendet (über `FUNC_MQTT_SUBSCRIBE`, das Tasmota bei jeder Verbindung aufruft; `FUNC_MQTT_INIT` kommt nur bei der ersten Verbindung nach dem Start).
 - **Alle paar Sekunden publizieren?** Dann die Log-Stufe nehmen. Ein Regler, der
   seinen Sollwert alle 5 s schickt, schreibt bei der Vorgabe `weblog 2` alle 5 s
   zwei Konsolenzeilen — und wer den Log herunterdreht, verliert alles andere mit.

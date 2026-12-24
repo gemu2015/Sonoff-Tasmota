@@ -311,12 +311,12 @@ run "cp '$TINYC_DIR/TinyC_Reference.md'    '$STAGE_DIR/'"
 run "cp '$TINYC_DIR/TinyC_Reference_DE.md' '$STAGE_DIR/'"
 # SMGW reader (tinyc32s3-eth-smgw): ONE zip with every file the user needs besides the image (Andreas, 25.11.2026), so nothing
 # is downloaded one by one and Windows cannot append ".txt" to a .tc. Folder "1-SD-Karte" goes onto the SD card as it is
-# (names without version), "2-TinyC-IDE-Slots" is loaded into slots 0..2 through the IDE.
+# (names without version), "2-TinyC-IDE-Slots" is loaded into slots 0..4 through the IDE.
 SMGW_DOCS="$TINYC_DIR/docs/smgw"
 SMGW_ZIP_DIR="$STAGE_DIR/_smgw_zip/SMGW-Dateien"
 run "mkdir -p '$SMGW_ZIP_DIR/1-SD-Karte' '$SMGW_ZIP_DIR/2-TinyC-IDE-Slots'"
-run "cp '$SMGW_DOCS/smgw.html.gz' '$SMGW_DOCS/smgw_kosten.html.gz' '$IDE_GZ' '$SMGW_ZIP_DIR/1-SD-Karte/'"
-run "cp '$SMGW_DOCS'/slot0-smgw_*.tc '$SMGW_DOCS'/slot1-smgwweb_*.tc '$SMGW_DOCS'/slot2-smgwkosten_*.tc '$SMGW_ZIP_DIR/2-TinyC-IDE-Slots/'"
+run "cp '$SMGW_DOCS/smgw.html.gz' '$SMGW_DOCS/smgw_kosten.html.gz' '$SMGW_DOCS/smgw_evu.html.gz' '$SMGW_DOCS/smgw_hm.html.gz' '$IDE_GZ' '$SMGW_ZIP_DIR/1-SD-Karte/'"
+run "cp '$SMGW_DOCS'/slot0-smgw_*.tc '$SMGW_DOCS'/slot1-smgwweb_*.tc '$SMGW_DOCS'/slot2-smgwkosten_*.tc '$SMGW_DOCS'/slot3-smgw_evu_*.tc '$SMGW_DOCS'/slot4-smgw_hm_*.tc '$SMGW_ZIP_DIR/2-TinyC-IDE-Slots/'"
 run "cp '$SMGW_DOCS'/VERSION-*.txt '$SMGW_DOCS/README.md' '$SMGW_DOCS'/ANLEITUNG-SMGW-Leser_*.pdf '$SMGW_DOCS'/Muster-15min-Werte_*.xlsx '$SMGW_ZIP_DIR/'"
 run "(cd '$STAGE_DIR/_smgw_zip' && zip -q -r '$STAGE_DIR/tinyc32s3-eth-smgw-dateien.zip' SMGW-Dateien)"
 run "rm -rf '$STAGE_DIR/_smgw_zip'"

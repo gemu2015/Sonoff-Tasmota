@@ -483,7 +483,7 @@ Simply define functions with these well-known names — no registration needed.
 | `Command(char cmd[])` | Custom console command | When user types registered prefix in console | Handle custom Tasmota commands (e.g., MP3Play, MP3Stop) |
 | `Event(char cmd[])` | Tasmota event rule trigger | On `Event` command from rules or console | React to Tasmota rule events |
 | `OnExit()` | Script stop | When VM is stopped or script replaced | Close serial ports, release resources |
-| `OnMqttConnect()` | FUNC_MQTT_INIT | MQTT broker connected | Subscribe topics, publish status |
+| `OnMqttConnect()` | FUNC_MQTT_SUBSCRIBE | MQTT broker connected (every connect and reconnect) | Subscribe topics, publish status |
 | `OnMqttDisconnect()` | mqtt_disconnected flag | MQTT broker disconnected | Set offline state, stop publishing |
 | `OnMqttData(char topic[], char payload[])` | FUNC_MQTT_DATA | Message arrives on a subscribed topic | Handle remote commands, ingest sensor data |
 | `OnInit()` | First FUNC_NETWORK_UP | Once after first WiFi connect | One-time init: start services, subscribe MQTT |
@@ -3663,7 +3663,7 @@ and answers no MQTT command at all — `MqttHost` comes back as `Unknown`.
 - Wildcard `'#'` is supported as a **trailing prefix match** only (`"sensors/#"` matches `sensors/temp`, `sensors/humi/1`, etc.). MQTT's `+` single-level wildcard is not supported.
 - Matching topics trigger the `OnMqttData(char topic[], char payload[])` callback. The two strings are copied into the VM heap for the duration of the callback.
 - Subscriptions persist across `TinyCRun` reloads of the same slot. Call `mqttUnsubscribe()` in `OnExit()` if you want a clean slate on restart.
-- Subscriptions are automatically re-sent to the broker on reconnect (hooked into `FUNC_MQTT_INIT`).
+- Subscriptions are automatically re-sent to the broker on reconnect (hooked into `FUNC_MQTT_SUBSCRIBE`, which Tasmota calls on every connect; `FUNC_MQTT_INIT` only fires on the first connection after boot).
 - **Publishing every few seconds?** Use the log level. A regulator that publishes
   its setpoint every 5 s writes two console lines every 5 s at the default
   `weblog 2`; turning the log down hides everything else with it.
