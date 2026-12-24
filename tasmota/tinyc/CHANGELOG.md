@@ -22,7 +22,7 @@ running.
 
 | ABI | Firmware | Change |
 |---|---|---|
-| 37 | after 1.6.90 | `webOn(n, "/url", 1)`: page with web password. Only programs that use the third argument need it |
+| 37 | 1.6.91 | `webOn(n, "/url", 1)`: page with web password. Only programs that use the third argument need it |
 | 36 | 1.6.88 | Raw BLE advertising: `bleAdvRaw(addr6, data, len, ms)` sends an ADV_NONCONN_IND from a chosen random address, `bleAdvBusy()` (581–582). Needs USE_TINYC_BLE and `BLEMode 1` (the continuous scan blocks the address change, rc=524) |
 | 35 | 1.6.80 | Hardware pulse counter (ESP32 PCNT) with a glitch filter: `pcntBegin`, `pcntRead`, `pcntClear`, `pcntEnd` (577–580) |
 | 34 | 1.6.78 | ESP-NOW: `espnowBegin`, `espnowKey`, `espnowPeer`, `espnowSend`, `espnowAvailable`, `espnowRecv`, `espnowRssi`, `espnowEnd` (569–576) |
@@ -61,7 +61,7 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ---
 
-## Unreleased
+## 1.6.91 — 2026-12-24
 
 - **`webOn(n, "/url", 1)`: a page that asks for the web password** (ABI 37; idea by Andreas, agreed with Hans). The page is checked like Tasmota's own pages (web password, referer) before the script runs, on port 80 and on port 82, and it is sent without `Access-Control-Allow-Origin: *`, so foreign web pages cannot read it. Meant for pages with settings or access data. `webOn(n, "/url")` stays as it is: open and with CORS.
 - ⚠️ **Fix: MQTT connection destroyed by commands from a slot task** (found and patched by Andreas, ESP32). `tasmCmd()`, `mqttPublish()`, `mqttSubscribe()`, `mqttUnsubscribe()` and writing `tasm_power` / `tasm_dimmer` from `TaskLoop()`, `main()` or a `spawnTask()` worker used the MQTT client at the same time as the loop task; the broker dropped the device with "malformed packet". These calls now run on the loop task and the slot task waits for the result (up to 2 s, then the old way with a log line). Each such call can therefore take as long as one pass of the main loop.
@@ -72,6 +72,10 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 - ⚠️ **Release images no longer contain built-in versions of the engines that exist as plugins** (Matter, PicoTTS, I2S audio). `tinyc32s3-matter.bin` is dropped: S3 users with Matter move to `tinyc32s3.bin` + `MATTERF_32.bin`; `docs/MATTER_PLUGIN.md` describes how to take the pairing along. The SML driver stays built in.
 - ⚠️ **`tinyc32-p4-full`: speech now comes from the `PICOTTS_32r.bin` plugin**, the engine is no longer built in (142 KB smaller). A P4 that speaks (`I2STTS`) needs the plugin after this update; the voice files stay the same. Tested on a P4 (8 reference sentences, 0.25 s of computing per second of speech). The plugin also has no DC offset under the speech, the built-in engine did. See `docs/PICOTTS_PLUGIN.md`.
 - **`webOn` pages also on port 82 (ESP32), and 10 instead of 7 endpoints** (Andreas, for the SMGW reader). An unknown address on port 82 is looked up in the `webOn` table and answered by the same handler as on port 80, so programs that poll no longer compete with the browser for port 80; scripts need no change. `TC_MAX_WEB_HANDLERS` is 10 now; a compile-time check ties the number to the list of handler functions.
+- **PicoTTS plugin about twice as fast on a classic ESP32** (compact transforms, same voice files).
+- **I2S audio plugin on the M5Stack Core2** (right slot, amplifier switched on), and `obd2_logger.tc` shows values on its display, speaks alerts (only with `OBD_AUDIO`) and drops the oldest log files when the file system fills up.
+- **`device_scanner.tc`: columns for the access point and for devices that send UDP**; it learns how long each device is usually silent before it reports one.
+- **SMGW reader 1.3.0** (Andreas): slot 3 reads the utility meter, slot 4 is the Home Manager 2.0.
 
 ## 1.6.90 — 2026-12-21
 
