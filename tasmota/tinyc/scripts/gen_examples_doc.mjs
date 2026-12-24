@@ -37,7 +37,7 @@ const GROUPS = [
     /^(ble_.*|spp_.*|esf37_.*|vesync_scale_sniff|variograf_ekg|sma_sunnyboy)$/],
   ['Matter and HomeKit', 'Device types for Home apps.', /^(matter_.*|homekit_.*)$/],
   ['Smart meters, solar and energy', 'SML meters, inverters, batteries, wall boxes, heat pumps, energy logging.',
-    /^(sml_.*|deye|growatt.*|powerwall.*|power_meter|energy_.*|core2_energy|ecotracker.*|sma_speedwire|marstek_venus|wallbox_charge|pool_pump|tuya_pool_heater|house_monitor|steuve|meter_pin_unlock|ebus_clock_write|heatpump_.*|daikin_control|moritz_dash|eqmax_alarm|dyson_tp02|hyundai_.*|zeitschaltuhr)$/],
+    /^(sml_.*|deye|growatt.*|powerwall.*|power_meter|energy_.*|core2_energy|ecotracker.*|sma_speedwire|marstek_venus|wallbox_charge|pool_pump|tuya_pool_heater|house_monitor|steuve|meter_pin_unlock|meter_e320_inf|ebus_clock_write|heatpump_.*|daikin_control|moritz_dash|eqmax_alarm|dyson_tp02|hyundai_.*|zeitschaltuhr)$/],
   ['Radio, buses and adapters', '2.4 GHz and 868 MHz radios, CAN, DMX, USB serial.',
     /^(a7105_.*|gm24g_lamp|lt8900_lamp|bresser_chart|can_sniffer|slcan_.*|dmx_dimmer_panel|usb_variolab_tcp)$/],
   ['Network, mail and storage', 'FTP, NAS, mail, fleet tools, ESP-NOW.', /^(ftp_.*|nas_log_upload|mail_test|device_scanner|espnow_.*)$/],
