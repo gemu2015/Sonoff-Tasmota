@@ -63,6 +63,7 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ## Unreleased
 
+- ⚠️ **Rejoining a multicast group no longer leaves it first** (ESP32). `udp(9)` on the group that is already open, both UDP watchdogs and the short receive pause during a TLS request closed the socket and so sent an IGMP leave each time. Some access points then stop forwarding the group for other listeners too (reported by Andreas: up to 12 s without data on another ESP). The device now stays a member while the socket is rebuilt, and `udp(9)` and the watchdogs report the membership again. Stopping the last program that listens still leaves the group.
 - New example **`meter_e320_inf.tc`**: enters the PIN of a Landis+Gyr E320 through the IR LED of the reading head and switches "InF" on, so that the meter sends the momentary power and decimals. Progress with countdown on the page, LED test, at most one long pulse per menu visit. Tested on a real meter.
 
 ## 1.6.91 — 2026-12-24

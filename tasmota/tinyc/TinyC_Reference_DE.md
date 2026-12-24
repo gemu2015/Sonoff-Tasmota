@@ -4122,6 +4122,7 @@ Scripter-kompatible `udp()`-Funktion für beliebige UDP-Kommunikation. Verwendet
 - Modus 7 sendet das untere Byte jedes Array-Elements
 - Modus 8 konfiguriert den Socket-Watchdog: wenn innerhalb von `sekunden` kein Paket empfangen wird, wird der Socket automatisch zurückgesetzt. Standard ist 60 Sekunden. 0 zum Deaktivieren.
 - Modus 9 tritt einer benutzerdefinierten Multicast-Gruppe bei (z.B. SMA Speedwire `239.12.255.254:9522`). Empfang über `udp(1, buf)`. Ersetzt eine bestehende Unicast-Bindung auf demselben Socket; `udp(0, port)` erneut aufrufen, um zurück zu Unicast zu wechseln.
+- Modus 9 auf die bereits offene Gruppe baut den Socket neu auf und meldet die Mitgliedschaft erneut, ohne die Gruppe zu verlassen (ab 1.6.92): Andere Zuhörer im Netz werden nicht gestört. Ältere Firmware meldet sich dabei jedes Mal ab.
 
 ### I2C-Bus
 

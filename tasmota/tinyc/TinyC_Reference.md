@@ -4253,6 +4253,7 @@ Scripter-compatible `udp()` function for arbitrary UDP communication. Uses a sep
 - Mode 7 sends the lower byte of each array element
 - Mode 8 configures the socket watchdog: if no packet is received within `seconds`, the socket is automatically reset. Default is 60 seconds. Set to 0 to disable.
 - Mode 9 joins a custom multicast group (e.g. SMA Speedwire `239.12.255.254:9522`). Reuses the `udp(1, buf)` read path. Replaces any unicast `udp(0, ...)` binding on the same socket; call `udp(0, port)` again to switch back to unicast.
+- Mode 9 on the group that is already open rebuilds the socket and reports the membership again, without leaving the group (since 1.6.92): other listeners in the network are not disturbed. Older firmware sends an IGMP leave each time.
 
 ```c
 char buf[128];
