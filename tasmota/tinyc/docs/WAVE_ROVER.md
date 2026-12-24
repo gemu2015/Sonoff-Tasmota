@@ -3,9 +3,9 @@
 How to run the Waveshare **WAVE ROVER** (4WD metal chassis) with Tasmota/TinyC on its ESP32 driver board instead of the
 Waveshare firmware. Program: `examples/wave_rover.tc`. Deutsch: [WAVE_ROVER_DE.md](WAVE_ROVER_DE.md).
 
-> **Status: written from the Waveshare documentation and source before the rover arrived. Nothing here has run on the rover yet.**
-> The drive logic (mixing, PWM mapping, battery guard) was checked in the IDE simulator on the Mac, the pins and I2C
-> addresses come from the Waveshare source. Please correct this file after the first test.
+> **Status:** the rover runs with TinyC. The complete program is `examples/rover.tc` with joystick page, staircase guard,
+> wheel encoders and lidar, see [below](#one-program-for-everything-examplesrovertc). All measured values in this text come from the rover unless stated otherwise.
+> `examples/wave_rover.tc` is the smaller first program, for driving only.
 
 ## The hardware (Waveshare wiki and `waveshareteam/ugv_base_general`)
 

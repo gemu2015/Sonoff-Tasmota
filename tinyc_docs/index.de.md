@@ -1,64 +1,134 @@
-# TinyC fuer Tasmota
+---
+title: TinyC für Tasmota
+hide:
+  - navigation
+  - toc
+---
 
-**TinyC** ist ein C-Subset-Compiler mit virtueller Maschine, der auf der ESP32-Familie (ESP32, S3, C3, C6, P4) und, mit kleinerem Funktionsumfang, auf dem ESP8266 als Tasmota-Treiber `XDRV_124` laeuft. C-Code wird im Browser-IDE geschrieben, zu portablem Bytecode kompiliert, auf das Geraet hochgeladen und ausgefuehrt — ohne Firmware-Neubau, ohne Compiler auf dem Geraet.
+<div class="tc-hero" markdown>
 
-![TinyC Browser-IDE](images/Tinyc_ide.png){ loading=lazy }
+# Tasmota-Geräte in C programmieren { .tc-title }
 
-## Warum TinyC
+Sie schreiben ein kleines C-Programm im Browser, drücken einen Knopf, und es läuft auf Ihrem ESP32 oder ESP8266. Ohne Entwicklungsumgebung, ohne Firmware-Bau.
+{ .tc-lead }
 
-- **Portabler Bytecode** — einmal kompilieren, dasselbe Binaerformat laeuft auf ESP32, ESP32-S3, ESP32-C3, ESP32-C6, ESP32-P4 oder ESP8266. Ein Programm braucht eine Firmware mit gleicher oder neuerer Syscall-ABI: die Firmware weist neueren Bytecode beim Laden ab, und die IDE uebersetzt passend zur ABI des verbundenen Geraets.
-- **Kein Compiler auf dem Geraet** — kompiliert wird im Browser, in der Firmware steckt weder Parser noch Codegenerator. Der Interpreter selbst ist winzig; der gesamte TinyC-Treiber (VM, Systemaufrufe, Web-Widgets, IDE-Auslieferung, Hardware-Anbindungen) belegt aber etwa 200 KB Flash — das Flash-Budget steht unter [Eigene Builds](custom-builds.md).
-- **Bekannte C-Syntax** — `int`, `float`, `char[]`, Strukturen, 2D-Arrays, Funktionszeiger, Referenzparameter, gepackte `byte[]`- / `int16[]`-Arrays, `#include` und `#if` — keine neue Sprache.
-- **Viel schneller als Skript-Interpreter** — direkt gekoppelter Bytecode-Dispatch mit Superinstruktionen ohne Neu-Parsen des Quelltexts; die Benchmark-Suite laeuft schneller als Berry auf demselben Chip.
-- **Echte Hintergrundtasks** — bis zu sechs VM-Slots auf dem ESP32 (einer auf dem ESP8266), und `TaskLoop()` laeuft in einem eigenen FreeRTOS-Task mit voller `delay()`-Unterstuetzung.
-- **Tiefe Tasmota-Integration** — direkter Zugriff auf SML-Zaehler, I2C, SPI, 1-Wire, seriell, Display-Treiber, UDP-Multicast, MQTT, HTTP/TLS, Mail und Webseiten.
-- **Mehr als Sensoren** — **Matter**-Geraete definieren (Apple Home, Google Home, Alexa), **Bluetooth LE** und Bluetooth Classic, **Kamera** mit Bewegungs- und Personenerkennung, ein **FTP-Client** (z. B. ein Logger auf dem FRITZ!NAS), FTDI-Geraete ueber den **USB-Host** des ESP32-S3, **LVGL**-Touch-Oberflaechen und Sprachausgabe ueber das **TTS-Plugin**.
+[Erste Schritte](getting-started.md){ .md-button .md-button--primary }
+[Beispiele ansehen](examples/index.md){ .md-button }
 
-## Hier beginnen
-
-<div class="grid cards" markdown>
-
-- :material-rocket-launch:{ .lg .middle } __[Erste Schritte](getting-started.md)__
-
-    ---
-    `USE_TINYC` im Build aktivieren, IDE hochladen, erstes Programm schreiben.
-
-- :material-book-open-variant:{ .lg .middle } __[Referenz](reference.md)__
-
-    ---
-    Vollstaendige Funktionsreferenz — GPIO, I2C, SML, Display, HomeKit, Netzwerk.
-
-- :material-code-braces:{ .lg .middle } __[Beispiele](examples/index.md)__
-
-    ---
-    Direkt lauffaehige Programme fuer Sensoren, Displays, Zaehler und mehr.
-
-- :material-image-multiple:{ .lg .middle } __[Galerie](gallery/index.md)__
-
-    ---
-    Screenshots realer Projekte auf Tasmota-Hardware.
-
-- :material-package-variant:{ .lg .middle } __[Versionen](releases.md)__
-
-    ---
-    Vorgebaute Firmware-Binaries fuers Testen.
-
-- :material-tools:{ .lg .middle } __[Eigene Builds](custom-builds.md)__
-
-    ---
-    Feature-Flags fuer abgespeckte oder erweiterte Firmware-Varianten.
+<small>Aktuelle Version {{ tinyc_version }} · [Downloads](releases.md)</small>
 
 </div>
 
-## Neueste Version
+![Die TinyC-IDE im Browser](images/ide-de.png){ .tc-shot }
 
-Die aktuellste Test-Firmware, das IDE-Paket, die Plugins und die Dokumentation liegen immer am [testing](https://github.com/gemu2015/Sonoff-Tasmota/releases/tag/testing)-Release-Tag; jeder Bau hat ausserdem ein eigenes `v<Version>`-Release. Was sich in welcher Version geaendert hat und welche Firmware ein uebersetztes Programm braucht (die Syscall-ABI-Tabelle), steht im [Changelog](https://github.com/gemu2015/Sonoff-Tasmota/blob/universal/tasmota/tinyc/CHANGELOG.md).
+## Das ist ein vollständiges Programm
 
----
+```c
+int main() {
+    addLog("Hallo aus TinyC!");
+    return 0;
+}
 
-!!! note "Nicht mit TCC / TinyCC verwandt"
-    *TinyC fuer Tasmota* ist ein eigenstaendiges Projekt ohne Verbindung zu Fabrice Bellards
-    [Tiny C Compiler (TCC / TinyCC)](https://bellard.org/tcc/). Die beiden Projekte teilen
-    einen aehnlichen Namen, haben aber verschiedenen Umfang: TCC ist ein nativer
-    x86/ARM-C-Compiler, waehrend TinyC fuer Tasmota ein C-Subset-Compiler ist, der auf
-    eine portable Bytecode-VM innerhalb von Tasmota auf ESP32/ESP8266 abzielt.
+void EverySecond() {                 // ruft Tasmota einmal pro Sekunde auf
+    char buf[64];
+    sprintf(buf, "Laufzeit %d s", tasm_uptime);
+    addLog(buf);
+}
+```
+
+[Erste Schritte](getting-started.md) zeigt, wie es auf Ihr Gerät kommt.
+
+## Was Sie damit machen können
+
+<div class="grid cards" markdown>
+
+-   :material-thermometer-lines:{ .lg .middle } **[Sensoren und Zähler lesen](reference/hardware.md)**
+
+    ---
+
+    I2C, SPI, 1-Wire, Seriell, CAN und Stromzähler über SML.
+
+-   :material-monitor-dashboard:{ .lg .middle } **[Webseiten und Displays bauen](reference/web.md)**
+
+    ---
+
+    Knöpfe, Regler und Diagramme auf der Tasmota-Seite. TFT, OLED und E-Paper am Gerät.
+
+-   :material-home-automation:{ .lg .middle } **[Ins Smart Home einbinden](reference/smarthome.md)**
+
+    ---
+
+    Matter-Geräte für Apple Home, Google Home und Alexa, dazu MQTT.
+
+-   :material-bluetooth:{ .lg .middle } **[Mit Bluetooth-Geräten sprechen](reference/bluetooth.md)**
+
+    ---
+
+    BLE-Geräte finden, auslesen und steuern oder selbst eines sein.
+
+-   :material-camera:{ .lg .middle } **[Kamera und Ton nutzen](reference/camera-audio.md)**
+
+    ---
+
+    Bilder, Livestream, Bewegungserkennung, Musik und Sprache.
+
+-   :material-lan-connect:{ .lg .middle } **[Andere Systeme anbinden](reference/network.md)**
+
+    ---
+
+    HTTP, TLS, FTP, TCP, UDP, ESP-NOW und Mail.
+
+</div>
+
+## So funktioniert es
+
+1. Sie schreiben das Programm in der **IDE**, einer Webseite, die das Gerät selbst ausliefert.
+2. Die IDE übersetzt es im **Browser** in kompakten Bytecode, eine `.tcb`-Datei.
+3. Das **Gerät** führt den Bytecode in einem Slot neben Tasmota aus. Ein ESP32 hat sechs Slots, ein ESP8266 einen.
+
+Dieselbe `.tcb` läuft auf allen unterstützten Chips: ESP32, S3, C3, C6, P4, S31 und ESP8266. Die Firmware muss mindestens so neu sein, wie das Programm es braucht. Ist sie zu alt, lehnt sie das Programm ab, statt abzustürzen.
+
+## Wie es weitergeht
+
+<div class="grid cards" markdown>
+
+-   :material-rocket-launch:{ .lg .middle } **[Erste Schritte](getting-started.md)**
+
+    ---
+
+    Vom leeren Board zum ersten laufenden Programm.
+
+-   :material-book-open-variant:{ .lg .middle } **[Referenz](reference/index.md)**
+
+    ---
+
+    Die Sprache und alle eingebauten Funktionen, mit Index von A bis Z.
+
+-   :material-code-braces:{ .lg .middle } **[Beispiele](examples/index.md)**
+
+    ---
+
+    Vollständige Programme, nach Themen sortiert.
+
+-   :material-school:{ .lg .middle } **[Anleitungen](guides/index.md)**
+
+    ---
+
+    Matter, Sprachausgabe, USB, OBD2 und ein Roboterauto.
+
+-   :material-image-multiple:{ .lg .middle } **[Galerie](gallery/index.md)**
+
+    ---
+
+    Bildschirmfotos echter Projekte.
+
+-   :material-tools:{ .lg .middle } **[Eigene Builds](custom-builds.md)**
+
+    ---
+
+    Eine Firmware mit genau den Teilen, die Sie brauchen (englisch).
+
+</div>
+
+!!! note "Nicht verwandt mit TCC / TinyCC"
+    TinyC für Tasmota ist ein eigenständiges Projekt. Mit dem [Tiny C Compiler](https://bellard.org/tcc/) von Fabrice Bellard hat es nichts zu tun.

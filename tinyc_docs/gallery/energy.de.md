@@ -12,8 +12,6 @@ Ethernet.
 Alle Bilder stammen aus einem Testnetz. Adressen, Kennungen und Werte
 sind durch Beispielwerte ersetzt.
 
----
-
 ## EEBUS-Steuerbox
 
 Die Steuerbox spielt die Steuerbox des Netzbetreibers nach (FNN-Steuerbox).
@@ -72,8 +70,6 @@ Jede Vorgabe mit Bestätigung oder Ablehnung, Failsafe-Werte, Verbindungen
 und Kommunikationsstörungen.
 
 ![Steuerbox Betriebslogbuch](../images/gallery/energy/steuerbox-5-betriebslogbuch.png){ loading=lazy }
-
----
 
 ## SteuVE — EEBUS-Gateway für steuerbare Verbrauchseinrichtungen
 
@@ -170,8 +166,6 @@ Eine Grenze simulieren, ohne dass eine Steuerbox angeschlossen ist.
 Daneben die Kenndaten und die Zustände.
 
 ![SteuVE Test](../images/gallery/energy/steuve-6-test-einstellungen.png){ loading=lazy }
-
----
 
 ## Smart-Meter-Gateway-Leser
 

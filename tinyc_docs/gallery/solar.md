@@ -11,8 +11,6 @@ installation.
 hooks, `forecast.solar` API, Energy Charts day-ahead price API, multi-device
 orchestration.
 
----
-
 ## Status display
 
 A built-in TFT displays live battery state — SOC, SoH, charge/discharge
@@ -105,7 +103,4 @@ counters used to compute round-trip efficiency.
 
 ---
 
-!!! tip "Want to build something similar?"
-    The complete TinyC source is not yet bundled with the standard examples —
-    contact the author or watch the [Releases page](../releases.md) for a
-    future drop.
+The complete source code of this project is not published.

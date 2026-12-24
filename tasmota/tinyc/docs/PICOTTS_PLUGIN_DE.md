@@ -5,12 +5,12 @@
 Die Sprach-Engine (SVOX Pico, sechs Sprachen) steckte bisher in der Firmware (`-DTINYC_TTS`, rund 125 KB
 Flash), jede Firmware, die sprechen sollte, brauchte also einen eigenen Bau. Seit 1.6.70 gibt es sie auch als
 Plugin: **eine Standard-Firmware, darauf `PICOTTS_32.bin`** (S3 / ESP32) oder `PICOTTS_32r.bin` (P4 / S31). Der Befehl bleibt derselbe — `I2STTS <Text>` des
-Audio-Plugins (`I2SAUDIO`), das du ohnehin brauchst.
+Audio-Plugins (`I2SAUDIO`), das Sie ohnehin brauchen.
 
 Getestet auf ESP32-S3, ESP32 (M5Stack Core2), ESP32-S31 und ESP32-P4. Nur Chips mit PSRAM; die Engine
 braucht rund 1,1 MB PSRAM plus die Stimme (etwa 1 MB).
 
-## Was du brauchst
+## Was Sie brauchen
 
 | | |
 |---|---|

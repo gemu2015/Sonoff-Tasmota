@@ -95,7 +95,7 @@ After compiling and flashing Tasmota, upload the IDE file to the device filesyst
 
 The TinyC Console (`/tc`) is the per-device control page — VM slots, load/upload bytecode, and the IDE buttons:
 
-![TinyC Console — Open IDE / Update IDE](docs/img/tinyc_console.png)
+<img src="docs/img/tinyc_console.png" alt="TinyC Console" width="330">
 
 ### Updating the IDE from the console (no file manager)
 
@@ -214,18 +214,18 @@ File Download Server (port 82, ESP32): `http://<ip>:82/ufs/<filename>` — suppo
 |---|---|---|
 | Stack depth | 64 | 256 |
 | Call frames | 8 | 32 |
-| Globals | 64 | dynamic |
-| Constants | 32 | 1024 |
+| Globals | 64 | 512 |
+| Constants | 64 | 1024 |
 | Const data | 512 B | dynamic (DRAM, spills to PSRAM) |
 | Code size | 4 KB | 128 KB (DRAM, spills to PSRAM) |
-| Heap | 8 KB | 32 KB |
-| Heap handles | 8 | 32 |
+| Heap | 8 KB | 64 KB |
+| Heap handles | 8 | 128 |
 
 > **ESP8266 limitation:** The ESP8266 has very limited RAM (~40 KB free heap). TinyC works for simple scripts (sensor reading, MQTT, basic automation), but programs using heap arrays, WS2812 LED strips, or IR together with the Tasmota web UI will cause instability due to memory pressure. For anything beyond trivial scripts, use ESP32, ESP32-S3, or ESP32-C3.
 
 ## Examples
 
-See [`examples/`](examples/) for 220+ complete working programs. **The full list, grouped, with a one-line explanation of each: [docs/EXAMPLES.md](docs/EXAMPLES.md).** Highlights:
+See [`examples/`](examples/) for 250+ complete working programs. **The full list, grouped, with a one-line explanation of each: [docs/EXAMPLES.md](docs/EXAMPLES.md).** Highlights:
 
 > **Run one straight from the repo, without the IDE on the device:** every build
 > (unless it is built with `TINYC_NO_REPO_IDE`) serves `/tcrepo` — a ~6.5 KB page that lists the repo's

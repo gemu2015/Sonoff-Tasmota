@@ -25,7 +25,7 @@ Für den eigenen Bau:
 | `USE_USB_HOST_SERIAL` | FTDI FT232 als serieller Port (`usbInit()` … in TinyC laufen über diesen Treiber) |
 | `USE_USB_HOST_AUTOSTART` | Host beim Start starten (sonst `UsbHost 1`) |
 
-**Hubs** brauchen `CONFIG_USB_HOST_HUBS_SUPPORTED=y` im SDK. Mit PlatformIO heisst das
+**Hubs** brauchen `CONFIG_USB_HOST_HUBS_SUPPORTED=y` im SDK. Mit PlatformIO heißt das
 `custom_sdkconfig = CONFIG_USB_HOST_HUBS_SUPPORTED=y` in der Umgebung — das baut die gemeinsamen Arduino-Bibliotheken
 einmal neu (etwa 8 Minuten) und ändert `sdkconfig.defaults` / löscht `CMakeLists.txt`: beide vor dem Commit mit
 `git checkout` zurückholen. Ohne Hub-Option geht nur **ein** Gerät an der Buchse.
@@ -68,7 +68,7 @@ Was der Stick verlangt (alles im Treiber erledigt; beim Ändern beibehalten):
 * Die Rückrufe der Übertragungen laufen im USB-Klienten-Task: **dort nie einhängen oder auf eine Übertragung warten**
   (eigener Task, nur ein Einhängen zugleich).
 
-**ESP32-S31 am Hub (13.12.2026):** der TinyUSB-Host des Cores bedient ein Massenspeichergeraet; das 2. und 3. Geraet (Stick + Kartenleser) kommen aus einem eigenen Klassentreiber in `lib/libesp32/USBHostMSC_S31` (Bulk-Only, LUN 0). Sie heissen `/usb`, `/usb2`, `/usb3` in der Reihenfolge des Auftauchens. Das FatFs des Cores hat zwei Laufwerksplaetze und die SD-Karte belegt einen, deshalb ist nur EIN USB-Laufwerk eingehaengt: der Dateimanager (`/ufsd?dir=3..5`, TinyC-Dateimanager mit den Reitern USB, USB2, USB3) haengt das geoeffnete ein und das andere aus (etwa 3 s, die Seite wartet). Kopieren zwischen zwei USB-Laufwerken geht nicht, ueber Flash oder SD gehen. Ein Leser mit mehreren LUNs zeigt nur LUN 0.
+**ESP32-S31 am Hub (13.12.2026):** der TinyUSB-Host des Cores bedient ein Massenspeichergerät; das 2. und 3. Gerät (Stick + Kartenleser) kommen aus einem eigenen Klassentreiber in `lib/libesp32/USBHostMSC_S31` (Bulk-Only, LUN 0). Sie heißen `/usb`, `/usb2`, `/usb3` in der Reihenfolge des Auftauchens. Das FatFs des Cores hat zwei Laufwerksplätze und die SD-Karte belegt einen, deshalb ist nur EIN USB-Laufwerk eingehängt: der Dateimanager (`/ufsd?dir=3..5`, TinyC-Dateimanager mit den Reitern USB, USB2, USB3) hängt das geöffnete ein und das andere aus (etwa 3 s, die Seite wartet). Kopieren zwischen zwei USB-Laufwerken geht nicht, über Flash oder SD gehen. Ein Leser mit mehreren LUNs zeigt nur LUN 0.
 
 ## TinyC-Dateimanager (`examples/filemanager.tc` + `filemanager.html`)
 

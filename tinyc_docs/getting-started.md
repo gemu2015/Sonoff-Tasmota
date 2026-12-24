@@ -1,148 +1,157 @@
-# Getting Started
+---
+hide:
+  - navigation
+---
 
-## 1. Get a firmware with TinyC
+# Getting started
 
-The easiest way is a pre-built binary from the [testing release](https://github.com/gemu2015/Sonoff-Tasmota/releases/tag/testing) (see [Releases](releases.md) for what each file is):
+This page takes you from a board to your first running program in four steps. You need an ESP32 or ESP8266 board, a USB cable for a new board, and a computer with a browser.
 
-| Your device | File |
-|---|---|
-| ESP32, 4 MB (classic WROOM) | `tinyc32-4M-plain` |
-| ESP32-S3, 16 MB (Matter built in, camera, LVGL) | `tinyc32s3` |
-| ESP32-C3 | `tinyc32c3` |
-| ESP32-C6 | `tinyc32c6` |
-| ESP32-P4 (display, camera, audio) | `tinyc32-p4-full` |
-| ESP8266, 4 MB (lean, one VM slot) | `tinyc8266-4M` |
+## 1. Install the firmware
 
-- **Fresh install over a cable:** flash the `.factory.bin` with esptool or a web installer. It carries bootloader, partition table and app and **replaces the file system**.
-- **Update a running device:** use the `.bin`. Either the **Firmware Upgrade** page, or in the console `OtaUrl <url-of-the-bin>` followed by `Upgrade 1` — the device then fetches the file itself, which is the reliable way on devices with the safeboot partition layout. A `.factory.bin` is never uploaded this way.
-- **Flashing does not update the IDE** (step 2), and a program compiled for a newer firmware is refused by an older one. So: firmware first, then the IDE, then compile again.
+Choose the file for your chip on the [Downloads](releases.md) page.
 
-To build it yourself, add this to your `user_config_override.h` (see [Custom Builds](custom-builds.md) for the many optional parts):
+=== "New board (USB cable)"
 
-```c
-#define USE_TINYC         // Enable TinyC VM (XDRV_124)
-#define USE_TINYC_IDE     // Self-hosted browser IDE (requires USE_UFILESYS)
-```
+    1. Download the `.factory.bin` for your chip. For an ESP8266, use the `.bin`.
+    2. Connect the board by USB and write the file with `esptool` to address `0x0`:
 
-`USE_TINYC_IDE` adds the `/tinyc_ide.html` endpoint. It requires a filesystem-enabled
-build (`USE_UFILESYS`).
+        ```bash
+        esptool.py write_flash 0x0 tinyc32s3.factory.bin
+        ```
 
-## 2. Put the IDE on the device
+    3. Restart the board. It opens a WiFi network named `tasmota-…`. Connect to it and enter your own WiFi details.
 
-The IDE is a **file on the device file system** (`/tinyc_ide.html.gz`), not part of the firmware.
+    !!! danger "This erases the board"
+        A `.factory.bin` replaces everything on the chip, including settings and files.
 
-- **From the console (easiest):** run `TinyCIde`, or press **Update IDE** on the TinyC console page (`/tc`). The device fetches the newest IDE from the repository and replaces its own copy. Do this once after every firmware update, then hard-reload the browser page.
-- **By hand:** download `tinyc_ide.html.gz` from the [testing release](https://github.com/gemu2015/Sonoff-Tasmota/releases/tag/testing), open **Consoles → Manage File System** (or POST to `http://<device>/ufsu`) and upload it to the root of the file system.
+=== "Tasmota is already running"
 
-Then open `http://<device-ip>/tinyc_ide.html` in your browser. An IDE that is older than the firmware reports `Undefined function: <name>` for a function the firmware does have — update the IDE.
+    1. Open the Tasmota **Console** of your device.
+    2. Enter the address of the `.bin` for your chip, then start the update:
 
-The TinyC driver adds its own console page to the Tasmota web UI — one row per VM
-slot, program upload, bytecode repository, and a shortcut to open the IDE:
+        ```
+        OtaUrl https://github.com/gemu2015/Sonoff-Tasmota/releases/download/testing/tinyc32s3.bin
+        Upgrade 1
+        ```
 
-![TinyC device console](images/tinyc_console.png){ loading=lazy }
+    3. Wait until the device has restarted.
 
-### Elements on the device console
+    Your settings stay. Use the `.bin` here, never the `.factory.bin`.
 
-**TinyC VM Slots** — up to six independent VM instances (0–5). Each row shows
-the state (a coloured dot and `Rdy` / `Run` / an error), the loaded `.tcb` file and its size, followed by five action buttons:
+You can also [build the firmware yourself](custom-builds.md).
+
+## 2. Load the IDE
+
+The IDE is a file on the device. The firmware does not contain it.
+
+1. Open the Tasmota **Console**.
+2. Enter `TinyCIde`. The device downloads the IDE from the internet.
+3. Open `http://<device-ip>/tinyc_ide.html` in your browser.
+
+Repeat this after every firmware update, so that IDE and firmware match. Then reload the browser page without its cache.
+
+??? tip "The device has no internet access"
+    Download `tinyc_ide.html.gz` from the [release page](https://github.com/gemu2015/Sonoff-Tasmota/releases/tag/testing). Upload it in Tasmota under **Tools → Manage File System** to the main folder.
+
+## 3. Run your first program
+
+1. In the IDE, press **New** and enter this program:
+
+    ```c
+    int main() {
+        addLog("Hello from TinyC!");
+        return 0;                 // the callbacks start after main()
+    }
+
+    void EverySecond() {
+        char buf[64];
+        sprintf(buf, "uptime %d s", tasm_uptime);
+        addLog(buf);
+    }
+    ```
+
+2. Check that the IP address of your device is in the **Device IP** field.
+3. Choose **Slot 0**.
+4. Press **Run on Device**. The IDE compiles, uploads and starts the program.
+5. Open the Tasmota **Console**. A new line appears every second.
+
+**What happens here:** `main()` runs once at the start. After that, Tasmota calls `EverySecond()` once per second. Such functions are named [callbacks](reference/callbacks.md), and there are more of them, for example for web pages and MQTT.
+
+!!! tip "Test without a device"
+    **Run** (++ctrl+shift+enter++) starts the program in the browser. Pins and sensors are only simulated there.
+
+## 4. Start it at every boot
+
+1. Open the TinyC console at `http://<device-ip>/tc`.
+2. Press **A** in the row of your program. The program now starts whenever the device boots.
+
+## The TinyC console
+
+The page `/tc` manages the programs on the device.
+
+<div class="tc-side" markdown>
+
+![TinyC console](images/console.png)
+
+<div markdown>
+
+**TinyC VM Slots** shows one row per loaded program. The dot is green while the program is active and orange when it is loaded but stopped. Below the name are the program size and the RAM it uses.
 
 | Button | Action |
-|--------|--------|
-| :material-play: green | Start / resume the program in this slot |
-| :material-stop: dark  | Stop execution and free heap memory |
-| :material-refresh: blue | Reload the same `.tcb` from flash and restart |
-| :material-eject: blue | **Eject** — give the bytecode and the VM RAM back and forget the file name; the slot is empty afterwards |
-| **A** blue | Toggle autoexec — this slot runs on every boot |
+|---|---|
+| ▶ | Start |
+| ■ | Stop |
+| ↻ | Reset the program, it stays loaded |
+| ⏏ | Remove the program from the slot |
+| **A** | Start automatically at boot |
 
-**Load Program** — pick an existing `.tcb` already on the device filesystem and
-load it into the chosen slot. The **i** button next to the list opens the info link stored with the selected program (greyed out when it has none). **Delete All .tcb** wipes every compiled bytecode
-from flash (not the source `.tc` files on your PC).
+**Load Program** loads a `.tcb` that is already on the device. **Delete All .tcb** deletes all compiled programs.
 
-**Repository** — online bytecode library. The dropdown lists pre-compiled
-examples (**Refresh list** reloads it); **Download & Load** pulls the file to the device and loads it into the
-selected slot in one step.
+**Repository** downloads a finished example and loads it into a slot.
 
-**Upload Program** — push a locally compiled `.tcb` straight to a slot. Useful
-during development when you're iterating on a program outside the IDE.
+**Upload Program** uploads a `.tcb` from your computer.
 
-**TinyC IDE** — **Open IDE** opens `/tinyc_ide.html` in a new tab (served straight from the
-device filesystem; no cloud, no external host). **Update IDE** fetches the newest IDE from the repository and replaces the device's copy — do this once after each firmware update. **Run IDE from repo** opens the full IDE from the repository in the browser (it needs internet in the browser, not on the device) without any IDE file on the device; it asks the device for its ABI and compiles to match, and also lets you pick an example, a slot and press Run (`/tcrepo`).
+**TinyC IDE** opens or updates the IDE. **Run IDE from repo** opens it straight from the internet, without a file on the device.
 
-**Display Mirror** — opens a live browser view of the attached display for
-devices with a connected TFT/OLED/e-paper panel.
+**Display Mirror** shows the attached display in the browser.
 
-**Werkzeuge / Tools** — returns to the standard Tasmota **Tools** menu.
+</div>
+</div>
 
-## 3. Your first program
+*File system* or *Plugin flash* decides where a program is stored. From the plugin flash it needs less RAM, but the device must have a plugin partition, see [Slots and limits](reference/runtime.md).
 
-```c
-int main() {
-    addLog("Hello from TinyC!");
-    return 0;                       // main() must return: the callbacks below start afterwards
-}
+## The IDE
 
-void EverySecond() {
-    float t = tasm_temp;            // temperature of the first Tasmota sensor (0 if there is none)
-    char buf[64];
-    sprintf(buf, "temp=%.1f C, uptime %d s", t, tasm_uptime);
-    addLog(buf);
-}
-```
+![TinyC IDE](images/ide-en.png){ loading=lazy }
 
-- **Ctrl+Enter** compiles.
-- **Ctrl+Shift+Enter** uploads + runs.
-- **Stop** button halts execution.
+| Button | Action |
+|---|---|
+| **New**, **Open**, **Save** | New program, or open and save a `.tc` file on your computer |
+| **Incl** | Load a folder with files for `#include` |
+| **Load Example…** | Examples built into the IDE |
+| **Repo Examples…** | All examples from the internet |
+| **Compile** (++ctrl+enter++) | Check and compile |
+| **Save .tcb** | Save the compiled program on your computer |
+| **Run** (++ctrl+shift+enter++) | Run in the browser |
+| **Upload** | Compile and send to the device without starting |
+| **Run on Device** | Compile, send and start |
+| **Device Files…** | Open a text file from the device in the editor |
+| **Save File** | Save the text of the editor as a file on the device |
 
-`main()` runs once; after it returns, Tasmota calls `EverySecond()` and the other [callbacks](reference.md) on their schedule. Console output appears in the Tasmota **Console** tab.
+The **/ (folder)** field is for uploads to a subfolder. Leave it empty for the main folder. The **SML Descriptor** tab holds the description of a smart meter.
 
-![TinyC IDE](images/Tinyc_ide.png){ loading=lazy }
+## If something does not work
 
-### Elements in the browser IDE
+| What you see | Cause and remedy |
+|---|---|
+| `Undefined function: …` | The IDE is older than the firmware. Enter `TinyCIde` and reload the page without its cache. |
+| The device refuses the program | The program is newer than the firmware. Update the firmware, then the IDE, and compile again. |
+| No output in the console | Check on `/tc` that the dot is green. `main()` must end with `return`, otherwise the callbacks do not start. |
+| The board does not start after flashing | The image does not match the flash size. Take the file for your board from the [Downloads](releases.md) page. |
 
-**Top toolbar** (left to right):
+## Next steps
 
-| Button | Purpose |
-|--------|---------|
-| **New** | Empty editor + fresh filename |
-| **Open** | Load a `.tc` source file from your PC |
-| **Save** | Save the current source to your PC |
-| **Load Example…** | Pick from the 54 bundled programs (sensors, displays, charts, Matter, BLE, networking) |
-| **Repo Examples…** | Browse the whole online example repository (over 200 programs; the list shows the live count) and load one without leaving the IDE |
-| **Incl** | Pull in a folder of `.tc` / `.h` / `.c` files as `#include` sources for the current program |
-| **Compile** | Parse + generate bytecode (output on the left pane) |
-| **Save .tcb** | Download the compiled bytecode (`.tcb`) to your PC |
-| **Run** | Execute the compiled bytecode in the in-browser VM (no device needed) |
-| **Slot** | Target VM slot (0–5) for the device actions that follow |
-| **Device IP** | Address of the Tasmota device to talk to (auto-filled when the IDE is served from the device) |
-| **Upload** | Send the `.tcb` to the connected device's filesystem |
-| **Run on Device** | Upload + load into the chosen slot + start, all in one click |
-| **Device Files…** | List / download / delete files on the device filesystem |
-| **Save File** | Save both source and compiled bytecode to the device |
-| **✕ Close** | Close the current tab |
-| **EN / DE** | UI language toggle |
-
-**Left pane tabs** — compiler introspection:
-
-- **Output** — compiler messages, VM stdout, error locations
-- **Disassembly** — human-readable bytecode listing with opcode offsets
-- **AST** — parsed syntax tree (useful when a construct isn't compiling as expected)
-- **Hex** — raw `.tcb` byte dump for inspection or manual upload
-- **VM State** — live registers, stack, heap, and globals while a program runs
-
-**Right pane tabs** — sources:
-
-- **editor.tc** — the TinyC source you're editing
-- **SML Descriptor** — separate text buffer for smart-meter descriptor lines; sent
-  to the device alongside the program when present
-
-**Status bar (bottom)** — shows `Ready` / status messages; once an IP is entered and
-the device responds it also reports the device's filesystem file count (updates as you
-upload or delete).
-
-## 4. Where to go next
-
-- Browse the [function reference](reference.md) — every syscall with signatures and examples.
-- Look at the [examples](examples/index.md) — working code for common sensors, displays, and protocols.
-- See the [gallery](gallery/index.md) — screenshots of projects on real hardware.
-- Matter on a C3, C6 or P4 needs a plugin: [Installing Matter as a plugin](https://github.com/gemu2015/Sonoff-Tasmota/blob/universal/tasmota/tinyc/docs/MATTER_PLUGIN.md). Speech output: [PICOTTS plugin](https://github.com/gemu2015/Sonoff-Tasmota/blob/universal/tasmota/tinyc/docs/PICOTTS_PLUGIN.md).
-- Every change, version by version, is in the [changelog](https://github.com/gemu2015/Sonoff-Tasmota/blob/universal/tasmota/tinyc/CHANGELOG.md).
+- [Examples](examples/index.md): find a program for your sensor or display and adapt it.
+- [Callbacks](reference/callbacks.md): what Tasmota can call in your program.
+- [Function index A–Z](reference/functions.md): look up a function.

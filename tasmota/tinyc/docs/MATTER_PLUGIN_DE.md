@@ -26,8 +26,8 @@ wird beim Hochladen abgewiesen.
 Eigene Bauten: `-DTINYC_MATTER -DUSE_MATTER_C_PLUGIN_ONLY` ergibt dieselbe
 Nur-Plugin-Firmware; `-DTINYC_MATTER` allein behält die eingebaute Engine.
 
-⚠️ **Du betreibst Matter auf einem ESP32-S3 mit eingebauter Engine (`tinyc32s3-matter`)?** Der Umstieg geht
-ohne neues Koppeln, wenn Du die Kopplungsdatei `/mtr_fab` mitnimmst:
+⚠️ **Sie betreiben Matter auf einem ESP32-S3 mit eingebauter Engine (`tinyc32s3-matter`)?** Der Umstieg geht
+ohne neues Koppeln, wenn Sie die Kopplungsdatei `/mtr_fab` mitnehmen:
 
 1. Alle Dateien herunterladen (*Dateisystem verwalten*), auch `/mtr_fab`. ⚠️ Darin stehen die Schlüssel der
    Kopplung: nicht weitergeben, und nur auf **dasselbe** Gerät zurückspielen.

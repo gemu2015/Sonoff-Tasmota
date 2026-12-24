@@ -12,8 +12,6 @@ ESP32-S3 with Ethernet.
 All pictures come from a test network. Addresses, identifiers and values
 have been replaced by example values.
 
----
-
 ## EEBUS control box
 
 The control box imitates the grid operator's control box (FNN control box).
@@ -72,8 +70,6 @@ Every limit with confirmation or rejection, failsafe values, connections
 and communication faults.
 
 ![Control box operation log](../images/gallery/energy/steuerbox-5-betriebslogbuch.png){ loading=lazy }
-
----
 
 ## SteuVE — EEBUS gateway for controllable consumers
 
@@ -167,8 +163,6 @@ Simulate a limit without a control box. Next to it the key data and the
 states.
 
 ![SteuVE test](../images/gallery/energy/steuve-6-test-einstellungen.png){ loading=lazy }
-
----
 
 ## Smart meter gateway reader
 

@@ -3,21 +3,21 @@
 Wie man den Waveshare **WAVE ROVER** (4WD-Metallfahrgestell) mit Tasmota/TinyC auf seiner ESP32-Treiberplatine betreibt, statt mit der
 Waveshare-Firmware. Programm: `examples/wave_rover.tc`. English: [WAVE_ROVER.md](WAVE_ROVER.md).
 
-> **Stand: nach der Waveshare-Dokumentation und dem Quellcode geschrieben, bevor der Rover da war. Auf dem Rover ist davon noch nichts gelaufen.**
-> Die Fahrlogik (Mischung, PWM-Abbildung, Batterieschutz) wurde im IDE-Simulator auf dem Mac geprueft, Pins und I2C-Adressen stammen aus dem
-> Waveshare-Quellcode. Bitte diese Datei nach dem ersten Test korrigieren.
+> **Stand:** Der Rover fährt mit TinyC. Das vollständige Programm ist `examples/rover.tc` mit Joystick-Seite, Treppenschutz,
+> Radgebern und Lidar, siehe [unten](#ein-programm-für-alles-examplesrovertc). Alle Messwerte in diesem Text stammen vom Rover, sofern nichts anderes dabeisteht.
+> `examples/wave_rover.tc` ist das kleinere erste Programm nur zum Fahren.
 
 ## Die Hardware (Waveshare-Wiki und `waveshareteam/ugv_base_general`)
 
 - Treiberplatine "General Driver for Robots": **ESP32-WROOM-32UE**, IPEX-Antennenbuchse (**Antenne angeschlossen lassen**), **16 MB Flash**
   (mit esptool gemessen am 11.11.2026: Hersteller 0x46, Baustein 0x4018; die Werks-Firmware nutzt nur die ersten 4 MB), kein PSRAM. Zwei USB-C-Buchsen: **"USB"** (ESP32, CP2102, automatische Download-Schaltung,
-  kein Boot-Knopf noetig) und **"LIDAR"** (ein zweiter CP2102, der nur die Daten eines Lidars an einen Rechner weitergibt, das ist **nicht** der ESP32).
-- Motoren: vier N20-Getriebemotoren **ohne Encoder**, je zwei pro Seite parallel, ueber **einen TB6612FNG**. Kanal **A = links, B = rechts**.
+  kein Boot-Knopf nötig) und **"LIDAR"** (ein zweiter CP2102, der nur die Daten eines Lidars an einen Rechner weitergibt, das ist **nicht** der ESP32).
+- Motoren: vier N20-Getriebemotoren **ohne Encoder**, je zwei pro Seite parallel, über **einen TB6612FNG**. Kanal **A = links, B = rechts**.
   Keine Raddrehzahl, keine Wegmessung. Unter PWM 23 drehen die Motoren nicht an.
 - Am I2C-Bus: **QMI8658C** (Beschleunigung + Gyro, + Temperatur), **AK09918C** (Kompass), **INA219 bei 0x42** (Akkuspannung/-strom),
-  **SSD1306-OLED 128x32 bei 0x3C**. Ausserdem auf der Platine: SD-Kartenschacht, Anschluss fuer serielle Bus-Servos (ST3215), zwei 12-V-Schaltausgaenge
-  (IO4, IO5, PWM) fuer Licht.
-- Halter fuer 3 x 18650 mit Ladeelektronik (das 12,6-V-Netzteil liegt dabei, die Zellen nicht).
+  **SSD1306-OLED 128x32 bei 0x3C**. Außerdem auf der Platine: SD-Kartenschacht, Anschluss für serielle Bus-Servos (ST3215), zwei 12-V-Schaltausgänge
+  (IO4, IO5, PWM) für Licht.
+- Halter für 3 x 18650 mit Ladeelektronik (das 12,6-V-Netzteil liegt dabei, die Zellen nicht).
 
 | Funktion | GPIO |
 |---|---|
@@ -25,35 +25,35 @@ Waveshare-Firmware. Programm: `examples/wave_rover.tc`. English: [WAVE_ROVER.md]
 | Richtung A: AIN1, AIN2 | 21, 17 |
 | Richtung B: BIN1, BIN2 | 22, 23 |
 | I2C SDA / SCL | 32 / 33 |
-| Bus-Servos RX / TX (Halbduplex ueber die Schaltung der Platine) | 18 / 19 |
-| IO4 / IO5 (12-V-Schaltausgaenge) | 4 / 5 |
+| Bus-Servos RX / TX (Halbduplex über die Schaltung der Platine) | 18 / 19 |
+| IO4 / IO5 (12-V-Schaltausgänge) | 4 / 5 |
 | Encoder (beim WAVE ROVER ungenutzt) | 35, 34, 27, 16 |
 | SD-Kartenschacht (SPI) CS / MOSI / SCK / MISO | 15 / 13 / 14 / 12 (aus dem Schaltplan; **IO12 ist ein Strapping-Pin**: zieht eine Karte MISO beim Reset hoch, kann der Start scheitern) |
-| Lidar-Datenleitung (LD19 TX) | Netz `CP_RX` an der Leiste **P3** (7 Pins, letzter Pin nach Schaltplanreihenfolge; mit dem Messgeraet pruefen): eine Drahtbruecke von dort zum freien Encoder-Pin IO16 oder IO27 (P3-Pins 4 / 2) gibt dem ESP32 die Lidar-Daten (der 1-k-Vorwiderstand zum CP2102 bleibt) |
+| Lidar-Datenleitung (LD19 TX) | Netz `CP_RX` an der Leiste **P3** (7 Pins, letzter Pin nach Schaltplanreihenfolge; mit dem Messgerät prüfen): eine Drahtbrücke von dort zum freien Encoder-Pin IO16 oder IO27 (P3-Pins 4 / 2) gibt dem ESP32 die Lidar-Daten (der 1-k-Vorwiderstand zum CP2102 bleibt) |
 
-Vorwaerts = IN1 high, IN2 low (WAVE ROVER, `SET_MOTOR_DIR = false` im Waveshare-Quellcode). Die Waveshare-Firmware faehrt die PWM mit 100 kHz, 8 Bit.
+Vorwärts = IN1 high, IN2 low (WAVE ROVER, `SET_MOTOR_DIR = false` im Waveshare-Quellcode). Die Waveshare-Firmware fährt die PWM mit 100 kHz, 8 Bit.
 In TinyC nutzt `analogWrite()` die Arduino-Vorgabe (1 kHz): es geht, die Motoren pfeifen etwas.
 
 ## Tasmota-Einstellungen
 
-Bau `tinyc32-4M-plain` (klassischer ESP32, Partitionstabelle fuer 4 MB, ohne Matter und Kamera; etwa 238 KB Flash frei; er laeuft auf dem 16-MB-Chip und nutzt die ersten 4 MB). In *Konfiguration Modul* das generische Modul und nur
-**GPIO32 = I2C SDA, GPIO33 = I2C SCL** setzen. **Die Motorpins (17, 21, 22, 23, 25, 26) unbelegt lassen**: TinyC lehnt Pins ab, die Tasmota fuer eine Funktion genommen hat.
-Tasmotas eigener INA219-Treiber kennt die Adresse 0x42 nicht (noch pruefen); `wave_rover.tc` liest das Register der Busspannung selbst.
+Bau `tinyc32-4M-plain` (klassischer ESP32, Partitionstabelle für 4 MB, ohne Matter und Kamera; etwa 238 KB Flash frei; er läuft auf dem 16-MB-Chip und nutzt die ersten 4 MB). In *Konfiguration Modul* das generische Modul und nur
+**GPIO32 = I2C SDA, GPIO33 = I2C SCL** setzen. **Die Motorpins (17, 21, 22, 23, 25, 26) unbelegt lassen**: TinyC lehnt Pins ab, die Tasmota für eine Funktion genommen hat.
+Tasmotas eigener INA219-Treiber kennt die Adresse 0x42 nicht (noch prüfen); `wave_rover.tc` liest das Register der Busspannung selbst.
 Lagesensor, Kompass: kein Tasmota-Treiber, die Register aus TinyC lesen (der Waveshare-Quellcode hat `QMI8658.cpp` / `AK09918.cpp` als Vorlage).
 
 ## Vor dem Flashen: das Original sichern
 
-1. Rover oeffnen und ein USB-Kabel in die Buchse **USB** der Platine stecken (nicht LIDAR). Laut Waveshare-Wiki muss der Roboter dafuer zerlegt werden.
-2. Chip und Flashgroesse pruefen, dann den ganzen Flash auslesen (esptool aus PlatformIO; esptool 5 schreibt `read-flash`, aeltere Versionen `read_flash`):
+1. Rover öffnen und ein USB-Kabel in die Buchse **USB** der Platine stecken (nicht LIDAR). Laut Waveshare-Wiki muss der Roboter dafür zerlegt werden.
+2. Chip und Flashgröße prüfen, dann den ganzen Flash auslesen (esptool aus PlatformIO; esptool 5 schreibt `read-flash`, ältere Versionen `read_flash`):
 
 ```bash
 python3 ~/.platformio/packages/tool-esptoolpy/esptool.py --chip esp32 --port /dev/cu.usbserial-XXXX flash-id
 python3 ~/.platformio/packages/tool-esptoolpy/esptool.py --chip esp32 --port /dev/cu.usbserial-XXXX --baud 230400 read-flash 0 0x1000000 wave_rover_werk_flash_16MB.bin
 ```
 
-3. **Diese Datei aufheben** (nicht ins Repository: sie enthaelt die WLAN-Daten des Rovers, sobald sie eingetragen sind). Zurueck geht es mit
+3. **Diese Datei aufheben** (nicht ins Repository: sie enthält die WLAN-Daten des Rovers, sobald sie eingetragen sind). Zurück geht es mit
    `... write-flash 0 wave_rover_werk_flash_16MB.bin`. Den Quellcode der Waveshare-Firmware und einen Bau gibt es in `waveshareteam/ugv_base_general`
-   (`General_Driver/build/...`), ausserdem hat Waveshare ein "ESP32 Download Tool" fuer das Werksabbild.
+   (`General_Driver/build/...`), außerdem hat Waveshare ein "ESP32 Download Tool" für das Werksabbild.
 
 ## Tasmota/TinyC flashen
 
@@ -61,21 +61,21 @@ python3 ~/.platformio/packages/tool-esptoolpy/esptool.py --chip esp32 --port /de
 pio run -e tinyc32-4M-plain --target upload --upload-port /dev/cu.usbserial-XXXX
 ```
 
-Die Partitionsaufteilung aendert sich (das Original hat 3 MB App und keinen OTA-Platz). Nach dem ersten Start: den Hotspot `tasmota-xxxx` nehmen, das WLAN eintragen,
-die beiden I2C-Pins setzen, dann `wave_rover.tcb` laden (IDE oder `scripts/push_tcb.sh examples/wave_rover.tc <ip>`) und starten. Spaetere Updates gehen per WLAN (OTA).
+Die Partitionsaufteilung ändert sich (das Original hat 3 MB App und keinen OTA-Platz). Nach dem ersten Start: den Hotspot `tasmota-xxxx` nehmen, das WLAN eintragen,
+die beiden I2C-Pins setzen, dann `wave_rover.tcb` laden (IDE oder `scripts/push_tcb.sh examples/wave_rover.tc <ip>`) und starten. Spätere Updates gehen per WLAN (OTA).
 
 ## Erste Fahrt (in dieser Reihenfolge)
 
-1. **Raeder in der Luft** (Rover auf einer Kiste), Akku drin. Leuchtet die LED der Stromplatine beim Einsetzen der Zellen, sind sie falsch herum: wieder herausnehmen.
-2. `http://<ip>/rover` oeffnen. Die Geschwindigkeitsgrenze startet bei **40 %**. Das Feld beruehren: Beim Schieben des Punktes nach oben muessen beide Seiten vorwaerts drehen,
-   nach rechts links schneller. Dreht eine Seite falsch herum oder sind links/rechts vertauscht, `DIR_L` / `DIR_R` im Programm aendern.
-3. Finger weg: die Motoren muessen anhalten. Tab schliessen waehrend der Fahrt: Halt nach etwa 0,3 s. WLAN am Handy aus: dasselbe.
+1. **Räder in der Luft** (Rover auf einer Kiste), Akku drin. Leuchtet die LED der Stromplatine beim Einsetzen der Zellen, sind sie falsch herum: wieder herausnehmen.
+2. `http://<ip>/rover` öffnen. Die Geschwindigkeitsgrenze startet bei **40 %**. Das Feld berühren: Beim Schieben des Punktes nach oben müssen beide Seiten vorwärts drehen,
+   nach rechts links schneller. Dreht eine Seite falsch herum oder sind links/rechts vertauscht, `DIR_L` / `DIR_R` im Programm ändern.
+3. Finger weg: die Motoren müssen anhalten. Tab schließen während der Fahrt: Halt nach etwa 0,3 s. WLAN am Handy aus: dasselbe.
 4. Die Hauptseite zeigt Akkuspannung (INA219) und die Zahl der Watchdog-Stopps. Unter 9,3 V werden die Motoren verweigert.
 5. Erst dann auf den Boden stellen.
 
 ## Sensor-Treiber (TinyC-Bibliotheken)
 
-Drei Bibliotheken in `examples/common/`, jeweils per `#include` einzubinden, ohne `main()` und ohne Rueckrufe. Sie belegen ihre I2C-Adresse (`i2cSetActiveFound`), damit andere Treiber sie nicht anfassen.
+Drei Bibliotheken in `examples/common/`, jeweils per `#include` einzubinden, ohne `main()` und ohne Rückrufe. Sie belegen ihre I2C-Adresse (`i2cSetActiveFound`), damit andere Treiber sie nicht anfassen.
 
 | Bibliothek | Chip | Aufrufe | Ergebnisse |
 |---|---|---|---|
@@ -84,57 +84,57 @@ Drei Bibliotheken in `examples/common/`, jeweils per `#include` einzubinden, ohn
 | `ak09918.tc` | AK09918C bei 0x0C | `ak_init(bus, mode)`, `ak_poll()`, `ak_heading()`, `ak_cal_begin()` / `ak_cal_end()` | `ak_x/y/z` uT, `ak_heading()` Grad 0..360 |
 
 `examples/wave_rover_sensors.tc` zeigt alle auf der Tasmota-Hauptseite und in der Telemetrie (mit den Befehlen `RoverCalGyro`, `RoverYaw0`, `RoverCalMag 1|0`).
-`examples/wave_sensors_test.tc` prueft das Dekodieren aller drei **ohne Hardware** (47 Pruefungen: Byte-Reihenfolge, Vorzeichen, Skalierung, Ueberlauf-Bit, Kalibrierung, Richtung);
-es laeuft auf jedem TinyC-Geraet. Es kann nicht zeigen, dass der I2C-Zugriff selbst geht. Einheiten, Registeraufbau und Kalibrierung stehen im Kopf jeder Bibliothek.
-Nach den Datenblaettern und dem Waveshare-Quellcode geschrieben (GPL, nur als Registervorlage benutzt), **auf dem Rover noch nicht getestet**. Offen: welche Chip-Achse auf der Platine "vorwaerts" ist, und wie stark
-die Motoren den Kompass stoeren (er sitzt direkt daneben: bei ausgeschalteten Motoren kalibrieren und beim Fahren das Feld ansehen).
+`examples/wave_sensors_test.tc` prüft das Dekodieren aller drei **ohne Hardware** (47 Prüfungen: Byte-Reihenfolge, Vorzeichen, Skalierung, Überlauf-Bit, Kalibrierung, Richtung);
+es läuft auf jedem TinyC-Gerät. Es kann nicht zeigen, dass der I2C-Zugriff selbst geht. Einheiten, Registeraufbau und Kalibrierung stehen im Kopf jeder Bibliothek.
+Nach den Datenblättern und dem Waveshare-Quellcode geschrieben (GPL, nur als Registervorlage benutzt), **auf dem Rover noch nicht getestet**. Offen: welche Chip-Achse auf der Platine "vorwärts" ist, und wie stark
+die Motoren den Kompass stören (er sitzt direkt daneben: bei ausgeschalteten Motoren kalibrieren und beim Fahren das Feld ansehen).
 
 ## Lidar-Treiber und die Frage nach der Zeitkritik (`common/ld19.tc`)
 
 `examples/common/ld19.tc` liest ein **LD19 / STL-19P / D500** von LDROBOT (360 Grad, UART 230400 Baud, Pakete zu 47 Byte, etwa 375 Pakete = 4500 Punkte pro Sekunde,
-10 Umdrehungen pro Sekunde), prueft die CRC8 und sortiert jeden Punkt in ein Ein-Grad-Fach: `lid_min(330, 30)` ist das Naechste vor dem Fahrzeug. Demo: `examples/wave_lidar.tc`. Eine 360-Grad-Radaranzeige als Webseite (`/lidar`, mit Simulationsschalter zum Ausprobieren ohne Sensor): `examples/lidar_scope.tc`.
-Selbsttest mit synthetischen Paketen: `examples/wave_lidar_test.tc` (35 Pruefungen, neun absichtliche Aenderungen am Treiber werden erkannt). Nach dem Datenblatt des LD19 geschrieben,
-Am 10.11.2026 mit echten Daten geprueft (STL-19P an einem Mac: 1262 Pakete, 0 CRC-Fehler, 9,92 Umdrehungen pro Sekunde, rund 416 Pakete = 5000 Punkte pro Sekunde); **noch nicht auf einem ESP32 mit echtem Lidar gelaufen**.
+10 Umdrehungen pro Sekunde), prüft die CRC8 und sortiert jeden Punkt in ein Ein-Grad-Fach: `lid_min(330, 30)` ist das Nächste vor dem Fahrzeug. Demo: `examples/wave_lidar.tc`. Eine 360-Grad-Radaranzeige als Webseite (`/lidar`, mit Simulationsschalter zum Ausprobieren ohne Sensor): `examples/lidar_scope.tc`.
+Selbsttest mit synthetischen Paketen: `examples/wave_lidar_test.tc` (35 Prüfungen, neun absichtliche Änderungen am Treiber werden erkannt). Nach dem Datenblatt des LD19 geschrieben,
+Am 10.11.2026 mit echten Daten geprüft (STL-19P an einem Mac: 1262 Pakete, 0 CRC-Fehler, 9,92 Umdrehungen pro Sekunde, rund 416 Pakete = 5000 Punkte pro Sekunde); **noch nicht auf einem ESP32 mit echtem Lidar gelaufen**.
 
-**Ist das in TinyC zeitkritisch? Gemessen auf einem ESP32-S3 (.190), der Parser mit 400 Paketen = 1,07 s echter Lidar-Daten gefuettert:**
+**Ist das in TinyC zeitkritisch? Gemessen auf einem ESP32-S3 (.190), der Parser mit 400 Paketen = 1,07 s echter Lidar-Daten gefüttert:**
 
 | | Zeit | Anteil am Echtzeit-Datenstrom |
 |---|---|---|
-| Parsen mit CRC-Pruefung | 238 ms | **22 %** |
-| Parsen ohne CRC-Pruefung (`lid_crc_on = 0`) | 206 ms | 19 % |
+| Parsen mit CRC-Prüfung | 238 ms | **22 %** |
+| Parsen ohne CRC-Prüfung (`lid_crc_on = 0`) | 206 ms | 19 % |
 
-- **Nicht hart echtzeitkritisch.** Die serielle Hardware puffert den Strom: Der Treiber oeffnet den Port mit einem 2048-Byte-Ring, das sind **116 ms** Lidar-Daten. Das Programm
-  muss etwa alle 50 ms abholen, eine Luecke von 100 ms kostet noch nichts; eine laengere verliert nur einige Pakete, der Parser findet den naechsten Paketanfang selbst (Kopf + CRC).
-- **Aber es ist eine echte Last:** etwa ein Fuenftel der Zeit der VM (rund 2000 VM-Befehle je Paket, etwa 3 Millionen pro Sekunde auf dem S3). In `TaskLoop()` (eigene Aufgabe) machen,
-  nicht in einem Takt-Rueckruf, der sich das Befehlsbudget mit dem Rest teilt. Der klassische ESP32 der WAVE-ROVER-Platine duerfte in derselben Groessenordnung liegen (ebenfalls 240 MHz), nicht gemessen.
-- Die CRC ist billig (13 % des Parsens); die Winkelschleife ueber 12 Punkte ueberwiegt. Wird die VM fuer mehr gebraucht, laesst sich die Last durch Auslassen von Punkten oder nur einen Teil des Scans senken.
-- Kartierung (SLAM) oder Planung gehoert nicht in diese VM: Der ESP32 liefert die naechsten Abstaende je Sektor (Hindernisstopp, Wandfolgen), Karten wuerde ein Rechner (Mac Studio) aus dem Rohscan bauen.
-- **Auf der WAVE-ROVER-Platine geht die Lidar-Buchse an eine CP2102-USB-Bruecke, nicht an den ESP32.** Um das Lidar mit TinyC zu lesen, muss seine TX-Leitung an einen freien GPIO eines ESP32
+- **Nicht hart echtzeitkritisch.** Die serielle Hardware puffert den Strom: Der Treiber öffnet den Port mit einem 2048-Byte-Ring, das sind **116 ms** Lidar-Daten. Das Programm
+  muss etwa alle 50 ms abholen, eine Lücke von 100 ms kostet noch nichts; eine längere verliert nur einige Pakete, der Parser findet den nächsten Paketanfang selbst (Kopf + CRC).
+- **Aber es ist eine echte Last:** etwa ein Fünftel der Zeit der VM (rund 2000 VM-Befehle je Paket, etwa 3 Millionen pro Sekunde auf dem S3). In `TaskLoop()` (eigene Aufgabe) machen,
+  nicht in einem Takt-Rückruf, der sich das Befehlsbudget mit dem Rest teilt. Der klassische ESP32 der WAVE-ROVER-Platine dürfte in derselben Größenordnung liegen (ebenfalls 240 MHz), nicht gemessen.
+- Die CRC ist billig (13 % des Parsens); die Winkelschleife über 12 Punkte überwiegt. Wird die VM für mehr gebraucht, lässt sich die Last durch Auslassen von Punkten oder nur einen Teil des Scans senken.
+- Kartierung (SLAM) oder Planung gehört nicht in diese VM: Der ESP32 liefert die nächsten Abstände je Sektor (Hindernisstopp, Wandfolgen), Karten würde ein Rechner (Mac Studio) aus dem Rohscan bauen.
+- **Auf der WAVE-ROVER-Platine geht die Lidar-Buchse an eine CP2102-USB-Brücke, nicht an den ESP32.** Um das Lidar mit TinyC zu lesen, muss seine TX-Leitung an einen freien GPIO eines ESP32
   (zum Beispiel ein eigenes S3-Board); die Treiberplatine des Rovers hat keinen freien UART.
 
 ## Noch nicht gemacht
 
-- SD-Karten-Pins, OLED-Text, die 12-V-Lichtausgaenge (IO4/IO5).
+- SD-Karten-Pins, OLED-Text, die 12-V-Lichtausgänge (IO4/IO5).
 - Ein schnellerer PWM-Takt (die Waveshare-Firmware nimmt 100 kHz).
-- Die Waveshare-JSON-Befehle (`{"T":1,"L":0.2,"R":0.2}` usw.) sind **nicht** umgesetzt: Ein Raspberry Pi mit dem Waveshare-Programm `ugv_rpi` braeuchte sie ueber den UART
-  (die Befehle sind einfach, sie lassen sich bei Bedarf in TinyC ergaenzen).
-- Kamera, Lidar und Arm der Waveshare-Reihe gehoeren nicht dazu.
+- Die Waveshare-JSON-Befehle (`{"T":1,"L":0.2,"R":0.2}` usw.) sind **nicht** umgesetzt: Ein Raspberry Pi mit dem Waveshare-Programm `ugv_rpi` bräuchte sie über den UART
+  (die Befehle sind einfach, sie lassen sich bei Bedarf in TinyC ergänzen).
+- Kamera, Lidar und Arm der Waveshare-Reihe gehören nicht dazu.
 - Ein Abstandssensor: Ein VL53L0X/VL53L1X kommt an den I2C-Erweiterungsanschluss (Adresse 0x29, keine Kollision mit 0x3C, 0x42, 0x0C und dem IMU).
 
-## Ein Programm fuer alles: `examples/rover.tc`
+## Ein Programm für alles: `examples/rover.tc`
 
 `rover.tc` fasst alles in **einem TinyC-Slot** zusammen: Motoren mit Totmann-Watchdog, Batterieschutz, IMU und Kompass, **vier VL53L0X-Bodensensoren hinter einem TCA9548A gegen die Treppe**, die Joystick-Seite und das Display. Ein Slot, weil auf einem klassischen ESP32 mit WLAN (`tinyc32-4M-plain`, gemessen an einem Board ohne Rover) jeder Slot allein etwa **9 KB RAM** kostet, egal was er tut; das ganze Programm (13 KB Bytecode) kostet rund 49 KB (30 KB intern plus Bytecode und Konstanten, die ein PSRAM-Board verdeckt). Frei bleiben nach dem Laden auf dem Rover etwa 60 KB Heap.
 
-- **Treppenschutz:** Kanal 0..3 = vorn links, vorn rechts, hinten links, hinten rechts, schraeg nach aussen und unten (etwa 45 Grad). Ein Wert ausserhalb des Bodenfensters `RoverCliff <min> <max>` (Standard 25..110 mm) oder ein stummer Sensor gilt als Kante. Kante vorn: nur gerade rueckwaerts. Kante hinten: nur gerade vorwaerts. Beides oder ein Sensorfehler: gar keine Bewegung. `RoverCliff 0` schaltet den Schutz ab (wird protokolliert). Er laeuft in diesem Programm, egal wer die Befehle schickt. Treiber: `common/vl53l0x_mux.tc` (vom Ein-Sensor-Treiber abgeleitet, Zustand je Kanal).
-- **Display:** die vier 21-Zeichen-Zeilen des Waveshare-OLED (Titel, IP, Zustand, Batterie), 128x32 Pixel oben links; `DSP_EXTRA 1` fuegt auf einem TFT ein groesseres Feld dazu.
-- **Test ohne den Rover:** `ROVER_SIM 1` laesst die Motorpins in Ruhe und nimmt Batterie und Bodenabstaende aus `RoverVbat <mV>` / `RoverTof <Kanal> <mm>` (`-1` = stummer Sensor). So an einem ESP32 mit ILI9341 durchgespielt: vorwaerts / rueckwaerts / drehen wurden bei jeder Kombination aus vorn / hinten / beides / zu nah / stumm / Batterie leer / Schutz aus wie oben erlaubt oder verweigert, der Watchdog stoppte die Motoren.
-- **Parkmodus** fuer einen stehenden Rover (laden oder nicht): `RoverPark 1` (oder `/rover_cmd?p=1`) verweigert die Motoren und bedient Bodensensoren, IMU, Kompass und Display nicht mehr (die Chips laufen weiter, nur ihr I2C-Verkehr und das Display stehen), die Schleife schlaeft, nur die Batterie wird alle 5 s gelesen. Ein Fahrbefehl oder `RoverPark 0` weckt den Rover; die Bodensensoren muessen erst wieder antworten, bevor er sich bewegen darf. `PARK_AUTO_S` > 0 parkt ihn nach so vielen Sekunden ohne Befehl. Die grossen Verbraucher sind nicht Teil des Programms: ein Lidar mit 230 mA braucht seinen eigenen 5-V-Schalter, der S3 schlaeft fuer sich. In der Simulation auf einem ESP32-S3 ausprobiert: parken, wecken per Fahrbefehl, wecken per `p=0`, automatisches Parken.
+- **Treppenschutz:** Kanal 0..3 = vorn links, vorn rechts, hinten links, hinten rechts, schräg nach außen und unten (etwa 45 Grad). Ein Wert außerhalb des Bodenfensters `RoverCliff <min> <max>` (Standard 25..110 mm) oder ein stummer Sensor gilt als Kante. Kante vorn: nur gerade rückwärts. Kante hinten: nur gerade vorwärts. Beides oder ein Sensorfehler: gar keine Bewegung. `RoverCliff 0` schaltet den Schutz ab (wird protokolliert). Er läuft in diesem Programm, egal wer die Befehle schickt. Treiber: `common/vl53l0x_mux.tc` (vom Ein-Sensor-Treiber abgeleitet, Zustand je Kanal).
+- **Display:** die vier 21-Zeichen-Zeilen des Waveshare-OLED (Titel, IP, Zustand, Batterie), 128x32 Pixel oben links; `DSP_EXTRA 1` fügt auf einem TFT ein größeres Feld dazu.
+- **Test ohne den Rover:** `ROVER_SIM 1` lässt die Motorpins in Ruhe und nimmt Batterie und Bodenabstände aus `RoverVbat <mV>` / `RoverTof <Kanal> <mm>` (`-1` = stummer Sensor). So an einem ESP32 mit ILI9341 durchgespielt: vorwärts / rückwärts / drehen wurden bei jeder Kombination aus vorn / hinten / beides / zu nah / stumm / Batterie leer / Schutz aus wie oben erlaubt oder verweigert, der Watchdog stoppte die Motoren.
+- **Parkmodus** für einen stehenden Rover (laden oder nicht): `RoverPark 1` (oder `/rover_cmd?p=1`) verweigert die Motoren und bedient Bodensensoren, IMU, Kompass und Display nicht mehr (die Chips laufen weiter, nur ihr I2C-Verkehr und das Display stehen), die Schleife schläft, nur die Batterie wird alle 5 s gelesen. Ein Fahrbefehl oder `RoverPark 0` weckt den Rover; die Bodensensoren müssen erst wieder antworten, bevor er sich bewegen darf. `PARK_AUTO_S` > 0 parkt ihn nach so vielen Sekunden ohne Befehl. Die großen Verbraucher sind nicht Teil des Programms: ein Lidar mit 230 mA braucht seinen eigenen 5-V-Schalter, der S3 schläft für sich. In der Simulation auf einem ESP32-S3 ausprobiert: parken, wecken per Fahrbefehl, wecken per `p=0`, automatisches Parken.
 - Noch nicht am Rover selbst und nicht mit echten VL53L0X-Sensoren getestet.
 
 ## Am Rover gemessen (11.11.2026)
 
 - **Flash mit 230400 Baud lesen**: bei 921600 und 460800 kamen "Invalid head of packet" / "Corrupt data" am CP2102. 16 MB dauern bei 230400 rund 13 Minuten. `verify-flash` gegen den Chip stimmte.
-- I2C-Scan (GPIO32 = SDA, GPIO33 = SCL, gesetzt mit `Gpio32 640`, `Gpio33 608`, dann `Restart 1`): **0x0C** AK09918C, **0x3C** SSD1306, **0x42** INA219, **0x6B** QMI8658C, **0x7E** nicht zugeordnet; BMP280 (0x77) ist nicht bestueckt.
+- I2C-Scan (GPIO32 = SDA, GPIO33 = SCL, gesetzt mit `Gpio32 640`, `Gpio33 608`, dann `Restart 1`): **0x0C** AK09918C, **0x3C** SSD1306, **0x42** INA219, **0x6B** QMI8658C, **0x7E** nicht zugeordnet; BMP280 (0x77) ist nicht bestückt.
 - **TinyC lehnte IO17 ab ("Forbidden pin")**: Tasmota sperrt GPIO16/17 beim klassischen ESP32 (PSRAM/Flash bei WROVER/PICO). Der WROOM-32UE hat keinen PSRAM, und der Rover nutzt IO17 (AIN2) und IO16 (Geber B). `tc_pin_red()` in `xdrv_124_tinyc_vm.h` gibt GPIO16/17 frei, wenn `FoundPSRAM()` falsch ist. Braucht eine Firmware, die nach dem 11.11.2026 gebaut wurde.
 - Nach frischem Flashen ist die HTTP-Befehlsschnittstelle aus: einmal in der Web-Konsole `SetOption128 1` eingeben.
 - Fahrtest aufgebockt: beide Seiten drehen richtig; das Chassis ist symmetrisch, "vorn" ist also Festlegung (vor dem Anbau der Bodensensoren und der Kamera entscheiden).
@@ -142,20 +142,20 @@ Am 10.11.2026 mit echten Daten geprueft (STL-19P an einem Mac: 1262 Pakete, 0 CR
 
 ## Radgeber (11.11.2026)
 
-Bibliothek `examples/common/wheel_enc.tc`, von `rover.tc` benutzt: Ticks, Strecke, Geschwindigkeit, Odometrie (x, y, Kurs) und ein **Blockierschutz** fuer die beiden Antriebsseiten. Gezaehlt wird mit dem **Hardware-Impulszaehler** des ESP32 (`pcntBegin`, mit Glitchfilter; ABI 35); er faellt auf Tasmotas eigene Zaehler (`Counter1` / `Counter2`, interruptgesteuert) zurueck, wenn er nicht starten kann. **Den Hardware-Zaehler benutzen:** Neben dem Motor-PWM liefen die Zaehler von Tasmota auf voller Geschwindigkeit, obwohl das Rad festgehalten wurde (4826 / 8093 Ticks in 3 s, 13.11.2026), eine Entprellung in Millisekunden kann die 2000..5000 echten Impulse pro Sekunde nicht von einer Spitze unterscheiden. Mit `pcntBegin` und 10 us Filter zaehlt das gehaltene Rad 172 Ticks in 3 s statt rund 8000, und beide Seiten zaehlen bei gleichem Befehl gleich (4399 / 4391).
+Bibliothek `examples/common/wheel_enc.tc`, von `rover.tc` benutzt: Ticks, Strecke, Geschwindigkeit, Odometrie (x, y, Kurs) und ein **Blockierschutz** für die beiden Antriebsseiten. Gezählt wird mit dem **Hardware-Impulszähler** des ESP32 (`pcntBegin`, mit Glitchfilter; ABI 35); er fällt auf Tasmotas eigene Zähler (`Counter1` / `Counter2`, interruptgesteuert) zurück, wenn er nicht starten kann. **Den Hardware-Zähler benutzen:** Neben dem Motor-PWM liefen die Zähler von Tasmota auf voller Geschwindigkeit, obwohl das Rad festgehalten wurde (4826 / 8093 Ticks in 3 s, 13.11.2026), eine Entprellung in Millisekunden kann die 2000..5000 echten Impulse pro Sekunde nicht von einer Spitze unterscheiden. Mit `pcntBegin` und 10 us Filter zählt das gehaltene Rad 172 Ticks in 3 s statt rund 8000, und beide Seiten zählen bei gleichem Befehl gleich (4399 / 4391).
 
 1. Waveshare-Geber-Motoren an die Buchsen H3 / H4 stecken. Seite A (links) C1 = GPIO34, Seite B (rechts) C1 = GPIO27.
-2. **Pins in Tasmota freigeben:** `Gpio34 0`, `Gpio27 0`, `Restart 1` (am Rover am 13.11.2026 gesetzt). Der Hardware-Zaehler braucht die Pins FREI (im Log steht `PCNT unit 0 on GPIO34, filter 10000 ns`). Mit `Gpio34 352` / `Gpio27 353` (`Counter1` / `Counter2`) scheitert `pcntBegin`, und `wheel_enc.tc` faellt auf diese Zaehler zurueck, mit der Stoerung. Rad von Hand drehen: die Ticks in `RoverEnc` laufen. Verdrahtung pruefen: Jede Motorbuchse muss den GEBER-Motor ihrer eigenen Seite tragen; laufen zwei Motoren einer Seite auf einem Kanal, darf das Drehen eines Rades von Hand kein Rad auf der anderen Seite mitdrehen (13.11.2026: zwei Motoren mussten getauscht werden).
-3. `RoverEnc` zeigt Ticks und Zustand; `RoverEncZero`, den Rover eine gemessene Strecke rollen, `RoverEncCal <mm>` setzt die mm je Tick (der Vorgabewert ist **1078 Ticks je Radumdrehung**, am 13.11.2026 gemessen, indem jedes Rad des Rovers mit den Getriebe-Gebermotoren von Hand eine Umdrehung gedreht wurde: 1031 und 1125, Mittel 1078; die fruehere Schaetzung 350 = 7 Impulse x 50 : 1 war dreimal zu klein. Fuer einen genaueren Wert ein Rad 5 Umdrehungen drehen).
-4. `RoverEnc 1` schaltet den Blockierschutz ein: eine Seite, die Befehl bekommt, aber 800 ms keinen Tick liefert, haelt den Rover an ("MOTOR STALL"), bis der Stick losgelassen wird. Er ist **standardmaessig aus**, weil ohne Geber jede Fahrt als Blockade zaehlen wuerde. Am Rover am 13.11.2026 mit festgehaltenem Rad und dem Hardware-Zaehler geprueft: Der Rover haelt rund 0,8 s nach dem letzten Tick der blockierten Seite an und bleibt aus, bis der Stick losgelassen wird. Der Schutz sieht nur die Raeder MIT Geber; ein blockiertes Rad ohne Geber neben einem drehenden Geber-Rad wird nicht erkannt.
+2. **Pins in Tasmota freigeben:** `Gpio34 0`, `Gpio27 0`, `Restart 1` (am Rover am 13.11.2026 gesetzt). Der Hardware-Zähler braucht die Pins FREI (im Log steht `PCNT unit 0 on GPIO34, filter 10000 ns`). Mit `Gpio34 352` / `Gpio27 353` (`Counter1` / `Counter2`) scheitert `pcntBegin`, und `wheel_enc.tc` fällt auf diese Zähler zurück, mit der Störung. Rad von Hand drehen: die Ticks in `RoverEnc` laufen. Verdrahtung prüfen: Jede Motorbuchse muss den GEBER-Motor ihrer eigenen Seite tragen; laufen zwei Motoren einer Seite auf einem Kanal, darf das Drehen eines Rades von Hand kein Rad auf der anderen Seite mitdrehen (13.11.2026: zwei Motoren mussten getauscht werden).
+3. `RoverEnc` zeigt Ticks und Zustand; `RoverEncZero`, den Rover eine gemessene Strecke rollen, `RoverEncCal <mm>` setzt die mm je Tick (der Vorgabewert ist **1078 Ticks je Radumdrehung**, am 13.11.2026 gemessen, indem jedes Rad des Rovers mit den Getriebe-Gebermotoren von Hand eine Umdrehung gedreht wurde: 1031 und 1125, Mittel 1078; die frühere Schätzung 350 = 7 Impulse x 50 : 1 war dreimal zu klein. Für einen genaueren Wert ein Rad 5 Umdrehungen drehen).
+4. `RoverEnc 1` schaltet den Blockierschutz ein: eine Seite, die Befehl bekommt, aber 800 ms keinen Tick liefert, hält den Rover an ("MOTOR STALL"), bis der Stick losgelassen wird. Er ist **standardmäßig aus**, weil ohne Geber jede Fahrt als Blockade zählen würde. Am Rover am 13.11.2026 mit festgehaltenem Rad und dem Hardware-Zähler geprüft: Der Rover hält rund 0,8 s nach dem letzten Tick der blockierten Seite an und bleibt aus, bis der Stick losgelassen wird. Der Schutz sieht nur die Räder MIT Geber; ein blockiertes Rad ohne Geber neben einem drehenden Geber-Rad wird nicht erkannt.
 
-Gezaehlt wird nur ein Kanal, die Richtung kommt also aus dem Motorbefehl (die letzte Richtung ungleich null). `ENC_BOTH 1` zaehlt auch Kanal B (`Gpio35 354`, `Gpio16 355`) und verdoppelt die Aufloesung. Mit `ROVER_SIM 1` werden die Ticks aus dem Befehl erzeugt (`RoverEncSim <Ticks je Sekunde>`, 0 = blockiertes Rad). In der Simulation auf der Rover-Platine geprueft; **noch nicht mit echten Gebern**. GPIO34 / GPIO27 sind mit Gebern nicht mehr frei (eine Lidarleitung von `CP_RX` braucht dann einen anderen Pin).
+Gezählt wird nur ein Kanal, die Richtung kommt also aus dem Motorbefehl (die letzte Richtung ungleich null). `ENC_BOTH 1` zählt auch Kanal B (`Gpio35 354`, `Gpio16 355`) und verdoppelt die Auflösung. Mit `ROVER_SIM 1` werden die Ticks aus dem Befehl erzeugt (`RoverEncSim <Ticks je Sekunde>`, 0 = blockiertes Rad). In der Simulation auf der Rover-Platine geprüft; **noch nicht mit echten Gebern**. GPIO34 / GPIO27 sind mit Gebern nicht mehr frei (eine Lidarleitung von `CP_RX` braucht dann einen anderen Pin).
 
 ## RAM (11.11.2026, am Rover gemessen, kein PSRAM)
 
-- `rover.tc` allein laesst etwa **50 KB** freien Heap (groesster Block 45 KB). Ein **zweiter Slot kostet weit mehr als sein Programm**: ein Testprogramm mit 4,8 KB in Slot 1 senkte den freien Heap von 48 KB auf 14 KB. Der Rover bleibt in EINEM Slot; Bankprogramme (`examples/cliff_test.tc`) laufen anstelle davon, nicht daneben. Ziel: 30 KB frei oder mehr.
+- `rover.tc` allein lässt etwa **50 KB** freien Heap (größter Block 45 KB). Ein **zweiter Slot kostet weit mehr als sein Programm**: ein Testprogramm mit 4,8 KB in Slot 1 senkte den freien Heap von 48 KB auf 14 KB. Der Rover bleibt in EINEM Slot; Bankprogramme (`examples/cliff_test.tc`) laufen anstelle davon, nicht daneben. Ziel: 30 KB frei oder mehr.
 - Die Joystick-Seite ist die Datei **`/rover.html`** (`examples/rover.html`), ausgeliefert mit `webSendFile`; einmal zusammen mit dem Programm hochladen (`curl -X POST "http://<ip>/ufsu?fsz=<Groesse>" -F "ufsu=@rover.html;filename=rover.html"`). Ohne die Datei ist `/rover` leer. Das nahm 2 KB Konstanten aus dem Bytecode.
-- `ROVER_SIM` und `DSP_EXTRA` sind Uebersetzungsschalter (`#if`), Simulation und TFT-Feld stecken also nicht im Bytecode des echten Rovers: 16,1 KB -> 13,3 KB mit `DSP_EXTRA 0`.
+- `ROVER_SIM` und `DSP_EXTRA` sind Übersetzungsschalter (`#if`), Simulation und TFT-Feld stecken also nicht im Bytecode des echten Rovers: 16,1 KB -> 13,3 KB mit `DSP_EXTRA 0`.
 - Weitere Einsparungen, noch nicht gemacht: Firmware ohne die Repo-IDE-Seite (`-DTINYC_NO_REPO_IDE`, etwa 4 KB statisch), weitere ungenutzte TinyC-Funktionsgruppen, MQTT/mDNS zur Laufzeit aus (nicht gemessen).
 
 **RAM, dritte Runde (13.11.2026): kein Bluetooth im SDK, +37 KB.** Die Standard-Libs von Tasmota lassen Bluetooth eingeschaltet (`CONFIG_BT_ENABLED=y`). Das reserviert auf einem klassischen ESP32 rund 36 KB internen RAM, auch wenn es nie benutzt wird. Mit `custom_sdkconfig = CONFIG_BT_ENABLED=n` (und ohne die NimBLE-Bibliotheken) hat der Rover mit laufendem `rover.tc` **100 KB** frei statt 63 KB, der größte Block wächst von etwa 53 KB auf 98 304 B. Das Rover-Env erbt es von `tinyc32-4M-plain`. Gemessen mit `TinyCHeap` (interner Heap insgesamt 248 KB statt rund 207 KB).
@@ -177,22 +177,22 @@ Gezaehlt wird nur ein Kanal, die Richtung kommt also aus dem Motorbefehl (die le
 
 ## ESP-NOW-Verbindung, Lidar-Seite, Kamera, Sensor-Erholung (18.11.2026)
 
-- **ESP-NOW-Verbindung (`ROVER_ESPNOW 1` in `rover.tc`).** Ein Kameramodul (die DFRobot-S3-Kamera am Rover) schickt dieselben Textbefehle wie die UDP-Verbindung, `d=40 t=0 m=40 p=0`, per MAC-Adresse und ohne Router. Der Rover antwortet auf jeden Befehl mit `v=<mV> l=<Motor L> r=<Motor R> w=<Grund> c=<Klippenmaske> a=<ms seit dem letzten Befehl>`. ESP-NOW braucht ABI 34 oder neuer (TinyC 1.6.80 hat 35; ein Geraet mit 1.6.76 / ABI 32 hat keine `espnow*`-Aufrufe). Es laeuft auf dem WLAN-Kanal des Zugangspunkts (beide Seiten auf demselben Kanal, hier 11). Die Seite des Rovers zeigt `ESP-NOW commands / last RSSI / age`.
-  - ⚠️ **Standardmaessig offen.** Ohne `ESPNOW_ENC` kann jeder in Funkreichweite den Rover fahren (das Log sagt `ESP-NOW link is OPEN`). Mit `ESPNOW_ENC 1`, einem `ESPNOW_KEY` aus 16 Zeichen und der MAC des Senders in `ESPNOW_PEER` wird nur dieser Partner angenommen (CCMP; der Sender setzt denselben Schluessel und fuehrt den Rover als Partner). **Der verschluesselte Betrieb ist nicht getestet.**
-  - **Sendertest:** `ENTEST 1` in einem kleinen TinyC-Programm auf der Kamera (`d=0 t=0` mit 5 Hz, die Motoren bleiben aus), am 18.11.2026 gegen den Rover gemessen, Kamera 1 m entfernt, RSSI etwa −30 dBm: **250 von 250 Paketen vom Funk bestaetigt und vom Rover verarbeitet, keines verloren** (mit Folgenummern `s=` geprueft, die der Rover bei einer Luecke als `ENR gap` meldet).
-  - ⚠️ **Die „verlorenen Antworten" waren verspaetete Antworten.** Der erste Test zeigte nur 75 % Antworten. Die Antworten waren alle da, 100..200 ms zu spaet: `en_poll()` lief in `Every50ms()`, und ein Rueckruf bekommt die VM nur, solange `TaskLoop()` in `delay()` schlaeft, der TaskLoop liest aber dauernd die I2C-Sensoren. Jetzt laeuft `en_poll()` im `TaskLoop()` zwischen den langsamen I2C-Schritten (wie `lid_poll()`); steht der Rover geparkt, pollt weiter der Rueckruf. Ergebnis: 227 von 250 Antworten innerhalb 150 ms (91 %), mittlere Laufzeit 59 ms, keine verloren. Der Rest ist der langsame Sensorzyklus (bei der Messung schwiegen zwei Bodensensoren, jeder ein Bus-Timeout); mit allen Sensoren sollte es schneller sein. Den Dead-Man (`WD_MS` 300 ms) auf 10 Hz Befehle auslegen, nicht auf 5 Hz.
+- **ESP-NOW-Verbindung (`ROVER_ESPNOW 1` in `rover.tc`).** Ein Kameramodul (die DFRobot-S3-Kamera am Rover) schickt dieselben Textbefehle wie die UDP-Verbindung, `d=40 t=0 m=40 p=0`, per MAC-Adresse und ohne Router. Der Rover antwortet auf jeden Befehl mit `v=<mV> l=<Motor L> r=<Motor R> w=<Grund> c=<Klippenmaske> a=<ms seit dem letzten Befehl>`. ESP-NOW braucht ABI 34 oder neuer (TinyC 1.6.80 hat 35; ein Gerät mit 1.6.76 / ABI 32 hat keine `espnow*`-Aufrufe). Es läuft auf dem WLAN-Kanal des Zugangspunkts (beide Seiten auf demselben Kanal, hier 11). Die Seite des Rovers zeigt `ESP-NOW commands / last RSSI / age`.
+  - ⚠️ **Standardmäßig offen.** Ohne `ESPNOW_ENC` kann jeder in Funkreichweite den Rover fahren (das Log sagt `ESP-NOW link is OPEN`). Mit `ESPNOW_ENC 1`, einem `ESPNOW_KEY` aus 16 Zeichen und der MAC des Senders in `ESPNOW_PEER` wird nur dieser Partner angenommen (CCMP; der Sender setzt denselben Schlüssel und führt den Rover als Partner). **Der verschlüsselte Betrieb ist nicht getestet.**
+  - **Sendertest:** `ENTEST 1` in einem kleinen TinyC-Programm auf der Kamera (`d=0 t=0` mit 5 Hz, die Motoren bleiben aus), am 18.11.2026 gegen den Rover gemessen, Kamera 1 m entfernt, RSSI etwa −30 dBm: **250 von 250 Paketen vom Funk bestätigt und vom Rover verarbeitet, keines verloren** (mit Folgenummern `s=` geprüft, die der Rover bei einer Lücke als `ENR gap` meldet).
+  - ⚠️ **Die „verlorenen Antworten" waren verspätete Antworten.** Der erste Test zeigte nur 75 % Antworten. Die Antworten waren alle da, 100..200 ms zu spät: `en_poll()` lief in `Every50ms()`, und ein Rückruf bekommt die VM nur, solange `TaskLoop()` in `delay()` schläft, der TaskLoop liest aber dauernd die I2C-Sensoren. Jetzt läuft `en_poll()` im `TaskLoop()` zwischen den langsamen I2C-Schritten (wie `lid_poll()`); steht der Rover geparkt, pollt weiter der Rückruf. Ergebnis: 227 von 250 Antworten innerhalb 150 ms (91 %), mittlere Laufzeit 59 ms, keine verloren. Der Rest ist der langsame Sensorzyklus (bei der Messung schwiegen zwei Bodensensoren, jeder ein Bus-Timeout); mit allen Sensoren sollte es schneller sein. Den Dead-Man (`WD_MS` 300 ms) auf 10 Hz Befehle auslegen, nicht auf 5 Hz.
   - `espnowSend` wartet bis zu 100 ms auf das Funk-ACK; der Rover antwortet aus dem TaskLoop, ein verlorenes ACK kostet also einen Durchlauf. Der Empfangsring fasst 8 Pakete.
-- **Lidar-Seite `/lidar`.** Das Bild dessen, was das Lidar sieht, als Webseite des Rovers selbst: `http://<ip>/lidar` (auch von der Hauptseite des Rovers verlinkt). Die Seite ist die Datei **`/lidar.html`** (`examples/lidar.html`, hochladen wie `rover.html`: `curl -X POST "http://<ip>/ufsu?fsz=<Groesse>" -F "ufsu=@lidar.html;filename=lidar.html"`); die Daten kommen von `/lidar_data` (JSON, 360 Abstaende in Lidar-Grad plus der Zustand der Bremse), alle 150 ms neu. Die **Nase** des Rovers ist **oben** (die Seite dreht die 270 Grad des Lidars nach oben); die orangen Keile sind die Bremssektoren vorn und hinten mit dem Haltepunkt, der rote Ring ist das naechste Echo. Bedienung: Reichweite (automatisch bis 4 m, 0,5 … 12 m), Punkte oder gefuellte Flaeche, Spiegeln (die Richtung links / rechts des Lidars ist weiter nur angenommen, nicht geprueft), Einfrieren; ueber das Bild fahren oder tippen zeigt Winkel und Abstand. Im Browser gegen den laufenden Rover angesehen; die Richtung (Spiegeln) mit einem Gegenstand an der Seite nicht geprueft.
-- **Kamera steht auf dem Kopf (`CAM_ROTATE180` in `webcam_tinyc.tc`).** Die DFRobot-Kamera sitzt umgekehrt am Rover. `#define CAM_ROTATE180 1` dreht das Bild am OV3660 um 180 Grad (vertikal spiegeln und seitlich spiegeln); der Standard 0 aendert nichts. Geprueft: Das Bild steht aufrecht.
-- **Bodensensoren, die schweigen (VL53L0X).** Ein Sensor, der mitten in der Initialisierung oder einer Messung angehalten wird (ein Programm-Neuladen im falschen Moment), behielt die Registerseite 1 und antwortete nicht mehr mit seiner Kennung; das sah aus wie „floor sensor N not found", bis die Spannung weg war. `vl_start()` (`common/vl53l0x_mux.tc`) schreibt jetzt zuerst Register `0xFF = 0` und macht, wenn die Kennung noch falsch ist, einen Soft-Reset (`0xBF`) und liest erneut (Log `recovered by soft reset`). Mit fuenf Neuladen / Abbruechen hintereinander geprueft: Alle vier Sensoren lasen jedes Mal wieder. Die Logzeile `recovered by soft reset` kam nie, das Schreiben der Registerseite scheint also zu reichen; den ungueltigen Zustand selbst konnte ich nicht absichtlich erzeugen, der Soft-Reset ist deshalb ungetestet.
+- **Lidar-Seite `/lidar`.** Das Bild dessen, was das Lidar sieht, als Webseite des Rovers selbst: `http://<ip>/lidar` (auch von der Hauptseite des Rovers verlinkt). Die Seite ist die Datei **`/lidar.html`** (`examples/lidar.html`, hochladen wie `rover.html`: `curl -X POST "http://<ip>/ufsu?fsz=<Groesse>" -F "ufsu=@lidar.html;filename=lidar.html"`); die Daten kommen von `/lidar_data` (JSON, 360 Abstände in Lidar-Grad plus der Zustand der Bremse), alle 150 ms neu. Die **Nase** des Rovers ist **oben** (die Seite dreht die 270 Grad des Lidars nach oben); die orangen Keile sind die Bremssektoren vorn und hinten mit dem Haltepunkt, der rote Ring ist das nächste Echo. Bedienung: Reichweite (automatisch bis 4 m, 0,5 … 12 m), Punkte oder gefüllte Fläche, Spiegeln (die Richtung links / rechts des Lidars ist weiter nur angenommen, nicht geprüft), Einfrieren; über das Bild fahren oder tippen zeigt Winkel und Abstand. Im Browser gegen den laufenden Rover angesehen; die Richtung (Spiegeln) mit einem Gegenstand an der Seite nicht geprüft.
+- **Kamera steht auf dem Kopf (`CAM_ROTATE180` in `webcam_tinyc.tc`).** Die DFRobot-Kamera sitzt umgekehrt am Rover. `#define CAM_ROTATE180 1` dreht das Bild am OV3660 um 180 Grad (vertikal spiegeln und seitlich spiegeln); der Standard 0 ändert nichts. Geprüft: Das Bild steht aufrecht.
+- **Bodensensoren, die schweigen (VL53L0X).** Ein Sensor, der mitten in der Initialisierung oder einer Messung angehalten wird (ein Programm-Neuladen im falschen Moment), behielt die Registerseite 1 und antwortete nicht mehr mit seiner Kennung; das sah aus wie „floor sensor N not found", bis die Spannung weg war. `vl_start()` (`common/vl53l0x_mux.tc`) schreibt jetzt zuerst Register `0xFF = 0` und macht, wenn die Kennung noch falsch ist, einen Soft-Reset (`0xBF`) und liest erneut (Log `recovered by soft reset`). Mit fünf Neuladen / Abbrüchen hintereinander geprüft: Alle vier Sensoren lasen jedes Mal wieder. Die Logzeile `recovered by soft reset` kam nie, das Schreiben der Registerseite scheint also zu reichen; den ungültigen Zustand selbst konnte ich nicht absichtlich erzeugen, der Soft-Reset ist deshalb ungetestet.
 
 ## Vom Mac Studio gesteuert (RoverPilot, 18.11.2026)
 
-Ein Programm auf dem Mac Studio (`/Volumes/vp_dev/RoverPilot`, README dort) faehrt den Rover mit einem Lidar-Planer und einem lokalen Bildmodell. Was es von `rover.tc` brauchte:
+Ein Programm auf dem Mac Studio (`/Volumes/vp_dev/RoverPilot`, README dort) fährt den Rover mit einem Lidar-Planer und einem lokalen Bildmodell. Was es von `rover.tc` brauchte:
 
-- **`ROVER_LINK 1` ist jetzt Standard.** Die UDP-Verbindung (Port 5006, Befehle `d= t= m= s=`, Antwort = JSON-Status) antwortet an die IP des Senders auf DIESELBE Portnummer. Neu: `s=<mm/s>` = RoverSpeed in jedem Befehl (ein neu gestarteter Rover ist sofort wieder in der Geschwindigkeitsregelung); der Status hat `ob` (Hindernismaske), `sp` (Geschwindigkeit), `ox`, `oy` (Odometrie). Solange jemand steuert, schickt der Rover das Lidarbild viermal pro Sekunde als drei Datagramme `S<Folge>,<erstes Grad>,<2 Zeichen je Grad>` (16-mm-Stufen), statt dass die Steuerung `/lidar_data` abfragt: Dieser Handler haelt die VM etwa 300 ms je Aufruf und hat die Bodensensoren ausgehungert (der Klippenschutz sah sie als veraltet und verweigerte das Fahren).
-- **TaskLoop gegen Rueckrufe (gemessen):** Mit laufendem Lidar ist der TaskLoop zu etwa 97 % belegt, und ein Rueckruf bekommt die VM nur in den Luecken: `Every50ms` lief 2..3 mal pro Sekunde statt 20 mal. Dead-Man, Radgeber / Blockierschutz und Geschwindigkeitsregler laufen jetzt in `fast_tasks()`, das der TaskLoop zwischen seinen Schritten aufruft (etwa 12 mal pro Sekunde); die Verbindungsabfragen (UDP, ESP-NOW) werden dort auch aufgerufen. Die Hauptseite des Rovers zeigt „Loop rates“.
-- **Bodensensoren parallel:** `vl_service(ch)` in `common/vl53l0x_mux.tc` startet / holt eine Messung ohne Warten. `tof_step()` bedient alle vier Sensoren je Durchlauf (37 ms fuer alle vier; vorher 43 ms fuer EINEN, jeder Sensor wurde nur alle 600..800 ms aufgefrischt, der Klippenschutz reagierte nach etwa 12 cm). `CLIFF_STALE_MS` ist 1000 (vorher 600).
-- **Anlauf des Geschwindigkeitsreglers:** Ein stehendes Rad begann mit dem kleinsten PWM (23) und brauchte laenger als die 800 ms des Blockierschutzes bis zum Losreissen (etwa 45..60 PWM fuer eine Drehung auf Fliesen). Der PI-Regler steigert jetzt +12 PWM je Fenster, bis das Rad laeuft, und `ENC_STALL_MS` ist 1500. Befehle unter 24 mm/s lassen ein Rad stossweise ohne Ticks laufen: Die Steuerungsseite haelt jedes Rad entweder still oder bei mindestens 26 mm/s.
-- WLAN-Modemschlaf (`Sleep 50`) gab 50 ms Ping und ARP-Aerger: `Sleep 0` am Rover und an der Kamera.
-- Getestet: UDP-Umlauf etwa 0..55 ms (100 von 100 beantwortet), Drehung und Geradeausfahrt im Geschwindigkeitsmodus mit der neuen Rampe (kein Blockieren), Erkundungsfahrten von 45 s in einem vollgestellten Raum. Das Lidar sah einen Laufbandrahmen und einen Buerostuhlfuss (unter dem Strahl) nicht: Die Fortschrittswache und die Kamerapruefung des Piloten haben das erkannt, die eigenen Wachen des Rovers nicht.
+- **`ROVER_LINK 1` ist jetzt Standard.** Die UDP-Verbindung (Port 5006, Befehle `d= t= m= s=`, Antwort = JSON-Status) antwortet an die IP des Senders auf DIESELBE Portnummer. Neu: `s=<mm/s>` = RoverSpeed in jedem Befehl (ein neu gestarteter Rover ist sofort wieder in der Geschwindigkeitsregelung); der Status hat `ob` (Hindernismaske), `sp` (Geschwindigkeit), `ox`, `oy` (Odometrie). Solange jemand steuert, schickt der Rover das Lidarbild viermal pro Sekunde als drei Datagramme `S<Folge>,<erstes Grad>,<2 Zeichen je Grad>` (16-mm-Stufen), statt dass die Steuerung `/lidar_data` abfragt: Dieser Handler hält die VM etwa 300 ms je Aufruf und hat die Bodensensoren ausgehungert (der Klippenschutz sah sie als veraltet und verweigerte das Fahren).
+- **TaskLoop gegen Rückrufe (gemessen):** Mit laufendem Lidar ist der TaskLoop zu etwa 97 % belegt, und ein Rückruf bekommt die VM nur in den Lücken: `Every50ms` lief 2..3 mal pro Sekunde statt 20 mal. Dead-Man, Radgeber / Blockierschutz und Geschwindigkeitsregler laufen jetzt in `fast_tasks()`, das der TaskLoop zwischen seinen Schritten aufruft (etwa 12 mal pro Sekunde); die Verbindungsabfragen (UDP, ESP-NOW) werden dort auch aufgerufen. Die Hauptseite des Rovers zeigt „Loop rates“.
+- **Bodensensoren parallel:** `vl_service(ch)` in `common/vl53l0x_mux.tc` startet / holt eine Messung ohne Warten. `tof_step()` bedient alle vier Sensoren je Durchlauf (37 ms für alle vier; vorher 43 ms für EINEN, jeder Sensor wurde nur alle 600..800 ms aufgefrischt, der Klippenschutz reagierte nach etwa 12 cm). `CLIFF_STALE_MS` ist 1000 (vorher 600).
+- **Anlauf des Geschwindigkeitsreglers:** Ein stehendes Rad begann mit dem kleinsten PWM (23) und brauchte länger als die 800 ms des Blockierschutzes bis zum Losreißen (etwa 45..60 PWM für eine Drehung auf Fliesen). Der PI-Regler steigert jetzt +12 PWM je Fenster, bis das Rad läuft, und `ENC_STALL_MS` ist 1500. Befehle unter 24 mm/s lassen ein Rad stoßweise ohne Ticks laufen: Die Steuerungsseite hält jedes Rad entweder still oder bei mindestens 26 mm/s.
+- WLAN-Modemschlaf (`Sleep 50`) gab 50 ms Ping und ARP-Ärger: `Sleep 0` am Rover und an der Kamera.
+- Getestet: UDP-Umlauf etwa 0..55 ms (100 von 100 beantwortet), Drehung und Geradeausfahrt im Geschwindigkeitsmodus mit der neuen Rampe (kein Blockieren), Erkundungsfahrten von 45 s in einem vollgestellten Raum. Das Lidar sah einen Laufbandrahmen und einen Bürostuhlfuß (unter dem Strahl) nicht: Die Fortschrittswache und die Kameraprüfung des Piloten haben das erkannt, die eigenen Wachen des Rovers nicht.

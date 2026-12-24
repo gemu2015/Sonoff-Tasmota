@@ -1,49 +1,27 @@
 # Galerie
 
-Screenshots von TinyC-Programmen auf realer Tasmota-Hardware. Eigene PNGs gehoeren nach
-`tinyc_docs/images/gallery/<kategorie>/` — sie erscheinen automatisch auf der passenden Seite.
+Bildschirmfotos von TinyC-Projekten auf echten Geräten. Ein Klick vergrößert das Bild.
 
 <div class="grid cards" markdown>
 
-- :material-solar-power:{ .lg .middle } __[Solar-Manager](solar.md)__
+-   :material-solar-power:{ .lg .middle } **[Solar-Manager](solar.md)**
 
     ---
-    Eine in der Community entstandene BYD-Batterie- und SMA-Wechselrichter-Steuerung
-    mit PV-Prognose, dynamischen Strompreisen und Shelly-Orchestrierung.
-    **Vorzeigeprojekt.**
 
-- :material-monitor:{ .lg .middle } __[Displays](displays.md)__
+    Ein Projekt aus der Community: steuert eine BYD-Batterie mit SMA-Wechselrichter nach PV-Prognose und Strompreis.
 
-    ---
-    OLED, TFT, E-Paper — Statusanzeigen, Dashboards, Zaehlerwerte.
-
-- :material-chart-line:{ .lg .middle } __[Diagramme](charts.md)__
+-   :material-transmission-tower:{ .lg .middle } **[Energiemanagement](energy.md)**
 
     ---
-    Live-Plots fuer Energie, Temperatur und Sensorhistorie.
 
-- :material-camera:{ .lg .middle } __[Kameras](cameras.md)__
+    EEBUS-Steuerbox, SteuVE-Gateway und ein Leser für das Smart Meter Gateway.
 
-    ---
-    ESP32-S3-Kamerastreams und Schnappschuss-Trigger.
-
-- :material-thermometer:{ .lg .middle } __[Sensoren](sensors.md)__
+-   :material-folder-multiple:{ .lg .middle } **[Dateimanager](tools.md)**
 
     ---
-    Umwelt, Leistung, Praesenz — Verdrahtung und Live-Ausgabe.
 
-- :material-transmission-tower:{ .lg .middle } __[Energiemanagement](energy.md)__
-
-    ---
-    EEBUS-Steuerbox und SteuVE für die Steuerung nach § 14a EnWG,
-    dazu ein Leser für die 15-Minuten-Werte des Smart Meter Gateways.
-
-- :material-folder-multiple:{ .lg .middle } __[Werkzeuge](tools.md)__
-
-    ---
-    Der TinyC-Dateimanager: Flash, SD-Karte und USB-Laufwerke nebeneinander,
-    Kopieren per Drag and Drop.
+    Flash, SD-Karte und USB-Laufwerke nebeneinander im Browser.
 
 </div>
 
-Alle Bilder oeffnen sich in einer Lightbox — zum Vergroessern anklicken.
+Sie suchen Displays, Sensoren, Kameras oder Diagramme? Dafür gibt es vollständige Programme unter [Beispiele](../examples/index.md).

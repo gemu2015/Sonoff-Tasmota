@@ -1,11 +1,11 @@
 # TinyC Sprachreferenz
 
-**TinyC** ist eine Untermenge von C, die zu Bytecode fuer eine stackbasierte virtuelle Maschine kompiliert wird.
-Es laeuft sowohl im Browser (JavaScript-VM) als auch auf ESP32/ESP8266 (als Tasmota-Treiber XDRV_124).
+**TinyC** ist eine Untermenge von C, die zu Bytecode für eine stackbasierte virtuelle Maschine kompiliert wird.
+Es läuft sowohl im Browser (JavaScript-VM) als auch auf ESP32/ESP8266 (als Tasmota-Treiber XDRV_124).
 
 > **Hinweis:** Diese deutsche Referenz folgt der englischen
 > [`TinyC_Reference.md`](TinyC_Reference.md) und ist inhaltlich mit ihr
-> gleichgezogen (Stand 1.6.58, 2026-08-24): gleiche Kapitel, gleiche
+> gleichgezogen (Stand 1.6.90, Dezember 2026): gleiche Kapitel, gleiche
 > eingebauten Funktionen. Bei ganz neuen Funktionen kann die englische
 > Fassung kurzzeitig vorausgehen — im Zweifel gilt sie.
 
@@ -15,7 +15,7 @@ Es laeuft sowohl im Browser (JavaScript-VM) als auch auf ESP32/ESP8266 (als Tasm
 
 1. [Datentypen](#datentypen)
 2. [Literale](#literale)
-3. [Variablen & Gueltigkeitsbereich](#variablen--gueltigkeitsbereich)
+3. [Variablen & Gültigkeitsbereich](#variablen--gültigkeitsbereich)
 4. [Operatoren](#operatoren)
 5. [Kontrollfluss](#kontrollfluss)
 6. [Funktionen](#funktionen)
@@ -23,35 +23,35 @@ Es laeuft sowohl im Browser (JavaScript-VM) als auch auf ESP32/ESP8266 (als Tasm
 8. [Tasmota-Systemvariablen](#tasmota-systemvariablen)
 9. [Arrays](#arrays)
 10. [Zeichenketten](#zeichenketten)
-11. [Praeprozessor](#praeprozessor)
+11. [Präprozessor](#präprozessor)
 12. [Kommentare](#kommentare)
 13. [Typumwandlung](#typumwandlung)
 14. [enum](#enum)
 15. [Structs](#structs)
 16. [typedef](#typedef)
-17. [Schluesselwort const](#schluesselwort-const)
+17. [Schlüsselwort const](#schlüsselwort-const)
 18. [Statische lokale Variablen](#statische-lokale-variablen)
 19. [do-while-Schleife](#do-while-schleife)
-20. [Ternaerer Operator](#ternaerer-operator)
+20. [Ternärer Operator](#ternärer-operator)
 21. [Eingebaute Funktionen](#eingebaute-funktionen)
 22. [Multi-VM Slots (ESP32)](#multi-vm-slots-esp32)
 23. [VM-Grenzen](#vm-grenzen)
-24. [Geraetedateiverwaltung (IDE)](#geraetedateiverwaltung-ide)
-25. [Tastenkuerzel (IDE)](#tastenkuerzel-ide)
+24. [Gerätedateiverwaltung (IDE)](#gerätedateiverwaltung-ide)
+25. [Tastenkürzel (IDE)](#tastenkürzel-ide)
 26. [Beispiele](#beispiele)
 
 ---
 
 ## Datentypen
 
-| Typ     | Groesse | Beschreibung                              |
+| Typ     | Größe | Beschreibung                              |
 |---------|---------|-------------------------------------------|
 | `int`   | 32-Bit  | Vorzeichenbehaftete Ganzzahl              |
 | `float` | 32-Bit  | IEEE 754 Gleitkommazahl                   |
 | `char`  | 8-Bit   | Vorzeichenloses Zeichen (maskiert auf 0xFF) |
 | `byte`  | 8-Bit   | Vorzeichenloses Byte 0..255 — in Arrays **gepackt**, 1 Byte je Element *(seit 1.6.56)* |
 | `bool`  | 32-Bit  | Boolescher Wert (0 = false, ungleich 0 = true) |
-| `void`  | —       | Kein Wert (Rueckgabetyp fuer Funktionen)  |
+| `void`  | —       | Kein Wert (Rückgabetyp für Funktionen)  |
 
 ### Typ-Aliase
 
@@ -87,14 +87,14 @@ Es laeuft sowohl im Browser (JavaScript-VM) als auch auf ESP32/ESP8266 (als Tasm
 '\0'        // Null-Terminator
 ```
 
-**Unterstuetzte Escape-Sequenzen:** `\n` `\t` `\r` `\\` `\'` `\"` `\0`
+**Unterstützte Escape-Sequenzen:** `\n` `\t` `\r` `\\` `\'` `\"` `\0`
 
 ### Zeichenketten-Literale
 ```c
 "Hello"             // einfache Zeichenkette
 "Line 1\nLine 2"    // mit Escape-Sequenzen
 ```
-Zeichenketten-Literale werden fuer die Initialisierung von `char`-Arrays und als Argumente fuer Zeichenketten-Funktionen verwendet.
+Zeichenketten-Literale werden für die Initialisierung von `char`-Arrays und als Argumente für Zeichenketten-Funktionen verwendet.
 
 ### Boolesche Literale
 ```c
@@ -104,10 +104,10 @@ false       // ergibt 0
 
 ---
 
-## Variablen & Gueltigkeitsbereich
+## Variablen & Gültigkeitsbereich
 
 ### Globale Variablen
-Ausserhalb jeder Funktion deklariert. Von allen Funktionen aus zugaenglich.
+Außerhalb jeder Funktion deklariert. Von allen Funktionen aus zugänglich.
 ```c
 int counter = 0;
 float pi = 3.14;
@@ -115,7 +115,7 @@ char buffer[64];
 ```
 
 ### Persistente Variablen
-Globale Variablen mit dem Schluesselwort `persist` werden automatisch im Flash gespeichert und beim Programmstart wiederhergestellt. Dies entspricht den `p:` Variablen im Tasmota Scripter.
+Globale Variablen mit dem Schlüsselwort `persist` werden automatisch im Flash gespeichert und beim Programmstart wiederhergestellt. Dies entspricht den `p:` Variablen im Tasmota Scripter.
 
 ```c
 persist float totalEnergy = 0.0;   // wird ueber Neustarts gespeichert
@@ -123,12 +123,12 @@ persist int bootCount;              // Skalar — 4 Bytes in Datei
 persist char deviceName[32];        // Array — 32 Slots in Datei
 ```
 
-- Nur globale Variablen koennen `persist` sein (keine lokalen Variablen oder Funktionsparameter)
-- Persist-Variablen werden **automatisch geladen** aus einer `.pvs`-Datei (abgeleitet vom `.tcb`-Dateinamen, z.B. `/weather.pvs` fuer `/weather.tcb`) beim Programmstart
+- Nur globale Variablen können `persist` sein (keine lokalen Variablen oder Funktionsparameter)
+- Persist-Variablen werden **automatisch geladen** aus einer `.pvs`-Datei (abgeleitet vom `.tcb`-Dateinamen, z.B. `/weather.pvs` für `/weather.tcb`) beim Programmstart
 - Persist-Variablen werden **automatisch gespeichert** beim Stoppen des Programms (`TinyCStop`)
-- `saveVars()` aufrufen zum manuellen Speichern (z.B. nach Mitternachts-Zaehleraktualisierung)
-- Maximal 32 Persist-Eintraege pro Programm
-- Binaerformat — kompakt und schnell (rohe int32 Werte, Floats als bit-cast int32)
+- `saveVars()` aufrufen zum manuellen Speichern (z.B. nach Mitternachts-Zähleraktualisierung)
+- Maximal 32 Persist-Einträge pro Programm
+- Binärformat — kompakt und schnell (rohe int32 Werte, Floats als bit-cast int32)
 
 ```c
 persist float dval = 0.0;
@@ -142,26 +142,26 @@ void EverySecond() {
 }
 ```
 
-### Watch-Variablen (Aenderungserkennung)
-Globale Variablen mit dem Schluesselwort `watch` verfolgen automatisch Aenderungen. Bei jedem Schreibzugriff wird der alte Wert als Schattenwert gespeichert — unverzichtbar fuer IOT-Monitoring.
+### Watch-Variablen (Änderungserkennung)
+Globale Variablen mit dem Schlüsselwort `watch` verfolgen automatisch Änderungen. Bei jedem Schreibzugriff wird der alte Wert als Schattenwert gespeichert — unverzichtbar für IOT-Monitoring.
 
 ```c
 watch float power;
 watch int relay;
 ```
 
-- Nur skalare Globals koennen `watch` sein (int, float — keine Arrays oder lokale Variablen)
+- Nur skalare Globals können `watch` sein (int, float — keine Arrays oder lokale Variablen)
 - Jeder Schreibzugriff speichert automatisch den vorherigen Wert und setzt ein Written-Flag
-- Benoetigt 2 zusaetzliche Global-Slots pro Watch-Variable (Schatten + Written-Flag)
+- Benötigt 2 zusätzliche Global-Slots pro Watch-Variable (Schatten + Written-Flag)
 
 **Intrinsische Funktionen:**
 
-| Funktion | Rueckgabe | Beschreibung |
+| Funktion | Rückgabe | Beschreibung |
 |----------|-----------|-------------|
 | `changed(var)` | `int` | 1 wenn aktueller Wert vom Schattenwert abweicht |
 | `delta(var)` | `int/float` | aktuell - Schatten (vorzeichenbehaftete Differenz) |
 | `written(var)` | `int` | 1 wenn Variable seit letztem `snapshot()` zugewiesen wurde |
-| `snapshot(var)` | `void` | Schatten = aktuell, Written-Flag loeschen |
+| `snapshot(var)` | `void` | Schatten = aktuell, Written-Flag löschen |
 
 ```c
 watch float power;
@@ -176,9 +176,9 @@ void EverySecond() {
 }
 ```
 
-### Geteilte Variablen (UDP) — das Schluesselwort `global`
+### Geteilte Variablen (UDP) — das Schlüsselwort `global`
 
-Eine skalare globale Variable, die mit dem Schluesselwort `global` deklariert wird, wird automatisch mit anderen Tasmota-Geraeten ueber UDP-Multicast geteilt — das direkte Aequivalent zu Scripter-`g:`-Variablen. **Eine Zuweisung sendet den neuen Wert automatisch per Broadcast**; die Firmware **aktualisiert die Variable automatisch**, wenn ein passender benannter Wert von einem anderen Geraet eintrifft. Es sind keine expliziten `udpSend`/`udpRecv`-Aufrufe noetig (diese bleiben fuer Arrays/Strings/manuelle Steuerung verfuegbar — siehe UDP-Multicast).
+Eine skalare globale Variable, die mit dem Schlüsselwort `global` deklariert wird, wird automatisch mit anderen Tasmota-Geräten über UDP-Multicast geteilt — das direkte Äquivalent zu Scripter-`g:`-Variablen. **Eine Zuweisung sendet den neuen Wert automatisch per Broadcast**; die Firmware **aktualisiert die Variable automatisch**, wenn ein passender benannter Wert von einem anderen Gerät eintrifft. Es sind keine expliziten `udpSend`/`udpRecv`-Aufrufe nötig (diese bleiben für Arrays/Strings/manuelle Steuerung verfügbar — siehe UDP-Multicast).
 
 ```c
 global int   mh_pwr;     // schreiben -> Broadcast im Netzwerk als "mh_pwr"
@@ -190,12 +190,12 @@ void EverySecond() {
 }
 ```
 
-- Nur skalare Globals (`int`/`float`) koennen `global` sein; der **Variablenname ist der geteilte Schluessel** (entspricht dem Scripter-`g:<name>`).
-- Multicast-Gruppe `239.255.255.250:1999`; der Socket initialisiert sich bei der ersten Verwendung automatisch (siehe UDP-Multicast fuer das Wire-Protokoll + `UdpCall()`).
-- Mit den anderen Speicher-Schluesselwoertern kombinierbar: `global watch int x;` um auch eingehende Aenderungen zu erkennen (`written(x)`/`changed(x)` feuern bei UDP-Updates), oder `global persist float y;` um zusaetzlich einen Neustart zu ueberstehen.
+- Nur skalare Globals (`int`/`float`) können `global` sein; der **Variablenname ist der geteilte Schlüssel** (entspricht dem Scripter-`g:<name>`).
+- Multicast-Gruppe `239.255.255.250:1999`; der Socket initialisiert sich bei der ersten Verwendung automatisch (siehe UDP-Multicast für das Wire-Protokoll + `UdpCall()`).
+- Mit den anderen Speicher-Schlüsselwörtern kombinierbar: `global watch int x;` um auch eingehende Änderungen zu erkennen (`written(x)`/`changed(x)` feuern bei UDP-Updates), oder `global persist float y;` um zusätzlich einen Neustart zu überstehen.
 
 ### Lokale Variablen
-Innerhalb von Funktionen oder Bloecken deklariert. Blockbasierter Gueltigkeitsbereich (neuer Bereich pro `{ }`).
+Innerhalb von Funktionen oder Blöcken deklariert. Blockbasierter Gültigkeitsbereich (neuer Bereich pro `{ }`).
 ```c
 void myFunc() {
     int x = 10;        // lokal in myFunc
@@ -207,7 +207,7 @@ void myFunc() {
 ```
 
 ### Funktionsparameter
-Skalare werden als Wert uebergeben, Arrays als Referenz.
+Skalare werden als Wert übergeben, Arrays als Referenz.
 ```c
 void process(int value, int data[]) {
     // value ist eine Kopie, data ist eine Referenz
@@ -226,9 +226,9 @@ void process(int value, int data[]) {
 | `*` | Multiplikation | int, float         |
 | `/` | Division       | int, float         |
 | `%` | Modulo         | nur int            |
-| `-` | Unaere Negation | int, float        |
+| `-` | Unäre Negation | int, float        |
 
-**Hinweis:** Fuer `char[]`-Variablen fuehrt `+` eine Zeichenkettenverkettung durch (siehe [Zeichenketten](#zeichenketten)).
+**Hinweis:** Für `char[]`-Variablen führt `+` eine Zeichenkettenverkettung durch (siehe [Zeichenketten](#zeichenketten)).
 
 ### Vergleich
 | Op   | Beschreibung         |
@@ -236,9 +236,9 @@ void process(int value, int data[]) {
 | `==` | Gleich               |
 | `!=` | Ungleich             |
 | `<`  | Kleiner als          |
-| `>`  | Groesser als         |
+| `>`  | Größer als         |
 | `<=` | Kleiner oder gleich  |
-| `>=` | Groesser oder gleich |
+| `>=` | Größer oder gleich |
 
 ### Logisch
 | Op     | Beschreibung                       |
@@ -260,8 +260,8 @@ void process(int value, int data[]) {
 ### Zuweisung
 | Op  | Beschreibung                                           |
 |-----|--------------------------------------------------------|
-| `=` | Zuweisen (fuer `char[]`: Zeichenketten-Kopie)          |
-| `+=`| Addieren und zuweisen (fuer `char[]`: Zeichenkette anfuegen) |
+| `=` | Zuweisen (für `char[]`: Zeichenketten-Kopie)          |
+| `+=`| Addieren und zuweisen (für `char[]`: Zeichenkette anfügen) |
 | `-=`| Subtrahieren und zuweisen                              |
 | `*=`| Multiplizieren und zuweisen                            |
 | `/=`| Dividieren und zuweisen                                |
@@ -274,10 +274,10 @@ x++     // Post-Inkrement
 x--     // Post-Dekrement
 ```
 
-### Operatorvorrang (hoechste bis niedrigste Prioritaet)
+### Operatorvorrang (höchste bis niedrigste Priorität)
 
 1. Postfix: `x++` `x--` `a[i]` `f()` `(type)`
-2. Unaer: `++x` `--x` `-x` `!x` `~x`
+2. Unär: `++x` `--x` `-x` `!x` `~x`
 3. Multiplikativ: `*` `/` `%`
 4. Additiv: `+` `-`
 5. Verschiebung: `<<` `>>`
@@ -325,7 +325,7 @@ while (condition) {
 ```
 
 ### do-while-Schleife
-Der Rumpf wird **mindestens einmal** ausgefuehrt, bevor die Bedingung geprueft wird:
+Der Rumpf wird **mindestens einmal** ausgeführt, bevor die Bedingung geprüft wird:
 ```c
 int i = 0;
 do {
@@ -365,11 +365,11 @@ switch (value) {
         break;
 }
 ```
-**Hinweis:** Faelle fallen durch, sofern nicht `break` verwendet wird (wie in Standard-C).
+**Hinweis:** Fälle fallen durch, sofern nicht `break` verwendet wird (wie in Standard-C).
 
 ### break / continue
 - `break;` — verlasse die innerste Schleife oder switch-Anweisung
-- `continue;` — springe zur naechsten Iteration der innersten Schleife
+- `continue;` — springe zur nächsten Iteration der innersten Schleife
 
 ---
 
@@ -396,7 +396,7 @@ int main() {
 ```
 
 ### Rekursion
-Vollstaendig unterstuetzt:
+Vollständig unterstützt:
 ```c
 int factorial(int n) {
     if (n <= 1) return 1;
@@ -405,7 +405,7 @@ int factorial(int n) {
 ```
 
 ### Array-Parameter
-Arrays werden als Referenz uebergeben:
+Arrays werden als Referenz übergeben:
 ```c
 void fill(int arr[], int size, int value) {
     for (int i = 0; i < size; i++) {
@@ -418,89 +418,89 @@ void fill(int arr[], int size, int value) {
 
 ## Callback-Funktionen
 
-TinyC unterstuetzt **Callback-Funktionen**, die Tasmota automatisch bei bestimmten Ereignissen aufruft.
+TinyC unterstützt **Callback-Funktionen**, die Tasmota automatisch bei bestimmten Ereignissen aufruft.
 Definieren Sie einfach Funktionen mit diesen bekannten Namen — keine Registrierung erforderlich.
 
-### Verfuegbare Callbacks
+### Verfügbare Callbacks
 
 | Funktion | Tasmota-Hook | Wann aufgerufen | Anwendungsfall |
 |----------|-------------|-----------------|----------------|
 | `EveryLoop()` | FUNC_LOOP | Jede Hauptschleifen-Iteration (~1–5 ms) | Ultraschnelles Polling, Bit-Banging, zeitkritische E/A |
 | `Every50ms()` | FUNC_EVERY_50_MSECOND | Alle 50 ms (20x/Sek.) | Schnelles Polling, Funkempfang, Sensorabtastung |
 | `Every100ms()` | FUNC_EVERY_100_MSECOND | Alle 100 ms (10x/Sek.) | Mittleres Polling, Display-Aktualisierungen, Entprellen |
-| `EverySecond()` | FUNC_EVERY_SECOND | Jede Sekunde | Periodische Aufgaben, Zaehler, langsames Polling |
-| `JsonCall()` | FUNC_JSON_APPEND | Telemetriezyklus (~300s) | JSON zu MQTT-Telemetrie hinzufuegen |
+| `EverySecond()` | FUNC_EVERY_SECOND | Jede Sekunde | Periodische Aufgaben, Zähler, langsames Polling |
+| `JsonCall()` | FUNC_JSON_APPEND | Telemetriezyklus (~300s) | JSON zu MQTT-Telemetrie hinzufügen |
 | `WebPage()` | FUNC_WEB_ADD_MAIN_BUTTON | Seitenladen (einmalig) | Diagramme, benutzerdefiniertes HTML, Skripte |
-| `WebCall()` | FUNC_WEB_SENSOR | Webseitenaktualisierung (~1s) | Sensorzeilen zur Tasmota-Weboberflaeche hinzufuegen |
-| `WebUI()` | AJAX /tc_ui Aktualisierung | Alle 2s + bei Widget-Aenderung | Interaktives Widget-Dashboard (Schaltflaechen, Regler usw.) |
+| `WebCall()` | FUNC_WEB_SENSOR | Webseitenaktualisierung (~1s) | Sensorzeilen zur Tasmota-Weboberfläche hinzufügen |
+| `WebUI()` | AJAX /tc_ui Aktualisierung | Alle 2s + bei Widget-Änderung | Interaktives Widget-Dashboard (Schaltflächen, Regler usw.) |
 | `UdpCall()` | UDP-Paket empfangen | Bei jeder Multicast-Variable | Eingehende UDP-Variablen verarbeiten |
 | `WebOn()` | Benutzerdefinierter HTTP-Endpunkt | Bei Anfrage an `webOn()`-URL | REST-APIs, JSON-Endpunkte, Webhooks |
-| `TaskLoop()` | FreeRTOS-Task (ESP32) | Kontinuierliche Schleife im eigenen Task | Hintergrundverarbeitung, unabhaengig vom Haupt-Thread |
-| `CleanUp()` | FUNC_SAVE_BEFORE_RESTART | Vor Geraete-Neustart | Dateien schliessen, Daten sichern, Ressourcen freigeben |
-| `TouchButton(btn, val)` | Touch-Ereignis | Bei GFX-Button/Slider-Beruehrung | Touch-Button-Druecke und Slider-Aenderungen behandeln |
-| `HomeKitWrite(dev, var, val)` | HomeKit-Schreibzugriff | Wenn Apple Home einen Wert aendert | Licht, Schalter, Steckdose von Apple Home steuern |
-| `Command(char cmd[])` | Benutzerdefinierter Konsolenbefehl | Wenn Benutzer registriertes Praefix in Konsole eingibt | Benutzerdefinierte Tasmota-Befehle verarbeiten (z.B. MP3Play, MP3Stop) |
+| `TaskLoop()` | FreeRTOS-Task (ESP32) | Kontinuierliche Schleife im eigenen Task | Hintergrundverarbeitung, unabhängig vom Haupt-Thread |
+| `CleanUp()` | FUNC_SAVE_BEFORE_RESTART | Vor Geräte-Neustart | Dateien schließen, Daten sichern, Ressourcen freigeben |
+| `TouchButton(btn, val)` | Touch-Ereignis | Bei GFX-Button/Slider-Berührung | Touch-Button-Drücke und Slider-Änderungen behandeln |
+| `HomeKitWrite(dev, var, val)` | HomeKit-Schreibzugriff | Wenn Apple Home einen Wert ändert | Licht, Schalter, Steckdose von Apple Home steuern |
+| `Command(char cmd[])` | Benutzerdefinierter Konsolenbefehl | Wenn Benutzer registriertes Präfix in Konsole eingibt | Benutzerdefinierte Tasmota-Befehle verarbeiten (z.B. MP3Play, MP3Stop) |
 | `Event(char cmd[])` | Tasmota-Event-Regel-Trigger | Bei `Event`-Befehl aus Regeln oder Konsole | Auf Tasmota-Regel-Events reagieren |
-| `OnExit()` | Skript-Stopp | Wenn VM gestoppt oder Skript ersetzt wird | Serielle Ports schliessen, Ressourcen freigeben |
+| `OnExit()` | Skript-Stopp | Wenn VM gestoppt oder Skript ersetzt wird | Serielle Ports schließen, Ressourcen freigeben |
 | `OnMqttConnect()` | FUNC_MQTT_INIT | MQTT-Broker verbunden | Topics abonnieren, Status publizieren |
 | `OnMqttDisconnect()` | mqtt_disconnected Flag | MQTT-Broker getrennt | Offline-Status setzen, Publizierung stoppen |
 | `OnMqttData(char topic[], char payload[])` | FUNC_MQTT_DATA | Nachricht auf abonniertem Topic eingetroffen | Fernbefehle verarbeiten, Sensordaten empfangen |
 | `OnInit()` | Erstes FUNC_NETWORK_UP | Einmal nach erster WiFi-Verbindung | Einmalige Init: Dienste starten, MQTT abonnieren |
 | `OnWifiConnect()` | FUNC_NETWORK_UP | WiFi/Netzwerk verbunden (jedes Mal) | Reconnect-Behandlung |
-| `OnWifiDisconnect()` | FUNC_NETWORK_DOWN | WiFi/Netzwerk getrennt | Netzwerkabhaengige Aufgaben pausieren |
+| `OnWifiDisconnect()` | FUNC_NETWORK_DOWN | WiFi/Netzwerk getrennt | Netzwerkabhängige Aufgaben pausieren |
 | `OnTimeSet()` | FUNC_TIME_SYNCED | NTP-Zeit synchronisiert | Zeitbasierte Aktionen planen |
 
-### Ausfuehrungsmodell
+### Ausführungsmodell
 
-1. **`main()`** laeuft zuerst in einem FreeRTOS-Task (ESP32) — `delay()` funktioniert als echte blockierende Verzoegerung
+1. **`main()`** läuft zuerst in einem FreeRTOS-Task (ESP32) — `delay()` funktioniert als echte blockierende Verzögerung
 2. Nach dem Anhalten von main bleiben **Globale und Heap erhalten** — sie werden NICHT freigegeben
-3. Tasmota ruft periodisch Ihre Callbacks auf, die Globale lesen/aendern koennen
+3. Tasmota ruft periodisch Ihre Callbacks auf, die Globale lesen/ändern können
 4. Callbacks laufen synchron mit einer Instruktionsbegrenzung — kein `delay()` erlaubt
-5. Wenn `TaskLoop()` definiert ist, laeuft es im selben FreeRTOS-Task nach dem Anhalten von main() — `delay()` funktioniert, laeuft unabhaengig von Tasmota's Haupt-Thread
+5. Wenn `TaskLoop()` definiert ist, läuft es im selben FreeRTOS-Task nach dem Anhalten von main() — `delay()` funktioniert, läuft unabhängig von Tasmota's Haupt-Thread
 
-### Nebenlaeufigkeitsmodell — eine VM pro Slot
+### Nebenläufigkeitsmodell — eine VM pro Slot
 
 Jeder Slot hat genau **eine VM** — einen Operandenstack, einen Aufrufstack, einen
-Programmzaehler — und sie ist **nicht wiedereintrittsfaehig**. Zwei Threads koennen
-ihren Bytecode ausfuehren wollen:
+Programmzähler — und sie ist **nicht wiedereintrittsfähig**. Zwei Threads können
+ihren Bytecode ausführen wollen:
 
-- **Der eigene Task des Slots** (ESP32): wo `main()` laeuft und danach `TaskLoop()`
+- **Der eigene Task des Slots** (ESP32): wo `main()` läuft und danach `TaskLoop()`
   sowie ein etwaiger `spawnTask()`-Worker. `delay()` und blockierende Netzwerk-I/O
   sind hier erlaubt.
-- **Tasmotas Hauptschleife (`loopTask`)**: wo jeder *Callback* ausgeloest wird —
+- **Tasmotas Hauptschleife (`loopTask`)**: wo jeder *Callback* ausgelöst wird —
   `EverySecond`, `Every100ms`, `WebCall`, `WebUI`, `Command`, `Event`, Timer,
   MQTT-Callbacks und Out-of-band-Schreibzugriffe auf Watch-Variablen.
 
-Nur einer von beiden darf zu einem Zeitpunkt VM-Bytecode ausfuehren. Was tatsaechlich
-passiert, haengt davon ab, was der eigene Task des Slots gerade tut:
+Nur einer von beiden darf zu einem Zeitpunkt VM-Bytecode ausführen. Was tatsächlich
+passiert, hängt davon ab, was der eigene Task des Slots gerade tut:
 
 | Task-Zustand des Slots | Callbacks auf `loopTask` | Anmerkungen |
 |---|---|---|
-| `main()` angehalten, kein Worker | **laufen normal** | Der Standardfall. Die VM ist zwischen Callbacks im Leerlauf — voellig sicher, kein Nachdenken noetig. |
-| `TaskLoop()`, **kurze** Iterationen | **laufen, verschraenkt** | Der VM-Mutex serialisiert sie: Callbacks schieben sich zwischen die Iterationen. Ideal fuer schnelle Modbus-/Seriell-Abfragen (Sub-Millisekunde). |
-| `TaskLoop()`, **lange/blockierende** Iteration | **werden waehrenddessen verworfen** | Eine lange Iteration haelt den VM-Mutex; Callbacks, die dabei anfallen, werden uebersprungen. Iterationen kurz und nicht-blockierend halten. |
-| `spawnTask()`-Worker aktiv | **laufen, drop-on-busy** | Auf dem ESP32 laeuft der Worker in seiner **eigenen** VM (Dual-Context, Standard), daher verteilt die primaere VM weiter `EverySecond` / `WebCall` / `WebUI` / `Command` — ein Worker **und** lokales UI auf einem Slot. Ein Callback, der anfaellt waehrend der Worker den VM-Mutex haelt, wird uebersprungen (best-effort), ohne loopTask zu blockieren. Nur **ein** `spawnTask` pro Slot. |
+| `main()` angehalten, kein Worker | **laufen normal** | Der Standardfall. Die VM ist zwischen Callbacks im Leerlauf — völlig sicher, kein Nachdenken nötig. |
+| `TaskLoop()`, **kurze** Iterationen | **laufen, verschränkt** | Der VM-Mutex serialisiert sie: Callbacks schieben sich zwischen die Iterationen. Ideal für schnelle Modbus-/Seriell-Abfragen (Sub-Millisekunde). |
+| `TaskLoop()`, **lange/blockierende** Iteration | **werden währenddessen verworfen** | Eine lange Iteration hält den VM-Mutex; Callbacks, die dabei anfallen, werden übersprungen. Iterationen kurz und nicht-blockierend halten. |
+| `spawnTask()`-Worker aktiv | **laufen, drop-on-busy** | Auf dem ESP32 läuft der Worker in seiner **eigenen** VM (Dual-Context, Standard), daher verteilt die primäre VM weiter `EverySecond` / `WebCall` / `WebUI` / `Command` — ein Worker **und** lokales UI auf einem Slot. Ein Callback, der anfällt während der Worker den VM-Mutex hält, wird übersprungen (best-effort), ohne loopTask zu blockieren. Nur **ein** `spawnTask` pro Slot. |
 
 > **Dual-Context-Worker-VM — Standard auf ESP32 (`USE_TINYC_WORKER_VM`).** Ein
-> `spawnTask()`-Worker erhaelt seine **eigene** VM (privater Operandenstack / Aufruframes), die sich das
-> `globals[]` und den **Heap** des Slots teilt — so koennen ein Hintergrund-Worker
+> `spawnTask()`-Worker erhält seine **eigene** VM (privater Operandenstack / Aufruframes), die sich das
+> `globals[]` und den **Heap** des Slots teilt — so können ein Hintergrund-Worker
 > **und** ein lokales Web-UI / LCD / `EverySecond` auf **demselben** Slot koexistieren. Arrays —
-> auch lokale — funktionieren im Worker (nach 1.6.73; bis 1.6.73 war jedes Array ueber 16
+> auch lokale — funktionieren im Worker (nach 1.6.73; bis 1.6.73 war jedes Array über 16
 > Elementen dort ein BOUNDS-Fehler, bei solcher Firmware `TaskLoop()` nehmen); der Worker
 > belegt im gemeinsamen Heap nichts selbst. Benutzen Worker und Callback dasselbe Array, teilen
-> sie den Puffer — Daten also ueber skalare `global`-Variablen / den Share-Store uebergeben.
-> Schreibzugriffe auf globals[] sind per Lock geschuetzt; Callbacks
+> sie den Puffer — Daten also über skalare `global`-Variablen / den Share-Store übergeben.
+> Schreibzugriffe auf globals[] sind per Lock geschützt; Callbacks
 > nutzen drop-on-busy am VM-Mutex, ohne loopTask zu blockieren.
 
 > **Deaktivieren — `USE_TINYC_NO_WORKER_VM`.** Mit diesem Flag gebaut, kehrt das Verhalten
-> zum Legacy-Pfad zurueck: ein Worker leiht sich die einzige gemeinsame VM des Slots und der
-> Slot wird **kopflos** — `EverySecond` / `WebCall` / `WebUI` / `Command` feuern fuer diesen
+> zum Legacy-Pfad zurück: ein Worker leiht sich die einzige gemeinsame VM des Slots und der
+> Slot wird **kopflos** — `EverySecond` / `WebCall` / `WebUI` / `Command` feuern für diesen
 > Slot nicht mehr, solange der Worker lebt. Nur einsetzen, um den kleinen VM-Overhead pro
 > Worker auf einem Slot zu sparen, der keine lokalen Callbacks braucht. (Der ESP8266 hat einen
 > einzigen Slot und kein `spawnTask`, dort greift dies also nicht.)
 
 > ⚠️ **Ein ausgelassener Web-Callback erscheint als NICHTS — keine Zeile, kein Fehler, kein
-> Logeintrag.** „Werden waehrenddessen verworfen“ in der Tabelle oben ist etwas anderes als
+> Logeintrag.** „Werden währenddessen verworfen“ in der Tabelle oben ist etwas anderes als
 > ein verpasster `EverySecond`-Tick: ein ausgelassener `WebCall()` bedeutet, dass die
 > Sensorzeilen dieses Slots auf der ausgelieferten Seite **fehlen**, und ein ausgelassener
 > `WebPage()`, dass sein **gesamtes** Zeichenprogramm fehlt — Canvas, Diagramm, Knöpfe. Der
@@ -537,32 +537,32 @@ passiert, haengt davon ab, was der eigene Task des Slots gerade tut:
 > bleibt nur noch die Lücke von einem Tick zwischen den Iterationen. Gleiches Skript, gleiche
 > Rate, eine Umstrukturierung dazwischen — und nichts im Quelltext deutet darauf hin.
 
-**Das Muster nach der Arbeitslast waehlen:**
+**Das Muster nach der Arbeitslast wählen:**
 
 1. **Gelegentliche blockierende I/O + lokales UI → Single-Task, kein Worker.** Den
    blockierenden Aufruf (z. B. ein Wechselrichter-/Powerwall-`httpGet`) direkt in
-   `EverySecond` auf `loopTask` ausfuehren; das LCD in `EverySecond` zeichnen und die
+   `EverySecond` auf `loopTask` ausführen; das LCD in `EverySecond` zeichnen und die
    Web-Zeilen in `WebCall`. Ein ~1–2 s Stillstand pro Abfrage ist kooperativ und wird
-   von Tasmota toleriert — so hat die Scripter-Engine ueber Monate Displays +
+   von Tasmota toleriert — so hat die Scripter-Engine über Monate Displays +
    blockierendes TLS betrieben. Einen Worker nur dann einsetzen, wenn die
    Hintergrundarbeit lang oder kontinuierlich genug ist, dass ein Stillstand pro
    Sekunde inakzeptabel ist.
-2. **Kurzes, haeufiges Hintergrund-Polling + lokales UI → `TaskLoop()`.**
-   Sub-Millisekunden-Iterationen (Modbus, Seriell) verschraenken sich ueber den
+2. **Kurzes, häufiges Hintergrund-Polling + lokales UI → `TaskLoop()`.**
+   Sub-Millisekunden-Iterationen (Modbus, Seriell) verschränken sich über den
    VM-Mutex sauber mit Callbacks. Jede Iteration kurz und nicht-blockierend halten,
    damit Callbacks nicht ausgehungert werden.
 3. **Lange / kontinuierliche blockierende Arbeit + lokales UI → `spawnTask()`
-   (Dual-Context, Standard).** Auf dem ESP32 laeuft der Worker in seiner eigenen VM, daher
-   feuern `EverySecond` / `WebCall` weiter auf der primaeren VM — LCD / Web-Zeilen lokal
-   zeichnen, waehrend der Worker blockiert. Daten ueber skalare `global`-Variablen / den
-   Share-Store uebergeben (Arrays im Worker gehen erst nach 1.6.73, vorher `TaskLoop()`). (Bei einem `USE_TINYC_NO_WORKER_VM`-Build
+   (Dual-Context, Standard).** Auf dem ESP32 läuft der Worker in seiner eigenen VM, daher
+   feuern `EverySecond` / `WebCall` weiter auf der primären VM — LCD / Web-Zeilen lokal
+   zeichnen, während der Worker blockiert. Daten über skalare `global`-Variablen / den
+   Share-Store übergeben (Arrays im Worker gehen erst nach 1.6.73, vorher `TaskLoop()`). (Bei einem `USE_TINYC_NO_WORKER_VM`-Build
    wird der Slot stattdessen kopflos — dann Ergebnisse als `global` (UDP)-Variablen
-   veroeffentlichen und aus einem zweiten Slot oder Geraet rendern.)
+   veröffentlichen und aus einem zweiten Slot oder Gerät rendern.)
 
 > **Niemals** Display- oder Web-Widget-Syscalls (`dspText`, `webButton`, …) aus einem
-> `spawnTask`-Worker aufrufen — sie veraendern geteilten Tasmota-Zustand, der
-> `loopTask` gehoert, und loesen einen Hard-Reset des Geraets aus. Einen Worker auf
-> Berechnung, Netzwerk und Datei-I/O beschraenken.
+> `spawnTask`-Worker aufrufen — sie verändern geteilten Tasmota-Zustand, der
+> `loopTask` gehört, und lösen einen Hard-Reset des Geräts aus. Einen Worker auf
+> Berechnung, Netzwerk und Datei-I/O beschränken.
 
 ### Tasmota-Ausgabefunktionen
 
@@ -570,16 +570,16 @@ Verwenden Sie diese Funktionen in Callbacks, um Daten an Tasmota zu senden:
 
 | Funktion | Beschreibung | Verwenden in |
 |----------|-------------|--------------|
-| `responseAppend(buf)` | Char-Array an JSON-Telemetrie anfuegen (-> `ResponseAppend_P`) | `JsonCall()` |
-| `responseAppend("literal")` | Zeichenketten-Literal an JSON-Telemetrie anfuegen | `JsonCall()` |
+| `responseAppend(buf)` | Char-Array an JSON-Telemetrie anfügen (-> `ResponseAppend_P`) | `JsonCall()` |
+| `responseAppend("literal")` | Zeichenketten-Literal an JSON-Telemetrie anfügen | `JsonCall()` |
 | `webSend(buf)` | Char-Array an Webseite senden (-> `WSContentSend`) | `WebPage()` / `WebCall()` / `WebOn()` |
 | `webSend("literal")` | Zeichenketten-Literal an Webseite senden | `WebPage()` / `WebCall()` / `WebOn()` |
 | `webFlush()` | Web-Inhaltspuffer zum Client leeren (-> `WSContentFlush`) | `WebPage()` / `WebCall()` / `WebOn()` |
-| `webRawMode()` | Innerhalb eines `WebOn()`-Handlers: den Antwortaufbau auf **Rohbytes** umstellen. Danach wird NICHTS mehr automatisch erzeugt — die vollstaendige HTTP-Antwort muss selbst geschrieben werden (Statuszeile + Kopfzeilen + Leerzeile + Rumpf). | `WebOn()` |
-| `webRawWrite(char buf[])` | `buf` als Rohbytes an den TCP-Client schreiben. Streamt ueber die uebliche `tc_stream_ref`-Zerteilung (256 B je Block), beliebig grosse Nutzlasten sind also moeglich. Ersetzt `webSend()` im Roh-Modus. | `WebOn()` |
-| `webKeepAlive()` | Die Antwort als keep-alive kennzeichnen. Das Rahmenwerk haelt die TCP-Verbindung nach dem Handler offen, sodass derselbe Client eine weitere Anfrage ohne Neuverbindung senden kann. Benoetigt `USE_HTTP_KEEPALIVE` in der Firmware (auf ESP32 Standard). | `WebOn()` |
+| `webRawMode()` | Innerhalb eines `WebOn()`-Handlers: den Antwortaufbau auf **Rohbytes** umstellen. Danach wird NICHTS mehr automatisch erzeugt — die vollständige HTTP-Antwort muss selbst geschrieben werden (Statuszeile + Kopfzeilen + Leerzeile + Rumpf). | `WebOn()` |
+| `webRawWrite(char buf[])` | `buf` als Rohbytes an den TCP-Client schreiben. Streamt über die übliche `tc_stream_ref`-Zerteilung (256 B je Block), beliebig große Nutzlasten sind also möglich. Ersetzt `webSend()` im Roh-Modus. | `WebOn()` |
+| `webKeepAlive()` | Die Antwort als keep-alive kennzeichnen. Das Rahmenwerk hält die TCP-Verbindung nach dem Handler offen, sodass derselbe Client eine weitere Anfrage ohne Neuverbindung senden kann. Benötigt `USE_HTTP_KEEPALIVE` in der Firmware (auf ESP32 Standard). | `WebOn()` |
 | `webSendFile("filename")` | Dateiinhalt vom Dateisystem an Webseite senden | `WebPage()` / `WebCall()` / `WebUI()` / `WebOn()` |
-| `addCommand("prefix")` | Benutzerdefiniertes Konsolen-Befehlspraefix registrieren (z.B. `"MP3"` -> MP3Play, MP3Stop) | `main()` |
+| `addCommand("prefix")` | Benutzerdefiniertes Konsolen-Befehlspräfix registrieren (z.B. `"MP3"` -> MP3Play, MP3Stop) | `main()` |
 | `responseCmnd(buf)` | Char-Array als Konsolenbefehls-Antwort senden | `Command()` |
 | `responseCmnd("literal")` | Zeichenketten-Literal als Konsolenbefehls-Antwort senden | `Command()` |
 
@@ -594,8 +594,8 @@ Beispiel: `"{s}Temperature{m}25.3 °C{e}"` wird als beschriftete Zeile auf der W
 
 ### JSON-Telemetrieformat
 
-Verwenden Sie `responseAppend()`, um JSON-Fragmente hinzuzufuegen. Beginnen Sie mit einem Komma:
-- `",\"Sensor\":{\"Temp\":25}"` wird an das Telemetrie-JSON angefuegt
+Verwenden Sie `responseAppend()`, um JSON-Fragmente hinzuzufügen. Beginnen Sie mit einem Komma:
+- `",\"Sensor\":{\"Temp\":25}"` wird an das Telemetrie-JSON angefügt
 
 ### Beispiel
 
@@ -626,13 +626,13 @@ int main() {
 }
 ```
 
-**Ergebnis:** Nach dem Hochladen und Ausfuehren zeigt die Tasmota-Webseite eine "TinyC Counter"-Zeile, die jede Sekunde hochzaehlt, und die MQTT-Telemetrie enthaelt `,"TinyC":{"Count":N}`.
+**Ergebnis:** Nach dem Hochladen und Ausführen zeigt die Tasmota-Webseite eine "TinyC Counter"-Zeile, die jede Sekunde hochzählt, und die MQTT-Telemetrie enthält `,"TinyC":{"Count":N}`.
 
 ### Benutzerdefinierte Konsolenbefehle
 
-Skripte koennen benutzerdefinierte Tasmota-Konsolenbefehle mit `addCommand("prefix")` registrieren. Wenn ein Benutzer z.B. `MP3Play Sound.mp3` in der Konsole eingibt, erkennt Tasmota das Praefix `"MP3"`, extrahiert den Unterbefehl `"PLAY SOUND.MP3"` und ruft `Command("PLAY SOUND.MP3")` im Skript auf.
+Skripte können benutzerdefinierte Tasmota-Konsolenbefehle mit `addCommand("prefix")` registrieren. Wenn ein Benutzer z.B. `MP3Play Sound.mp3` in der Konsole eingibt, erkennt Tasmota das Präfix `"MP3"`, extrahiert den Unterbefehl `"PLAY SOUND.MP3"` und ruft `Command("PLAY SOUND.MP3")` im Skript auf.
 
-**Hinweis:** Tasmota konvertiert das Befehls-Topic in Grossbuchstaben, daher kommen Unterbefehle als `"PLAY"`, `"STOP"` usw. an. Daten nach einem Leerzeichen (Dateinamen, Zahlen) behalten ihre urspruengliche Gross-/Kleinschreibung.
+**Hinweis:** Tasmota konvertiert das Befehls-Topic in Großbuchstaben, daher kommen Unterbefehle als `"PLAY"`, `"STOP"` usw. an. Daten nach einem Leerzeichen (Dateinamen, Zahlen) behalten ihre ursprüngliche Groß-/Kleinschreibung.
 
 ```c
 int volume = 15;
@@ -688,52 +688,52 @@ int main() {
 }
 ```
 
-**Ergebnis:** `TaskLoop()` laeuft unabhaengig in einem FreeRTOS-Task und erhoeht den Zaehler jede Sekunde. `JsonCall()` meldet den Zaehler in der MQTT-Telemetrie. Beide laufen gleichzeitig — der Mutex stellt sicheren VM-Zugriff sicher.
+**Ergebnis:** `TaskLoop()` läuft unabhängig in einem FreeRTOS-Task und erhöht den Zähler jede Sekunde. `JsonCall()` meldet den Zähler in der MQTT-Telemetrie. Beide laufen gleichzeitig — der Mutex stellt sicheren VM-Zugriff sicher.
 
 ### Wichtige Hinweise
 
-- Callbacks muessen **schnell** sein — maximal 200.000 Instruktionen (ESP32) / 20.000 (ESP8266) pro Aufruf
-- Kein `delay()` in Callbacks (begrenzt auf 100ms falls aufgerufen) — ausser `TaskLoop()`, das echte Verzoegerungen unterstuetzt
-- `main()` muss zurueckkehren (nicht endlos schleifen), damit Callbacks aktiviert werden
+- Callbacks müssen **schnell** sein — maximal 200.000 Instruktionen (ESP32) / 20.000 (ESP8266) pro Aufruf
+- Kein `delay()` in Callbacks (begrenzt auf 100ms falls aufgerufen) — außer `TaskLoop()`, das echte Verzögerungen unterstützt
+- `main()` muss zurückkehren (nicht endlos schleifen), damit Callbacks aktiviert werden
 - Nur die acht oben genannten bekannten Namen werden erkannt
-- Der Compiler erkennt diese Funktionsnamen automatisch und bettet sie in die Binaerdatei ein
-- `EveryLoop()` laeuft bei jeder Hauptschleifen-Iteration (~1–5 ms) — halten Sie es **sehr kurz**, um Tasmota nicht zu blockieren
-- `Every50ms()` ist ideal fuer schnelles, nicht-blockierendes E/A-Polling (SPI-Funk, GPIO usw.)
-- `Every100ms()` eignet sich fuer Display-Aktualisierungen, Tasten-Entprellen und mittlere Sensorleseraten
-- Verwenden Sie `WebPage()` fuer einmaligen Seiteninhalt (Diagramme, Skripte) — wird einmal beim Laden der Seite aufgerufen
-- Verwenden Sie `WebCall()` fuer Sensor-aehnliche Zeilen, die periodisch aktualisiert werden
+- Der Compiler erkennt diese Funktionsnamen automatisch und bettet sie in die Binärdatei ein
+- `EveryLoop()` läuft bei jeder Hauptschleifen-Iteration (~1–5 ms) — halten Sie es **sehr kurz**, um Tasmota nicht zu blockieren
+- `Every50ms()` ist ideal für schnelles, nicht-blockierendes E/A-Polling (SPI-Funk, GPIO usw.)
+- `Every100ms()` eignet sich für Display-Aktualisierungen, Tasten-Entprellen und mittlere Sensorleseraten
+- Verwenden Sie `WebPage()` für einmaligen Seiteninhalt (Diagramme, Skripte) — wird einmal beim Laden der Seite aufgerufen
+- Verwenden Sie `WebCall()` für Sensor-ähnliche Zeilen, die periodisch aktualisiert werden
 - Verwenden Sie `UdpCall()` zur Verarbeitung eingehender UDP-Multicast-Variablen
-- `TaskLoop()` laeuft in einem eigenen FreeRTOS-Task (nur ESP32) — kann `delay()` frei verwenden, VM-Zugriff ist Mutex-serialisiert mit Haupt-Thread-Callbacks
+- `TaskLoop()` läuft in einem eigenen FreeRTOS-Task (nur ESP32) — kann `delay()` frei verwenden, VM-Zugriff ist Mutex-serialisiert mit Haupt-Thread-Callbacks
 
 ### Dynamische Task-Erzeugung (ESP32)
 
-Ueber den festen `TaskLoop()` hinaus kann **ein zusaetzlicher Hintergrund-Task pro Slot** dynamisch per Namen gestartet werden (der Task-Pool ist global — bis zu 4 gleichzeitig ueber alle Slots). Jeder gespawnte Task teilt sich den VM-Zustand des aufrufenden Slots — Globals, Heap, Konstanten — und laeuft parallel zu `main()`, Callbacks und `TaskLoop()`. Ideal als Ersatz fuer einmalige Timer, verzoegerte Jobs oder lang laufende Hintergrundarbeiter. **Hinweis:** nur ein spawnTask pro Slot — siehe „Ein Worker pro Slot" weiter unten.
+Über den festen `TaskLoop()` hinaus kann **ein zusätzlicher Hintergrund-Task pro Slot** dynamisch per Namen gestartet werden (der Task-Pool ist global — bis zu 4 gleichzeitig über alle Slots). Jeder gespawnte Task teilt sich den VM-Zustand des aufrufenden Slots — Globals, Heap, Konstanten — und läuft parallel zu `main()`, Callbacks und `TaskLoop()`. Ideal als Ersatz für einmalige Timer, verzögerte Jobs oder lang laufende Hintergrundarbeiter. **Hinweis:** nur ein spawnTask pro Slot — siehe „Ein Worker pro Slot" weiter unten.
 
 | Funktion | Beschreibung |
 |----------|--------------|
-| `spawnTask(char name[])` | Startet einen FreeRTOS-Task, der `name()` aufruft. Gibt Pool-Slot 0..3 zurueck oder -1 bei Fehler. Stack-Default **5 KB** |
-| `spawnTask(char name[], int stack_kb)` | Gleich, aber mit anpassbarer Stack-Groesse (auf 3..16 KB begrenzt) |
-| `killTask(char name[])` | Kooperativer Stopp: setzt ein Flag, das der Task beim naechsten Instruktions- oder `delay()`-Boundary erkennt. Gibt 0 bei Signal, -1 falls nicht laufend |
-| `taskRunning(char name[])` | Gibt 1 zurueck, wenn ein Task mit diesem Namen im aktuellen Slot laeuft, sonst 0 |
+| `spawnTask(char name[])` | Startet einen FreeRTOS-Task, der `name()` aufruft. Gibt Pool-Slot 0..3 zurück oder -1 bei Fehler. Stack-Default **5 KB** |
+| `spawnTask(char name[], int stack_kb)` | Gleich, aber mit anpassbarer Stack-Größe (auf 3..16 KB begrenzt) |
+| `killTask(char name[])` | Kooperativer Stopp: setzt ein Flag, das der Task beim nächsten Instruktions- oder `delay()`-Boundary erkennt. Gibt 0 bei Signal, -1 falls nicht laufend |
+| `taskRunning(char name[])` | Gibt 1 zurück, wenn ein Task mit diesem Namen im aktuellen Slot läuft, sonst 0 |
 
-**Name muss ein String-Literal sein** — der Compiler erzwingt dies und traegt das Ziel zur Compile-Zeit in die Bytecode-Funktionstabelle ein. Dynamische Namen (Variablen/Ausdruecke) werden nicht unterstuetzt. Ein Literal, das keine im Programm definierte Funktion benennt, ist ein Compile-Fehler.
+**Name muss ein String-Literal sein** — der Compiler erzwingt dies und trägt das Ziel zur Compile-Zeit in die Bytecode-Funktionstabelle ein. Dynamische Namen (Variablen/Ausdrücke) werden nicht unterstützt. Ein Literal, das keine im Programm definierte Funktion benennt, ist ein Compile-Fehler.
 
-**Stack-Groesse-Leitfaden** (Default 5 KB reicht fuer die meisten Worker):
-- **3 KB** — absolutes Minimum, nur sicher wenn der Worker kein `addLog` / `sprintf*` / VM-Syscalls ausser Arithmetik und `delay()` nutzt
+**Stack-Größe-Leitfaden** (Default 5 KB reicht für die meisten Worker):
+- **3 KB** — absolutes Minimum, nur sicher wenn der Worker kein `addLog` / `sprintf*` / VM-Syscalls außer Arithmetik und `delay()` nutzt
 - **5 KB** (Default) — triviale Worker mit `addLog` + `delay`-Schleifen
-- **6–8 KB** — `httpGet` ueber HTTP (ohne TLS), kleines JSON-Parsing
-- **10–16 KB** — `httpGet` ueber HTTPS/TLS, grosses JSON-Parsing, komplexe Worker-Pipelines
+- **6–8 KB** — `httpGet` über HTTP (ohne TLS), kleines JSON-Parsing
+- **10–16 KB** — `httpGet` über HTTPS/TLS, großes JSON-Parsing, komplexe Worker-Pipelines
 
 **Semantik:**
 
-- **Geteilte VM**: Gespawnte Tasks sehen und veraendern die gleichen Globals/Heap wie `main()`. Ideal fuer Worker-Jobs, die globalen Zustand aktualisieren.
-- **Ein Worker pro Slot**: Pro Slot darf nur **ein** spawnTask laufen. Ein zweites `spawnTask(...)` auf einem Slot mit bereits aktivem Worker — **auch mit anderem Namen** — gibt -1 zurueck und loggt einen Fehler. Die einzelne VM/der Mutex des Slots kann keine zwei parallelen Worker treiben: der zweite liefe, aber der **erste friert nach einer Schleife stillschweigend ein** (kein Crash, kein Log). Den Rest in `TaskLoop()` erledigen oder in den laufenden Worker integrieren; zum Wechseln erst `killTask(...)` + `taskRunning(...)` pollen.
-- **Kooperatives Toeten**: `killTask` ist nicht-blockierend. Der Task terminiert am naechsten Instruktions-Boundary oder nachdem das laufende `delay()` aufwacht. Verwenden Sie `while (taskRunning("foo")) delay(10);` zum Warten.
-- **Mutex-Disziplin**: SpawnTasks ehren denselben Mutex wie `TaskLoop()`. `delay()` in einem SpawnTask gibt den Mutex frei, sodass andere Tasks und Callbacks laufen koennen.
+- **Geteilte VM**: Gespawnte Tasks sehen und verändern die gleichen Globals/Heap wie `main()`. Ideal für Worker-Jobs, die globalen Zustand aktualisieren.
+- **Ein Worker pro Slot**: Pro Slot darf nur **ein** spawnTask laufen. Ein zweites `spawnTask(...)` auf einem Slot mit bereits aktivem Worker — **auch mit anderem Namen** — gibt -1 zurück und loggt einen Fehler. Die einzelne VM/der Mutex des Slots kann keine zwei parallelen Worker treiben: der zweite liefe, aber der **erste friert nach einer Schleife stillschweigend ein** (kein Crash, kein Log). Den Rest in `TaskLoop()` erledigen oder in den laufenden Worker integrieren; zum Wechseln erst `killTask(...)` + `taskRunning(...)` pollen.
+- **Kooperatives Töten**: `killTask` ist nicht-blockierend. Der Task terminiert am nächsten Instruktions-Boundary oder nachdem das laufende `delay()` aufwacht. Verwenden Sie `while (taskRunning("foo")) delay(10);` zum Warten.
+- **Mutex-Disziplin**: SpawnTasks ehren denselben Mutex wie `TaskLoop()`. `delay()` in einem SpawnTask gibt den Mutex frei, sodass andere Tasks und Callbacks laufen können.
 - **Auto-Cleanup**: Beim Stoppen des Scripts (TinyCStop) werden alle gespawnten Tasks signalisiert und erhalten 2 s zum Beenden.
-- **Keine Argumente**: Die gespawnte Funktion nimmt keine Parameter; ihr Rueckgabewert wird ignoriert.
+- **Keine Argumente**: Die gespawnte Funktion nimmt keine Parameter; ihr Rückgabewert wird ignoriert.
 
-**Beispiel — einmaliger verzoegerter Job:**
+**Beispiel — einmaliger verzögerter Job:**
 
 ```c
 void Blinker() {
@@ -756,7 +756,7 @@ void Command(char s[]) {
 int main() { return 0; }
 ```
 
-`TinyCCmd BLINK` in der Konsole spawnt den Blinker ohne die Konsole zu blockieren. Ein zweites `TinyCCmd BLINK` waehrend des Blinkens wird abgelehnt.
+`TinyCCmd BLINK` in der Konsole spawnt den Blinker ohne die Konsole zu blockieren. Ein zweites `TinyCCmd BLINK` während des Blinkens wird abgelehnt.
 
 **Beispiel — paralleler Hintergrund-Downloader:**
 
@@ -786,7 +786,7 @@ int main() {
 }
 ```
 
-**Beispiel — toetbarer Worker:**
+**Beispiel — tötbarer Worker:**
 
 ```c
 int worker_ticks = 0;
@@ -808,18 +808,18 @@ int main() { return 0; }
 
 **Grenzen:**
 
-- Max. 4 gleichzeitige gespawnte Tasks **pro Geraet** (gemeinsamer Pool ueber alle VM-Slots)
+- Max. 4 gleichzeitige gespawnte Tasks **pro Gerät** (gemeinsamer Pool über alle VM-Slots)
 - Funktionsname max. 23 Zeichen
-- Stack 2..12 KB, Default 3 KB — fuer HTTPS / JSON / grosse Puffer auf 6+ erhoehen
-- ESP8266: Alle vier Aufrufe geben -1 zurueck (nicht unterstuetzt)
+- Stack 2..12 KB, Default 3 KB — für HTTPS / JSON / große Puffer auf 6+ erhöhen
+- ESP8266: Alle vier Aufrufe geben -1 zurück (nicht unterstützt)
 
 ---
 
 ## Tasmota-Systemvariablen
 
-TinyC stellt virtuelle `tasm_*`-Variablen bereit, die den Tasmota-Systemzustand direkt lesen/schreiben. Sie werden wie normale Variablen verwendet — keine Funktionsaufrufe noetig. Der Compiler uebersetzt sie automatisch in Syscalls.
+TinyC stellt virtuelle `tasm_*`-Variablen bereit, die den Tasmota-Systemzustand direkt lesen/schreiben. Sie werden wie normale Variablen verwendet — keine Funktionsaufrufe nötig. Der Compiler übersetzt sie automatisch in Syscalls.
 
-### Verfuegbare Variablen
+### Verfügbare Variablen
 
 | Variable | Typ | L/S | Beschreibung |
 |----------|-----|-----|--------------|
@@ -828,7 +828,7 @@ TinyC stellt virtuelle `tasm_*`-Variablen bereit, die den Tasmota-Systemzustand 
 | `tasm_eth` | int | lesen | 1 = Ethernet-Verbindung aktiv (hat IP); liest 0 auf reinen WLAN-/ESP8266-Builds |
 | `tasm_mqttcon` | int | lesen | MQTT-Verbindungsstatus (1 = verbunden) |
 | `tasm_teleperiod` | int | lesen/schreiben | Telemetrieperiode in Sekunden (10–3600, begrenzt) |
-| `tasm_uptime` | int | lesen | Geraete-Betriebszeit in Sekunden |
+| `tasm_uptime` | int | lesen | Geräte-Betriebszeit in Sekunden |
 | `tasm_heap` | int | lesen | Freier Heap-Speicher in Bytes |
 | `tasm_power` | int | lesen/schreiben | Relais-Schaltzustand (Bitmaske, Schreiben schaltet Relais) |
 | `tasm_dimmer` | int | lesen/schreiben | Dimmer-Pegel 0–100 (Schreiben sendet Dimmer-Befehl) |
@@ -847,24 +847,24 @@ TinyC stellt virtuelle `tasm_*`-Variablen bereit, die den Tasmota-Systemzustand 
 | `tasm_time` | int | lesen | Aktuelle Uhrzeit, Minuten seit Mitternacht |
 | `tasm_pheap` | int | lesen | Freier PSRAM-Speicher in Bytes (nur ESP32) |
 | `tasm_smlj` | int | lesen/schreiben | SML-Optionsbits (erfordert USE_SML_M): 1 = auf TelePeriod veröffentlichen, 2 = obis_line_mode, 4 = eigene Web-Karte des SML-Treibers unterdrücken, 8 = jede Deskriptorzeile veröffentlichen, auch nie empfangene Register |
-| `tasm_npwr` | int | lesen | Anzahl der Power-Geraete (Relais) |
-| `tasm_rule` | int | lesen/schreiben | Rule1 aktiviert (Bit 0 von `Settings->rule_enabled`). Lesen liefert 0 oder 1. Schreiben: jeder Wert ungleich 0 aktiviert, 0 deaktiviert. Entspricht den Konsolen-Befehlen `Rule1 1` / `Rule1 0`. Hinweis: einige Tasmota-Subsysteme (z. B. SML-Deskriptoren) pruefen dieses Flag bei der Initialisierung und ueberspringen still wenn Rule1 deaktiviert ist — vor dem Start ggf. `tasm_rule = 1` setzen. |
-| `tasm_lat` | float | lesen/schreiben | Geraete-Breitengrad in Dezimalgrad (z. B. 48.137). Backing: `Settings->latitude` (intern als int x 1.000.000 gespeichert). Wird von `tasm_sunrise` / `tasm_sunset` verwendet. |
-| `tasm_lon` | float | lesen/schreiben | Geraete-Laengengrad in Dezimalgrad (z. B. 11.575). Backing: `Settings->longitude`. |
-| `tasm_maxblock` | int | lesen | Groesster zusammenhaengender freier Heap-Block in Bytes (nur ESP32) — zeigt Heap-Fragmentierung: freier Heap kann hoch sein, waehrend `maxblock` niedrig ist |
+| `tasm_npwr` | int | lesen | Anzahl der Power-Geräte (Relais) |
+| `tasm_rule` | int | lesen/schreiben | Rule1 aktiviert (Bit 0 von `Settings->rule_enabled`). Lesen liefert 0 oder 1. Schreiben: jeder Wert ungleich 0 aktiviert, 0 deaktiviert. Entspricht den Konsolen-Befehlen `Rule1 1` / `Rule1 0`. Hinweis: einige Tasmota-Subsysteme (z. B. SML-Deskriptoren) prüfen dieses Flag bei der Initialisierung und überspringen still wenn Rule1 deaktiviert ist — vor dem Start ggf. `tasm_rule = 1` setzen. |
+| `tasm_lat` | float | lesen/schreiben | Geräte-Breitengrad in Dezimalgrad (z. B. 48.137). Backing: `Settings->latitude` (intern als int x 1.000.000 gespeichert). Wird von `tasm_sunrise` / `tasm_sunset` verwendet. |
+| `tasm_lon` | float | lesen/schreiben | Geräte-Längengrad in Dezimalgrad (z. B. 11.575). Backing: `Settings->longitude`. |
+| `tasm_maxblock` | int | lesen | Größter zusammenhängender freier Heap-Block in Bytes (nur ESP32) — zeigt Heap-Fragmentierung: freier Heap kann hoch sein, während `maxblock` niedrig ist |
 | `tasm_frag` | int | lesen | Heap-Fragmentierung 0..100 % (nur ESP32) — abgeleitet aus `1 - maxblock/free_heap` |
 
 ### Indizierte Tasmota-Zustandsfunktionen
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `int tasmPower(int index)` | Power-Zustand des Relais `index` (0-basiert). Gibt 0 oder 1 zurueck |
-| `int tasmSwitch(int index)` | Schalter-Zustand (0-basiert, Switch1 = Index 0). Gibt -1 bei ungueltigem Index zurueck |
-| `int tasmCounter(int index)` | Impulszaehler-Wert (0-basiert, Counter1 = Index 0). Erfordert USE_COUNTER |
+| `int tasmPower(int index)` | Power-Zustand des Relais `index` (0-basiert). Gibt 0 oder 1 zurück |
+| `int tasmSwitch(int index)` | Schalter-Zustand (0-basiert, Switch1 = Index 0). Gibt -1 bei ungültigem Index zurück |
+| `int tasmCounter(int index)` | Impulszähler-Wert (0-basiert, Counter1 = Index 0). Erfordert USE_COUNTER |
 
 ### Tasmota String-Info
 
-`int tasmInfo(int sel, char buf[])` — fuellt `buf` mit einem Tasmota-Info-String. Gibt Stringlaenge zurueck.
+`int tasmInfo(int sel, char buf[])` — füllt `buf` mit einem Tasmota-Info-String. Gibt Stringlänge zurück.
 
 | sel | Inhalt |
 |-----|--------|
@@ -920,12 +920,12 @@ tasm_dimmer = 50;        // Dimmer auf 50% setzen
 
 ### Hinweise
 
-- **Keine Deklaration noetig** — `tasm_*`-Namen werden vom Compiler automatisch erkannt
+- **Keine Deklaration nötig** — `tasm_*`-Namen werden vom Compiler automatisch erkannt
 - **Kein globaler Slot belegt** — sie verbrauchen keinen globalen Variablenspeicher
 - **Nur-Lesen-Erzwingung** — Schreiben auf Nur-Lesen-Variablen (z.B. `tasm_wifi = 1`) erzeugt einen Kompilierfehler
-- **Float-Typinferenz** — `tasm_temp` und `tasm_hum` sind in Ausdruecken korrekt als `float` typisiert
-- **Schreib-Seiteneffekte** — `tasm_power` fuehrt den `Power`-Befehl aus, `tasm_dimmer` fuehrt den `Dimmer`-Befehl aus, `tasm_teleperiod` aktualisiert Tasmota's Einstellungen direkt
-- In der Browser-IDE geben alle Variablen simulierte Werte zurueck
+- **Float-Typinferenz** — `tasm_temp` und `tasm_hum` sind in Ausdrücken korrekt als `float` typisiert
+- **Schreib-Seiteneffekte** — `tasm_power` führt den `Power`-Befehl aus, `tasm_dimmer` führt den `Dimmer`-Befehl aus, `tasm_teleperiod` aktualisiert Tasmota's Einstellungen direkt
+- In der Browser-IDE geben alle Variablen simulierte Werte zurück
 
 ### Beispiel — Automatische Leistungssteuerung
 
@@ -962,9 +962,9 @@ char greeting[] = "Hello World";    // Groesse aus String abgeleitet (12)
 int flags[] = {1, 0, 1, 1};        // Groesse aus Initialisierer abgeleitet (4)
 ```
 
-Wenn die Groesse weggelassen wird (`[]`), leitet der Compiler sie automatisch ab:
-- **String-Initialisierer:** Groesse = Stringlaenge + 1 (fuer Null-Terminator)
-- **Array-Initialisierer:** Groesse = Anzahl der Elemente
+Wenn die Größe weggelassen wird (`[]`), leitet der Compiler sie automatisch ab:
+- **String-Initialisierer:** Größe = Stringlänge + 1 (für Null-Terminator)
+- **Array-Initialisierer:** Größe = Anzahl der Elemente
 
 ### Zugriff
 ```c
@@ -973,13 +973,13 @@ data[3] = 42;          // schreiben
 data[i + 1] = data[i]; // berechneter Index
 ```
 
-### Gueltigkeitsbereich
+### Gültigkeitsbereich
 - **Kleine Arrays (≤16 Elemente)** — inline im globalen Datenspeicher oder lokalen Rahmen (schneller Direktzugriff)
-- **Grosse Arrays (>16 Elemente)** — automatisch auf dem VM-Heap allokiert
+- **Große Arrays (>16 Elemente)** — automatisch auf dem VM-Heap allokiert
 
 ### Array-Speicher
 
-Arrays mit bis zu 16 Elementen werden inline im globalen oder lokalen Rahmen gespeichert fuer schnellen Direktzugriff. Arrays mit mehr als 16 Elementen werden vom Compiler automatisch auf dem VM-Heap allokiert — keine spezielle Syntax noetig:
+Arrays mit bis zu 16 Elementen werden inline im globalen oder lokalen Rahmen gespeichert für schnellen Direktzugriff. Arrays mit mehr als 16 Elementen werden vom Compiler automatisch auf dem VM-Heap allokiert — keine spezielle Syntax nötig:
 
 ```c
 int rgb[3];            // inline (3 ≤ 16) — schneller Direktzugriff
@@ -994,7 +994,7 @@ int main() {
 }
 ```
 
-Sowohl Inline- als auch Heap-Arrays unterstuetzen alle gleichen Operationen: Elementzugriff, Zeichenkettenoperationen auf `char[]`, Uebergabe an Funktionen usw.
+Sowohl Inline- als auch Heap-Arrays unterstützen alle gleichen Operationen: Elementzugriff, Zeichenkettenoperationen auf `char[]`, Übergabe an Funktionen usw.
 
 ### Gepackte Byte-Arrays — `byte[]` *(seit 1.6.56)*
 
@@ -1007,10 +1007,10 @@ char cbuf[8192];   // 8192 Slots = 32 KB
 byte bbuf[8192];   // 2048 Slots =  8 KB — gleiche Daten, ein Viertel Speicher
 ```
 
-Am ESP32-C3 gemessen: derselbe Slot braucht **14.569 Byte** fuer `byte big[8192]`
-gegenueber **39.145 Byte** fuer `char big[8192]`.
+Am ESP32-C3 gemessen: derselbe Slot braucht **14.569 Byte** für `byte big[8192]`
+gegenüber **39.145 Byte** für `char big[8192]`.
 
-`byte[]` ist ein vollwertiger Ersatz fuer `char[]`:
+`byte[]` ist ein vollwertiger Ersatz für `char[]`:
 
 * **Alle Zeichenketten-Funktionen** arbeiten damit — `strcpy`, `strcat`,
   `sprintf`, `strlen`, `strcmp`, `strFind`, `strReplace`, `strTrim`,
@@ -1022,13 +1022,13 @@ gegenueber **39.145 Byte** fuer `char big[8192]`.
 * **`persist byte[]`** sichert die gepackten Slots.
 * **Struct-Felder** packen ebenfalls: `struct { byte payload[512]; int len; }`.
 
-Elementwerte sind vorzeichenlos `0..255`; ein groesserer Wert wird auf sein
+Elementwerte sind vorzeichenlos `0..255`; ein größerer Wert wird auf sein
 unterstes Byte gekappt (`b[0] = 300;` speichert 44), genau wie bei `char`.
 
-> `byte` und `uint8_t` sind kontextabhaengige **Typnamen**, keine reservierten
-> Schluesselwoerter — eine vorhandene Variable namens `byte` funktioniert weiter.
+> `byte` und `uint8_t` sind kontextabhängige **Typnamen**, keine reservierten
+> Schlüsselwörter — eine vorhandene Variable namens `byte` funktioniert weiter.
 
-**Datei-I/O weicht ab:** `fileReadBin`/`fileWriteBin` uebertragen bei einem
+**Datei-I/O weicht ab:** `fileReadBin`/`fileWriteBin` übertragen bei einem
 `byte[]` **rohe Bytes** (ein Dateibyte je Element), nicht die 4-Byte-Little-Endian-
 int32-Elemente wie bei `int[]`/`float[]`. Das Argument `count` ist dort eine
 Byte-Anzahl.
@@ -1041,11 +1041,11 @@ Byte-Anzahl.
 | ESP32 (inkl. S3/C3/C6/P4) | 16.384 (64 KB) | 128 |
 | Browser (IDE-Simulator) | 16.384 (64 KB) | 32 |
 
-Das sind Obergrenzen, keine Reservierungen: der Heap faengt klein an und waechst
-in 1,5-fach-Schritten mit den Allokationen, und bei einem untaetigen Programm
-wird er wieder in Richtung seines juengsten Hoechststands geschrumpft. Den
+Das sind Obergrenzen, keine Reservierungen: der Heap fängt klein an und wächst
+in 1,5-fach-Schritten mit den Allokationen, und bei einem untätigen Programm
+wird er wieder in Richtung seines jüngsten Höchststands geschrumpft. Den
 aktuellen Stand liefert die JSON-Sensorausgabe als
-`"TinyC":{…,"Heap":"belegt/Kapazitaet"}` — nur fuer Slot 0; die uebrigen Slots
+`"TinyC":{…,"Heap":"belegt/Kapazitaet"}` — nur für Slot 0; die übrigen Slots
 melden kein Heap-Feld, und `TinyCInfo` (das Statuszeilen auf der Hauptseite
 einblendet) zeigt es ebenfalls nicht.
 
@@ -1054,10 +1054,10 @@ die `user_config_override.h` anheben darf — genau deshalb warnt der Compiler
 oberhalb von 16.384 Slots, statt abzubrechen.
 
 ⚠️ **Die Obergrenze ist selten das, woran es scheitert.** Jedes global
-deklarierte Array wird beim Laden des Programms als EIN zusammenhaengender
+deklarierte Array wird beim Laden des Programms als EIN zusammenhängender
 Block vorab geholt: drei `float[1441]`-Chart-Ringe brauchen also einen einzelnen
 freien 17-KB-Block, nicht 17 KB freien Heap. Auf einem C3 mit laufendem WLAN und
-TLS ist der groesste freie Block ein Bruchteil der freien Summe, und ein
+TLS ist der größte freie Block ein Bruchteil der freien Summe, und ein
 Ladefehler `heap alloc failed … not enough free heap` ist meist daran
 gescheitert und nicht an den 64 KB. Die Ringpuffer zu packen ist die direkte
 Antwort: ein `byte[]`-Ring verlangt ein Viertel des Blocks (siehe *Gepackte
@@ -1065,10 +1065,10 @@ Messwerte — ein Diagramm aus einem `byte[]`* bei `WebChart`).
 
 ### Gepackte 16-Bit-Arrays — `int16[]` / `uint16[]` *(seit ABI 27)*
 
-`byte[]` spart das Vierfache, traegt aber nur acht Bit — genau deshalb gibt es
-ueberhaupt `WebChartQ()`: ein Byte haelt eine Temperatur in 0,5-K-Schritten,
+`byte[]` spart das Vierfache, trägt aber nur acht Bit — genau deshalb gibt es
+überhaupt `WebChartQ()`: ein Byte hält eine Temperatur in 0,5-K-Schritten,
 nicht in Hundertsteln. `int16` liegt dazwischen und braucht **keine Umrechnung**:
-die Haelfte des Speichers eines `int[]`, bei der vollen Aufloesung fast jedes
+die Hälfte des Speichers eines `int[]`, bei der vollen Auflösung fast jedes
 Messwerts.
 
 ```c
@@ -1085,7 +1085,7 @@ ushort u[10];         // Aliasname fuer uint16  (ebenso uint16_t)
 | `byte[]` | 1,4 KB | 6,6 % |
 
 Alles, was ein `int[]` kann, kann auch ein `int16[]`: lokal, global, im Heap
-(ueber 16 Elemente), als Strukturfeld, als Funktionsparameter, `persist`.
+(über 16 Elemente), als Strukturfeld, als Funktionsparameter, `persist`.
 
 ```c
 struct Kanal {
@@ -1099,11 +1099,11 @@ persist int16 ring[1441];
 ```
 
 * **`WebChart`** liest beide direkt. `WebChartQ()` bleibt kombinierbar (etwa
-  `WebChartQ(0.01, 0)` fuer Hundertstel), ist aber nicht mehr noetig, damit das
-  Diagramm ueberhaupt lesbar wird.
+  `WebChartQ(0.01, 0)` für Hundertstel), ist aber nicht mehr nötig, damit das
+  Diagramm überhaupt lesbar wird.
 * **`sortArray`** sortiert in der Elementbreite des Arrays.
 * Die **Zeichenkettenfamilie** ist bewusst NICHT 16-bit-bewusst — 16 Bit ist ein
-  Zahlentyp. Fuer Text nimmt man `byte[]`.
+  Zahlentyp. Für Text nimmt man `byte[]`.
 
 ⚠️ **Ein Skalar ist kein 16-Bit-Wert.** `int16 x;` belegt einen vollen Slot und
 rechnet in 32 Bit, genau wie ein skalares `char` in TinyC seit jeher — die
@@ -1111,17 +1111,17 @@ Packung ist eine Eigenschaft des ARRAYS. Wer abschneiden will, schreibt es hin
 (`x = w & 0xFFFF;`). `sizeof(int16)` ist deshalb 1, in Slots.
 
 ⚠️ Braucht **Firmware-ABI 27**. Der Compiler stempelt die Anforderung auf jedes
-`.tcb`, das ein gepacktes 16-Bit-Array anfasst; aeltere Firmware weist es beim
+`.tcb`, das ein gepacktes 16-Bit-Array anfasst; ältere Firmware weist es beim
 Laden ab, statt mitten in der Schleife an einem unbekannten Opcode zu sterben.
 
-> Wie `byte` sind das kontextabhaengige **Typnamen**, keine Schluesselwoerter —
+> Wie `byte` sind das kontextabhängige **Typnamen**, keine Schlüsselwörter —
 > eine vorhandene Variable namens `short` funktioniert weiter.
 
 Siehe `docs/INT16_ARRAYS.md` und `examples/int16_array_suite.tc`.
 
 ### 2D-Arrays *(seit 1.3.38)*
 
-Zweidimensionale Arrays fuer `char`, `int` und `float` arbeiten wie in
+Zweidimensionale Arrays für `char`, `int` und `float` arbeiten wie in
 Standard-C, mit zeilenweiser flacher Speicherung im Heap:
 
 ```c
@@ -1156,39 +1156,39 @@ void show_row_str(char s[])         { addLog(s); }
 
 **Speicher & Grenzen:**
 
-- Gesamte flache Groesse = `Zeilen × Spalten`. Unterliegt denselben Heap-
+- Gesamte flache Größe = `Zeilen × Spalten`. Unterliegt denselben Heap-
   Obergrenzen wie 1D-Arrays in der obigen Tabelle. `char buf[8][32]` =
   256 Elemente (Heap).
 - **Zeilenreferenzen erfordern Heap-Speicherung.** Automatische
-  Heap-Promotion erfolgt bei >16 Gesamtelementen (die uebliche 1D-
-  Schwelle), also qualifiziert sich praktisch jede 2D-Groesse. Wer ein
+  Heap-Promotion erfolgt bei >16 Gesamtelementen (die übliche 1D-
+  Schwelle), also qualifiziert sich praktisch jede 2D-Größe. Wer ein
   winziges 2D wie `char buf[2][3]` (= 6 Elemente, bleibt inline)
   schreibt und `func(buf[0])` versucht, bekommt vom Compiler eine
-  klare Fehlermeldung — Array vergroessern oder Zeile manuell zusammen-
+  klare Fehlermeldung — Array vergrößern oder Zeile manuell zusammen-
   setzen.
-- **`buf` (ohne Index)** an eine Funktion uebergeben, die ein Array
+- **`buf` (ohne Index)** an eine Funktion übergeben, die ein Array
   dieses Typs erwartet, wird als gesamter flacher Datenblock behandelt
-  (Laenge `Zeilen × Spalten`).
-- **`buf[i]` (ein Index)** an eine Funktion uebergeben, die ein 1D-
-  Array erwartet, ist die i-te Zeile (Laenge `Spalten`).
+  (Länge `Zeilen × Spalten`).
+- **`buf[i]` (ein Index)** an eine Funktion übergeben, die ein 1D-
+  Array erwartet, ist die i-te Zeile (Länge `Spalten`).
 - **`buf[i][j]`** ist ein einzelnes Element.
 
-**Einschraenkungen:**
+**Einschränkungen:**
 
-- 3D und hoehere Dimensionen werden nicht unterstuetzt. Fuer die
-  wenigen Faelle, die das brauchen, manuelle Stride-Arithmetik mit
+- 3D und höhere Dimensionen werden nicht unterstützt. Für die
+  wenigen Fälle, die das brauchen, manuelle Stride-Arithmetik mit
   einem 2D-Array verwenden.
-- Gemischte Typen-Promotion in 2D-Elementausdruecken folgt denselben
+- Gemischte Typen-Promotion in 2D-Elementausdrücken folgt denselben
   Regeln wie 1D — int↔float-Konvertierung erfolgt automatisch.
-- Initialisierungs-Literale fuer 2D werden noch nicht akzeptiert
+- Initialisierungs-Literale für 2D werden noch nicht akzeptiert
   (`int m[2][3] = {{1,2,3},{4,5,6}};` wirft derzeit einen Fehler).
-  In `main()` per Schleife oder Element-fuer-Element initialisieren.
+  In `main()` per Schleife oder Element-für-Element initialisieren.
 
-**Intern:** die Laufzeit ist unveraendert — der Compiler flacht
+**Intern:** die Laufzeit ist unverändert — der Compiler flacht
 `buf[i][j]` zu `buf[i*cols + j]` an den vorhandenen 1D-Heap-Array-
-Opcodes ab und emittiert in Zeilenuebergabe-Kontexten eine offset-
-behaftete Referenz (`ADDR_HEAP_OFF`) fuer `buf[i]`. 2D ist also rein
-eine ergonomische Schicht ueber dem 1D-Heap; keine neuen VM-Features.
+Opcodes ab und emittiert in Zeilenübergabe-Kontexten eine offset-
+behaftete Referenz (`ADDR_HEAP_OFF`) für `buf[i]`. 2D ist also rein
+eine ergonomische Schicht über dem 1D-Heap; keine neuen VM-Features.
 
 ---
 
@@ -1196,7 +1196,7 @@ eine ergonomische Schicht ueber dem 1D-Heap; keine neuen VM-Features.
 
 Structs sind Verbunde — zusammengesetzte Werte, die benannte Felder gruppieren.
 TinyC-Structs folgen der C-Semantik **by value**: Das Kopieren eines Structs
-kopiert alle Felder, und die Uebergabe an eine Funktion gibt der aufgerufenen
+kopiert alle Felder, und die Übergabe an eine Funktion gibt der aufgerufenen
 Funktion eine eigene Kopie.
 
 ### Definition
@@ -1226,9 +1226,9 @@ struct Rect {
 }
 ```
 
-- Das Schluesselwort `struct` leitet eine Typdefinition ein.
+- Das Schlüsselwort `struct` leitet eine Typdefinition ein.
 - Feldtypen: `int`, `float`, `char`, `byte`, eindimensionale Arrays fester
-  Groesse davon, oder weiter oben in der Datei definierte Struct-Typen.
+  Größe davon, oder weiter oben in der Datei definierte Struct-Typen.
 - Das Semikolon nach `}` ist optional.
 
 ### Variablen und Zugriff
@@ -1251,7 +1251,7 @@ r.tl.x = 0;
 r.br.y = 200;
 ```
 
-Das Schluesselwort `struct` kann bei der Deklaration einer Variablen eines
+Das Schlüsselwort `struct` kann bei der Deklaration einer Variablen eines
 bereits definierten Typs entfallen (`Point p;` entspricht `struct Point p;`).
 
 ### Zuweisung ganzer Structs
@@ -1269,15 +1269,15 @@ WriteLog x;
 x = wlog[3];                   // Array-Element → Variable
 ```
 
-Der Compiler rollt die Kopie zur Uebersetzungszeit aus (ein `LOAD`/`STORE`-Paar
-je Slot). Fuer ein WriteLog mit 4 Slots: 8 Operationen plus ein Zwischenwert
-fuer die Offset-/Wert-Reihenfolge. Keine neuen VM-Opcodes noetig.
+Der Compiler rollt die Kopie zur Übersetzungszeit aus (ein `LOAD`/`STORE`-Paar
+je Slot). Für ein WriteLog mit 4 Slots: 8 Operationen plus ein Zwischenwert
+für die Offset-/Wert-Reihenfolge. Keine neuen VM-Opcodes nötig.
 
 ### Funktionen
 
-Structs werden **als Wert** uebergeben — die aufgerufene Funktion erhaelt eine
-eigene Kopie. Aenderungen an einem Struct-Parameter wirken **nicht** auf den
-Aufrufer zurueck.
+Structs werden **als Wert** übergeben — die aufgerufene Funktion erhält eine
+eigene Kopie. Änderungen an einem Struct-Parameter wirken **nicht** auf den
+Aufrufer zurück.
 
 ```c
 void log_write(WriteLog w) {
@@ -1289,9 +1289,9 @@ void log_write(WriteLog w) {
 log_write(wlog[5]);            // uebergibt eine Kopie
 ```
 
-Auch die Rueckgabe eines Structs funktioniert — die aufgerufene Funktion legt
+Auch die Rückgabe eines Structs funktioniert — die aufgerufene Funktion legt
 alle Feldwerte ab, und der Initialisierer der lokalen Deklaration beim Aufrufer
-holt sie ueber einen Zwischenslot je Funktion wieder herunter:
+holt sie über einen Zwischenslot je Funktion wieder herunter:
 
 ```c
 WriteLog make_obs(int addr, int val) {
@@ -1308,7 +1308,7 @@ WriteLog x = make_obs(0x40, 0xFF00);
 
 ### `sizeof(StructTag)`
 
-Liefert die Slot-Anzahl zur Uebersetzungszeit:
+Liefert die Slot-Anzahl zur Übersetzungszeit:
 
 ```c
 int n = sizeof(Point);          // 2
@@ -1317,7 +1317,7 @@ int r = sizeof(Rect);           // 4   (2× Point = 2+2)
 ```
 
 `sizeof(int)` / `sizeof(float)` / `sizeof(char)` liefern 1 (die Slot-Anzahl in
-TinyCs int32-Modell). Hinweis: `sizeof(int)` verlangt das Schluesselwort `int`,
+TinyCs int32-Modell). Hinweis: `sizeof(int)` verlangt das Schlüsselwort `int`,
 das der Parser nur an dieser Stelle akzeptiert.
 
 ### Speicher & Layout
@@ -1338,7 +1338,7 @@ Gesamt-Slots eines Structs = Summe aller Feld-Slots. Verschachtelte Structs
 werden flachgezogen — ein `Rect` aus zwei `Point` (je 2 Slots) hat insgesamt
 4 Slots, wobei `br.x` auf Offset 2 liegt.
 
-Die Heap-Verlagerung folgt den ueblichen TinyC-Regeln: ein einzelner Struct-Wert
+Die Heap-Verlagerung folgt den üblichen TinyC-Regeln: ein einzelner Struct-Wert
 mit ≤16 Slots liegt im Rahmen bzw. in den Globals; jedes Struct-Array mit
 insgesamt >16 Slots wandert automatisch auf den Heap (also praktisch alle
 Struct-Arrays).
@@ -1346,32 +1346,32 @@ Struct-Arrays).
 ### Persist (dauerhafte Globals)
 
 `persist WriteLog wlog[16];` funktioniert — die Slot-Anzahl geht in den
-Persist-Hash ein, das Hinzufuegen oder Entfernen von Feldern macht die
-`.pvs`-Datei also ungueltig.
+Persist-Hash ein, das Hinzufügen oder Entfernen von Feldern macht die
+`.pvs`-Datei also ungültig.
 
-**Einschraenkung:** Der v1-Hash enthaelt **nicht** die Liste der Feldnamen. Ein
+**Einschränkung:** Der v1-Hash enthält **nicht** die Liste der Feldnamen. Ein
 stilles **Umsortieren** der Felder einer Struct-Deklaration bei bereits
-vorhandenen Persist-Daten macht die Datei daher nicht ungueltig — das neue
+vorhandenen Persist-Daten macht die Datei daher nicht ungültig — das neue
 Layout liest die alten Daten mit verschobenen Offsets. Abhilfe: ein Dummy-Feld
-hinzufuegen und wieder entfernen (das aendert den Hash), oder `<name>.pvs`
-von Hand loeschen. Ein kuenftiges v2 wird die Feldnamen in den Hash aufnehmen.
+hinzufügen und wieder entfernen (das ändert den Hash), oder `<name>.pvs`
+von Hand löschen. Ein künftiges v2 wird die Feldnamen in den Hash aufnehmen.
 
 ### In v1 nicht erlaubt
 
-Jeder Fall erzeugt eine klare Fehlermeldung beim Uebersetzen:
+Jeder Fall erzeugt eine klare Fehlermeldung beim Übersetzen:
 
-- `struct Node { Node next; }` — selbstbezuegliche Structs brauchen Zeiger.
+- `struct Node { Node next; }` — selbstbezügliche Structs brauchen Zeiger.
 - `struct B { struct B child; }` — dasselbe (Rekursion ohne Zeiger).
 - `struct S { int grid[3][3]; }` — 2D-Array-Felder. Flachziehen oder ein
   Struct verschachteln.
-- `if (a == b)` fuer zwei Structs — Gleichheit ist nicht umgesetzt; Felder
+- `if (a == b)` für zwei Structs — Gleichheit ist nicht umgesetzt; Felder
   einzeln vergleichen.
 - `Foo a = { .x = 1, .y = 2 };` — benannte Initialisierer (stattdessen
   positionsbezogen `{1, 2}`).
 
 ### Beispiel aus der Praxis
 
-Das klassische Muster „Ringpuffer aus Datensaetzen":
+Das klassische Muster „Ringpuffer aus Datensätzen":
 
 ```c
 struct WriteEvent {
@@ -1399,20 +1399,20 @@ void wlog_push(int addr, int val, char src) {
 
 Verglichen mit dem Idiom vor 1.4 (4 parallele Arrays und 4 Schreibzugriffe je
 Aufrufstelle) beseitigen Structs eine ganze Fehlerklasse — „die Arrays sind aus
-dem Tritt geraten" — vollstaendig. Das vollstaendige Muster samt einem Beispiel
+dem Tritt geraten" — vollständig. Das vollständige Muster samt einem Beispiel
 mit verschachtelten Structs steht in `examples/structs_demo.tc`.
 
 ---
 
 ## Funktionszeiger *(seit 1.4.1)*
 
-Ein Funktionszeiger haelt die Bytecode-Adresse einer Funktion. Er wird wie ein
-`int`-grosser Wert gespeichert, uebergeben und kopiert, aber mit derselben
+Ein Funktionszeiger hält die Bytecode-Adresse einer Funktion. Er wird wie ein
+`int`-großer Wert gespeichert, übergeben und kopiert, aber mit derselben
 Syntax wie ein normaler Funktionsaufruf aufgerufen.
 
 ### Einen Funktionszeiger-Typ deklarieren
 
-Funktionszeiger-Typen **muessen** ueber `typedef` eingefuehrt werden. Die
+Funktionszeiger-Typen **müssen** über `typedef` eingeführt werden. Die
 Inline-Schreibweise `void (*p)(int);` gibt es in v1 nicht.
 
 ```c
@@ -1439,14 +1439,14 @@ int p = op(3, 4);       // p = 12
 
 Drei Dinge sind wichtig:
 
-1. **Der blosse Funktionsname** ist die Adresse — es gibt keine `&fn`-Syntax.
-   `op = &my_add` waere ein Parser-Fehler. Einfach `op = my_add`.
+1. **Der bloße Funktionsname** ist die Adresse — es gibt keine `&fn`-Syntax.
+   `op = &my_add` wäre ein Parser-Fehler. Einfach `op = my_add`.
 2. **Neuzuweisung ist erlaubt**, solange die Signatur der neuen Funktion zum
-   typedef passt. Der Compiler prueft das derzeit **nicht**, falsche Signaturen
+   typedef passt. Der Compiler prüft das derzeit **nicht**, falsche Signaturen
    scheitern also zur Laufzeit auf unvorhersehbare Weise.
-3. **Vorwaertsreferenzen funktionieren** — man darf eine Funktion zuweisen oder
-   aufrufen, die erst spaeter im Quelltext definiert wird. Die Adressen werden
-   nach dem Funktions-Uebersetzungslauf nachgetragen.
+3. **Vorwärtsreferenzen funktionieren** — man darf eine Funktion zuweisen oder
+   aufrufen, die erst später im Quelltext definiert wird. Die Adressen werden
+   nach dem Funktions-Übersetzungslauf nachgetragen.
 
 ### Als Funktionsparameter
 
@@ -1459,7 +1459,7 @@ int s = run_op(my_add, 10, 20);   // 30
 int p = run_op(my_mul, 10, 20);   // 200
 ```
 
-Den blossen Namen uebergeben; die aufgerufene Funktion erhaelt eine lokale
+Den bloßen Namen übergeben; die aufgerufene Funktion erhält eine lokale
 Variable mit dem Adresswert.
 
 ### Als globale Variable
@@ -1517,7 +1517,7 @@ void Command(char cmd[]) {
 ```
 
 *(Funktionszeiger-Felder in Structs funktionieren ab 1.4.2 — die Aufrufstelle
-`cmds[i].handler(args)` laeuft korrekt ueber `OP_CALL_INDIRECT`.)*
+`cmds[i].handler(args)` läuft korrekt über `OP_CALL_INDIRECT`.)*
 
 ### Wie es funktioniert
 
@@ -1525,7 +1525,7 @@ Ein Funktionszeiger-Wert ist schlicht die Bytecode-Adresse der Funktion
 (16 Bit, passt in ein `int`). Der Compiler erzeugt:
 
 - **Adresse von**: `op = my_add;` → `PUSH_I32 <addr>; STORE_LOCAL/GLOBAL`. Das
-  4-Byte-int32 haelt die Adresse in seinen unteren 16 Bit.
+  4-Byte-int32 hält die Adresse in seinen unteren 16 Bit.
 - **Indirekter Aufruf**: `op(args)` → Argumente ablegen, Wert der Variablen
   ablegen (`LOAD_LOCAL`/`LOAD_GLOBAL`), dann `OP_CALL_INDIRECT` (0x56). Dieser
   Opcode holt die Adresse vom Stapel, richtet einen Rahmen ein und springt —
@@ -1533,7 +1533,7 @@ Ein Funktionszeiger-Wert ist schlicht die Bytecode-Adresse der Funktion
   Operanden.
 
 Der Rahmenaufbau ist identisch zum direkten Aufruf, daher behandeln die
-vorhandenen `RET` / `RET_VAL` die Rueckkehr unveraendert.
+vorhandenen `RET` / `RET_VAL` die Rückkehr unverändert.
 
 ### Nicht in v1 enthalten
 
@@ -1541,20 +1541,20 @@ vorhandenen `RET` / `RET_VAL` die Rueckkehr unveraendert.
 |-----------------------------------------------|-------|
 | Funktionszeiger als Struct-Felder             | ✅ seit 1.4.2 |
 | Inline `void (*p)(int)` ohne typedef          | nicht in v1 |
-| `&fn` (ausdrueckliche Adressbildung)          | nicht in v1 (blosses `fn` nutzen) |
+| `&fn` (ausdrückliche Adressbildung)          | nicht in v1 (bloßes `fn` nutzen) |
 | Vergleich `fn1 == fn2`                        | nicht in v1 |
-| Rueckgabe eines Funktionszeigers              | nicht in v1 |
+| Rückgabe eines Funktionszeigers              | nicht in v1 |
 | Anonyme Funktionsliterale (Lambdas)           | nie (kein Closure-Mechanismus) |
-| Signaturpruefung bei der Zuweisung            | nicht in v1 (still zur Uebersetzungszeit) |
+| Signaturprüfung bei der Zuweisung            | nicht in v1 (still zur Übersetzungszeit) |
 
 ---
 
 ## Referenzparameter *(seit 1.4.3)*
 
 Funktionsparameter, die mit einem `&` nach dem Typ deklariert sind, werden
-**per Referenz uebergeben** — Lese- und Schreibzugriffe der aufgerufenen
-Funktion gehen direkt auf die Variable des Aufrufers. Aenderungen sind nach
-der Rueckkehr sichtbar.
+**per Referenz übergeben** — Lese- und Schreibzugriffe der aufgerufenen
+Funktion gehen direkt auf die Variable des Aufrufers. Änderungen sind nach
+der Rückkehr sichtbar.
 
 ### Syntax
 
@@ -1573,9 +1573,9 @@ swap(x, y);
 
 Das `&` steht nach dem Typ, vor dem Parameternamen — dieselbe Syntax wie C++.
 
-### Anwendungsfaelle
+### Anwendungsfälle
 
-**Parser mit mehreren Ausgaben** — mehrere Werte zurueckgeben, ohne sie in ein
+**Parser mit mehreren Ausgaben** — mehrere Werte zurückgeben, ohne sie in ein
 Array zu packen:
 
 ```c
@@ -1590,7 +1590,7 @@ parse_pair(0xABCD, lo, hi);
 // lo == 0xCD, hi == 0xAB
 ```
 
-**Aenderung an Ort und Stelle mit Verbundoperatoren**:
+**Änderung an Ort und Stelle mit Verbundoperatoren**:
 
 ```c
 void inc_by(int& n, int amount) {
@@ -1604,7 +1604,7 @@ inc_by(counter, 5);
 // counter == 25
 ```
 
-**Globals als Referenzargumente** — sicheres Muster fuer Summierer:
+**Globals als Referenzargumente** — sicheres Muster für Summierer:
 
 ```c
 int g_count = 0;
@@ -1620,10 +1620,10 @@ accumulate(g_count, g_total, 200);
 // g_count == 2, g_total == 300
 ```
 
-### Was als Referenzargument uebergeben werden darf
+### Was als Referenzargument übergeben werden darf
 
 Der Argumentausdruck muss ein **einfacher Variablenname** sein — lokal oder
-global. Alles andere erzeugt einen klaren Uebersetzungsfehler:
+global. Alles andere erzeugt einen klaren Übersetzungsfehler:
 
 | Ausdruck                                  | Erlaubt? |
 | ----------------------------------------- | -------- |
@@ -1634,21 +1634,21 @@ global. Alles andere erzeugt einen klaren Uebersetzungsfehler:
 | `swap(obj.field, y)` — Struct-Feld        | ❌ (in v1 noch nicht) |
 | `swap(some_int_array, y)` — int[]-Variable| ❌ (Heap-Arrays in v1 nicht erlaubt) |
 
-Fuer Array-Elemente und Struct-Felder muss man derzeit in eine lokale
-Zwischenvariable kopieren, diese uebergeben und zurueckkopieren. Ein kuenftiges
-v2 wird diese Einschraenkung aufheben.
+Für Array-Elemente und Struct-Felder muss man derzeit in eine lokale
+Zwischenvariable kopieren, diese übergeben und zurückkopieren. Ein künftiges
+v2 wird diese Einschränkung aufheben.
 
-### Typvertraeglichkeit
+### Typverträglichkeit
 
 Der deklarierte Typ des Referenzparameters muss zum Typ des Arguments passen.
 Der Compiler erzwingt das derzeit nicht streng — wer `float` an ein `int&`
-uebergibt, riskiert eine stille Fehluebersetzung. Einschraenkung von v1.
+übergibt, riskiert eine stille Fehlübersetzung. Einschränkung von v1.
 
 ### Und Arrays?
 
 Array-Parameter (`int arr[]`, `char buf[]`) werden in TinyC ohnehin schon per
-Referenz uebergeben — so war es immer. Das neue `&` ist ausdruecklich fuer
-**Skalare** gedacht (int, float, char). Fuer ein Array einfach weiterhin
+Referenz übergeben — so war es immer. Das neue `&` ist ausdrücklich für
+**Skalare** gedacht (int, float, char). Für ein Array einfach weiterhin
 `int arr[]` schreiben.
 
 ### Wie es funktioniert (ohne neue VM-Opcodes)
@@ -1659,12 +1659,12 @@ Die Umsetzung nutzt die vorhandene Referenz-Kodierung wieder:
   das legt einen kodierten Referenzwert auf den Stapel.
 - Die aufgerufene Funktion speichert die kodierte Referenz in einer lokalen
   Variablen mit einem internen `isScalarRef`-Merker.
-- Im Rumpf uebersetzt sich das Lesen des Referenzparameters zu
+- Im Rumpf übersetzt sich das Lesen des Referenzparameters zu
   `PUSH_I8 0; LOAD_REF_ARR <slot>` (Index 0 der referenzierten Variablen lesen).
   Das Schreiben zu `PUSH_I8 0; <Wert>; STORE_REF_ARR <slot>`.
 
 Skalare Referenzen sind gedanklich „Array-Referenzen, die immer auf Index 0
-zugreifen" — deshalb waren keine neuen Opcodes noetig; Array-Referenzen kennt
+zugreifen" — deshalb waren keine neuen Opcodes nötig; Array-Referenzen kennt
 TinyC seit dem ersten Tag.
 
 ### Nicht in v1 enthalten
@@ -1692,7 +1692,7 @@ char buffer[64];    // nicht initialisierter Puffer
 
 ### Zeichenkettenzuweisung & Verkettung mit `+`
 
-Die Operatoren `=` und `+=` funktionieren mit `char[]`-Variablen fuer intuitive Zeichenkettenverarbeitung:
+Die Operatoren `=` und `+=` funktionieren mit `char[]`-Variablen für intuitive Zeichenkettenverarbeitung:
 
 ```c
 char buf[64];
@@ -1711,9 +1711,9 @@ buf = buf + "!";        // entspricht strcat(buf, "!")
 buf = buf + name;       // entspricht strcat(buf, name)
 ```
 
-**Hinweis:** Der `+`-Operator funktioniert nur, wenn die linke Seite von `=` dieselbe Variable wie die linke Seite von `+` ist (d.h. `buf = buf + ...`). Variablenueberschreitende Verkettung wie `a = b + c` wird nicht unterstuetzt — verwenden Sie dafuer `strcpy` + `strcat`.
+**Hinweis:** Der `+`-Operator funktioniert nur, wenn die linke Seite von `=` dieselbe Variable wie die linke Seite von `+` ist (d.h. `buf = buf + ...`). Variablenüberschreitende Verkettung wie `a = b + c` wird nicht unterstützt — verwenden Sie dafür `strcpy` + `strcat`.
 
-**String-Ternary:** Ein Ternary mit String-Zweigen (Literale und/oder `char[]`) ist direkt als String-Argument verwendbar — die Bedingung waehlt zur Laufzeit den Zweig (kein Kopieren):
+**String-Ternary:** Ein Ternary mit String-Zweigen (Literale und/oder `char[]`) ist direkt als String-Argument verwendbar — die Bedingung wählt zur Laufzeit den Zweig (kein Kopieren):
 
 ```c
 addLog("Relais %s", on ? "EIN" : "AUS");
@@ -1721,7 +1721,7 @@ sprintf(buf, "modus=%s", autom ? "AUTO" : name);   // Literal- oder char[]-Zweig
 strcpy(dst, ok ? "ja" : "nein");
 ```
 
-Frueher ergab das den Fehler *"String functions require array variable, not expression"* und erforderte eine Hilfsvariable (`char w[4]; if (on) strcpy(w,"EIN"); …`) — dieser Umweg entfaellt jetzt.
+Früher ergab das den Fehler *"String functions require array variable, not expression"* und erforderte eine Hilfsvariable (`char w[4]; if (on) strcpy(w,"EIN"); …`) — dieser Umweg entfällt jetzt.
 
 ### Eingebaute Zeichenketten-Funktionen
 ```c
@@ -1736,7 +1736,7 @@ printString(greeting);                  // Zeichenkette ausgeben
 
 ### Formatierte Zeichenkettenausgabe (sprintf)
 
-`sprintf` unterstuetzt mehrere Werte in einem einzigen Aufruf. Der Compiler erkennt den Typ jedes Wertes automatisch:
+`sprintf` unterstützt mehrere Werte in einem einzigen Aufruf. Der Compiler erkennt den Typ jedes Wertes automatisch:
 
 ```c
 char buf[128];
@@ -1755,7 +1755,7 @@ sprintf(buf, "pi = %.2f", 3.14);         // "pi = 3.14"
 
 ### Mehrteilige Zeichenketten erstellen (sprintfAppend)
 
-Verwenden Sie `sprintfAppend`, um Werte an eine bestehende Zeichenkette anzuhaengen:
+Verwenden Sie `sprintfAppend`, um Werte an eine bestehende Zeichenkette anzuhängen:
 
 ```c
 char report[128];
@@ -1766,15 +1766,15 @@ printString(report);
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `sprintf(char dst[], "fmt", val, ...)` | Wert(e) in dst formatieren (ueberschreibt). Typ wird automatisch erkannt. |
-| `sprintfAppend(char dst[], "fmt", val, ...)` | Wert(e) formatieren und an dst anfuegen. Typ wird automatisch erkannt. |
+| `sprintf(char dst[], "fmt", val, ...)` | Wert(e) in dst formatieren (überschreibt). Typ wird automatisch erkannt. |
+| `sprintfAppend(char dst[], "fmt", val, ...)` | Wert(e) formatieren und an dst anfügen. Typ wird automatisch erkannt. |
 
 > **Alte Varianten:** `sprintfInt`, `sprintfFloat`, `sprintfStr`, `sprintfAppendInt`, `sprintfAppendFloat`, `sprintfAppendStr` funktionieren weiterhin.
 
 ### Variadisches addLog
 
 `addLog` akzeptiert dieselbe `printf`-Format-Notation wie `sprintf` direkt —
-fuer einmalige Log-Zeilen wird kein Scratch-Puffer mehr gebraucht:
+für einmalige Log-Zeilen wird kein Scratch-Puffer mehr gebraucht:
 
 ```c
 addLog("boot ok");                                  // String-Literal (am guenstigsten)
@@ -1786,10 +1786,10 @@ Intern routet der Compiler den variadischen Aufruf durch dieselbe
 `sprintf`-Maschinerie, formatiert in einen Stack-Puffer und ruft dann den
 `AddLog`-Syscall auf `LOG_LEVEL_INFO` auf. Diese Form ist dem
 `sprintf(buf, ...); addLog(buf);`-Pattern vorzuziehen wann immer die formatierte
-Zeichenkette nur einmal benoetigt wird — kuerzer und ohne explizite
+Zeichenkette nur einmal benötigt wird — kürzer und ohne explizite
 Puffer-Deklaration.
 
-`addLogLevel(level, "fmt", val, ...)` ist die Variante mit waehlbarem Level
+`addLogLevel(level, "fmt", val, ...)` ist die Variante mit wählbarem Level
 (`1=ERROR / 2=INFO / 3=DEBUG / 4=DEBUG_MORE`).
 
 **Format-Spezifikatoren:** `%d` (int), `%f` `%.2f` `%e` `%g` (float), `%s` (Zeichenkette).
@@ -1814,9 +1814,9 @@ int no = strFind(src, "xyz");          // no = -1
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `strToken(char dst[], char src[], int delim, int n)` | N-tes Token (1-basiert) durch Trennzeichen `delim` in dst kopieren. Gibt die Token-Laenge zurueck. |
-| `strSub(char dst[], char src[], int pos, int len)` | `len` Zeichen ab `pos` (0-basiert, negativ=vom Ende) in dst kopieren. `len=0` kopiert bis zum Ende der Zeichenkette. Gibt die tatsaechliche Laenge zurueck. |
-| `strFind(char haystack[], char needle[])` | Erstes Vorkommen von needle in haystack finden. Gibt die Position (0-basiert) oder -1 zurueck, wenn nicht gefunden. |
+| `strToken(char dst[], char src[], int delim, int n)` | N-tes Token (1-basiert) durch Trennzeichen `delim` in dst kopieren. Gibt die Token-Länge zurück. |
+| `strSub(char dst[], char src[], int pos, int len)` | `len` Zeichen ab `pos` (0-basiert, negativ=vom Ende) in dst kopieren. `len=0` kopiert bis zum Ende der Zeichenkette. Gibt die tatsächliche Länge zurück. |
+| `strFind(char haystack[], char needle[])` | Erstes Vorkommen von needle in haystack finden. Gibt die Position (0-basiert) oder -1 zurück, wenn nicht gefunden. |
 | `int strToInt(char str[])` | String in Integer umwandeln (wie `atoi`) |
 | `float strToFloat(char str[])` | String in Float umwandeln (wie `atof`) |
 
@@ -1825,9 +1825,9 @@ int no = strFind(src, "xyz");          // no = -1
 | Funktion | Beschreibung |
 |----------|-------------|
 | `sortArray(int arr[], int count, int flags)` | Array sortieren. `flags`: 0=int aufsteigend, 1=float aufsteigend, 2=int absteigend, 3=float absteigend |
-| `arrayFill(int arr[], int value, int count)` | Erste `count` Elemente mit `value` fuellen |
+| `arrayFill(int arr[], int value, int count)` | Erste `count` Elemente mit `value` füllen |
 | `arrayCopy(int dst[], int src[], int count)` | `count` Elemente von `src` nach `dst` kopieren |
-| `int smlCopy(int arr[], int count)` | SML-Decoderwerte in Float-Array kopieren. Gibt Anzahl zurueck (erfordert USE_SML_M) |
+| `int smlCopy(int arr[], int count)` | SML-Decoderwerte in Float-Array kopieren. Gibt Anzahl zurück (erfordert USE_SML_M) |
 
 ### Zeichenzugriff
 ```c
@@ -1840,15 +1840,15 @@ greeting[0] = 'h';         // schreiben: jetzt "hello"
 |--------|------------------|
 | `\n`   | Zeilenumbruch    |
 | `\t`   | Tabulator        |
-| `\r`   | Wagenruecklauf   |
+| `\r`   | Wagenrücklauf   |
 | `\\`   | Backslash        |
-| `\"`   | Anfuehrungszeichen |
-| `\'`   | Einfaches Anfuehrungszeichen |
+| `\"`   | Anführungszeichen |
+| `\'`   | Einfaches Anführungszeichen |
 | `\0`   | Null-Terminator  |
 
 ---
 
-## Praeprozessor
+## Präprozessor
 
 ### #define — Kompilierzeit-Konstanten
 
@@ -1862,15 +1862,15 @@ Einfache Kompilierzeit-Konstanten (keine Makro-Expansion):
 
 **Eigenschaften:**
 - Der Wert muss ein konstanter Ausdruck sein
-- Unterstuetzt Arithmetik mit anderen `#define`-Werten: `+`, `-`, `*`, `/`
-- Verwendet fuer Array-Groessen, Funktionsargumente usw.
-- Gueltigkeitsbereich: gesamtes Programm
-- Wertlose Definitionen fuer Bedingungen erlaubt: `#define ESP32`
+- Unterstützt Arithmetik mit anderen `#define`-Werten: `+`, `-`, `*`, `/`
+- Verwendet für Array-Größen, Funktionsargumente usw.
+- Gültigkeitsbereich: gesamtes Programm
+- Wertlose Definitionen für Bedingungen erlaubt: `#define ESP32`
 
 ### `#include "filename.tc"`
 
-Fuegt eine andere `.tc`-Datei zur Compile-Zeit ein (Text-Paste vor der
-Praeprozessor-Verarbeitung). Wird genutzt, um Helfer zwischen Skripten zu
+Fügt eine andere `.tc`-Datei zur Compile-Zeit ein (Text-Paste vor der
+Präprozessor-Verarbeitung). Wird genutzt, um Helfer zwischen Skripten zu
 teilen:
 
 ```c
@@ -1880,25 +1880,25 @@ teilen:
 ```
 
 **Wie es funktioniert:**
-- Die IDE laedt jede `#include`-Datei aus dem Projekt (bzw. aus dem Geraete-
+- Die IDE lädt jede `#include`-Datei aus dem Projekt (bzw. aus dem Geräte-
   Dateisystem beim Aufruf via `/cedit`), splittet sie textuell an der
-  Direktiven-Position ein und faehrt dann mit `#define` / `#ifdef` / Lexer /
+  Direktiven-Position ein und fährt dann mit `#define` / `#ifdef` / Lexer /
   Codegen fort.
-- Verschachtelte `#include`-Ketten werden rekursiv aufgeloest. Bereits
+- Verschachtelte `#include`-Ketten werden rekursiv aufgelöst. Bereits
   inkludierte Dateien werden gemerkt, damit `#include`-Zyklen den Compile
-  nicht aufhaengen.
-- Der resultierende `.tcb`-Bytecode enthaelt alles inline — keine
-  Laufzeit-Aufloesung. Umbenennen oder Loeschen einer Header-Datei nach
-  dem Compile beeinflusst ein Geraet, das die fertige `.tcb` laeuft, nicht.
+  nicht aufhängen.
+- Der resultierende `.tcb`-Bytecode enthält alles inline — keine
+  Laufzeit-Auflösung. Umbenennen oder Löschen einer Header-Datei nach
+  dem Compile beeinflusst ein Gerät, das die fertige `.tcb` läuft, nicht.
 
 **Pfade:**
 - `#include "foo.tc"` und `#include "/foo.tc"` funktionieren beide — das
-  fuehrende `/` ist toleriert. Aufloesung ist projekt-relativ (IDE) bzw.
-  geraete-FS-relativ (`/cedit`).
+  führende `/` ist toleriert. Auflösung ist projekt-relativ (IDE) bzw.
+  geräte-FS-relativ (`/cedit`).
 
-### Funktionsaehnliche Makros
+### Funktionsähnliche Makros
 
-Parametrisierte Makros fuehren Textersetzung vor der Kompilierung durch:
+Parametrisierte Makros führen Textersetzung vor der Kompilierung durch:
 
 ```c
 #define LOG(A) addLog(A)
@@ -1916,9 +1916,9 @@ int s = SQUARE(5);           // -> int s = (5 * 5)
 **Eigenschaften:**
 - Parameter werden durch Ganzwort-Abgleich ersetzt (ersetzt keine Teilbezeichner)
 - Verschachtelte Klammern in Argumenten werden korrekt behandelt: `LOG(foo(1,2))` funktioniert
-- Zeichenketten-Literal-Argumente bleiben erhalten: `LOG("hello, world")` — das Komma innerhalb der Anfuehrungszeichen wird nicht als Argumenttrenner behandelt
+- Zeichenketten-Literal-Argumente bleiben erhalten: `LOG("hello, world")` — das Komma innerhalb der Anführungszeichen wird nicht als Argumenttrenner behandelt
 - Verschachtelte Makro-Expansion: Makros im expandierten Rumpf werden expandiert (bis zu 10 Iterationen)
-- Mehrere Parameter unterstuetzt: `#define ADD(A, B) (A + B)`
+- Mehrere Parameter unterstützt: `#define ADD(A, B) (A + B)`
 
 **Makros mit leerem Rumpf — Debug-Entfernung:**
 ```c
@@ -1928,7 +1928,7 @@ DBG("checkpoint 1");        // -> vollstaendig entfernt (einschliesslich Semikol
 int x = 42;                 // diese Zeile bleibt unberuehrt
 ```
 
-Makros mit leerem Rumpf entfernen den gesamten Aufruf einschliesslich des abschliessenden Semikolons. Dies ist nuetzlich zum Entfernen von Debug-Aufrufen in Produktionsversionen:
+Makros mit leerem Rumpf entfernen den gesamten Aufruf einschließlich des abschließenden Semikolons. Dies ist nützlich zum Entfernen von Debug-Aufrufen in Produktionsversionen:
 
 ```c
 #ifdef DEBUG
@@ -1959,17 +1959,17 @@ DBG("init done");  // loggt im Debug, entfernt im Release
 
 | Direktive               | Beschreibung                                          |
 |-------------------------|-------------------------------------------------------|
-| `#define NAME`          | Einen Namen definieren (ohne Wert, fuer Bedingungen)  |
+| `#define NAME`          | Einen Namen definieren (ohne Wert, für Bedingungen)  |
 | `#define NAME value`    | Einen Namen mit einem konstanten Wert definieren      |
-| `#define NAME(A) body`  | Funktionsaehnliches Makro mit Textersetzung           |
+| `#define NAME(A) body`  | Funktionsähnliches Makro mit Textersetzung           |
 | `#undef NAME`          | Einen zuvor definierten Namen aufheben                |
-| `#ifdef NAME`          | Block einschliessen, wenn NAME definiert ist          |
-| `#ifndef NAME`         | Block einschliessen, wenn NAME NICHT definiert ist    |
-| `#if EXPR`             | Block einschliessen, wenn Ausdruck ungleich Null      |
+| `#ifdef NAME`          | Block einschließen, wenn NAME definiert ist          |
+| `#ifndef NAME`         | Block einschließen, wenn NAME NICHT definiert ist    |
+| `#if EXPR`             | Block einschließen, wenn Ausdruck ungleich Null      |
 | `#else`                | Alternativer Block                                    |
 | `#endif`               | Bedingten Block beenden                               |
 
-**`#if`-Ausdruecke** unterstuetzen:
+**`#if`-Ausdrücke** unterstützen:
 - Ganzzahl-Literale: `#if 1`, `#if 0`
 - Definierte Namen (1 wenn definiert, 0 wenn nicht): `#if ESP32`
 - `defined(NAME)`-Operator: `#if defined(ESP32)`
@@ -1984,8 +1984,8 @@ DBG("init done");  // loggt im Debug, entfernt im Release
 ```
 
 **Hinweise:**
-- Bedingungen koennen verschachtelt werden
-- Uebersprungener Code wird nicht kompiliert (muss keine gueltige Syntax sein)
+- Bedingungen können verschachtelt werden
+- Übersprungener Code wird nicht kompiliert (muss keine gültige Syntax sein)
 - Zeilennummern in Fehlermeldungen bleiben erhalten
 
 ---
@@ -2029,7 +2029,7 @@ float c = a + b;    // a wird zu float heraufgestuft, Ergebnis = 7.5
 
 ## sizeof-Operator
 
-`sizeof` ist ein **Uebersetzungszeit**-Operator, der zu einer Ganzzahl-Konstante aufgeloest wird. Keine Laufzeitkosten — der Compiler faltet den Wert direkt in den Bytecode.
+`sizeof` ist ein **Übersetzungszeit**-Operator, der zu einer Ganzzahl-Konstante aufgelöst wird. Keine Laufzeitkosten — der Compiler faltet den Wert direkt in den Bytecode.
 
 ### Formen
 
@@ -2039,7 +2039,7 @@ sizeof(name)      // deklarierte Variable, Array oder Struct
 sizeof name       // wie oben, ohne Klammern
 ```
 
-### Groessen (Bytes, nach C-Konvention)
+### Größen (Bytes, nach C-Konvention)
 
 | Objekt             | sizeof |
 |--------------------|--------|
@@ -2067,27 +2067,27 @@ struct Frame { int id; char name[8]; float v; };
 int s = sizeof(struct Frame);      // 16 (4 + 8 + 4)
 ```
 
-### In konstanten Ausdruecken
+### In konstanten Ausdrücken
 
-`sizeof` kann in Array-Groessen verwendet werden, da es zu einer Konstante faltet:
+`sizeof` kann in Array-Größen verwendet werden, da es zu einer Konstante faltet:
 
 ```c
 char header[8];
 char packet[sizeof(header) + 32];   // packet[40]
 ```
 
-### Nicht unterstuetzt
+### Nicht unterstützt
 
 ```c
 sizeof(arr[0])     // FEHLER — beliebige Ausdruecke nicht erlaubt
 sizeof(x + y)      // FEHLER
 ```
 
-Alternative: fuer die Elementgroesse eines Arrays `sizeof(typ)` direkt nutzen, z.B. `sizeof(arr) / sizeof(int)`.
+Alternative: für die Elementgröße eines Arrays `sizeof(typ)` direkt nutzen, z.B. `sizeof(arr) / sizeof(int)`.
 
 ---
 
-## Ternaerer Operator
+## Ternärer Operator
 
 Der Bedingungsausdruck `Bedingung ? Wert_wenn_wahr : Wert_wenn_falsch`:
 
@@ -2099,11 +2099,11 @@ float clamped = (t > 100.0) ? 100.0 : t;
 int grade = (score >= 90) ? 3 : (score >= 70) ? 2 : 1;
 ```
 
-Der Ergebnistyp folgt den ueblichen int/float-Umwandlungsregeln.
+Der Ergebnistyp folgt den üblichen int/float-Umwandlungsregeln.
 
-**Zeichenketten-Ternaer** — ein Ternaer, dessen beide Zweige Zeichenketten sind
+**Zeichenketten-Ternär** — ein Ternär, dessen beide Zweige Zeichenketten sind
 (Literale und/oder `char[]`-Variablen), darf direkt als Zeichenketten-Argument
-an jede Zeichenketten-Funktion uebergeben werden (`sprintf`/`printf` `%s`,
+an jede Zeichenketten-Funktion übergeben werden (`sprintf`/`printf` `%s`,
 `addLog`, Quelle von `strcpy`/`strcat`, `webSend`, `responseCmnd`, …):
 
 ```c
@@ -2113,17 +2113,17 @@ strcpy(dst, ok ? "yes" : "no");
 webSend(charging ? "<b>charging</b>" : "idle");
 ```
 
-Die Bedingung wird ausgewertet und nur die Zeichenkette des gewaehlten Zweigs
-verwendet (eine Zeigerauswahl — es wird nicht kopiert). Frueher fuehrte das zu
+Die Bedingung wird ausgewertet und nur die Zeichenkette des gewählten Zweigs
+verwendet (eine Zeigerauswahl — es wird nicht kopiert). Früher führte das zu
 *„String functions require array variable, not expression"* und verlangte eine
-ausdrueckliche Zwischenvariable (`char w[4]; if (on) strcpy(w,"ON"); …`); dieser
-Umweg ist nicht mehr noetig.
+ausdrückliche Zwischenvariable (`char w[4]; if (on) strcpy(w,"ON"); …`); dieser
+Umweg ist nicht mehr nötig.
 
 ---
 
 ## enum
 
-Benannte Ganzzahl-Konstanten, die zur Uebersetzungszeit eingesetzt werden:
+Benannte Ganzzahl-Konstanten, die zur Übersetzungszeit eingesetzt werden:
 
 ```c
 // Globales enum
@@ -2144,12 +2144,12 @@ void process() {
 ```
 
 - Enum-Werte gelten als `int`-Konstanten — identisch zu `#define`
-- Der Enum-Name ist optional: `enum { A, B, C }` ist gueltig
-- Keine Enum-Typpruefung — die Werte sind gewoehnliche Ganzzahlen
+- Der Enum-Name ist optional: `enum { A, B, C }` ist gültig
+- Keine Enum-Typprüfung — die Werte sind gewöhnliche Ganzzahlen
 
 ---
 
-## Schluesselwort const
+## Schlüsselwort const
 
 Der Qualifizierer `const` wird bei Variablendeklarationen akzeptiert:
 
@@ -2170,9 +2170,9 @@ const int TABLE_SIZE = 64;
 ## Statische lokale Variablen
 
 Eine mit `static` deklarierte lokale Variable liegt im globalen Datenbereich, ist
-aber nur innerhalb ihrer Funktion ueber den Namen erreichbar. Ihr Wert
-**ueberdauert Funktionsaufrufe** — sie wird beim Programmstart mit Null
-initialisiert und behaelt ihren Wert zwischen den Aufrufen.
+aber nur innerhalb ihrer Funktion über den Namen erreichbar. Ihr Wert
+**überdauert Funktionsaufrufe** — sie wird beim Programmstart mit Null
+initialisiert und behält ihren Wert zwischen den Aufrufen.
 
 ```c
 // Aufrufzaehler — der Wert ueberlebt die Aufrufe
@@ -2191,8 +2191,8 @@ void main() {
 
 - Der Initialisierungswert (z. B. `static int n = 5`) wird **nicht** erzeugt —
   die Variable ist beim Programmstart immer mit Null belegt. Einen von Null
-  verschiedenen Startwert bei Bedarf im ersten Aufruf ausdruecklich setzen.
-- `static` bei globalen Variablen verhaelt sich wie ein gewoehnliches Global
+  verschiedenen Startwert bei Bedarf im ersten Aufruf ausdrücklich setzen.
+- `static` bei globalen Variablen verhält sich wie ein gewöhnliches Global
   (in TinyC kein Unterschied)
 
 ---
@@ -2276,7 +2276,7 @@ struct Stats {
 };
 ```
 
-**Elementzugriff** ueber dieselbe Syntax `obj.feld[index]`:
+**Elementzugriff** über dieselbe Syntax `obj.feld[index]`:
 
 ```c
 struct Msg m;
@@ -2301,7 +2301,7 @@ s.vals[0] += 5;   // 15
 s.vals[0] *= 2;   // 30
 ```
 
-**Ein char-Array-Feld an Zeichenketten-Funktionen uebergeben** — `obj.feld`
+**Ein char-Array-Feld an Zeichenketten-Funktionen übergeben** — `obj.feld`
 (ohne Index) als Array-Referenz verwenden:
 
 ```c
@@ -2318,25 +2318,25 @@ addLog(f.payload);
 
 **Layout**: Array-Felder belegen aufeinanderfolgende VM-Slots direkt hinter den
 vorangehenden Skalarfeldern. Die Gesamt-Slot-Anzahl eines Structs ist die Summe
-aller Feldgroessen (Skalarfelder je 1 Slot, Array-Felder arraySize Slots; ein
+aller Feldgrößen (Skalarfelder je 1 Slot, Array-Felder arraySize Slots; ein
 `byte`-Array-Feld belegt gepackt (N+3)/4 Slots).
 
 ### Structs als Funktionsparameter
 
 Siehe [Structs *(seit 1.4.0)*](#structs-seit-140) weiter oben — dort ist die
-Uebergabe als Wert samt Rueckgabe beschrieben.
+Übergabe als Wert samt Rückgabe beschrieben.
 
 ### Hinweise
 
-- Der Feldzugriff `p.x` uebersetzt sich in einen Array-Slot-Offset — keine
+- Der Feldzugriff `p.x` übersetzt sich in einen Array-Slot-Offset — keine
   neuen VM-Opcodes
-- Skalarfelder duerfen `int`, `float`, `char`, `bool` sein
+- Skalarfelder dürfen `int`, `float`, `char`, `bool` sein
 - Array-Felder werden im Struct-Rumpf als `typ name[N]` deklariert
-- Verschachtelte Structs **werden unterstuetzt** — `struct Outer { Point tl; }`,
-  Zugriff ueber `o.tl.x`. Selbstbezuegliche Structs (`struct Node { Node next; }`)
+- Verschachtelte Structs **werden unterstützt** — `struct Outer { Point tl; }`,
+  Zugriff über `o.tl.x`. Selbstbezügliche Structs (`struct Node { Node next; }`)
   hingegen nicht, da sie Zeiger voraussetzen.
 - Funktionszeiger-Felder ab 1.4.2 (per typedef definierte Typen) —
-  `cmds[i].handler(args)` laeuft ueber `OP_CALL_INDIRECT`.
+  `cmds[i].handler(args)` läuft über `OP_CALL_INDIRECT`.
 - Keine 2D-Array-Felder. Keine Unions. Keine Bitfelder. Keine Zeigertypen.
 
 ---
@@ -2345,7 +2345,7 @@ Uebergabe als Wert samt Rueckgabe beschrieben.
 
 `typedef` erzeugt einen Typ-Alias. Nutzbar mit einfachen Typen und mit Structs.
 
-### Alias fuer einfache Typen
+### Alias für einfache Typen
 
 ```c
 typedef int   pin_t;
@@ -2357,9 +2357,9 @@ celsius_t temp = 23.5;
 millisec_t timeout = 1000;
 ```
 
-### Alias fuer ein benanntes Struct
+### Alias für ein benanntes Struct
 
-Erlaubt die Verwendung des Typnamens ohne das Schluesselwort `struct`:
+Erlaubt die Verwendung des Typnamens ohne das Schlüsselwort `struct`:
 
 ```c
 struct Vec2 { float x; float y; };
@@ -2369,7 +2369,7 @@ Vec2 v;          // kein 'struct' davor noetig
 v.x = 1.0;
 ```
 
-### typedef fuer ein anonymes Struct
+### typedef für ein anonymes Struct
 
 Struct definieren und in einer Deklaration benennen:
 
@@ -2395,7 +2395,7 @@ counter_t n = 0;
 
 ### typedef innerhalb von Funktionen
 
-`typedef` darf im Rumpf einer Funktion stehen. Der Alias gilt fuer den Rest
+`typedef` darf im Rumpf einer Funktion stehen. Der Alias gilt für den Rest
 der Funktion.
 
 ```c
@@ -2426,28 +2426,28 @@ void process() {
 | Funktion                             | Beschreibung                          |
 |--------------------------------------|---------------------------------------|
 | `pinMode(int pin, int mode)`         | Pin-Modus setzen (1=INPUT, 3=OUTPUT, 5=INPUT_PULLUP, 9=INPUT_PULLDOWN) |
-| `pinMode(int pin, 256 + flags)`      | **Nur Pad-Flags (ESP32)**: der Pin behaelt seine Funktion (UART-TX, PWM, GPIO), nur die elektrischen Flags aendern sich. `flags`: 1 = Open-Drain, 2 = Pull-up, 4 = Pull-down, addiert; der Wert ist der vollstaendige Satz, `256` schaltet also alle drei ab. Fuer einen Halbduplex-Bus: `h = serialBegin(rx, tx, baud, 3, 64); pinMode(tx, 257);` macht den UART-TX Open-Drain (RX und TX an einer Leitung mit einem externen Pull-up; RX liest dann auch die eigenen Bytes). `serialClose` stellt das TX-Pad wieder her. Auf einem UART-Pin **nicht** `pinMode(pin, 0x13)` (Arduino OUTPUT_OPEN_DRAIN) benutzen: das holt den Pin als GPIO zurueck und loest den UART. |
+| `pinMode(int pin, 256 + flags)`      | **Nur Pad-Flags (ESP32)**: der Pin behält seine Funktion (UART-TX, PWM, GPIO), nur die elektrischen Flags ändern sich. `flags`: 1 = Open-Drain, 2 = Pull-up, 4 = Pull-down, addiert; der Wert ist der vollständige Satz, `256` schaltet also alle drei ab. Für einen Halbduplex-Bus: `h = serialBegin(rx, tx, baud, 3, 64); pinMode(tx, 257);` macht den UART-TX Open-Drain (RX und TX an einer Leitung mit einem externen Pull-up; RX liest dann auch die eigenen Bytes). `serialClose` stellt das TX-Pad wieder her. Auf einem UART-Pin **nicht** `pinMode(pin, 0x13)` (Arduino OUTPUT_OPEN_DRAIN) benutzen: das holt den Pin als GPIO zurück und löst den UART. |
 | `digitalWrite(int pin, int value)`   | HIGH(1) oder LOW(0) schreiben         |
 | `int digitalRead(int pin)`           | Pin-Zustand lesen                     |
 | `int analogRead(int pin)`            | Analogwert lesen (0–4095)             |
 | `analogWrite(int pin, int value)`    | PWM-Wert schreiben                    |
 | `gpioInit(int pin, int mode)`        | Pin von Tasmota freigeben + pinMode   |
-| `int pinFree(int pin)`               | Weiche Pruefung: liefert 1, wenn der Pin frei nutzbar ist (nicht von der laufenden Tasmota-Konfiguration belegt/gesperrt), sonst 0. Haelt das Programm **nicht** an — so kann ein Skript `pinMode`/`owSetPin` usw. an einem konfigurierbaren Pin absichern, statt bei veralteter Konfiguration abzustuerzen. |
+| `int pinFree(int pin)`               | Weiche Prüfung: liefert 1, wenn der Pin frei nutzbar ist (nicht von der laufenden Tasmota-Konfiguration belegt/gesperrt), sonst 0. Hält das Programm **nicht** an — so kann ein Skript `pinMode`/`owSetPin` usw. an einem konfigurierbaren Pin absichern, statt bei veralteter Konfiguration abzustürzen. |
 
 ### Schneller GPIO-Multiplexer (`fastMux`)
 
 Eine IRAM-Hardware-Timer-ISR, die einen Scan-Puffer aus Pin-Mustern direkt in die
 GPIO-Set/Clear-Register (Pins 0–31) schreibt — jitterfreies LED-Matrix- / 7-Segment-
 / Charlieplex-Multiplexing, weit ruhiger als das Schalten der Pins aus der VM-Schleife.
-Portiert vom Scripter `ESP32_FAST_MUX`. **Per `USE_TINYC_FAST_MUX` aktiviert, standardmaessig
+Portiert vom Scripter `ESP32_FAST_MUX`. **Per `USE_TINYC_FAST_MUX` aktiviert, standardmäßig
 aus, nur Dual-Core-Xtensa** (klassischer ESP32 oder ESP32-S3; RISC-V C-Serie und ESP8266
 ausgeschlossen → der Aufruf liefert `-1`).
 
 | Aufruf | Beschreibung |
 |--------|--------------|
-| `int fastMux(0, period_us, buf, len)` | **Start**: die `len` in `buf[]` aufgelisteten GPIOs als Ausgaenge konfigurieren und die Scan-ISR alle `period_us` Mikrosekunden laufen lassen (1-MHz-Timer-Basis). Liefert 0 bei Erfolg, -1 wenn nicht unterstuetzt / nicht gebaut. |
+| `int fastMux(0, period_us, buf, len)` | **Start**: die `len` in `buf[]` aufgelisteten GPIOs als Ausgänge konfigurieren und die Scan-ISR alle `period_us` Mikrosekunden laufen lassen (1-MHz-Timer-Basis). Liefert 0 bei Erfolg, -1 wenn nicht unterstützt / nicht gebaut. |
 | `int fastMux(1, 0, buf, 0)`           | Timer + ISR **stoppen**. |
-| `int fastMux(2, 0, buf, len)`         | Scan-Sequenz **laden** (`buf[]`, `len` Schritte), die die ISR durchlaeuft, um die konfigurierten Pins zu setzen/loeschen. |
+| `int fastMux(2, 0, buf, len)`         | Scan-Sequenz **laden** (`buf[]`, `len` Schritte), die die ISR durchläuft, um die konfigurierten Pins zu setzen/löschen. |
 | `int fastMux(3, 0, buf, 0)`           | Aktuelle Scan-Position **lesen**. |
 
 Den Scan-Puffer-Aufbau zeigen `examples/fast_mux.tc` und `examples/clock_7seg.tc`
@@ -2455,7 +2455,7 @@ Den Scan-Puffer-Aufbau zeigen `examples/fast_mux.tc` und `examples/clock_7seg.tc
 
 ### DMX-Ausgabe
 
-DMX-512-Universum ueber einen GPIO ausgeben (nutzt das RMT-Peripheral). Kanaele
+DMX-512-Universum über einen GPIO ausgeben (nutzt das RMT-Peripheral). Kanäle
 sind 1-basiert, Werte `0..255`.
 
 | Funktion | Beschreibung |
@@ -2474,12 +2474,12 @@ sind 1-basiert, Werte `0..255`.
 
 ### Software-Timer
 
-4 unabhaengige Countdown-Timer (IDs 0-3) basierend auf `millis()`. Timer laufen unabhaengig von Callbacks — setzen Sie einen Timer in `main()` oder einem beliebigen Callback, pruefen Sie ihn in `EveryLoop()`.
+4 unabhängige Countdown-Timer (IDs 0-3) basierend auf `millis()`. Timer laufen unabhängig von Callbacks — setzen Sie einen Timer in `main()` oder einem beliebigen Callback, prüfen Sie ihn in `EveryLoop()`.
 
 | Funktion                              | Beschreibung                                              |
 |---------------------------------------|-----------------------------------------------------------|
 | `timerStart(int id, int ms)`          | Timer `id` (0-3) mit `ms` Millisekunden Timeout starten  |
-| `int timerDone(int id)`               | Gibt 1 zurueck wenn Timer abgelaufen (oder nie gestartet), 0 wenn laufend |
+| `int timerDone(int id)`               | Gibt 1 zurück wenn Timer abgelaufen (oder nie gestartet), 0 wenn laufend |
 | `timerStop(int id)`                   | Timer abbrechen                                           |
 | `int timerRemaining(int id)`          | Verbleibende Millisekunden (0 wenn abgelaufen/gestoppt)   |
 
@@ -2507,20 +2507,20 @@ void EveryLoop() {
 
 ### Seriell
 
-Es koennen bis zu 3 serielle Ports gleichzeitig geoeffnet sein. `serialBegin()` gibt einen **Handle** (0–2) zurueck, der an alle anderen seriellen Funktionen uebergeben werden muss. Bei Fehler wird -1 zurueckgegeben.
+Es können bis zu 3 serielle Ports gleichzeitig geöffnet sein. `serialBegin()` gibt einen **Handle** (0–2) zurück, der an alle anderen seriellen Funktionen übergeben werden muss. Bei Fehler wird -1 zurückgegeben.
 
 | Funktion                                          | Beschreibung                                              |
 |---------------------------------------------------|-----------------------------------------------------------|
-| `int serialBegin(int rx, int tx, int baud, int config, int bufsize)` | Seriellen Port oeffnen, gibt Handle (0–2) oder -1 bei Fehler |
+| `int serialBegin(int rx, int tx, int baud, int config, int bufsize)` | Seriellen Port öffnen, gibt Handle (0–2) oder -1 bei Fehler |
 | `serialPrint(int h, "literal")`                   | Zeichenkette auf Port `h` ausgeben                        |
 | `serialPrintInt(int h, int value)`                | Ganzzahl auf Port `h` ausgeben                            |
 | `serialPrintFloat(int h, float value)`            | Gleitkommazahl auf Port `h` ausgeben                      |
 | `serialPrintln(int h, "literal")`                 | Zeichenkette + Zeilenumbruch auf Port `h`                 |
-| `int serialRead(int h)`                           | Byte von Port `h` lesen (-1 wenn keines verfuegbar)       |
-| `int serialAvailable(int h)`                      | Verfuegbare Bytes auf Port `h`                            |
-| `serialClose(int h)`                              | Port `h` schliessen                                       |
+| `int serialRead(int h)`                           | Byte von Port `h` lesen (-1 wenn keines verfügbar)       |
+| `int serialAvailable(int h)`                      | Verfügbare Bytes auf Port `h`                            |
+| `serialClose(int h)`                              | Port `h` schließen                                       |
 | `serialWriteByte(int h, int b)`                   | Einzelnes Byte an Port `h` senden                         |
-| `serialWrite(int h, char str[])`                  | Char-Array an Port `h` senden (binaer-sicher)             |
+| `serialWrite(int h, char str[])`                  | Char-Array an Port `h` senden (binär-sicher)             |
 | `serialWriteBytes(int h, char buf[], int len)`    | `len` Bytes aus Buffer an Port `h` senden                 |
 | `int serialReadArray(int h, arr[], int len)`      | Bis zu `len` Bytes am Stück nach `arr` — **ein Systemaufruf für den ganzen Block**. `arr` darf `int[]` (ein Byte je Slot) oder `byte[]` (gepackt) sein. Liefert die Anzahl, 0 wenn nichts da ist; wartet nie |
 
@@ -2535,11 +2535,11 @@ Es koennen bis zu 3 serielle Ports gleichzeitig geoeffnet sein. `serialBegin()` 
 
 
 **`serialBegin` Parameter:**
-- `rx` — GPIO-Pin fuer Empfang (-1 zum Deaktivieren, z.B. nur-TX Geraete)
-- `tx` — GPIO-Pin fuer Senden (-1 zum Deaktivieren, z.B. nur-RX Geraete)
+- `rx` — GPIO-Pin für Empfang (-1 zum Deaktivieren, z.B. nur-TX Geräte)
+- `tx` — GPIO-Pin für Senden (-1 zum Deaktivieren, z.B. nur-RX Geräte)
 - `baud` — Baudrate (z.B. 9600, 115200)
 - `config` — Serielles Frame-Format (siehe Tabelle), Standard 3 = 8N1
-- `bufsize` — Empfangspuffer-Groesse in Bytes (64–2048)
+- `bufsize` — Empfangspuffer-Größe in Bytes (64–2048)
 
 **Serielle Konfigurations-Werte:**
 
@@ -2582,16 +2582,16 @@ void EverySecond() {
 
 | Funktion                          | Beschreibung                                               |
 |-----------------------------------|------------------------------------------------------------|
-| `owSetPin(int pin)`               | GPIO-Pin fuer nativen 1-Wire-Bus setzen                    |
-| `int owReset()`                   | Reset-Puls senden, 1 bei Praesenz-Erkennung                |
+| `owSetPin(int pin)`               | GPIO-Pin für nativen 1-Wire-Bus setzen                    |
+| `int owReset()`                   | Reset-Puls senden, 1 bei Präsenz-Erkennung                |
 | `owWrite(int byte)`               | Ein Byte auf den Bus schreiben                             |
 | `int owRead()`                    | Ein Byte vom Bus lesen                                     |
 | `owWriteBit(int bit)`             | Ein einzelnes Bit schreiben (0 oder 1)                     |
 | `int owReadBit()`                 | Ein einzelnes Bit lesen                                    |
-| `owSearchReset()`                 | ROM-Suchstatus zuruecksetzen                               |
-| `int owSearch(char rom[])`        | Naechstes Geraet finden, 8-Byte-ROM in `rom[]` speichern, 1 bei Erfolg |
+| `owSearchReset()`                 | ROM-Suchstatus zurücksetzen                               |
+| `int owSearch(char rom[])`        | Nächstes Gerät finden, 8-Byte-ROM in `rom[]` speichern, 1 bei Erfolg |
 
-> Die nativen 1-Wire-Funktionen verwenden hardware-getimtes Bit-Banging in C — keine externe Bibliothek noetig. Ein 4,7 kΩ Pull-up-Widerstand auf der Datenleitung ist erforderlich. Fuer lange Busse oder stoeranfaellige Umgebungen kann eine DS2480B Seriell-zu-1-Wire-Bruecke verwendet werden (siehe `examples/onewire.tc`).
+> Die nativen 1-Wire-Funktionen verwenden hardware-getimtes Bit-Banging in C — keine externe Bibliothek nötig. Ein 4,7 kΩ Pull-up-Widerstand auf der Datenleitung ist erforderlich. Für lange Busse oder störanfällige Umgebungen kann eine DS2480B Seriell-zu-1-Wire-Brücke verwendet werden (siehe `examples/onewire.tc`).
 
 ### Mathematik
 
@@ -2601,32 +2601,32 @@ void EverySecond() {
 | `int min(int a, int b)`                             | Minimum zweier Werte             |
 | `int max(int a, int b)`                             | Maximum zweier Werte             |
 | `int map(int val, int fLo, int fHi, int tLo, int tHi)` | Wert von einem Bereich auf einen anderen abbilden |
-| `int random(int min, int max)`                      | Zufaellige Ganzzahl im Bereich   |
+| `int random(int min, int max)`                      | Zufällige Ganzzahl im Bereich   |
 | `float sqrt(float x)`                               | Quadratwurzel                    |
-| `float sin(float x)`                                | Sinus (Bogenmass)                |
-| `float cos(float x)`                                | Kosinus (Bogenmass)              |
+| `float sin(float x)`                                | Sinus (Bogenmaß)                |
+| `float cos(float x)`                                | Kosinus (Bogenmaß)              |
 | `float exp(float x)`                                | Exponentialfunktion (e^x)        |
 | `float log(float x)`                                | Natürlicher Logarithmus (ln x)  |
 | `float pow(float basis, float exp)`                  | Potenz (basis^exp)               |
-| `float acos(float x)`                               | Arkuskosinus (Bogenmass)         |
+| `float acos(float x)`                               | Arkuskosinus (Bogenmaß)         |
 | `float intBitsToFloat(int bits)`                     | Int als IEEE 754 Float interpretieren |
 | `int floor(float x)`                                | Ganzzahlanteil (Richtung −∞)     |
 | `int ceil(float x)`                                 | Ganzzahlanteil + 1 (Richtung +∞) |
-| `int round(float x)`                                | Auf naechste Ganzzahl runden     |
+| `int round(float x)`                                | Auf nächste Ganzzahl runden     |
 
 ### Zeichenketten
 
 | Funktion                             | Beschreibung                         |
 |--------------------------------------|--------------------------------------|
-| `int strlen(char arr[])`             | Zeichenkettenlaenge (ohne Null)      |
+| `int strlen(char arr[])`             | Zeichenkettenlänge (ohne Null)      |
 | `strcpy(char dst[], char src[])`     | Zeichenkette kopieren                |
 | `strcpy(char dst[], "literal")`      | Literal in Array kopieren            |
 | `strcat(char dst[], char src[])`     | Zeichenkette verketten               |
 | `strcat(char dst[], "literal")`      | Literal verketten                    |
-| `int strcmp(char a[], char b[])`     | Vergleich: gibt -1, 0 oder 1 zurueck |
+| `int strcmp(char a[], char b[])`     | Vergleich: gibt -1, 0 oder 1 zurück |
 | `printString(char arr[])`            | Zeichenkette ausgeben                |
 
-**Zeichenketten-Operatoren:** `char[]`-Variablen unterstuetzen auch `=`, `+=` und `+` fuer Zeichenkettenzuweisung und -verkettung — siehe Abschnitt [Zeichenketten](#zeichenketten).
+**Zeichenketten-Operatoren:** `char[]`-Variablen unterstützen auch `=`, `+=` und `+` für Zeichenkettenzuweisung und -verkettung — siehe Abschnitt [Zeichenketten](#zeichenketten).
 
 ### sprintf — Formatierte Zeichenketten
 
@@ -2634,13 +2634,13 @@ Einen oder mehrere Werte in einem einzigen Aufruf in ein char-Array formatieren.
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `int sprintf(char dst[], "fmt", val, ...)` | Wert(e) in dst formatieren (ueberschreibt). Typ automatisch erkannt. |
-| `int sprintfAppend(char dst[], "fmt", val, ...)` | Wert(e) formatieren, an Ende von dst anfuegen. Typ automatisch erkannt. |
+| `int sprintf(char dst[], "fmt", val, ...)` | Wert(e) in dst formatieren (überschreibt). Typ automatisch erkannt. |
+| `int sprintfAppend(char dst[], "fmt", val, ...)` | Wert(e) formatieren, an Ende von dst anfügen. Typ automatisch erkannt. |
 
 > **Alte Varianten:** `sprintfInt`, `sprintfFloat`, `sprintfStr`, `sprintfAppendInt`, `sprintfAppendFloat`, `sprintfAppendStr` funktionieren weiterhin.
 
 **Format-Spezifikatoren:** `%d` `%i` `%x` (int), `%f` `%.Nf` `%e` `%g` (float), `%s` (Zeichenkette).
-Alle Funktionen geben die Gesamtlaenge der Zeichenkette zurueck.
+Alle Funktionen geben die Gesamtlänge der Zeichenkette zurück.
 
 ```c
 char buf[128];
@@ -2664,36 +2664,36 @@ Dateien auf dem ESP32-Dateisystem (LittleFS) lesen und schreiben. In der Browser
 
 | Funktion                                   | Beschreibung                                          |
 |--------------------------------------------|-------------------------------------------------------|
-| `int fileOpen("path", mode)`               | Datei oeffnen, gibt Handle (0–3) oder -1 bei Fehler zurueck |
-| `int fileClose(handle)`                    | Datei-Handle schliessen, gibt 0 oder -1 zurueck      |
-| `int fileRead(handle, char buf[], max)`    | Bis zu max Bytes in buf lesen, gibt Anzahl zurueck    |
-| `int fileWrite(handle, char buf[], len)`   | len Bytes aus buf schreiben, gibt Anzahl zurueck      |
-| `int fileReadBin(handle, int arr[], count)`  | Bis zu `count` int32-Elemente als 4-Byte-Little-Endian lesen; liefert die tatsaechlich gelesenen Elemente (oder -1 bei falschen Argumenten). Funktioniert fuer `int[]` und `float[]`, da beide im Speicher int32 sind. **Bei einem `byte[]` werden stattdessen ROHE Bytes gelesen** (ein Dateibyte je Element), `count` ist dann eine Byte-Anzahl |
-| `int fileWriteBin(handle, int arr[], count)` | `count` int32-Elemente als 4-Byte-Little-Endian schreiben; liefert die tatsaechlich geschriebenen Elemente (oder -1 bei falschen Argumenten). Gleiche Doppelbedeutung wie `fileReadBin` — praktisch fuer Diagramm-Historie und aehnliche Formate mit fester Satzlaenge. Bei einem `byte[]` ebenfalls rohe Bytes |
-| `int fileRename(von, nach)`                | Datei umbenennen/verschieben. `0` = ok, `-1` = Fehler. Schlaegt fehl (und aendert nichts), wenn die Quelle fehlt, das **Ziel schon existiert** (wird nie stillschweigend ueberschrieben — ein Tippfehler im Zielnamen darf keine Daten vernichten) oder Quelle und Ziel auf verschiedenen Dateisystemen liegen (`/ffs/` vs. `/sdfs/` — `rename` kann nicht dazwischen kopieren). Beide Pfade muessen feste Zeichenketten sein (der Uebersetzer lehnt `char[]`-Puffer ab); fuer einen errechneten Zielnamen die Datei mit `fileOpen`/`fileRead`/`fileWrite` kopieren. Praktisch fuer „schon erledigt"-Vermerke: eine Eingabedatei nach `<name>.done` umbenennen, dann ist ihr blosses Vorhandensein die Markierung — ohne zusaetzliche Zustandsdatei. |
-| `int fileExists("path")`                   | Pruefen ob Datei existiert: 1=ja, 0=nein             |
-| `int fileDelete("path")`                   | Datei loeschen, gibt 0=ok, -1=Fehler zurueck         |
-| `int fileSize("path")`                     | Dateigroesse in Bytes, -1 bei Fehler                  |
-| `int fileSeek(handle, offset, whence)`     | Zur Position springen. Gibt 1=ok, 0=Fehler zurueck   |
+| `int fileOpen("path", mode)`               | Datei öffnen, gibt Handle (0–3) oder -1 bei Fehler zurück |
+| `int fileClose(handle)`                    | Datei-Handle schließen, gibt 0 oder -1 zurück      |
+| `int fileRead(handle, char buf[], max)`    | Bis zu max Bytes in buf lesen, gibt Anzahl zurück    |
+| `int fileWrite(handle, char buf[], len)`   | len Bytes aus buf schreiben, gibt Anzahl zurück      |
+| `int fileReadBin(handle, int arr[], count)`  | Bis zu `count` int32-Elemente als 4-Byte-Little-Endian lesen; liefert die tatsächlich gelesenen Elemente (oder -1 bei falschen Argumenten). Funktioniert für `int[]` und `float[]`, da beide im Speicher int32 sind. **Bei einem `byte[]` werden stattdessen ROHE Bytes gelesen** (ein Dateibyte je Element), `count` ist dann eine Byte-Anzahl |
+| `int fileWriteBin(handle, int arr[], count)` | `count` int32-Elemente als 4-Byte-Little-Endian schreiben; liefert die tatsächlich geschriebenen Elemente (oder -1 bei falschen Argumenten). Gleiche Doppelbedeutung wie `fileReadBin` — praktisch für Diagramm-Historie und ähnliche Formate mit fester Satzlänge. Bei einem `byte[]` ebenfalls rohe Bytes |
+| `int fileRename(von, nach)`                | Datei umbenennen/verschieben. `0` = ok, `-1` = Fehler. Schlägt fehl (und ändert nichts), wenn die Quelle fehlt, das **Ziel schon existiert** (wird nie stillschweigend überschrieben — ein Tippfehler im Zielnamen darf keine Daten vernichten) oder Quelle und Ziel auf verschiedenen Dateisystemen liegen (`/ffs/` vs. `/sdfs/` — `rename` kann nicht dazwischen kopieren). Beide Pfade müssen feste Zeichenketten sein (der Übersetzer lehnt `char[]`-Puffer ab); für einen errechneten Zielnamen die Datei mit `fileOpen`/`fileRead`/`fileWrite` kopieren. Praktisch für „schon erledigt"-Vermerke: eine Eingabedatei nach `<name>.done` umbenennen, dann ist ihr bloßes Vorhandensein die Markierung — ohne zusätzliche Zustandsdatei. |
+| `int fileExists("path")`                   | Prüfen ob Datei existiert: 1=ja, 0=nein             |
+| `int fileDelete("path")`                   | Datei löschen, gibt 0=ok, -1=Fehler zurück         |
+| `int fileSize("path")`                     | Dateigröße in Bytes, -1 bei Fehler                  |
+| `int fileSeek(handle, offset, whence)`     | Zur Position springen. Gibt 1=ok, 0=Fehler zurück   |
 | `int fileTell(handle)`                     | Aktuelle Position in Datei, -1 bei Fehler             |
-| `int fsInfo(int sel)`                      | Dateisystem-Info: sel=0 → Gesamtgroesse KB, sel=1 → frei KB |
-| `int fileOpenDir("path")`                  | Verzeichnis zum Auflisten oeffnen, gibt Handle oder -1 zurueck |
-| `int fileReadDir(handle, char name[])`     | Naechsten Dateinamen in name lesen. Gibt 1=Eintrag, 0=Ende zurueck |
+| `int fsInfo(int sel)`                      | Dateisystem-Info: sel=0 → Gesamtgröße KB, sel=1 → frei KB |
+| `int fileOpenDir("path")`                  | Verzeichnis zum Auflisten öffnen, gibt Handle oder -1 zurück |
+| `int fileReadDir(handle, char name[])`     | Nächsten Dateinamen in name lesen. Gibt 1=Eintrag, 0=Ende zurück |
 
-**Dateimodi:** `0` = Lesen, `1` = Schreiben (Erstellen/Abschneiden), `2` = Anfuegen
+**Dateimodi:** `0` = Lesen, `1` = Schreiben (Erstellen/Abschneiden), `2` = Anfügen
 
 **Seek-Modus (whence):** `0` = SEEK_SET (vom Anfang), `1` = SEEK_CUR (von aktueller Position), `2` = SEEK_END (vom Ende)
 
 **Hinweise:**
 - Dateipfade können Zeichenketten-Literale oder char[]-Variablen sein (z.B. `"/data.txt"`)
-- **Dateisystem-Auswahl** (Scripter-kompatibel): Standard ist SD-Karte (`ufsp`). Praefix `/ffs/` fuer Flash, `/sdfs/` fuer SD-Karte explizit: `fileOpen("/ffs/config.txt", 0)` oeffnet von Flash, `fileOpen("/data.txt", 0)` oeffnet von SD-Karte
+- **Dateisystem-Auswahl** (Scripter-kompatibel): Standard ist SD-Karte (`ufsp`). Präfix `/ffs/` für Flash, `/sdfs/` für SD-Karte explizit: `fileOpen("/ffs/config.txt", 0)` öffnet von Flash, `fileOpen("/data.txt", 0)` öffnet von SD-Karte
 - **USB-Stick**: mit dem USB-Host-Treiber (`USE_USB_HOST_MSC`, siehe `docs/USB_HOST_DE.md`) ist ein eingehängter FAT-Stick über das Präfix `/usb/` erreichbar: `fileOpen("/usb/log.csv", 2)`. Ohne eingehängten Stick liefert `fileOpen` -1. `rename` kann nicht zwischen `/ffs/`, `/sdfs/` und `/usb/` verschieben.
 - **Nur Literale**: `fileSize`, `fileMkdir`, `fileRmdir` und `fileRename` nehmen feste Zeichenketten, keine `char[]`-Puffer (Übersetzerfehler). Eine Datei mit errechnetem Namen misst man, indem man sie öffnet, `fileSeek(h, 0, 2)` und `fileTell(h)` aufruft; einen Ordner mit errechnetem Namen legt `tasmCmd("UfsMkdir /usb/ordner/unter")` an (samt Elternordnern, Präfixe wie oben).
 - `webSendFile("/seite.html")` nimmt einen Pfad **ohne** Präfix und sucht zuerst auf der SD-Karte, dann im Flash.
-- Maximal 4 gleichzeitig geoeffnete Dateien (ESP32), 8 im Browser
-- Puffer-Argumente (`buf`) muessen `char`-Arrays sein, keine Zeichenketten-Literale
-- `fileRead` gibt die tatsaechlich gelesene Byteanzahl zurueck (kann weniger als `max` sein)
-- Schliessen Sie Dateien immer, wenn Sie fertig sind, um Handles freizugeben
+- Maximal 4 gleichzeitig geöffnete Dateien (ESP32), 8 im Browser
+- Puffer-Argumente (`buf`) müssen `char`-Arrays sein, keine Zeichenketten-Literale
+- `fileRead` gibt die tatsächlich gelesene Byteanzahl zurück (kann weniger als `max` sein)
+- Schließen Sie Dateien immer, wenn Sie fertig sind, um Handles freizugeben
 
 ```c
 // Beispiel: Schreiben und zuruecklesen
@@ -2726,8 +2726,8 @@ if (dir >= 0) {
 ```
 
 **Hinweise zur Verzeichnisauflistung:**
-- `fileOpenDir` belegt einen Datei-Handle-Slot (gleicher Pool wie `fileOpen`), mit `fileClose` schliessen
-- `fileReadDir` gibt nur Dateinamen zurueck (kein Pfad-Praefix), ueberspringt Unterverzeichnisse
+- `fileOpenDir` belegt einen Datei-Handle-Slot (gleicher Pool wie `fileOpen`), mit `fileClose` schließen
+- `fileReadDir` gibt nur Dateinamen zurück (kein Pfad-Präfix), überspringt Unterverzeichnisse
 - Pfad-Argument kann ein String-Literal oder eine char-Array-Variable sein
 
 ### Erweiterte Dateioperationen
@@ -2736,18 +2736,18 @@ Dateisystemverwaltung, strukturierte Array-Ein-/Ausgabe und Logdatei-Rotation.
 
 | Funktion | Beschreibung |
 |----------|--------------|
-| `int fileFormat()` | LittleFS-Dateisystem formatieren (loescht alle Daten). Gibt 0=ok zurueck |
-| `int fileMkdir("pfad")` | Verzeichnis erstellen. Gibt 1=ok, 0=Fehler zurueck |
-| `int fileRmdir("pfad")` | Verzeichnis entfernen. Gibt 1=ok, 0=Fehler zurueck |
-| `int fileReadArray(float arr[], handle [, count])` | Tab/Komma-getrennte **Float**-Werte in Array lesen (gestreamt, beliebige Groesse). `count` begrenzt die Anzahl (Standard: Array-Kapazitaet, stoppt bei EOF). Gibt gelesene Elemente zurueck |
-| `fileWriteArray(float arr[], handle, count)` | `count` **Float**-Werte als Tab-getrennten Text (Standard 2 Nachkommastellen) + Zeilenumbruch schreiben. `count` explizit (wie `fileWriteBin`), damit kleine globale Arrays die richtige Laenge schreiben |
-| `fileWriteArray(float arr[], handle, count, append)` | append=1 haelt die Zeile offen (Tab am Ende), um mehrere Arrays in einer Zeile abzulegen |
+| `int fileFormat()` | LittleFS-Dateisystem formatieren (löscht alle Daten). Gibt 0=ok zurück |
+| `int fileMkdir("pfad")` | Verzeichnis erstellen. Gibt 1=ok, 0=Fehler zurück |
+| `int fileRmdir("pfad")` | Verzeichnis entfernen. Gibt 1=ok, 0=Fehler zurück |
+| `int fileReadArray(float arr[], handle [, count])` | Tab/Komma-getrennte **Float**-Werte in Array lesen (gestreamt, beliebige Größe). `count` begrenzt die Anzahl (Standard: Array-Kapazität, stoppt bei EOF). Gibt gelesene Elemente zurück |
+| `fileWriteArray(float arr[], handle, count)` | `count` **Float**-Werte als Tab-getrennten Text (Standard 2 Nachkommastellen) + Zeilenumbruch schreiben. `count` explizit (wie `fileWriteBin`), damit kleine globale Arrays die richtige Länge schreiben |
+| `fileWriteArray(float arr[], handle, count, append)` | append=1 hält die Zeile offen (Tab am Ende), um mehrere Arrays in einer Zeile abzulegen |
 | `fileWriteArray(float arr[], handle, count, append, decimals)` | `decimals` = max. Nachkommastellen pro Wert, nachgestellte Nullen entfernt (0–7). Kleiner = kleinere Datei |
-| `int fileLog("datei", char str[], limit)` | String + Zeilenumbruch an Datei anhaengen. Erste Zeile entfernen wenn Datei `limit` Bytes ueberschreitet. Gibt Dateigroesse zurueck |
-| `int fileDownload("datei", char url[])` | URL-Inhalt in Datei herunterladen. Gibt HTTP-Statuscode zurueck (200=ok), -4 wenn 5 min lang kein Byte kam (Datei dann unvollstaendig). Kompatibel mit Scripters `frw()` |
-| `int fileGetStr(char dst[], handle, "delim", index, endChar)` | Datei von Anfang nach N-tem Vorkommen des Trennzeichens durchsuchen, String bis endChar extrahieren. Gibt Stringlaenge zurueck. Kompatibel mit Scripters `fcs()` |
+| `int fileLog("datei", char str[], limit)` | String + Zeilenumbruch an Datei anhängen. Erste Zeile entfernen wenn Datei `limit` Bytes überschreitet. Gibt Dateigröße zurück |
+| `int fileDownload("datei", char url[])` | URL-Inhalt in Datei herunterladen. Gibt HTTP-Statuscode zurück (200=ok), -4 wenn 5 min lang kein Byte kam (Datei dann unvollständig). Kompatibel mit Scripters `frw()` |
+| `int fileGetStr(char dst[], handle, "delim", index, endChar)` | Datei von Anfang nach N-tem Vorkommen des Trennzeichens durchsuchen, String bis endChar extrahieren. Gibt Stringlänge zurück. Kompatibel mit Scripters `fcs()` |
 
-**fileReadArray / fileWriteArray Format:** Werte werden als menschenlesbarer **Float**-Text durch TAB-Zeichen getrennt gespeichert, ein Array pro Zeile — kompatibel mit Scripters `fra()`/`fwa()`. Die Datei ist eine editierbare `.csv`/`.tab`. `count` wird explizit angegeben (wie `fileWriteBin`/`fileReadBin`), da globale TinyC-Arrays (≤64 Elemente) ihre deklarierte Groesse nicht mitfuehren — die echte Elementanzahl uebergeben, damit kleine Arrays die richtige Laenge lesen/schreiben. Das optionale Argument `decimals` (Standard 2) begrenzt die Nachkommastellen pro Wert (nachgestellte Nullen werden entfernt, wie Scripters Zahlenpraezision) und haelt die Datei kompakt — wichtig bei grossen Arrays, da kleine/gebrochene Werte sonst lange Zeichenketten erzeugen koennen (z. B. `0.0001234567`). Das Lesen erfolgt wertweise (gestreamt), daher funktionieren auch grosse Arrays (z. B. ein 1441-Slot-Chart-Puffer) ohne Zeilenlaengen-Limit. Es gibt keine Integer-Variante (fuer kompakte Binaerspeicherung `fileWriteBin`/`fileReadBin` verwenden).
+**fileReadArray / fileWriteArray Format:** Werte werden als menschenlesbarer **Float**-Text durch TAB-Zeichen getrennt gespeichert, ein Array pro Zeile — kompatibel mit Scripters `fra()`/`fwa()`. Die Datei ist eine editierbare `.csv`/`.tab`. `count` wird explizit angegeben (wie `fileWriteBin`/`fileReadBin`), da globale TinyC-Arrays (≤64 Elemente) ihre deklarierte Größe nicht mitführen — die echte Elementanzahl übergeben, damit kleine Arrays die richtige Länge lesen/schreiben. Das optionale Argument `decimals` (Standard 2) begrenzt die Nachkommastellen pro Wert (nachgestellte Nullen werden entfernt, wie Scripters Zahlenpräzision) und hält die Datei kompakt — wichtig bei großen Arrays, da kleine/gebrochene Werte sonst lange Zeichenketten erzeugen können (z. B. `0.0001234567`). Das Lesen erfolgt wertweise (gestreamt), daher funktionieren auch große Arrays (z. B. ein 1441-Slot-Chart-Puffer) ohne Zeilenlängen-Limit. Es gibt keine Integer-Variante (für kompakte Binärspeicherung `fileWriteBin`/`fileReadBin` verwenden).
 
 ```c
 // Beispiel: Float-Array-Daten speichern und laden (menschenlesbar)
@@ -2793,20 +2793,20 @@ fileClose(f);
 
 ### Datei-Datenextraktion (IoT-Zeitreihen)
 
-Einen Zeitbereich aus Tab-getrennten CSV-Datendateien in Float-Arrays extrahieren fuer die Analyse. Entwickelt fuer IoT-Datensammler die Sensorwerte in regelmaessigen Intervallen protokollieren.
+Einen Zeitbereich aus Tab-getrennten CSV-Datendateien in Float-Arrays extrahieren für die Analyse. Entwickelt für IoT-Datensammler die Sensorwerte in regelmäßigen Intervallen protokollieren.
 
-**Dateiformat:** Erste Spalte ist ein Zeitstempel (ISO oder deutsches Format), gefolgt von Tab-getrennten Float-Werten. Erste Zeile kann eine Kopfzeile sein (wird automatisch uebersprungen).
+**Dateiformat:** Erste Spalte ist ein Zeitstempel (ISO oder deutsches Format), gefolgt von Tab-getrennten Float-Werten. Erste Zeile kann eine Kopfzeile sein (wird automatisch übersprungen).
 
 | Funktion | Beschreibung |
 |----------|--------------|
-| `int fileExtract(handle, char from[], char to[], col_offs, accum, int arr1[], ...)` | Zeilen extrahieren wo `from <= Zeitstempel <= to`. Sucht immer vom Dateianfang. Gibt Zeilenanzahl zurueck |
-| `int fileExtractFast(handle, char from[], char to[], col_offs, accum, int arr1[], ...)` | Wie oben, merkt sich Dateiposition fuer effiziente sequenzielle Zeitbereichsabfragen |
-| `int fileRange(handle, char min[], char max[])` | Datei durchgehen (Kopfzeile wird automatisch uebersprungen) und den **ersten** und **letzten** Zeitstempel in die char-Arrays `min` / `max` schreiben. Liefert die Gesamtzahl der Zeilen. Damit laesst sich die Spanne eines Protokolls ermitteln, bevor man ein `from`/`to`-Fenster fuer `fileExtract` waehlt. |
+| `int fileExtract(handle, char from[], char to[], col_offs, accum, int arr1[], ...)` | Zeilen extrahieren wo `from <= Zeitstempel <= to`. Sucht immer vom Dateianfang. Gibt Zeilenanzahl zurück |
+| `int fileExtractFast(handle, char from[], char to[], col_offs, accum, int arr1[], ...)` | Wie oben, merkt sich Dateiposition für effiziente sequenzielle Zeitbereichsabfragen |
+| `int fileRange(handle, char min[], char max[])` | Datei durchgehen (Kopfzeile wird automatisch übersprungen) und den **ersten** und **letzten** Zeitstempel in die char-Arrays `min` / `max` schreiben. Liefert die Gesamtzahl der Zeilen. Damit lässt sich die Spanne eines Protokolls ermitteln, bevor man ein `from`/`to`-Fenster für `fileExtract` wählt. |
 
 **Parameter:**
 - `handle` — offener Datei-Handle (von `fileOpen`)
 - `from`, `to` — Zeitbereich als char[] (ISO `2024-01-15T12:00:00` oder Deutsch `15.1.24 12:00`)
-- `col_offs` — so viele Datenspalten ueberspringen bevor Arrays gefuellt werden (0 = ab erster Datenspalte)
+- `col_offs` — so viele Datenspalten überspringen bevor Arrays gefüllt werden (0 = ab erster Datenspalte)
 - `accum` — 0: Werte speichern, 1: zu bestehenden Array-Werten addieren (zum Kombinieren mehrerer Extraktionen)
 - `arr1, arr2, ...` — variable Anzahl Int-Arrays, eines pro zu extrahierender Spalte (max. 16). Werte werden als IEEE 754 Float-Bitmuster gespeichert — Float-Variablen oder Casts zum Lesen verwenden
 
@@ -2842,17 +2842,17 @@ fileClose(f);
 
 ### Zeit- / Zeitstempel-Funktionen
 
-Zeitstempel-Konvertierung und -Arithmetik. Unterstuetzt ISO-Webformat (`2024-01-15T12:30:45`) und deutsches Gebietsformat (`15.1.24 12:30`). Kompatibel mit Scripters `tstamp`, `cts`, `tso`, `tsn`, `s2t`.
+Zeitstempel-Konvertierung und -Arithmetik. Unterstützt ISO-Webformat (`2024-01-15T12:30:45`) und deutsches Gebietsformat (`15.1.24 12:30`). Kompatibel mit Scripters `tstamp`, `cts`, `tso`, `tsn`, `s2t`.
 
 | Funktion | Beschreibung |
 |----------|--------------|
-| `int timeStamp(char buf[])` | Aktuellen Tasmota-Zeitstempel in buf schreiben. Gibt 0 zurueck |
-| `int timeConvert(char buf[], flg)` | Zeitstempel-Format in-place konvertieren. 0=Deutsch→Web, 1=Web→Deutsch. Gibt 0 zurueck |
-| `int timeOffset(char buf[], days)` | `days` Tage zum Zeitstempel in buf addieren (in-place). Gibt 0 zurueck |
-| `int timeOffset(char buf[], days, zeroFlag)` | Mit `zeroFlag`=1: zusaetzlich Uhrzeit auf Null setzen (HH:MM:SS→00:00:00) |
-| `int timeToSecs(char buf[])` | Zeitstempel-String in Epochensekunden umwandeln. Gibt Sekunden zurueck |
-| `int utcSecs()` | Aktuelle **UTC**-Unix-Epoche (echtes UTC, anders als `timeToSecs(timeStamp())` = lokal-als-UTC). Fuer Request-Signierung / API-Stamps |
-| `int secsToTime(char buf[], secs)` | Epochensekunden in ISO-Zeitstempel-String in buf umwandeln, **in UTC** (Geraet und IDE-Simulator; `timeToSecs` liest einen Zeitstempel ebenfalls als UTC). Gibt 0 zurueck |
+| `int timeStamp(char buf[])` | Aktuellen Tasmota-Zeitstempel in buf schreiben. Gibt 0 zurück |
+| `int timeConvert(char buf[], flg)` | Zeitstempel-Format in-place konvertieren. 0=Deutsch→Web, 1=Web→Deutsch. Gibt 0 zurück |
+| `int timeOffset(char buf[], days)` | `days` Tage zum Zeitstempel in buf addieren (in-place). Gibt 0 zurück |
+| `int timeOffset(char buf[], days, zeroFlag)` | Mit `zeroFlag`=1: zusätzlich Uhrzeit auf Null setzen (HH:MM:SS→00:00:00) |
+| `int timeToSecs(char buf[])` | Zeitstempel-String in Epochensekunden umwandeln. Gibt Sekunden zurück |
+| `int utcSecs()` | Aktuelle **UTC**-Unix-Epoche (echtes UTC, anders als `timeToSecs(timeStamp())` = lokal-als-UTC). Für Request-Signierung / API-Stamps |
+| `int secsToTime(char buf[], secs)` | Epochensekunden in ISO-Zeitstempel-String in buf umwandeln, **in UTC** (Gerät und IDE-Simulator; `timeToSecs` liest einen Zeitstempel ebenfalls als UTC). Gibt 0 zurück |
 
 **Format-Erkennung:** `timeConvert` und `timeOffset` erkennen das Eingabeformat automatisch (ISO wenn `T` enthalten, sonst Deutsch) und konvertieren entsprechend.
 
@@ -2888,20 +2888,20 @@ secsToTime(ts, secs);        // zurueck zu Zeitstempel-String
 
 ### Tasmota-Befehl
 
-Einen beliebigen Tasmota-Konsolenbefehl ausfuehren und die JSON-Antwort erfassen.
+Einen beliebigen Tasmota-Konsolenbefehl ausführen und die JSON-Antwort erfassen.
 
 | Funktion                                     | Beschreibung                                          |
 |----------------------------------------------|-------------------------------------------------------|
-| `int tasmCmd("command", char response[])`    | Befehl ausfuehren, Antwort speichern, Laenge zurueckgeben |
-| `int tasmCmd(char cmd[], char response[])`   | Befehl ausfuehren (char-Array), Antwort speichern |
-| `tasmDefer(char cmd[])` | Einen Tasmota-Befehl zur **verzoegerten** Ausfuehrung einreihen (laeuft im 50-ms-Takt, waehrend die VM angehalten ist, der VM-Mutex also frei ist). Fuer Befehle, die nicht innerhalb eines Callbacks laufen duerfen — z. B. blockierende wie `SendMail` oder alles, was die VM erneut betreten koennte. Ohne Rueckmeldung (fire and forget). ⚠️ Es gibt nur EINEN Warteplatz fuer ALLE Slots: solange ein Befehl wartet (bis zum naechsten 50-ms-Takt), wird jedes weitere `tasmDefer` verworfen (INFO-Logzeile `deferred command dropped`). Nicht mehrmals kurz hintereinander aufrufen; vormerken und selbst hoechstens einen Befehl je Sekunde absetzen. |
+| `int tasmCmd("command", char response[])`    | Befehl ausführen, Antwort speichern, Länge zurückgeben |
+| `int tasmCmd(char cmd[], char response[])`   | Befehl ausführen (char-Array), Antwort speichern |
+| `tasmDefer(char cmd[])` | Einen Tasmota-Befehl zur **verzögerten** Ausführung einreihen (läuft im 50-ms-Takt, während die VM angehalten ist, der VM-Mutex also frei ist). Für Befehle, die nicht innerhalb eines Callbacks laufen dürfen — z. B. blockierende wie `SendMail` oder alles, was die VM erneut betreten könnte. Ohne Rückmeldung (fire and forget). ⚠️ Es gibt nur EINEN Warteplatz für ALLE Slots: solange ein Befehl wartet (bis zum nächsten 50-ms-Takt), wird jedes weitere `tasmDefer` verworfen (INFO-Logzeile `deferred command dropped`). Nicht mehrmals kurz hintereinander aufrufen; vormerken und selbst höchstens einen Befehl je Sekunde absetzen. |
 
 **Hinweise:**
 - Befehl kann ein String-Literal oder ein char[]-Array sein
-- Der Antwortpuffer sollte ein `char`-Array sein (empfohlene Groesse: 256)
-- Gibt die Laenge der Antwortzeichenkette zurueck, oder -1 bei Fehler
-- In der Browser-IDE wird eine simulierte Scheinantwort zurueckgegeben
-- Auf dem ESP32 werden echte Tasmota-Befehle ausgefuehrt und die JSON-Antwort erfasst
+- Der Antwortpuffer sollte ein `char`-Array sein (empfohlene Größe: 256)
+- Gibt die Länge der Antwortzeichenkette zurück, oder -1 bei Fehler
+- In der Browser-IDE wird eine simulierte Scheinantwort zurückgegeben
+- Auf dem ESP32 werden echte Tasmota-Befehle ausgeführt und die JSON-Antwort erfasst
 
 ```c
 char resp[256];
@@ -2913,15 +2913,15 @@ if (len > 0) {
 
 ### Sensor-JSON-Parsing
 
-Einen beliebigen Tasmota-Sensorwert ueber seinen JSON-Pfad auslesen. Pfadsegmente werden durch `#` getrennt (gleiche Konvention wie Tasmota Scripter).
+Einen beliebigen Tasmota-Sensorwert über seinen JSON-Pfad auslesen. Pfadsegmente werden durch `#` getrennt (gleiche Konvention wie Tasmota Scripter).
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `float sensorGet("Sensor#Key")` | Sensorwert lesen, gibt float zurueck |
+| `float sensorGet("Sensor#Key")` | Sensorwert lesen, gibt float zurück |
 | `float sensorGetNaN("Sensor#Key")` | Gleiche Abfrage, liefert aber NaN statt 0, wenn der Wert fehlt (ABI 33) |
 | `int isNan(float x)` | 1, wenn `x` NaN ist, sonst 0 (ABI 33) |
 
-Die Funktion loest intern eine Sensor-Statusabfrage aus und navigiert durch den JSON-Baum. Unterstuetzt bis zu 3 Verschachtelungsebenen.
+Die Funktion löst intern eine Sensor-Statusabfrage aus und navigiert durch den JSON-Baum. Unterstützt bis zu 3 Verschachtelungsebenen.
 
 ```c
 // BME280-Sensor lesen
@@ -2946,18 +2946,18 @@ if (isNan(kwh)) { return; }       // fehlt -> naechsten Takt wieder versuchen
 ```
 
 **Hinweise:**
-- Der Pfad muss ein Zeichenketten-Literal sein (wird zur Kompilierzeit aufgeloest)
-- Gibt 0.0 zurueck, wenn der Sensor oder Schluessel nicht gefunden wird. ⚠️ Ebenso, wenn der Slot, dem der Wert gehoert, in dem Moment beschaeftigt ist (sein `JsonCall` wird uebersprungen, `sensorGet` wartet nie): eine echte 0 und ein fehlender Wert sind nicht zu unterscheiden. Wo das zaehlt (Zaehler, Tagesbilanzen), `sensorGetNaN` nehmen
-- Gibt einen Float zurueck — weisen Sie ihn einer `float`-Variable zu
+- Der Pfad muss ein Zeichenketten-Literal sein (wird zur Kompilierzeit aufgelöst)
+- Gibt 0.0 zurück, wenn der Sensor oder Schlüssel nicht gefunden wird. ⚠️ Ebenso, wenn der Slot, dem der Wert gehört, in dem Moment beschäftigt ist (sein `JsonCall` wird übersprungen, `sensorGet` wartet nie): eine echte 0 und ein fehlender Wert sind nicht zu unterscheiden. Wo das zählt (Zähler, Tagesbilanzen), `sensorGetNaN` nehmen
+- Gibt einen Float zurück — weisen Sie ihn einer `float`-Variable zu
 - In der Browser-IDE werden Temperature=22.5, Humidity=55.0, Pressure=1013.25 simuliert
 
 ### Lokalisierte Zeichenketten
 
-Lokalisierte Anzeigetexte von Tasmota zur Laufzeit abrufen. Die Texte entsprechen der Spracheinstellung der Firmware (z.B. `en_GB.h`, `de_DE.h`). Fuer Web-UI-Beschriftungen verwenden; JSON-Schluessel bleiben auf Englisch.
+Lokalisierte Anzeigetexte von Tasmota zur Laufzeit abrufen. Die Texte entsprechen der Spracheinstellung der Firmware (z.B. `en_GB.h`, `de_DE.h`). Für Web-UI-Beschriftungen verwenden; JSON-Schlüssel bleiben auf Englisch.
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `int LGetString(int index, char dst[])` | Lokalisierten Text nach `dst` kopieren, gibt Laenge zurueck (0 bei ungueltigem Index) |
+| `int LGetString(int index, char dst[])` | Lokalisierten Text nach `dst` kopieren, gibt Länge zurück (0 bei ungültigem Index) |
 
 **Index-Tabelle:**
 
@@ -2978,7 +2978,7 @@ Lokalisierte Anzeigetexte von Tasmota zur Laufzeit abrufen. Die Texte entspreche
 | 12 | D_ENERGY_YESTERDAY | Energy Yesterday | Energie Gestern |
 | 13 | D_ENERGY_TOTAL | Energy Total | Energie Gesamt |
 | 14 | D_FREQUENCY | Frequency | Frequenz |
-| 15 | D_ILLUMINANCE | Illuminance | Beleuchtungsstaerke |
+| 15 | D_ILLUMINANCE | Illuminance | Beleuchtungsstärke |
 | 16 | D_DISTANCE | Distance | Entfernung |
 | 17 | D_MOISTURE | Moisture | Feuchtigkeit |
 | 18 | D_LIGHT | Light | Licht |
@@ -3015,39 +3015,41 @@ Daten direkt an Tasmota's Telemetrie- und Websysteme aus Callback-Funktionen sen
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `void responseAppend(char buf[])` | Zeichenkette an MQTT-JSON-Telemetrie anfuegen (`ResponseAppend_P`) |
-| `void responseAppend("literal")` | Zeichenketten-Literal an JSON anfuegen (kein Puffer noetig) |
+| `void responseAppend(char buf[])` | Zeichenkette an MQTT-JSON-Telemetrie anfügen (`ResponseAppend_P`) |
+| `void responseAppend("literal")` | Zeichenketten-Literal an JSON anfügen (kein Puffer nötig) |
 | `void webSend(char buf[])` | Zeichenkette an Webseiten-HTML senden (`WSContentSend`) |
-| `void webSend("literal")` | Zeichenketten-Literal an Webseite senden (kein Puffer noetig) |
+| `void webSend("literal")` | Zeichenketten-Literal an Webseite senden (kein Puffer nötig) |
 | `void webFlush()` | Web-Inhaltspuffer zum Client leeren (`WSContentFlush`) |
 | `void addLog(char buf[])` | Nachricht ins Tasmota-Log schreiben (`AddLog` auf INFO-Ebene) |
 | `void addLog("literal")` | Zeichenketten-Literal ins Tasmota-Log schreiben |
+| `void addLogLevel(int level, char buf[])` | Mit bestimmter Stufe ins Tasmota-Log schreiben (1=ERROR, 2=INFO, 3=DEBUG, 4=DEBUG_MORE) |
+| `void addLogLevel(int level, "literal")` | Zeichenketten-Literal mit bestimmter Stufe ins Tasmota-Log schreiben |
 | `webSendJsonArray(float arr[], int count)` | Float-Array als JSON-Integer-Array ausgeben |
 
 **Hinweise:**
 - `addLog`, `webSend` und `responseAppend` akzeptieren sowohl ein char-Array als auch ein Zeichenketten-Literal
 - Zeichenketten-Literal-Varianten sind effizienter — keine Kopie durch einen Puffer, direkt aus dem Konstantenpool gesendet
-- Verwenden Sie `responseAppend()` innerhalb von `JsonCall()` — fuegt an das MQTT-Telemetrie-JSON an
-- Verwenden Sie `webSend()` innerhalb von `WebPage()` fuer einmaligen Seiteninhalt (Diagramme, Skripte, benutzerdefiniertes HTML)
-- Verwenden Sie `webSend()` innerhalb von `WebCall()` fuer Sensor-aehnliche Zeilen, die periodisch aktualisiert werden
-- Verwenden Sie das Format `{s}Beschriftung{m}Wert{e}` in `webSend()` fuer Sensor-aehnliche Tabellenzeilen
-- Rufen Sie `webFlush()` periodisch auf, wenn Sie grosse HTML-Seiten erstellen, um den Chunked-Transfer-Puffer zu leeren (500 Bytes)
-- Beginnen Sie JSON mit Komma: `",\"Key\":value"` um korrekt an die Telemetrie anzufuegen
+- Verwenden Sie `responseAppend()` innerhalb von `JsonCall()` — fügt an das MQTT-Telemetrie-JSON an
+- Verwenden Sie `webSend()` innerhalb von `WebPage()` für einmaligen Seiteninhalt (Diagramme, Skripte, benutzerdefiniertes HTML)
+- Verwenden Sie `webSend()` innerhalb von `WebCall()` für Sensor-ähnliche Zeilen, die periodisch aktualisiert werden
+- Verwenden Sie das Format `{s}Beschriftung{m}Wert{e}` in `webSend()` für Sensor-ähnliche Tabellenzeilen
+- Rufen Sie `webFlush()` periodisch auf, wenn Sie große HTML-Seiten erstellen, um den Chunked-Transfer-Puffer zu leeren (500 Bytes)
+- Beginnen Sie JSON mit Komma: `",\"Key\":value"` um korrekt an die Telemetrie anzufügen
 - In der Browser-IDE werden beide zur Ausgabekonsole geleitet; `webFlush()` ist eine Leeroperation
 - Callback-Instruktionslimit: 200.000 (ESP32), 20.000 (ESP8266)
-- Siehe [Callback-Funktionen](#callback-funktionen) fuer vollstaendige Beispiele
+- Siehe [Callback-Funktionen](#callback-funktionen) für vollständige Beispiele
 
 ### HTTP-Anfragen
 
-HTTP GET/POST-Anfragen an externe APIs stellen. URLs koennen Zeichenketten-Literale oder dynamisch in char-Arrays erstellt sein. Anfragen sind blockierend mit einem 5-Sekunden-Timeout.
+HTTP GET/POST-Anfragen an externe APIs stellen. URLs können Zeichenketten-Literale oder dynamisch in char-Arrays erstellt sein. Anfragen sind blockierend mit einem 5-Sekunden-Timeout.
 
-> **⚠ Wiederholte/blockierende Netzwerkaufrufe aus einem `spawnTask`-Worker ausfuehren — nicht aus `EverySecond`/`Every50ms`/Befehls-Callbacks.**
-> `httpGet`/`httpPost`/`sendMail` blockieren fuer die gesamte Anfrage (Verbindung + Uebertragung — bis zu mehreren Sekunden bei einem langsamen oder **toten** Host). Auf dem **Main-Loop-Task** (der `EverySecond`, `Every50ms` und Befehls-Callbacks ausfuehrt) haelt die Firmware den VM-Mutex des Slots die ganze Zeit, was alle anderen Slots und die Tasmota-Weboberflaeche blockiert, bis der Aufruf zurueckkehrt. Er wird dort **bewusst** gehalten: gibt man den Mutex auf dem Main-Loop frei und nimmt ihn neu, kann ein konkurrierender Task den Main-Loop dauerhaft verkeilen — Web/LwIP tot, nur ein Spannungsreset hilft (die `4f947fb8d`-Regression). Fuer periodisches Polling die Anfrage daher in einem **Worker-Task** ausfuehren, wo der Mutex um die blockierende E/A herum **freigegeben** wird → kein Stall *und* kein Wedge. Der Worker schreibt Ergebnisse in Globals (oder ein `shareSet*`), die deine Callbacks lesen.
+> **⚠ Wiederholte/blockierende Netzwerkaufrufe aus einem `spawnTask`-Worker ausführen — nicht aus `EverySecond`/`Every50ms`/Befehls-Callbacks.**
+> `httpGet`/`httpPost`/`sendMail` blockieren für die gesamte Anfrage (Verbindung + Übertragung — bis zu mehreren Sekunden bei einem langsamen oder **toten** Host). Auf dem **Main-Loop-Task** (der `EverySecond`, `Every50ms` und Befehls-Callbacks ausführt) hält die Firmware den VM-Mutex des Slots die ganze Zeit, was alle anderen Slots und die Tasmota-Weboberfläche blockiert, bis der Aufruf zurückkehrt. Er wird dort **bewusst** gehalten: gibt man den Mutex auf dem Main-Loop frei und nimmt ihn neu, kann ein konkurrierender Task den Main-Loop dauerhaft verkeilen — Web/LwIP tot, nur ein Spannungsreset hilft (die `4f947fb8d`-Regression). Für periodisches Polling die Anfrage daher in einem **Worker-Task** ausführen, wo der Mutex um die blockierende E/A herum **freigegeben** wird → kein Stall *und* kein Wedge. Der Worker schreibt Ergebnisse in Globals (oder ein `shareSet*`), die deine Callbacks lesen.
 >
 > ```c
 > char url[96]; char resp[256]; float temp = 0;
 >
-> void poller() {                         // laeuft in seinem EIGENEN FreeRTOS-Task
+> void poller() {                         // läuft in seinem EIGENEN FreeRTOS-Task
 >     while (taskRunning("poller")) {
 >         strcpy(url, "http://192.168.1.100/cm?cmnd=Status%208");
 >         if (httpGet(url, resp) > 0) {
@@ -3056,20 +3058,20 @@ HTTP GET/POST-Anfragen an externe APIs stellen. URLs koennen Zeichenketten-Liter
 >         delay(5000);                     // alle 5 s pollen, ABSEITS des Main-Loops
 >     }
 > }
-> int main() { spawnTask("poller", 8); return 0; }   // 8 KB Stack fuer reines HTTP, 10–16 fuer TLS
+> int main() { spawnTask("poller", 8); return 0; }   // 8 KB Stack für reines HTTP, 10–16 für TLS
 > ```
-> Ein einmaliger Abruf in `main()` (das bereits in seinem eigenen Task laeuft) ist in Ordnung — es ist der *wiederholte* Main-Loop-Callback-Fall, der blockiert.
+> Ein einmaliger Abruf in `main()` (das bereits in seinem eigenen Task läuft) ist in Ordnung — es ist der *wiederholte* Main-Loop-Callback-Fall, der blockiert.
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `int httpGet(char url[], char response[])` | HTTP GET, gibt Antwortlaenge oder negativen Fehler zurueck |
-| `int httpPost(char url[], char data[], char response[])` | HTTP POST, gibt Antwortlaenge oder negativen Fehler zurueck |
-| `void httpHeader(char name[], char value[])` | Benutzerdefinierten Header fuer die naechste Anfrage setzen |
-| `int jsonStr(char json[], "pfad", char out[])` | JSON parsen, String-Wert am `#`-Pfad nach `out` schreiben; gibt Laenge zurueck (`-1` wenn nicht vorhanden) |
+| `int httpGet(char url[], char response[])` | HTTP GET, gibt Antwortlänge oder negativen Fehler zurück |
+| `int httpPost(char url[], char data[], char response[])` | HTTP POST, gibt Antwortlänge oder negativen Fehler zurück |
+| `void httpHeader(char name[], char value[])` | Benutzerdefinierten Header für die nächste Anfrage setzen |
+| `int jsonStr(char json[], "pfad", char out[])` | JSON parsen, String-Wert am `#`-Pfad nach `out` schreiben; gibt Länge zurück (`-1` wenn nicht vorhanden) |
 | `float jsonNum(char json[], "pfad")` | JSON parsen, numerischen Wert am `#`-Pfad (in eine **float**-Variable zuweisen — siehe Hinweis) |
 | `int webParse(char source[], "delim", int index, char result[])` | Nicht-JSON Antworttext parsen (siehe unten) |
 
-**Rueckgabewerte:** `> 0` = Laenge des Antwortkoerpers, `0` = leere Antwort, negativ = HTTP-Fehlercode (z.B. -404).
+**Rückgabewerte:** `> 0` = Länge des Antwortkörpers, `0` = leere Antwort, negativ = HTTP-Fehlercode (z.B. -404).
 
 **Beispiel — Daikin-Klimaanlage Sensorabfrage:**
 ```c
@@ -3093,7 +3095,7 @@ void main() {
 }
 ```
 
-**Beispiel — Tasmota-Befehl an ein anderes Geraet** (hier in `EverySecond` zur Kuerze; fuer *periodisches* Polling das Worker-Muster oben verwenden, damit die Anfrage abseits des Main-Loops laeuft):
+**Beispiel — Tasmota-Befehl an ein anderes Gerät** (hier in `EverySecond` zur Kürze; für *periodisches* Polling das Worker-Muster oben verwenden, damit die Anfrage abseits des Main-Loops läuft):
 ```c
 char url[128];
 char response[512];
@@ -3132,9 +3134,9 @@ void main() {
 Entspricht Scripters `gwr()`. Extrahiert Daten aus Klartext-HTTP-Antworten (Key=Value, CSV, zeilenbasierte Formate).
 
 **Zwei Modi:**
-- **index > 0** — `source` an `delim` aufteilen, das N-te Segment zurueckgeben (1-basiert). Gibt Laenge zurueck.
-- **index < 0** — Muster `delim=wert` finden, Wert extrahieren (stoppt bei `,`, `:` oder NUL). Gibt Laenge zurueck.
-- **index == 0** — Keine Aktion, gibt 0 zurueck.
+- **index > 0** — `source` an `delim` aufteilen, das N-te Segment zurückgeben (1-basiert). Gibt Länge zurück.
+- **index < 0** — Muster `delim=wert` finden, Wert extrahieren (stoppt bei `,`, `:` oder NUL). Gibt Länge zurück.
+- **index == 0** — Keine Aktion, gibt 0 zurück.
 
 **Beispiel — Daikin-Klimaanlage mit webParse:**
 ```c
@@ -3162,12 +3164,12 @@ void main() {
 
 **jsonNum() / jsonStr() — JSON-Web-Antworten parsen**
 
-Fuer JSON (statt key=value-Text) den eingebauten Parser nutzen — das ist Tasmotas `JsonParser`, du musst also nicht selbst mit `strFind`/`strToken` parsen. Der Pfad ist `#`-getrennt fuer verschachtelte Objekte, dieselbe Syntax wie `sensorGet()` (z.B. `"StatusSNS#ENERGY#Power"`); fuer einen flachen Schluessel einfach den Namen (`"soc"`). Das Quell-JSON wird bis ~640 Bytes geparst.
+Für JSON (statt key=value-Text) den eingebauten Parser nutzen — das ist Tasmotas `JsonParser`, du musst also nicht selbst mit `strFind`/`strToken` parsen. Der Pfad ist `#`-getrennt für verschachtelte Objekte, dieselbe Syntax wie `sensorGet()` (z.B. `"StatusSNS#ENERGY#Power"`); für einen flachen Schlüssel einfach den Namen (`"soc"`). Das Quell-JSON wird bis ~640 Bytes geparst.
 
-- `jsonStr(json, "pfad", out)` — schreibt den Wert als String nach `out`, gibt die Laenge zurueck (`-1` wenn der Schluessel fehlt). Zahlen kommen als Text (`"35"` → `atoi`), Booleans als `"true"`/`"false"`.
-- `jsonNum(json, "pfad")` — gibt den Wert als **float** zurueck.
+- `jsonStr(json, "pfad", out)` — schreibt den Wert als String nach `out`, gibt die Länge zurück (`-1` wenn der Schlüssel fehlt). Zahlen kommen als Text (`"35"` → `atoi`), Booleans als `"true"`/`"false"`.
+- `jsonNum(json, "pfad")` — gibt den Wert als **float** zurück.
 
-> ⚠️ `jsonNum` gibt die rohen float-**Bits** zurueck, wenn du es einer `int`-Variable zuweist. In eine `float`-Variable lesen, oder `jsonStr` + `atoi`/`atof` verwenden, wenn du eine Ganzzahl willst.
+> ⚠️ `jsonNum` gibt die rohen float-**Bits** zurück, wenn du es einer `int`-Variable zuweist. In eine `float`-Variable lesen, oder `jsonStr` + `atoi`/`atof` verwenden, wenn du eine Ganzzahl willst.
 
 **Beispiel — EV-Ladezustand von einem lokalen JSON-Endpunkt lesen:**
 ```c
@@ -3191,37 +3193,37 @@ void main() {
 
 ### FTP-Client: Dateien auf dem NAS
 
-Dateien auf einem FTP-Server schreiben, lesen, auflisten und verwalten: das FRITZ!NAS, eine Synology, jeder Rechner im LAN mit FTP-Dienst. Seit 1.6.68 (V32). Entstanden aus der Frage, ob ein ESP32 seine „Datenbank" auf dem Fritzbox-Speicher fuehren kann: der Medienserver der Box ist DLNA und nur lesend, zum SCHREIBEN bietet sie SMB und FTP, und einen brauchbaren SMB-Client gibt es fuer den ESP32 nicht — also FTP. (Tasmotas `USE_FTP` ist nur ein Server und hilft hier nicht; dies ist ein eigener kleiner Client.)
+Dateien auf einem FTP-Server schreiben, lesen, auflisten und verwalten: das FRITZ!NAS, eine Synology, jeder Rechner im LAN mit FTP-Dienst. Seit 1.6.68 (V32). Entstanden aus der Frage, ob ein ESP32 seine „Datenbank" auf dem Fritzbox-Speicher führen kann: der Medienserver der Box ist DLNA und nur lesend, zum SCHREIBEN bietet sie SMB und FTP, und einen brauchbaren SMB-Client gibt es für den ESP32 nicht — also FTP. (Tasmotas `USE_FTP` ist nur ein Server und hilft hier nicht; dies ist ein eigener kleiner Client.)
 
-**Eine Sitzung je Geraet.** `ftpOpen()` meldet an und haelt die Steuerverbindung; alle weiteren Aufrufe arbeiten darauf. Hat der Server die Verbindung inzwischen abgebaut (die Fritzbox tut das nach einigen Minuten Ruhe), meldet sich der naechste Aufruf still neu an — ein Logger, der alle fuenf Minuten anhaengt, merkt davon nichts.
+**Eine Sitzung je Gerät.** `ftpOpen()` meldet an und hält die Steuerverbindung; alle weiteren Aufrufe arbeiten darauf. Hat der Server die Verbindung inzwischen abgebaut (die Fritzbox tut das nach einigen Minuten Ruhe), meldet sich der nächste Aufruf still neu an — ein Logger, der alle fünf Minuten anhängt, merkt davon nichts.
 
 | Funktion | Beschreibung |
 |----------|-------------|
 | `int ftpOpen(host, user, pw)` | Anmelden. `host` ist IP oder Name, auf Wunsch mit Port (`"192.168.178.1:2121"`). Gibt 0 oder einen negativen Fehler |
 | `void ftpClose()` | Abmelden (QUIT) und die Sitzung freigeben |
-| `int ftpPut(remote, local, int mode)` | Die Datei `local` (z. B. `"/log.csv"`, SD-Karte; `/ffs/…` fuer Flash) nach `remote`. `mode` 0 = ersetzen (STOR), 1 = **anhaengen** (APPE). Gibt gesendete Bytes |
-| `int ftpPutStr(remote, char data[], int mode)` | Dasselbe mit dem Inhalt eines `char[]`/`byte[]`-Puffers — fuer „die neuen Zeilen anhaengen", ohne sie erst lokal zu schreiben |
-| `int ftpGet(remote, local)` | Datei vom Server nach `local` holen. Gibt empfangene Bytes; bei Fehler bleibt keine halbe Datei zurueck |
-| `int ftpGetStr(remote, char buf[])` | Datei in einen Puffer holen, mit NUL abgeschlossen. Gibt die im Puffer abgelegten Bytes; ist die Datei groesser, wird sie abgeschnitten und das Log sagt es |
-| `int ftpList(dir, char buf[])` | Namen im Verzeichnis, einer je Zeile (`\n`), nach `buf`. Gibt die Zahl der Eintraege. ⚠️ Was in der Zeile steht, bestimmt der Server: die Fritzbox liefert **volle Pfade** (`/FRITZ/mediabox/tctest/ftp.cfg`), andere nur den Namen. Ein leeres Verzeichnis ergibt 0 (die Box meldet dafuer „550 No files found", was der Client abfaengt); ein fehlendes Verzeichnis `-6` |
-| `int ftpSize(remote)` | Groesse einer Datei auf dem Server in Bytes |
-| `int ftpDelete(remote)` | Datei loeschen. 0 = ok |
+| `int ftpPut(remote, local, int mode)` | Die Datei `local` (z. B. `"/log.csv"`, SD-Karte; `/ffs/…` für Flash) nach `remote`. `mode` 0 = ersetzen (STOR), 1 = **anhängen** (APPE). Gibt gesendete Bytes |
+| `int ftpPutStr(remote, char data[], int mode)` | Dasselbe mit dem Inhalt eines `char[]`/`byte[]`-Puffers — für „die neuen Zeilen anhängen", ohne sie erst lokal zu schreiben |
+| `int ftpGet(remote, local)` | Datei vom Server nach `local` holen. Gibt empfangene Bytes; bei Fehler bleibt keine halbe Datei zurück |
+| `int ftpGetStr(remote, char buf[])` | Datei in einen Puffer holen, mit NUL abgeschlossen. Gibt die im Puffer abgelegten Bytes; ist die Datei größer, wird sie abgeschnitten und das Log sagt es |
+| `int ftpList(dir, char buf[])` | Namen im Verzeichnis, einer je Zeile (`\n`), nach `buf`. Gibt die Zahl der Einträge. ⚠️ Was in der Zeile steht, bestimmt der Server: die Fritzbox liefert **volle Pfade** (`/FRITZ/mediabox/tctest/ftp.cfg`), andere nur den Namen. Ein leeres Verzeichnis ergibt 0 (die Box meldet dafür „550 No files found", was der Client abfängt); ein fehlendes Verzeichnis `-6` |
+| `int ftpSize(remote)` | Größe einer Datei auf dem Server in Bytes |
+| `int ftpDelete(remote)` | Datei löschen. 0 = ok |
 | `int ftpMkdir(dir)` | Verzeichnis anlegen. 0 = ok |
 | `int ftpRename(von, nach)` | Umbenennen oder verschieben. 0 = ok |
 
-Alle Zeichenketten duerfen Literale oder `char[]` sein. `remote` ist der Pfad auf dem Server, beim FRITZ!NAS mit dem Datentraeger vorn: der **interne Speicher** der Box ist `/FRITZ/mediabox/…` (die Wurzel `/FRITZ/` selbst ist nicht beschreibbar, 553), ein USB-Stick heisst wie sein Datentraeger; `ftpList("/", buf)` zeigt die Namen, ebenso `fritz.box` unter FRITZ!NAS oder `curl --user … ftp://192.168.178.1/ --list-only`. Der Benutzer braucht unter *System → FRITZ!Box-Benutzer* den „Zugang zu NAS-Inhalten" mit Schreibrecht, und der FTP-Zugang muss unter *Heimnetz → Speicher (NAS)* eingeschaltet sein.
+Alle Zeichenketten dürfen Literale oder `char[]` sein. `remote` ist der Pfad auf dem Server, beim FRITZ!NAS mit dem Datenträger vorn: der **interne Speicher** der Box ist `/FRITZ/mediabox/…` (die Wurzel `/FRITZ/` selbst ist nicht beschreibbar, 553), ein USB-Stick heißt wie sein Datenträger; `ftpList("/", buf)` zeigt die Namen, ebenso `fritz.box` unter FRITZ!NAS oder `curl --user … ftp://192.168.178.1/ --list-only`. Der Benutzer braucht unter *System → FRITZ!Box-Benutzer* den „Zugang zu NAS-Inhalten" mit Schreibrecht, und der FTP-Zugang muss unter *Heimnetz → Speicher (NAS)* eingeschaltet sein.
 
-⚠️ **Lieber die IP als `fritz.box`:** die Box antwortet auf den Namen auch mit IPv6, und ein ESP32 mit IPv6 nimmt die gern — ueber IPv6 verweigert der FTP-Server der Box PASV („425 Can't open passive connection", 22.09.2026 gesehen). Der Client faellt dann auf EPSV zurueck und kommt durch, aber die IP ist der kuerzere Weg; bei Weblog 4 steht im Log, wohin der Name aufgeloest wurde.
+⚠️ **Lieber die IP als `fritz.box`:** die Box antwortet auf den Namen auch mit IPv6, und ein ESP32 mit IPv6 nimmt die gern — über IPv6 verweigert der FTP-Server der Box PASV („425 Can't open passive connection", 22.09.2026 gesehen). Der Client fällt dann auf EPSV zurück und kommt durch, aber die IP ist der kürzere Weg; bei Weblog 4 steht im Log, wohin der Name aufgelöst wurde.
 
-**Rueckgabe:** `>= 0` Bytes bzw. Eintraege bzw. 0 = ok. `-1` keine Verbindung oder kein Willkommen, `-2` kein Netz, `-3` Anmeldung abgewiesen, `-4` PASV und EPSV abgewiesen, `-5` Datenverbindung scheitert, `-6` Befehl abgewiesen (Pfad falsch, keine Rechte, Datei fehlt), `-7` Uebertragung nicht bestaetigt, `-8` lokale Datei fehlt oder nicht schreibbar, `-9` gerufen, waehrend ein Worker aktiv ist, `-10` keine Sitzung (`ftpOpen` fehlt). Jeder Fehler steht mit der Serverantwort im Tasmota-Log (`TCC: ftp …`).
+**Rückgabe:** `>= 0` Bytes bzw. Einträge bzw. 0 = ok. `-1` keine Verbindung oder kein Willkommen, `-2` kein Netz, `-3` Anmeldung abgewiesen, `-4` PASV und EPSV abgewiesen, `-5` Datenverbindung scheitert, `-6` Befehl abgewiesen (Pfad falsch, keine Rechte, Datei fehlt), `-7` Übertragung nicht bestätigt, `-8` lokale Datei fehlt oder nicht schreibbar, `-9` gerufen, während ein Worker aktiv ist, `-10` keine Sitzung (`ftpOpen` fehlt). Jeder Fehler steht mit der Serverantwort im Tasmota-Log (`TCC: ftp …`).
 
-**Blockierend, wie `httpPost`:** jede Uebertragung dauert, und ein toter Server kostet die Verbindungszeit (`tcpConnectTimeout`, Vorgabe 2 s) plus bis zu 5 s je Antwort. Darum aus `main()` oder `TaskLoop()` rufen — beide laufen auf dem VM-Task, dort wird der Mutex waehrend der Uebertragung freigegeben, `EverySecond` und die Weboberflaeche laufen weiter. Aus `EverySecond` (Main-Loop) liefe die Uebertragung mit GEHALTENEM Mutex und froere derweil alle Slots und die Weboberflaeche ein — also nicht; ist auf dem Slot ein Worker aktiv, wird der Aufruf dort abgewiesen (`-9`). ⚠️ **Kein `spawnTask`-Worker fuer den Zeilenpuffer:** auf dem ESP32 hat ein Worker seine eigene VM und sieht Heap-Objekte des Hauptkontexts nicht — ein `char[]` ueber 16 Zeichen ist so eines. Der Worker saehe einen leeren Puffer, und nichts wuerde je gesendet (22.09.2026, an genau diesem Beispiel).
+**Blockierend, wie `httpPost`:** jede Übertragung dauert, und ein toter Server kostet die Verbindungszeit (`tcpConnectTimeout`, Vorgabe 2 s) plus bis zu 5 s je Antwort. Darum aus `main()` oder `TaskLoop()` rufen — beide laufen auf dem VM-Task, dort wird der Mutex während der Übertragung freigegeben, `EverySecond` und die Weboberfläche laufen weiter. Aus `EverySecond` (Main-Loop) liefe die Übertragung mit GEHALTENEM Mutex und fröre derweil alle Slots und die Weboberfläche ein — also nicht; ist auf dem Slot ein Worker aktiv, wird der Aufruf dort abgewiesen (`-9`). ⚠️ **Kein `spawnTask`-Worker für den Zeilenpuffer:** auf dem ESP32 hat ein Worker seine eigene VM und sieht Heap-Objekte des Hauptkontexts nicht — ein `char[]` über 16 Zeichen ist so eines. Der Worker sähe einen leeren Puffer, und nichts würde je gesendet (22.09.2026, an genau diesem Beispiel).
 
-**Sinnvoll ist Anhaengen in Bloecken**, nicht jeder Messwert einzeln: eine Zeile je Messung in einen Puffer, alle paar Minuten `ftpPutStr(..., 1)`.
+**Sinnvoll ist Anhängen in Blöcken**, nicht jeder Messwert einzeln: eine Zeile je Messung in einen Puffer, alle paar Minuten `ftpPutStr(..., 1)`.
 
-**Zugangsdaten gehoeren nicht in den Quelltext.** `examples/ftp_log.tc` liest Host, Benutzer, Passwort und Zielpfad aus `/ftp.cfg` auf dem Geraet (vier Zeilen) und schreibt sie mit `FTPSAVE` dorthin zurueck; das Beispiel unten ist auf das Wesentliche gekuerzt.
+**Zugangsdaten gehören nicht in den Quelltext.** `examples/ftp_log.tc` liest Host, Benutzer, Passwort und Zielpfad aus `/ftp.cfg` auf dem Gerät (vier Zeilen) und schreibt sie mit `FTPSAVE` dorthin zurück; das Beispiel unten ist auf das Wesentliche gekürzt.
 
-**Dateien auf das NAS verschieben.** `#include "nas_backup.tc"` (`examples/common/`) liest dieselbe `/ftp.cfg` und kopiert lokale Dateien in einen Unterordner neben der dort genannten Datei: `nb_put(lokal, name, anhaengen)` sendet eine Datei, `nb_move(lokal, name)` sendet sie und loescht sie danach lokal — nur wenn sie sich inzwischen nicht geaendert hat —, und `nb_logs()` verschiebt die fertigen Tasmota-`FileLog`-Dateien (`/log01` … `/log16`) unter eindeutigen Namen, damit ein langes Protokoll weder ein kleines Dateisystem fuellt noch bei einem Reset verloren geht. Aufruf aus `TaskLoop()`. Vollstaendiges Beispiel: `examples/nas_log_upload.tc`.
+**Dateien auf das NAS verschieben.** `#include "nas_backup.tc"` (`examples/common/`) liest dieselbe `/ftp.cfg` und kopiert lokale Dateien in einen Unterordner neben der dort genannten Datei: `nb_put(lokal, name, anhaengen)` sendet eine Datei, `nb_move(lokal, name)` sendet sie und löscht sie danach lokal — nur wenn sie sich inzwischen nicht geändert hat —, und `nb_logs()` verschiebt die fertigen Tasmota-`FileLog`-Dateien (`/log01` … `/log16`) unter eindeutigen Namen, damit ein langes Protokoll weder ein kleines Dateisystem füllt noch bei einem Reset verloren geht. Aufruf aus `TaskLoop()`. Vollständiges Beispiel: `examples/nas_log_upload.tc`.
 
 ```c
 char zeilen[512];              // gesammelte Messzeilen
@@ -3256,7 +3258,7 @@ int main() {
 }
 ```
 
-**Lesen und aufraeumen** — eine Konfiguration von der Box holen, den Ordner ansehen, Altes wegraeumen:
+**Lesen und aufräumen** — eine Konfiguration von der Box holen, den Ordner ansehen, Altes wegräumen:
 
 ```c
 char cfg[512]; char namen[512];
@@ -3275,37 +3277,37 @@ int main() {
 
 ### ESP-NOW: Pakete zwischen ESPs ohne Router
 
-ESP-NOW ist Espressifs verbindungslose 2,4-GHz-Strecke: ein Paket von bis zu **250 Byte** geht von einem ESP zum anderen ueber die MAC-Adresse, ohne Router und ohne Verbindungsaufbau. Ein Knoten, der einmal sendet und wieder schlaeft, ist nur etwa 50 ms wach, und genau das braucht ein **Batterie-Taster** (per `deepSleepGpio` auf Tastendruck aufwachen, senden, schlafen). Das Protokoll darueber liegt im Skript; eine Taster-Nummer als ein Byte genuegt. ABI 34, ESP32-Familie, mit `USE_TINYC_ESPNOW` gebaut (Standard; `-DTINYC_NO_ESPNOW` laesst es weg). Ohne antwortet jeder Aufruf mit 0. Nicht zusammen mit WizMote (xdrv_77) oder TasMesh.
+ESP-NOW ist Espressifs verbindungslose 2,4-GHz-Strecke: ein Paket von bis zu **250 Byte** geht von einem ESP zum anderen über die MAC-Adresse, ohne Router und ohne Verbindungsaufbau. Ein Knoten, der einmal sendet und wieder schläft, ist nur etwa 50 ms wach, und genau das braucht ein **Batterie-Taster** (per `deepSleepGpio` auf Tastendruck aufwachen, senden, schlafen). Das Protokoll darüber liegt im Skript; eine Taster-Nummer als ein Byte genügt. ABI 34, ESP32-Familie, mit `USE_TINYC_ESPNOW` gebaut (Standard; `-DTINYC_NO_ESPNOW` lässt es weg). Ohne antwortet jeder Aufruf mit 0. Nicht zusammen mit WizMote (xdrv_77) oder TasMesh.
 
 | Funktion | Beschreibung |
 |---|---|
-| `int espnowBegin(int kanal)` | ESP-NOW starten. `0` = Kanal eines verbundenen WLAN behalten (Empfaenger). Bei einem Geraet mit `WiFi 0` (Knoten, verbindet nie) startet das Funkteil ohne Verbindung auf `kanal` (1-13). Gibt 1 oder 0 |
-| `int espnowKey(key16)` | 16 Zeichen: ESP-NOWs eigene Verschluesselung fuer die Teilnehmer, die NACH diesem Aufruf angelegt werden, auf beiden Seiten. Weniger Zeichen = kein Schluessel. Nur Unicast, hoechstens 6 verschluesselte Teilnehmer |
-| `int espnowPeer(mac)` | Teilnehmer anlegen oder aendern. `mac` = `"AA:BB:CC:DD:EE:FF"` (Literal, `#define` oder `char[]`). Wer an eine unbekannte MAC sendet, legt sie im Vorbeigehen an |
-| `int espnowSend(mac, daten, len)` | `len` Byte senden (`char[]`, `byte[]` oder Literal) und bis zu 100 ms auf das Urteil des Funkteils warten: 1 nur, wenn der Teilnehmer bestaetigt hat (Broadcast `FF:FF:FF:FF:FF:FF` gibt 1, wenn gesendet), sonst 0 |
+| `int espnowBegin(int kanal)` | ESP-NOW starten. `0` = Kanal eines verbundenen WLAN behalten (Empfänger). Bei einem Gerät mit `WiFi 0` (Knoten, verbindet nie) startet das Funkteil ohne Verbindung auf `kanal` (1-13). Gibt 1 oder 0 |
+| `int espnowKey(key16)` | 16 Zeichen: ESP-NOWs eigene Verschlüsselung für die Teilnehmer, die NACH diesem Aufruf angelegt werden, auf beiden Seiten. Weniger Zeichen = kein Schlüssel. Nur Unicast, höchstens 6 verschlüsselte Teilnehmer |
+| `int espnowPeer(mac)` | Teilnehmer anlegen oder ändern. `mac` = `"AA:BB:CC:DD:EE:FF"` (Literal, `#define` oder `char[]`). Wer an eine unbekannte MAC sendet, legt sie im Vorbeigehen an |
+| `int espnowSend(mac, daten, len)` | `len` Byte senden (`char[]`, `byte[]` oder Literal) und bis zu 100 ms auf das Urteil des Funkteils warten: 1 nur, wenn der Teilnehmer bestätigt hat (Broadcast `FF:FF:FF:FF:FF:FF` gibt 1, wenn gesendet), sonst 0 |
 | `int espnowAvailable()` | Wartende Pakete im Empfangsring (8 Pakete; ein voller Ring verwirft das neueste) |
-| `int espnowRecv(mac_aus, daten_aus, max)` | Aeltestes Paket holen: MAC des Absenders als `"AA:BB:CC:DD:EE:FF"` in `mac_aus` (18 Zeichen), die Bytes in `daten_aus`, gibt die Laenge (0 = keins) |
+| `int espnowRecv(mac_aus, daten_aus, max)` | Ältestes Paket holen: MAC des Absenders als `"AA:BB:CC:DD:EE:FF"` in `mac_aus` (18 Zeichen), die Bytes in `daten_aus`, gibt die Länge (0 = keins) |
 | `int espnowRssi()` | RSSI in dBm des zuletzt gelesenen Pakets |
 | `int espnowEnd()` | ESP-NOW beenden |
 
-**Der Haken ist der Kanal.** ESP-NOW laeuft auf dem Kanal des WLAN-Funkteils. Ein Empfaenger, der am Router haengt, sitzt auf dem Kanal des Routers; ein Knoten, der nicht verbindet, muss ihn kennen (`espnowBegin(11)`), und der Router darf ihn nicht wechseln (im Router festlegen). **Ein Knoten braucht einmal den Konsolenbefehl `WiFi 0`** (wird gespeichert), sonst versucht Tasmota weiter, sich zu verbinden. Fuer einen Knoten ausserdem `-DTC_AUTOEXEC_MIN_UPTIME=0`: der Autostart wartet nach dem Booten standardmaessig 3 s, das sind 3 s Akku je Tastendruck.
+**Der Haken ist der Kanal.** ESP-NOW läuft auf dem Kanal des WLAN-Funkteils. Ein Empfänger, der am Router hängt, sitzt auf dem Kanal des Routers; ein Knoten, der nicht verbindet, muss ihn kennen (`espnowBegin(11)`), und der Router darf ihn nicht wechseln (im Router festlegen). **Ein Knoten braucht einmal den Konsolenbefehl `WiFi 0`** (wird gespeichert), sonst versucht Tasmota weiter, sich zu verbinden. Für einen Knoten außerdem `-DTC_AUTOEXEC_MIN_UPTIME=0`: der Autostart wartet nach dem Booten standardmäßig 3 s, das sind 3 s Akku je Tastendruck.
 
-Ohne Schluessel kann jeder in Reichweite ein Paket schicken. Wenn das zaehlt: Zaehler und `hmacSha256` davon in die Nutzdaten legen, oder `espnowKey`. **Die Akkulaufzeit** entscheidet der Schlafstrom des Bretts (Regler, LED: messen); ein Tastendruck kostet etwa 0,3-1 s bei rund 60 mA.
+Ohne Schlüssel kann jeder in Reichweite ein Paket schicken. Wenn das zählt: Zähler und `hmacSha256` davon in die Nutzdaten legen, oder `espnowKey`. **Die Akkulaufzeit** entscheidet der Schlafstrom des Bretts (Regler, LED: messen); ein Tastendruck kostet etwa 0,3-1 s bei rund 60 mA.
 
 Beispiele: `espnow_receiver.tc`, `espnow_sender_test.tc` (Umlaufzeit in ms), `espnow_button_node.tc`. Kopf: `include/xdrv_124_tinyc_espnow.h`.
 
-### Hardware-Impulszaehler (PCNT): Radgeber und Durchflussmesser neben Stoerungen
+### Hardware-Impulszähler (PCNT): Radgeber und Durchflussmesser neben Störungen
 
-Die Zaehler von Tasmota (`Counter1..4`) zaehlen in einem GPIO-Interrupt und koennen nur in **Millisekunden** entprellen. Ein Getriebemotor mit Geber liefert 2000..5000 Impulse pro Sekunde, eine solche Entprellung kann einen Impuls nicht von einer Spitze unterscheiden, die das Motor-PWM in die Geberleitung einkoppelt (WAVE ROVER, 13.11.2026: die Zaehler liefen auf voller Geschwindigkeit, obwohl das Rad festgehalten wurde). Der **PCNT** des ESP32 zaehlt in Hardware, kostet keine VM-Zeit und ignoriert jeden Impuls, der kuerzer als eine vorgegebene Zeit ist.
+Die Zähler von Tasmota (`Counter1..4`) zählen in einem GPIO-Interrupt und können nur in **Millisekunden** entprellen. Ein Getriebemotor mit Geber liefert 2000..5000 Impulse pro Sekunde, eine solche Entprellung kann einen Impuls nicht von einer Spitze unterscheiden, die das Motor-PWM in die Geberleitung einkoppelt (WAVE ROVER, 13.11.2026: die Zähler liefen auf voller Geschwindigkeit, obwohl das Rad festgehalten wurde). Der **PCNT** des ESP32 zählt in Hardware, kostet keine VM-Zeit und ignoriert jeden Impuls, der kürzer als eine vorgegebene Zeit ist.
 
 | Funktion | Beschreibung |
 |---|---|
-| `int pcntBegin(unit, pinA, pinB, filter_ns)` | Zaehlen an `pinA` starten. `pinB < 0`: **ein Kanal**, die steigenden Flanken von `pinA` werden gezaehlt. `pinB >= 0`: **Quadratur** mit `pinB` (vierfache Aufloesung, der Zaehler laeuft rueckwaerts, wenn die Richtung wechselt). `filter_ns` = kuerzere Impulse werden ignoriert (0 = kein Filter; die Hardware-Grenze liegt bei etwa **12 000 ns**, ein groesserer Wert wird gekappt). `unit` 0..3. Antwort 1, oder 0, wenn Einheit oder Pin ungueltig sind, ein Pin von Tasmota belegt ist oder der Chip keinen PCNT hat (ESP32-C3, ESP8266, `-DTINYC_NO_PCNT`) |
-| `int pcntRead(unit)` | Der Zaehlerstand als 32-Bit-Zahl (der Hardware-Zaehler hat 16 Bit, der Treiber addiert den Ueberlauf). 0, wenn die Einheit nicht laeuft |
-| `int pcntClear(unit)` | Zaehler := 0 |
+| `int pcntBegin(unit, pinA, pinB, filter_ns)` | Zählen an `pinA` starten. `pinB < 0`: **ein Kanal**, die steigenden Flanken von `pinA` werden gezählt. `pinB >= 0`: **Quadratur** mit `pinB` (vierfache Auflösung, der Zähler läuft rückwärts, wenn die Richtung wechselt). `filter_ns` = kürzere Impulse werden ignoriert (0 = kein Filter; die Hardware-Grenze liegt bei etwa **12 000 ns**, ein größerer Wert wird gekappt). `unit` 0..3. Antwort 1, oder 0, wenn Einheit oder Pin ungültig sind, ein Pin von Tasmota belegt ist oder der Chip keinen PCNT hat (ESP32-C3, ESP8266, `-DTINYC_NO_PCNT`) |
+| `int pcntRead(unit)` | Der Zählerstand als 32-Bit-Zahl (der Hardware-Zähler hat 16 Bit, der Treiber addiert den Überlauf). 0, wenn die Einheit nicht läuft |
+| `int pcntClear(unit)` | Zähler := 0 |
 | `int pcntEnd(unit)` | Einheit und Pins freigeben. Die Einheiten eines Slots werden auch beim Anhalten oder Entladen des Slots freigegeben |
 
-Die Pins muessen in Tasmota **frei** sein (dieselbe Regel wie bei `pinMode()`): `Gpio34 0`, nicht `Gpio34 352` (das ist `Counter1`), danach `Restart 1`. Der Pull-up ist eingeschaltet (GPIO34..39 haben keinen, dort einen externen verwenden). Die Radgeber-Bibliothek `common/wheel_enc.tc` benutzt es mit `ENC_PCNT 1`.
+Die Pins müssen in Tasmota **frei** sein (dieselbe Regel wie bei `pinMode()`): `Gpio34 0`, nicht `Gpio34 352` (das ist `Counter1`), danach `Restart 1`. Der Pull-up ist eingeschaltet (GPIO34..39 haben keinen, dort einen externen verwenden). Die Radgeber-Bibliothek `common/wheel_enc.tc` benutzt es mit `ENC_PCNT 1`.
 
 ```c
 int main() {
@@ -3321,12 +3323,12 @@ Einen TCP-Stream-Server starten, um eingehende Verbindungen anzunehmen. Es wird 
 
 | Funktion | Beschreibung |
 |----------|--------------|
-| `int tcpServer(int port)` | TCP-Server auf `port` starten. Gibt 0=ok, -1=Fehler, -2=kein Netzwerk zurueck |
-| `tcpClose()` | TCP-Server schliessen und Client trennen |
-| `int tcpAvailable()` | Wartenden Client annehmen und verfuegbare Bytes zurueckgeben |
-| `int tcpRead(char buf[])` | String vom TCP-Client in `buf` lesen. Gibt gelesene Bytes zurueck |
+| `int tcpServer(int port)` | TCP-Server auf `port` starten. Gibt 0=ok, -1=Fehler, -2=kein Netzwerk zurück |
+| `tcpClose()` | TCP-Server schließen und Client trennen |
+| `int tcpAvailable()` | Wartenden Client annehmen und verfügbare Bytes zurückgeben |
+| `int tcpRead(char buf[])` | String vom TCP-Client in `buf` lesen. Gibt gelesene Bytes zurück |
 | `tcpWrite(char str[])` | String an TCP-Client senden |
-| `int tcpReadArray(int arr[])` | Verfuegbare Bytes in Int-Array lesen (ein Byte pro Element). Gibt Anzahl zurueck |
+| `int tcpReadArray(int arr[])` | Verfügbare Bytes in Int-Array lesen (ein Byte pro Element). Gibt Anzahl zurück |
 | `tcpWriteArray(int arr[], int num)` | `num` Array-Elemente als uint8-Bytes an TCP-Client senden |
 | `tcpWriteArray(int arr[], int num, int type)` | Mit Typ senden: 0=uint8, 1=uint16 BE, 2=sint16 BE, 3=float BE |
 
@@ -3347,7 +3349,7 @@ void Every50ms() {
 }
 ```
 
-**Beispiel — Binaere Datenuebertragung:**
+**Beispiel — Binäre Datenübertragung:**
 ```c
 int data[100];
 
@@ -3369,22 +3371,22 @@ void EverySecond() {
 
 ### TCP-Client
 
-Ausgehende TCP-Verbindungen zu entfernten Hosts oeffnen. Bis zu **4 parallele Client-Slots** werden unterstuetzt; ein Selektor waehlt den aktiven Slot, alle Lese/Schreib-Aufrufe arbeiten auf diesem Slot. Slot 0 faellt zusaetzlich auf den vom `tcpServer()` angenommenen Client zurueck, sodass dieselben `tcpRead`/`tcpWrite`/`tcpAvailable`-Aufrufe fuer beide Rollen funktionieren.
+Ausgehende TCP-Verbindungen zu entfernten Hosts öffnen. Bis zu **4 parallele Client-Slots** werden unterstützt; ein Selektor wählt den aktiven Slot, alle Lese/Schreib-Aufrufe arbeiten auf diesem Slot. Slot 0 fällt zusätzlich auf den vom `tcpServer()` angenommenen Client zurück, sodass dieselben `tcpRead`/`tcpWrite`/`tcpAvailable`-Aufrufe für beide Rollen funktionieren.
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `int tcpConnect("host", port)` | TCP-Verbindung vom aktiven Slot zu `host:port` oeffnen. Gibt 0=verbunden, -1=Fehler, -2=kein Netzwerk zurueck |
+| `int tcpConnect("host", port)` | TCP-Verbindung vom aktiven Slot zu `host:port` öffnen. Gibt 0=verbunden, -1=Fehler, -2=kein Netzwerk zurück |
 | `int tcpConnect(char host[], port)` | Dasselbe mit char-Array als Host (IP oder DNS-Name) statt Literal |
-| `tcpConnectTimeout(int ms)` | Begrenzen, wie lange **nachfolgende** ausgehende Verbindungen dauern duerfen (`tcpConnect` sowie die `httpGet`/`httpPost`-Familie). `ms=0` stellt die Vorgabe des WiFiClient wieder her. Ohne das blockiert ein nicht erreichbarer Host rund 75 s im LwIP-Verbindungszeitlimit — das loest den Task-Watchdog aus und stuerzt das Geraet ab. Vor dem Abklopfen moeglicherweise ausgeschalteter Hosts also z. B. `tcpConnectTimeout(2000)` setzen. |
-| `int tcpConnected()` | Gibt 1 zurueck, wenn der aktive Slot eine offene Verbindung hat, sonst 0 |
-| `tcpDisconnect()` | Client-Verbindung des aktiven Slots schliessen |
-| `tcpSelect(int slot)` | Aktiven Client-Slot waehlen (0–3) **dieses Programms** (jeder Slot und jeder `spawnTask`-Worker hat seine eigene Auswahl, Vorgabe 0). Alle nachfolgenden Client-Aufrufe dieses Programms zielen darauf. ⚠️ Nur die *Auswahl* gilt je Programm: die Verbindungen selbst sind **für alle Slots gemeinsam**, zwei Programme mit derselben Nummer reißen sich gegenseitig die Verbindung ab (jedes `tcpConnect` schließt, was auf dem Platz lag). Jedes Programm braucht eigene Nummern. Ein `tcpConnect` auf einem noch verbundenen Platz schreibt `TCC: tcpConnect on client[N] that is still connected` ins Log |
+| `tcpConnectTimeout(int ms)` | Begrenzen, wie lange **nachfolgende** ausgehende Verbindungen dauern dürfen (`tcpConnect` sowie die `httpGet`/`httpPost`-Familie). `ms=0` stellt die Vorgabe des WiFiClient wieder her. Ohne das blockiert ein nicht erreichbarer Host rund 75 s im LwIP-Verbindungszeitlimit — das löst den Task-Watchdog aus und stürzt das Gerät ab. Vor dem Abklopfen möglicherweise ausgeschalteter Hosts also z. B. `tcpConnectTimeout(2000)` setzen. |
+| `int tcpConnected()` | Gibt 1 zurück, wenn der aktive Slot eine offene Verbindung hat, sonst 0 |
+| `tcpDisconnect()` | Client-Verbindung des aktiven Slots schließen |
+| `tcpSelect(int slot)` | Aktiven Client-Slot wählen (0–3) **dieses Programms** (jeder Slot und jeder `spawnTask`-Worker hat seine eigene Auswahl, Vorgabe 0). Alle nachfolgenden Client-Aufrufe dieses Programms zielen darauf. ⚠️ Nur die *Auswahl* gilt je Programm: die Verbindungen selbst sind **für alle Slots gemeinsam**, zwei Programme mit derselben Nummer reißen sich gegenseitig die Verbindung ab (jedes `tcpConnect` schließt, was auf dem Platz lag). Jedes Programm braucht eigene Nummern. Ein `tcpConnect` auf einem noch verbundenen Platz schreibt `TCC: tcpConnect on client[N] that is still connected` ins Log |
 
 **Hinweise:**
 - `tcpRead(buf)`, `tcpWrite(buf)`, `tcpAvailable()`, `tcpReadArray()`, `tcpWriteArray()` arbeiten alle auf dem **aktiven** Slot. Mit `tcpSelect(n)` umschalten.
-- `tcpWrite()` benoetigt weiterhin ein `char[]` — String-Literale werden nicht akzeptiert (`char msg[] = "hello\n"; tcpWrite(msg);`).
-- Slot 0 ist speziell: Wenn kein ausgehender Client auf Slot 0 offen ist, faellt er transparent auf den Server-Client von `tcpServer()` zurueck. Bestehende Nur-Server-Skripte laufen unveraendert weiter.
-- Verbindungen sind im Wesentlichen nicht-blockierend, haben aber einen kurzen Socket-Timeout — ein fehlgeschlagenes `tcpConnect()` kehrt schnell mit -1 zurueck.
+- `tcpWrite()` benötigt weiterhin ein `char[]` — String-Literale werden nicht akzeptiert (`char msg[] = "hello\n"; tcpWrite(msg);`).
+- Slot 0 ist speziell: Wenn kein ausgehender Client auf Slot 0 offen ist, fällt er transparent auf den Server-Client von `tcpServer()` zurück. Bestehende Nur-Server-Skripte laufen unverändert weiter.
+- Verbindungen sind im Wesentlichen nicht-blockierend, haben aber einen kurzen Socket-Timeout — ein fehlgeschlagenes `tcpConnect()` kehrt schnell mit -1 zurück.
 
 **Beispiel — Periodischer TCP-Client mit Heartbeat:**
 ```c
@@ -3410,7 +3412,7 @@ void OnExit() {
 }
 ```
 
-**Beispiel — Zwei unabhaengige TCP-Clients parallel:**
+**Beispiel — Zwei unabhängige TCP-Clients parallel:**
 ```c
 char buf[128];
 char hello[] = "hello\n";
@@ -3439,18 +3441,18 @@ void EverySecond() {
 
 #### TCP-Client Tuning *(seit 1.5.1)*
 
-Vier Per-Slot-Helfer fuer produktive TCP-Verbindungen. Alle arbeiten
-auf dem **aktuell ausgewaehlten** Slot — also vorher `tcpSelect(N)`
-aufrufen. Loesen das wiederkehrende Idle-Disconnect-Problem
+Vier Per-Slot-Helfer für produktive TCP-Verbindungen. Alle arbeiten
+auf dem **aktuell ausgewählten** Slot — also vorher `tcpSelect(N)`
+aufrufen. Lösen das wiederkehrende Idle-Disconnect-Problem
 (SMA / Solar-Edge / Powerwall) und die Modbus-TCP Request-Response-
 Standardroutine.
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `int tcpKeepalive(int idle_sec, int intvl_sec, int count)` | SO_KEEPALIVE auf dem aktiven Slot aktivieren und TCP_KEEPIDLE / KEEPINTVL / KEEPCNT via setsockopt setzen. Returns 1=ok, 0=err. Typisch SMA Tripower: `tcpKeepalive(30, 10, 3)` — nach 30 s idle bis zu 3 Probes im 10 s-Abstand bevor TCP als tot deklariert wird. Loest das "Peer schliesst Verbindung nach 60 s Idle"-Pattern. |
-| `tcpNoDelay(int on)` | Nagle-Algorithmus auf dem aktiven Slot umschalten. `tcpConnect()` setzt bereits `setNoDelay(true)` — dieser Aufruf reaktiviert Nagle z.B. fuer Bulk-Transfers. |
+| `int tcpKeepalive(int idle_sec, int intvl_sec, int count)` | SO_KEEPALIVE auf dem aktiven Slot aktivieren und TCP_KEEPIDLE / KEEPINTVL / KEEPCNT via setsockopt setzen. Returns 1=ok, 0=err. Typisch SMA Tripower: `tcpKeepalive(30, 10, 3)` — nach 30 s idle bis zu 3 Probes im 10 s-Abstand bevor TCP als tot deklariert wird. Löst das "Peer schließt Verbindung nach 60 s Idle"-Pattern. |
+| `tcpNoDelay(int on)` | Nagle-Algorithmus auf dem aktiven Slot umschalten. `tcpConnect()` setzt bereits `setNoDelay(true)` — dieser Aufruf reaktiviert Nagle z.B. für Bulk-Transfers. |
 | `int tcpDisconnectReason()` | Letzter Disconnect-Grund: 0=NEVER, 1=CONNECTED (offen), 2=PEER_CLOSED (FIN), 3=TIMEOUT, 4=NETWORK, 5=USER_CLOSED. Erlaubt Watchdog-Logik die RST/FIN von Netzwerk-Fehlern unterscheidet. |
-| `int tcpTransact(char req[], int req_len, char resp[], int resp_max, int timeout_ms)` | Atomisches write-and-await-reply auf dem aktiven Slot — fasst `tcpWriteArray + poll-tcpAvailable + tcpReadArray` in einen Syscall. Returns Bytes empfangen (alle sofort verfuegbaren bis `resp_max`); -1 Timeout; -2 nicht verbunden oder Peer hat waehrend des Wartens FIN gesendet (`tcpDisconnectReason()` zeigt PEER_CLOSED); -3 ungueltige Argumente. Haelt `vm_mutex` fuer die gesamte Wartezeit — gedacht fuer `spawnTask`-Worker. Geeignet fuer Protokolle deren Antwort in einem TCP-Segment passt (Modbus-TCP, <=256 B). |
+| `int tcpTransact(char req[], int req_len, char resp[], int resp_max, int timeout_ms)` | Atomisches write-and-await-reply auf dem aktiven Slot — fasst `tcpWriteArray + poll-tcpAvailable + tcpReadArray` in einen Syscall. Returns Bytes empfangen (alle sofort verfügbaren bis `resp_max`); -1 Timeout; -2 nicht verbunden oder Peer hat während des Wartens FIN gesendet (`tcpDisconnectReason()` zeigt PEER_CLOSED); -3 ungültige Argumente. Hält `vm_mutex` für die gesamte Wartezeit — gedacht für `spawnTask`-Worker. Geeignet für Protokolle deren Antwort in einem TCP-Segment passt (Modbus-TCP, <=256 B). |
 
 **Beispiel — Modbus-TCP-Polling mit einem Roundtrip pro Sekunde:**
 ```c
@@ -3479,7 +3481,7 @@ Vorgefertigte Helfer `mbFC03/04/06/16` in `examples/common/modbus_lib.tc`.
 
 ### Konfigurationsdateien: `common/cfg.tc`
 
-Ein Leser fuer `Schluessel=Wert`-Dateien (`.cfg`, und `.secret`-Dateien fuer Passwoerter, siehe *Geschuetzte Dateien*), in reinem TinyC (keine Firmware-Aenderung; Idee und Anforderungen von mi-hol, Diskussion #139).
+Ein Leser für `Schluessel=Wert`-Dateien (`.cfg`, und `.secret`-Dateien für Passwörter, siehe *Geschützte Dateien*), in reinem TinyC (keine Firmware-Änderung; Idee und Anforderungen von mi-hol, Diskussion #139).
 
 ```c
 #include "cfg.tc"
@@ -3490,32 +3492,32 @@ if (r != 0) { char m[64]; cfgErrText(r, m); addLog(m); }    // r < 0 = CFG_E_*, 
 
 | Aufruf | Bedeutung |
 |---|---|
-| `int cfgGet(Pfad, Schluessel, wert, vmax)` | Wert zu `Schluessel`, ohne Typpruefung. `0` = ok, `< 0` = Fehler |
+| `int cfgGet(Pfad, Schluessel, wert, vmax)` | Wert zu `Schluessel`, ohne Typprüfung. `0` = ok, `< 0` = Fehler |
 | `int cfgGetT(Pfad, Schluessel, Typ, wert, vmax)` | dasselbe, der Wert muss zu `Typ` passen: `"IP4"`, `"IP6"`, `"HOST"`, `"ADDR"` (eins der drei), `"PORT"` (1..65535), `"FTP-DIR"` |
-| `cfgMaxSize(n)` | eine Datei ueber `n` Byte vor dem Lesen ablehnen (Fehler `-11`); `0` = keine Grenze (Vorgabe) |
+| `cfgMaxSize(n)` | eine Datei über `n` Byte vor dem Lesen ablehnen (Fehler `-11`); `0` = keine Grenze (Vorgabe) |
 | `int cfgErrLine()` | Zeilennummer (1 = erste) des letzten Fehlers, `0` = keine |
 | `cfgErrText(code, out[])` | Fehlertext zu einem Code, mit Zeilennummer |
 
-Dateiformat: Zeilen mit `// Kommentar`, `SCHLUESSEL=Wert`, optional `SCHLUESSEL[TYP]=Wert`, ein Wert mit Leerzeichen in `"..."` (`""` darin ist ein Anfuehrungszeichen). Der Schluessel steht in Spalte 0; Schluessel ignorieren die Gross-/Kleinschreibung bei ASCII; eine Zeile hat hoechstens 255 Zeichen und muss gueltiges UTF-8 sein; von einem doppelten Schluessel zaehlt der erste. **Bei jedem Aufruf wird die ganze Datei geprueft**, eine kaputte Zeile irgendwo ist also ein Fehler. Es gilt der Typ, den das Programm nennt; ein abweichendes `[TYP]`-Etikett in der Datei ist `CFG_E_LABEL` (die Datei kann die Pruefung verschaerfen, nie abschalten). Fehlercodes: `-1` keine Datei, `-2` Zeile zu lang, `-3` Anfuehrungszeichen, `-4` Schluessel fehlt, `-5` Wert passt nicht zum Typ, `-6` Etikett weicht ab, `-7` Syntax, `-8` Puffer zu klein, `-9` unbekannter Typ, `-10` kein UTF-8, `-11` Datei groesser als `cfgMaxSize()` erlaubt. `HOST` folgt RFC 1123 (Teile aus Buchstaben, Ziffern und `-`, kein Punkt am Ende, kein Unterstrich), der letzte Teil darf nicht nur aus Ziffern bestehen, `256.1.1.1` ist also kein Rechnername; `IP6` nimmt die Textform mit einem `::` und IPv4-Ende (`::ffff:1.2.3.4`), ohne Zone und ohne Klammern. Die Arbeitspuffer sind `byte[]` (zusammen 672 Byte, ein `char[]` braeuchte je Slot das Vierfache); `wert` bleibt `char[]`, ein `byte[]` geht auch (der Compiler warnt). Braucht Firmware 1.6.89. Selbsttest: `examples/cfg_test.tc` (140 Faelle).
+Dateiformat: Zeilen mit `// Kommentar`, `SCHLUESSEL=Wert`, optional `SCHLUESSEL[TYP]=Wert`, ein Wert mit Leerzeichen in `"..."` (`""` darin ist ein Anführungszeichen). Der Schlüssel steht in Spalte 0; Schlüssel ignorieren die Groß-/Kleinschreibung bei ASCII; eine Zeile hat höchstens 255 Zeichen und muss gültiges UTF-8 sein; von einem doppelten Schlüssel zählt der erste. **Bei jedem Aufruf wird die ganze Datei geprüft**, eine kaputte Zeile irgendwo ist also ein Fehler. Es gilt der Typ, den das Programm nennt; ein abweichendes `[TYP]`-Etikett in der Datei ist `CFG_E_LABEL` (die Datei kann die Prüfung verschärfen, nie abschalten). Fehlercodes: `-1` keine Datei, `-2` Zeile zu lang, `-3` Anführungszeichen, `-4` Schlüssel fehlt, `-5` Wert passt nicht zum Typ, `-6` Etikett weicht ab, `-7` Syntax, `-8` Puffer zu klein, `-9` unbekannter Typ, `-10` kein UTF-8, `-11` Datei größer als `cfgMaxSize()` erlaubt. `HOST` folgt RFC 1123 (Teile aus Buchstaben, Ziffern und `-`, kein Punkt am Ende, kein Unterstrich), der letzte Teil darf nicht nur aus Ziffern bestehen, `256.1.1.1` ist also kein Rechnername; `IP6` nimmt die Textform mit einem `::` und IPv4-Ende (`::ffff:1.2.3.4`), ohne Zone und ohne Klammern. Die Arbeitspuffer sind `byte[]` (zusammen 672 Byte, ein `char[]` bräuchte je Slot das Vierfache); `wert` bleibt `char[]`, ein `byte[]` geht auch (der Compiler warnt). Braucht Firmware 1.6.89. Selbsttest: `examples/cfg_test.tc` (140 Fälle).
 
 ### Raw-TLS-Client (HTTPS)
 
-**Nur ESP32.** Ein roher TLS-Socket (leichtgewichtiges BearSSL, eine Verbindung zur Zeit) — du sprichst HTTPS selbst: Anfrage schreiben, Statuszeile / Header / Body lesen. Dafuer gedacht, wenn `httpGet` zu hoch-level ist: OAuth-Redirect+Cookie-Abläufe, eigenes Signieren von Anfragen (z.B. ein API-"Stamp"), oder jedes Protokoll, bei dem du die rohe Antwort brauchst. Alles bleibt im `.tcb` — eine Cloud-API die sich aendert ist ein `tc_upload`, kein Firmware-Reflash.
+**Nur ESP32.** Ein roher TLS-Socket (leichtgewichtiges BearSSL, eine Verbindung zur Zeit) — du sprichst HTTPS selbst: Anfrage schreiben, Statuszeile / Header / Body lesen. Dafür gedacht, wenn `httpGet` zu hoch-level ist: OAuth-Redirect+Cookie-Abläufe, eigenes Signieren von Anfragen (z.B. ein API-"Stamp"), oder jedes Protokoll, bei dem du die rohe Antwort brauchst. Alles bleibt im `.tcb` — eine Cloud-API die sich ändert ist ein `tc_upload`, kein Firmware-Reflash.
 
 > ⚠️ Handshake und Lesevorgänge **blockieren** (ein TLS-Handshake dauert 1–3 s). Diese aus einer **TaskLoop** aufrufen, nie aus `EverySecond`/`Command` (dort hielten sie die Slot-Mutex wie ein langsames `httpGet`).
 
 | Funktion | Beschreibung |
 |----------|--------------|
 | `int tlsConnect(host, port)` | DNS + TLS-Connect (SNI aus `host`); `0`=ok, `-1`=Fehler. `host` = Literal oder `char[]` |
-| `int tlsWrite(char req[])` | Anfrage-String schreiben; gibt geschriebene Bytes zurueck, `-1` wenn nicht verbunden |
-| `int tlsReadLine(char buf[])` | Eine Zeile lesen (bis `\n`, entfernt `\r`) nach `buf`; Laenge, `-1` wenn keine. Fuer Statuszeile + Header |
-| `int tlsRead(char buf[], int maxbytes)` | Bis zu `maxbytes` rohe Bytes nach `buf` lesen; Anzahl. Fuer den Body |
-| `int tlsAvailable()` | Verfuegbare Bytes |
+| `int tlsWrite(char req[])` | Anfrage-String schreiben; gibt geschriebene Bytes zurück, `-1` wenn nicht verbunden |
+| `int tlsReadLine(char buf[])` | Eine Zeile lesen (bis `\n`, entfernt `\r`) nach `buf`; Länge, `-1` wenn keine. Für Statuszeile + Header |
+| `int tlsRead(char buf[], int maxbytes)` | Bis zu `maxbytes` rohe Bytes nach `buf` lesen; Anzahl. Für den Body |
+| `int tlsAvailable()` | Verfügbare Bytes |
 | `int tlsConnected()` | `1` wenn verbunden |
-| `void tlsStop()` | Schliessen + TLS-Client freigeben |
-| `int base64Enc(char in[], int inlen, char out[])` | `inlen` Bytes aus `in[]` Base64-kodieren nach `out[]` (binaersicher — fuer Signieren / Basic-Auth); kodierte Laenge |
+| `void tlsStop()` | Schließen + TLS-Client freigeben |
+| `int base64Enc(char in[], int inlen, char out[])` | `inlen` Bytes aus `in[]` Base64-kodieren nach `out[]` (binärsicher — für Signieren / Basic-Auth); kodierte Länge |
 
-Zertifikatspruefung ist aus (`setInsecure`, wie beim Scripter-httpsget). Empfangspuffer 8 KB; mit `#define TC_TLS_RX_BUF 16709` in der `user_config_override.h` erhoehen, falls ein Server groessere TLS-Records schickt (`TC_TLS_TX_BUF` und `TC_TLS_IDLE_MS` lassen sich genauso ueberschreiben).
+Zertifikatsprüfung ist aus (`setInsecure`, wie beim Scripter-httpsget). Empfangspuffer 8 KB; mit `#define TC_TLS_RX_BUF 16709` in der `user_config_override.h` erhöhen, falls ein Server größere TLS-Records schickt (`TC_TLS_TX_BUF` und `TC_TLS_IDLE_MS` lassen sich genauso überschreiben).
 
 **Beispiel — GET https://example.com/ (auf Hardware bewiesen):**
 ```c
@@ -3545,7 +3547,7 @@ void TaskLoop() {                             // TLS-I/O ausserhalb der Main-Loo
 ### MQTT Abonnieren / Publizieren
 
 MQTT-Topics abonnieren und auf eingehende Nachrichten reagieren oder beliebige
-Payloads publizieren. MQTT gehoert zum Kern von Tasmota — es gibt nichts
+Payloads publizieren. MQTT gehört zum Kern von Tasmota — es gibt nichts
 einzuschalten.
 
 > ⚠️ Bis 1.6.51 standen diese Aufrufe hinter `#ifdef USE_MQTT`, und diesen
@@ -3556,11 +3558,11 @@ einzuschalten.
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `int mqttSubscribe("topic")` | `topic` abonnieren. Gibt Abo-Slot (0–9) bei Erfolg zurueck, -1 bei Fehler (kein freier Slot, Broker offline) |
+| `int mqttSubscribe("topic")` | `topic` abonnieren. Gibt Abo-Slot (0–9) bei Erfolg zurück, -1 bei Fehler (kein freier Slot, Broker offline) |
 | `int mqttSubscribe(char topic[])` | Dasselbe mit char-Array als Topic (zur Laufzeit gebaut) |
-| `int mqttUnsubscribe("topic")` | Zuvor abonniertes Topic abbestellen. Gibt 0=ok, -1=nicht gefunden zurueck |
+| `int mqttUnsubscribe("topic")` | Zuvor abonniertes Topic abbestellen. Gibt 0=ok, -1=nicht gefunden zurück |
 | `mqttPublish("topic", "payload")` | `payload` auf `topic` publizieren |
-| `mqttPublish(char topic[], char payload[])` | Dasselbe mit zur Laufzeit gebauten Zeichenketten — etwa einem Topic, das den Geraetenamen traegt |
+| `mqttPublish(char topic[], char payload[])` | Dasselbe mit zur Laufzeit gebauten Zeichenketten — etwa einem Topic, das den Gerätenamen trägt |
 | `mqttPublish(topic, payload, stufe)` | …und mit Log-Stufe: **0 = still**, 2 = Info (wie die anderen Formen), 3 = nur bei `weblog 3` |
 
 Rückgabe: `0` gesendet, `-1` Argumente falsch, **`-2` MQTT ist am Gerät
@@ -3570,20 +3572,20 @@ Nachricht und beantwortet überhaupt keinen MQTT-Befehl mehr — `MqttHost` meld
 
 **Hinweise:**
 - Bis zu **10 Abonnements** pro VM, Topic maximal **128 Zeichen**.
-- Wildcard `'#'` wird ausschliesslich als **Praefix-Match am Ende** unterstuetzt (`"sensors/#"` matcht `sensors/temp`, `sensors/humi/1` usw.). MQTTs `+`-Single-Level-Wildcard wird nicht unterstuetzt.
-- Passende Topics loesen den `OnMqttData(char topic[], char payload[])` Callback aus. Beide Strings werden fuer die Dauer des Callbacks in den VM-Heap kopiert.
-- Abonnements bleiben ueber `TinyCRun`-Neuladen desselben Slots erhalten. `mqttUnsubscribe()` in `OnExit()` aufrufen, wenn bei Neustart eine saubere Basis gewuenscht ist.
-- Abonnements werden bei Reconnect automatisch neu an den Broker gesendet (ueber `FUNC_MQTT_INIT`).
+- Wildcard `'#'` wird ausschließlich als **Präfix-Match am Ende** unterstützt (`"sensors/#"` matcht `sensors/temp`, `sensors/humi/1` usw.). MQTTs `+`-Single-Level-Wildcard wird nicht unterstützt.
+- Passende Topics lösen den `OnMqttData(char topic[], char payload[])` Callback aus. Beide Strings werden für die Dauer des Callbacks in den VM-Heap kopiert.
+- Abonnements bleiben über `TinyCRun`-Neuladen desselben Slots erhalten. `mqttUnsubscribe()` in `OnExit()` aufrufen, wenn bei Neustart eine saubere Basis gewünscht ist.
+- Abonnements werden bei Reconnect automatisch neu an den Broker gesendet (über `FUNC_MQTT_INIT`).
 - **Alle paar Sekunden publizieren?** Dann die Log-Stufe nehmen. Ein Regler, der
   seinen Sollwert alle 5 s schickt, schreibt bei der Vorgabe `weblog 2` alle 5 s
   zwei Konsolenzeilen — und wer den Log herunterdreht, verliert alles andere mit.
   `mqttPublish(topic, wert, 0)` publiziert und sagt nichts. Topic maximal **128**
-  Zeichen, Nutzlast **512** — laenger wird abgeschnitten, nicht abgewiesen.
+  Zeichen, Nutzlast **512** — länger wird abgeschnitten, nicht abgewiesen.
 - Die Drei-Argument-Form und jede Form mit einer Laufzeit-Zeichenkette brauchen
   **Firmware-ABI 24**. Zwei Literale erzeugen weiter den alten Syscall und laufen
   auf jeder Firmware.
-- ⚠️ Der Umweg ueber den **Befehl** `Publish` (`tasmCmd`) ist etwas anderes:
-  `CmndPublish` uebernimmt das Topic woertlich (nur `#`→Leerzeichen), `%topic%`
+- ⚠️ Der Umweg über den **Befehl** `Publish` (`tasmCmd`) ist etwas anderes:
+  `CmndPublish` übernimmt das Topic wörtlich (nur `#`→Leerzeichen), `%topic%`
   wird also **nicht** ersetzt — ein Abonnent abonniert brav die Zeichenkette
   `stat/%topic%/…` (Hans, 2026-08-18). Mit `mqttPublish()` braucht es den Umweg
   jetzt nicht mehr.
@@ -3613,23 +3615,23 @@ void OnExit() {
 }
 ```
 
-### mDNS-Dienstankuendigung
+### mDNS-Dienstankündigung
 
-Das Geraet als mDNS-Dienst im lokalen Netzwerk registrieren, um Geraeteemulation zu ermoeglichen (Everhome ecotracker, Shelly oder benutzerdefinierte Dienste).
+Das Gerät als mDNS-Dienst im lokalen Netzwerk registrieren, um Geräteemulation zu ermöglichen (Everhome ecotracker, Shelly oder benutzerdefinierte Dienste).
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `int mdnsRegister("name", "mac", "type")` | mDNS-Responder starten und Dienst ankuendigen. Gibt 0 bei Erfolg zurueck |
+| `int mdnsRegister("name", "mac", "type")` | mDNS-Responder starten und Dienst ankündigen. Gibt 0 bei Erfolg zurück |
 
 **Parameter (alle Zeichenketten-Literale):**
-- **name** — Hostname-Praefix. Verwenden Sie `"-"` fuer Tasmota's Standard-Hostname, oder ein benutzerdefiniertes Praefix (MAC wird automatisch angefuegt)
-- **mac** — MAC-Adresse. Verwenden Sie `"-"` fuer die eigene MAC des Geraets (Kleinbuchstaben, ohne Doppelpunkte), oder geben Sie eine benutzerdefinierte Zeichenkette an
+- **name** — Hostname-Präfix. Verwenden Sie `"-"` für Tasmota's Standard-Hostname, oder ein benutzerdefiniertes Präfix (MAC wird automatisch angefügt)
+- **mac** — MAC-Adresse. Verwenden Sie `"-"` für die eigene MAC des Geräts (Kleinbuchstaben, ohne Doppelpunkte), oder geben Sie eine benutzerdefinierte Zeichenkette an
 - **type** — Diensttyp: `"everhome"` (ecotracker), `"shelly"` oder ein beliebiger benutzerdefinierter Dienstname
 
 **Eingebaute Emulationstypen:**
-- `"everhome"` — registriert `_everhome._tcp` mit IP-, Serial-, Productid-TXT-Eintraegen
-- `"shelly"` — registriert `_http._tcp` und `_shelly._tcp` mit Firmware-Metadaten-TXT-Eintraegen
-- Jede andere Zeichenkette — registriert `_<type>._tcp` mit IP- und Serial-TXT-Eintraegen
+- `"everhome"` — registriert `_everhome._tcp` mit IP-, Serial-, Productid-TXT-Einträgen
+- `"shelly"` — registriert `_http._tcp` und `_shelly._tcp` mit Firmware-Metadaten-TXT-Einträgen
+- Jede andere Zeichenkette — registriert `_<type>._tcp` mit IP- und Serial-TXT-Einträgen
 
 **Beispiel — Everhome-Ecotracker-Emulation:**
 ```c
@@ -3643,7 +3645,7 @@ Dies entspricht Scripter's `mdnsRegister("ecotracker-", "-", "everhome")`.
 
 ### WebUI-Widgets
 
-Interaktive Dashboards mit Widget-Funktionen erstellen. Widgets koennen an zwei Stellen erscheinen:
+Interaktive Dashboards mit Widget-Funktionen erstellen. Widgets können an zwei Stellen erscheinen:
 
 1. **Dedizierte `/tc_ui`-Seite** — verwenden Sie den `WebUI()`-Callback
 2. **Tasmota-Hauptseite** (Sensorbereich) — verwenden Sie den `WebCall()`-Callback
@@ -3652,25 +3654,25 @@ Beide Callbacks verwenden die gleichen Widget-Funktionen.
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `webButton(var, "label")` | Momentane Aktions-Schaltflaeche — setzt `var` bei Klick auf 1 (Skript liest, handelt, setzt auf 0 zurueck). Kein EIN/AUS-Zusatz. Optionales `"Idle\|Active"`-Label zeigt den `Active`-Text ~2,5 s als Klick-Bestaetigung, dann zurueck (generisches ✓ ohne `\|`) |
-| `webToggle(var, "label")` | Rastende Ein/Aus-Schaltflaeche (0/1) — **gruen wenn `var`≠0, grau wenn 0**, Klick schaltet um. Optionales `"Ein\|Aus"`-Label zeigt verschiedenen Text/Emoji je Zustand (z.B. `"💡 An\|🌙 Aus"`); ohne `\|` → gleicher Text, nur Farbe |
+| `webButton(var, "label")` | Momentane Aktions-Schaltfläche — setzt `var` bei Klick auf 1 (Skript liest, handelt, setzt auf 0 zurück). Kein EIN/AUS-Zusatz. Optionales `"Idle\|Active"`-Label zeigt den `Active`-Text ~2,5 s als Klick-Bestätigung, dann zurück (generisches ✓ ohne `\|`) |
+| `webToggle(var, "label")` | Rastende Ein/Aus-Schaltfläche (0/1) — **grün wenn `var`≠0, grau wenn 0**, Klick schaltet um. Optionales `"Ein\|Aus"`-Label zeigt verschiedenen Text/Emoji je Zustand (z.B. `"💡 An\|🌙 Aus"`); ohne `\|` → gleicher Text, nur Farbe |
 | `webSlider(var, min, max, "label")` | Bereichsregler — ziehen zum Einstellen des Werts |
-| `webButtonV(var, char label[])` | Wie `webButton`, aber die Beschriftung stammt aus einem **zur Laufzeit** erzeugten `char[]` statt aus einem Literal — fuer Knoepfe, deren Text erst im Betrieb entsteht. Die optionale Aufteilung `"Ruhe\|Aktiv"` gilt genauso. |
+| `webButtonV(var, char label[])` | Wie `webButton`, aber die Beschriftung stammt aus einem **zur Laufzeit** erzeugten `char[]` statt aus einem Literal — für Knöpfe, deren Text erst im Betrieb entsteht. Die optionale Aufteilung `"Ruhe\|Aktiv"` gilt genauso. |
 | `webSliderV(var, min, max, char label[])` | Wie `webSlider`, mit Beschriftung aus einem `char[]` zur Laufzeit. |
-| `int varIdx(var)` | Liefert die slot-kodierte **Widget-Nummer** von `var` — die Zahl, die das erzeugte JavaScript `tcbtn(...)` / `seva(...)` verwendet. Nur noetig, wenn man Widget-HTML von Hand mit `webSend` schreibt statt die `web*`-Helfer zu nutzen, damit das selbstgebaute Bedienelement die richtige Variable anspricht. |
-| `webCheckbox(var, "label")` | Kontrollkaestchen (0/1) — Aktivieren/Deaktivieren schaltet um |
+| `int varIdx(var)` | Liefert die slot-kodierte **Widget-Nummer** von `var` — die Zahl, die das erzeugte JavaScript `tcbtn(...)` / `seva(...)` verwendet. Nur nötig, wenn man Widget-HTML von Hand mit `webSend` schreibt statt die `web*`-Helfer zu nutzen, damit das selbstgebaute Bedienelement die richtige Variable anspricht. |
+| `webCheckbox(var, "label")` | Kontrollkästchen (0/1) — Aktivieren/Deaktivieren schaltet um |
 | `webText(chararray, maxlen, "label")` | Texteingabe — Zeichenkettenvariable bearbeiten |
 | `webNumber(var, min, max, "label")` | Zahleneingabe mit Min/Max-Grenzen |
-| `webPulldown(var, "label", "opt0\|opt1\|opt2")` | Dropdown-Auswahl mit Beschriftung — Pipe-getrennte Optionen, 0-basierter Index. `"@getfreepins"` als Optionen zeigt verfuegbare GPIO-Pins |
-| `webRepoPulldown(var, "label", "json_url", "index_key", "/ziel")` | Dropdown, das aus einem entfernten **Repository-JSON** gefuellt wird (`{ "<index_key>": [ {"label":..,"filename":..}, .. ] }`). Waehlt `var` vor, schreibt bei Aenderung den gewaehlten **Schluessel** zurueck und laedt (wenn `/ziel` nicht leer ist) die gewaehlte Datei herunter und speichert sie unter `/ziel` auf dem Geraet. Praktisch, um einen Zaehler-Deskriptor oder ein Beispiel aus einem Online-Index zu waehlen. Der Schluessel eines Eintrags ist sein optionales `"id"` (eine ganze Zahl), sonst seine Position in der Liste — so verschiebt eine beliebig sortierte Liste mit Gruppenueberschriften oder eingefuegten Eintraegen nicht, was Geraete gespeichert haben; vor dem Umsortieren jedem Eintrag seine bisherige Position als `id` geben, und eine `id` nie wiederverwenden. Ein Eintrag mit leerem `filename` ist eine Ueberschrift: sichtbar, aber nicht waehlbar (als vorgewaehlter Wert bleibt er moeglich) — es sei denn, er traegt `"keep": 1`: dann ist er waehlbar und laedt nichts herunter, nur sein Schluessel wird gespeichert ("keiner aus der Liste, ich behalte meine eigene Datei"). |
-| `webRadio(var, "opt0\|opt1\|opt2")` | Optionsschaltflaechengruppe — Pipe-getrennte Optionen, 0-basierter Index |
+| `webPulldown(var, "label", "opt0\|opt1\|opt2")` | Dropdown-Auswahl mit Beschriftung — Pipe-getrennte Optionen, 0-basierter Index. `"@getfreepins"` als Optionen zeigt verfügbare GPIO-Pins |
+| `webRepoPulldown(var, "label", "json_url", "index_key", "/ziel")` | Dropdown, das aus einem entfernten **Repository-JSON** gefüllt wird (`{ "<index_key>": [ {"label":..,"filename":..}, .. ] }`). Wählt `var` vor, schreibt bei Änderung den gewählten **Schlüssel** zurück und lädt (wenn `/ziel` nicht leer ist) die gewählte Datei herunter und speichert sie unter `/ziel` auf dem Gerät. Praktisch, um einen Zähler-Deskriptor oder ein Beispiel aus einem Online-Index zu wählen. Der Schlüssel eines Eintrags ist sein optionales `"id"` (eine ganze Zahl), sonst seine Position in der Liste — so verschiebt eine beliebig sortierte Liste mit Gruppenüberschriften oder eingefügten Einträgen nicht, was Geräte gespeichert haben; vor dem Umsortieren jedem Eintrag seine bisherige Position als `id` geben, und eine `id` nie wiederverwenden. Ein Eintrag mit leerem `filename` ist eine Überschrift: sichtbar, aber nicht wählbar (als vorgewählter Wert bleibt er möglich) — es sei denn, er trägt `"keep": 1`: dann ist er wählbar und lädt nichts herunter, nur sein Schlüssel wird gespeichert ("keiner aus der Liste, ich behalte meine eigene Datei"). |
+| `webRadio(var, "opt0\|opt1\|opt2")` | Optionsschaltflächengruppe — Pipe-getrennte Optionen, 0-basierter Index |
 | `webTime(var, "label")` | Zeitauswahl (HH:MM) — gespeichert als HHMM-Ganzzahl (z.B. 1430 = 14:30) |
-| `webPageLabel(page, "label")` | Seite 0–5 mit einer Schaltflaechenbeschriftung auf der Hauptseite registrieren |
-| `int webPage()` | Gibt die aktuelle Seitennummer zurueck, die gerendert wird (in `WebUI()` zur Verzweigung verwenden) |
-| `webConsoleButton("/url", "label")` | Schaltflaeche im Tasmota-Utilities-Menue registrieren (max 4). Navigiert zu URL bei Klick |
-| `webCard(on)` | Pro-Slot-Schalter fuer den **Karten-Rahmen** auf der Hauptseite (siehe unten). Standard ein; `webCard(0)` in `main()` rendert die Hauptseiten-Zeilen dieses Skripts ohne Rahmen |
+| `webPageLabel(page, "label")` | Seite 0–5 mit einer Schaltflächenbeschriftung auf der Hauptseite registrieren |
+| `int webPage()` | Gibt die aktuelle Seitennummer zurück, die gerendert wird (in `WebUI()` zur Verzweigung verwenden) |
+| `webConsoleButton("/url", "label")` | Schaltfläche im Tasmota-Utilities-Menü registrieren (max 4). Navigiert zu URL bei Klick |
+| `webCard(on)` | Pro-Slot-Schalter für den **Karten-Rahmen** auf der Hauptseite (siehe unten). Standard ein; `webCard(0)` in `main()` rendert die Hauptseiten-Zeilen dieses Skripts ohne Rahmen |
 
-Das erste Argument der Widget-Funktionen ist immer eine **globale Variable**, die das Widget liest und in die es schreibt. Der Compiler uebergibt automatisch die Adresse der Variable an den Syscall.
+Das erste Argument der Widget-Funktionen ist immer eine **globale Variable**, die das Widget liest und in die es schreibt. Der Compiler übergibt automatisch die Adresse der Variable an den Syscall.
 
 **Beispiel — Widgets auf der Hauptseite:**
 ```c
@@ -3683,7 +3685,7 @@ void WebCall() {
 }
 ```
 
-**Karten pro Skript (Hauptseite).** Wenn mehrere Skripte gleichzeitig Widgets auf der Hauptseite rendern, wird die `WebCall()`-Ausgabe jedes Skripts automatisch in eine eigene Karte gerahmt — ein umrandeter Kasten mit einer `slot N`-Beschriftung und einem Abstand zwischen den Karten — sodass die Apps optisch getrennt sind statt ineinanderzulaufen. Das ist **standardmaessig ein**; kein Code noetig. Um ein Skript auszunehmen und seine Zeilen ohne Rahmen darzustellen (die Optik vor den Karten), rufen Sie `webCard(0)` einmal in `main()` auf:
+**Karten pro Skript (Hauptseite).** Wenn mehrere Skripte gleichzeitig Widgets auf der Hauptseite rendern, wird die `WebCall()`-Ausgabe jedes Skripts automatisch in eine eigene Karte gerahmt — ein umrandeter Kasten mit einer `slot N`-Beschriftung und einem Abstand zwischen den Karten — sodass die Apps optisch getrennt sind statt ineinanderzulaufen. Das ist **standardmäßig ein**; kein Code nötig. Um ein Skript auszunehmen und seine Zeilen ohne Rahmen darzustellen (die Optik vor den Karten), rufen Sie `webCard(0)` einmal in `main()` auf:
 
 ```c
 void main() {
@@ -3691,11 +3693,11 @@ void main() {
 }
 ```
 
-Die Einstellung gilt pro Slot, die anderen Skripte behalten ihre Karten. (Benoetigt Firmware mit Syscall-ABI ≥ 16.)
+Die Einstellung gilt pro Slot, die anderen Skripte behalten ihre Karten. (Benötigt Firmware mit Syscall-ABI ≥ 16.)
 
-**Beispiel — Mehrere Seiten mit benutzerdefinierten Schaltflaechen:**
+**Beispiel — Mehrere Seiten mit benutzerdefinierten Schaltflächen:**
 
-Bis zu 6 Seiten koennen mit `webPageLabel()` registriert werden. Jede erstellt eine Schaltflaeche auf der Tasmota-Hauptseite. Verwenden Sie `webPage()` innerhalb von `WebUI()`, um verschiedene Widgets pro Seite zu rendern.
+Bis zu 6 Seiten können mit `webPageLabel()` registriert werden. Jede erstellt eine Schaltfläche auf der Tasmota-Hauptseite. Verwenden Sie `webPage()` innerhalb von `WebUI()`, um verschiedene Widgets pro Seite zu rendern.
 
 ```c
 int power;
@@ -3724,17 +3726,17 @@ int main() {
 }
 ```
 
-Wenn kein `webPageLabel()` aufgerufen wird, aber `WebUI()` existiert, erscheint eine einzelne "TinyC UI"-Schaltflaeche.
+Wenn kein `webPageLabel()` aufgerufen wird, aber `WebUI()` existiert, erscheint eine einzelne "TinyC UI"-Schaltfläche.
 
 **Funktionsweise:**
 1. `WebCall()` rendert Widgets im Sensorbereich der Tasmota-Hauptseite
 2. `WebUI()` rendert Widgets auf dedizierten Seiten unter `http://<device>/tc_ui?p=N`
-3. `webPageLabel(N, "text")` registriert Seite N (0–5) mit einer Schaltflaeche auf der Hauptseite
-4. `webPage()` gibt die aktuelle Seitennummer zurueck, damit `WebUI()` verschiedene Widgets anzeigen kann
-5. Wenn Sie einen Regler bewegen / eine Schaltflaeche klicken, sendet JavaScript den neuen Wert per AJAX
+3. `webPageLabel(N, "text")` registriert Seite N (0–5) mit einer Schaltfläche auf der Hauptseite
+4. `webPage()` gibt die aktuelle Seitennummer zurück, damit `WebUI()` verschiedene Widgets anzeigen kann
+5. Wenn Sie einen Regler bewegen / eine Schaltfläche klicken, sendet JavaScript den neuen Wert per AJAX
 6. Der Server schreibt den Wert direkt in die TinyC-globale Variable
 7. Die Seite aktualisiert sich automatisch, um den aktualisierten Zustand anzuzeigen
-8. Text- und Zahleneingaben pausieren die automatische Aktualisierung waehrend der Bearbeitung (wird bei Fokusverlust fortgesetzt)
+8. Text- und Zahleneingaben pausieren die automatische Aktualisierung während der Bearbeitung (wird bei Fokusverlust fortgesetzt)
 
 ### WebChart — Automatische Google Charts
 
@@ -3747,15 +3749,15 @@ void WebChart(int type, "title", "unit", int color, int pos, int count,
 
 | Parameter | Beschreibung |
 |-----------|-------------|
-| `type` | Diagrammtyp: `0` = Liniendiagramm, `1` = Saeulendiagramm |
-| `"title"` | Diagrammtitel (String-Literal). Leer `""` = Serie zum vorherigen Diagramm hinzufuegen |
+| `type` | Diagrammtyp: `0` = Liniendiagramm, `1` = Säulendiagramm |
+| `"title"` | Diagrammtitel (String-Literal). Leer `""` = Serie zum vorherigen Diagramm hinzufügen |
 | `"unit"` | Y-Achsen-Einheit (String-Literal, z.B. `"°C"`, `"%"`, `"m/s"`) |
-| `color` | Linien-/Balkenfarbe als Hex-RGB (z.B. `0xe74c3c` fuer Rot) |
+| `color` | Linien-/Balkenfarbe als Hex-RGB (z.B. `0xe74c3c` für Rot) |
 | `pos` | Aktuelle Schreibposition im Ringpuffer |
-| `count` | Anzahl gueltiger Datenpunkte (≤ Array-Groesse) |
+| `count` | Anzahl gültiger Datenpunkte (≤ Array-Größe) |
 | `array` | Ringpuffer mit den Daten: `float[]`, oder ein gepacktes `byte[]` mit `WebChartQ()` davor (siehe *Gepackte Messwerte*) |
-| `decimals` | Anzahl Dezimalstellen fuer Datenwerte (0–6) |
-| `interval` | Minuten zwischen Datenpunkten (fuer X-Achsen-Zeitbeschriftung) |
+| `decimals` | Anzahl Dezimalstellen für Datenwerte (0–6) |
+| `interval` | Minuten zwischen Datenpunkten (für X-Achsen-Zeitbeschriftung) |
 | `ymin` | Y-Achsen-Minimum. Wenn `ymin >= ymax`, automatische Skalierung |
 | `ymax` | Y-Achsen-Maximum. Wenn `ymin >= ymax`, automatische Skalierung |
 
@@ -3763,23 +3765,23 @@ void WebChart(int type, "title", "unit", int color, int pos, int count,
 **Wie die X-Achse beschriftet wird** *(Regel seit 1.6.61)*
 
 Ein **Liniendiagramm** (`type` 0 / `'l'`) bekommt eine echte `datetime`-Achse im
-Format `HH:MM` — daran aendert sich nichts.
+Format `HH:MM` — daran ändert sich nichts.
 
-Ein **Saeulendiagramm** (`type` 1 / `'c'` / `'b'` / `'h'` / `'s'`) kann das nicht:
-Google Charts verlangt dort Text-Kategorien. TinyC waehlt das Format deshalb
+Ein **Säulendiagramm** (`type` 1 / `'c'` / `'b'` / `'h'` / `'s'`) kann das nicht:
+Google Charts verlangt dort Text-Kategorien. TinyC wählt das Format deshalb
 selbst, und zwar nach der **Zeitspanne, die die Reihe abdeckt** — also
 `(Anzahl - 1) x interval`:
 
 | Spanne der Reihe | Beschriftung | typischer Fall |
 |---|---|---|
-| ≤ 36 h | `HH:MM` | 288 Saeulen im 5-Minuten-Raster (Regen eines Tages) |
+| ≤ 36 h | `HH:MM` | 288 Säulen im 5-Minuten-Raster (Regen eines Tages) |
 | ≤ 8 Tage | Wochentag (`Mo`, `Di`, …) | 7 Tagesbalken |
-| darueber | `TT.MM.` | 31 Tagesbalken, 12 Monatsbalken |
+| darüber | `TT.MM.` | 31 Tagesbalken, 12 Monatsbalken |
 | nur ein Punkt | leer | — |
 
 ⚠️ **Bis 1.6.60 entschied die Punktzahl, nicht die Spanne** — und „mehr als 7
 Punkte" wurde dort als „mehr als eine Woche" gelesen. Ein 24-h-Regendiagramm mit
-288 Saeulen bekam damit **288-mal dasselbe Datum** an die Achse, und die Uhrzeit,
+288 Säulen bekam damit **288-mal dasselbe Datum** an die Achse, und die Uhrzeit,
 das einzige was man bei Regen wissen will, stand nirgends. Wer die alte
 Beschriftung erwartet: alle bisherigen Formen behalten sie, nur der
 Intraday-Fall wechselt von Datum auf Uhrzeit.
@@ -3791,12 +3793,12 @@ durch (`0`, `1`, `2`, …) — das war und bleibt so.
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `WebChartSize(int width, int height)` | Groesse des Chart-`<div>` in Pixeln setzen (z. B. `640 × 200`). `0` fuer einen der Werte = Standard verwenden (seit 1.6.54: volle Containerbreite × 300 px). |
-| `WebChartTimeBase(int minutes)` | Zeitbasis der X-Achse relativ zu „jetzt“ verschieben. `0` = an „jetzt“ verankert (Standard); negativ = in die Vergangenheit (z. B. `-1440` = vor 24 h). Nuetzlich, um das aelteste Sample eines Ringpuffers an den linken Rand zu legen. |
-| `WebChartQ(float scale, float offset)` | Die Messwerte des naechsten Diagramms als `wert = roh * scale + offset` deuten. **Einmalig** — gilt fuer genau das naechste `WebChart()` und wird danach wieder zurueckgesetzt. Existiert, damit eine Reihe aus einem gepackten `byte[]` gespeist werden kann, bei einem Viertel des Speichers; siehe *Gepackte Messwerte* weiter unten. Ein `scale` von `0` wird abgelehnt (es wuerde das Diagramm auf eine Linie zusammenfallen lassen) und protokolliert. *(seit 1.6.60)* |
-| `WebChartJS("…js…")` | JavaScript-Schnipsel an das **zuletzt erzeugte** Diagramm haengen — also **nach** dem `WebChart()`, zu dem er gehoert. Er laeuft im Zeichen-Kontext mit `dt` (Google `DataTable`), `o` (Optionen) und `el` (DOM-Element), nachdem die Standardoptionen gebaut sind und bevor gezeichnet wird. Entweder `o`/`dt` veraendern und TinyC zeichnen lassen — oder selbst zeichnen und `o.done=1` setzen, dann entfaellt das Standard-Zeichnen (damit ist jeder Diagrammtyp moeglich). |
+| `WebChartSize(int width, int height)` | Größe des Chart-`<div>` in Pixeln setzen (z. B. `640 × 200`). `0` für einen der Werte = Standard verwenden (seit 1.6.54: volle Containerbreite × 300 px). |
+| `WebChartTimeBase(int minutes)` | Zeitbasis der X-Achse relativ zu „jetzt“ verschieben. `0` = an „jetzt“ verankert (Standard); negativ = in die Vergangenheit (z. B. `-1440` = vor 24 h). Nützlich, um das älteste Sample eines Ringpuffers an den linken Rand zu legen. |
+| `WebChartQ(float scale, float offset)` | Die Messwerte des nächsten Diagramms als `wert = roh * scale + offset` deuten. **Einmalig** — gilt für genau das nächste `WebChart()` und wird danach wieder zurückgesetzt. Existiert, damit eine Reihe aus einem gepackten `byte[]` gespeist werden kann, bei einem Viertel des Speichers; siehe *Gepackte Messwerte* weiter unten. Ein `scale` von `0` wird abgelehnt (es würde das Diagramm auf eine Linie zusammenfallen lassen) und protokolliert. *(seit 1.6.60)* |
+| `WebChartJS("…js…")` | JavaScript-Schnipsel an das **zuletzt erzeugte** Diagramm hängen — also **nach** dem `WebChart()`, zu dem er gehört. Er läuft im Zeichen-Kontext mit `dt` (Google `DataTable`), `o` (Optionen) und `el` (DOM-Element), nachdem die Standardoptionen gebaut sind und bevor gezeichnet wird. Entweder `o`/`dt` verändern und TinyC zeichnen lassen — oder selbst zeichnen und `o.done=1` setzen, dann entfällt das Standard-Zeichnen (damit ist jeder Diagrammtyp möglich). |
 
-⚠️ `WebChartJS()` **weist zu, es haengt nicht an.** Zwei aufeinanderfolgende Aufrufe auf
+⚠️ `WebChartJS()` **weist zu, es hängt nicht an.** Zwei aufeinanderfolgende Aufrufe auf
 dasselbe Diagramm überschreiben sich gegenseitig — der zweite gewinnt, der erste ist
 wirkungslos, ohne Fehlermeldung. Wer Achsenformat *und* Nullpunkt setzen will, muss beides
 in **einen** Aufruf packen.
@@ -3821,16 +3823,16 @@ void WebPage() {
 }
 ```
 
-- **Fester Bereich** fuer Daten mit bekannten Grenzen (Luftfeuchte 0–100, UV-Index 0–12)
-- **Auto-Skalierung** (`0, 0`) fuer Daten mit variablem Bereich (Helligkeit, Wind, Regen)
+- **Fester Bereich** für Daten mit bekannten Grenzen (Luftfeuchte 0–100, UV-Index 0–12)
+- **Auto-Skalierung** (`0, 0`) für Daten mit variablem Bereich (Helligkeit, Wind, Regen)
 - Aufruf aus `WebPage()`-Callback — jeder Aufruf erzeugt eine Datenserie
 - Mehrere Serien in einem Diagramm: erster Aufruf hat Titel, weitere verwenden `""` als Titel
 - **Nullpunkt** verwenden, wenn der Leser **Balkenhöhen vergleichen** soll — siehe unten
 
 #### Gepackte Messwerte — ein Diagramm aus einem `byte[]` *(seit 1.6.60)*
 
-Der Ringpuffer eines Diagramms ist meist der groesste einzelne Posten, den ein
-Skript im Speicher haelt, und ein `float` gibt vier Byte fuer eine Zahl aus, die
+Der Ringpuffer eines Diagramms ist meist der größte einzelne Posten, den ein
+Skript im Speicher hält, und ein `float` gibt vier Byte für eine Zahl aus, die
 das Diagramm ohnehin auf eine Nachkommastelle rundet. Den Ring stattdessen als
 gepacktes `byte[]` anlegen und `WebChartQ()` sagen, was ein rohes `0..255`
 bedeutet:
@@ -3858,44 +3860,44 @@ void WebPage() {
 }
 ```
 
-Alles Uebrige bleibt gleich — `pos`, `count` und die Ringrechnung wissen von der
-Packung nichts. Ein Byte je Messwert reicht fuer 0,5 K ueber einen Bereich, den
-kein Zimmerthermometer verlaesst, und gezeichnet wird ohnehin mit einer
+Alles Übrige bleibt gleich — `pos`, `count` und die Ringrechnung wissen von der
+Packung nichts. Ein Byte je Messwert reicht für 0,5 K über einen Bereich, den
+kein Zimmerthermometer verlässt, und gezeichnet wird ohnehin mit einer
 Nachkommastelle.
 
 Skala und Versatz sind eine Zeile Rechnung: `scale = (max - min) / 255` und
-`offset = min` fuer den Bereich, den man abdecken will.
+`offset = min` für den Bereich, den man abdecken will.
 
-| Groesse | `WebChartQ` | Bereich | Schritt |
+| Größe | `WebChartQ` | Bereich | Schritt |
 |---|---|---|---|
-| Raum-/Aussentemperatur | `WebChartQ(0.5, -40.0)` | -40 … 87,5 °C | 0,5 K |
+| Raum-/Außentemperatur | `WebChartQ(0.5, -40.0)` | -40 … 87,5 °C | 0,5 K |
 | Nur Innentemperatur | `WebChartQ(0.2, 0.0)` | 0 … 51 °C | 0,2 K |
 | Feuchte, SOC, jeder Prozentwert | `WebChartQ(0.4, 0.0)` | 0 … 102 % | 0,4 % |
 | Hausleistung | `WebChartQ(40.0, 0.0)` | 0 … 10,2 kW | 40 W |
 
 ⚠️ **Vor dem Speichern begrenzen.** Ein Rohwert wird auf sein unterstes Byte
-gekappt, nicht gesaettigt — `h_temp[i] = 300` speichert 44. Ein Ausreisser
+gekappt, nicht gesättigt — `h_temp[i] = 300` speichert 44. Ein Ausreißer
 zeichnet also keine Spitze oben aus dem Bild heraus, sondern einen *plausibel
 falschen* Wert weit unten. Das `if (raw > 255)`-Paar oben ist die ganze
 Absicherung.
 
-⚠️ `WebChartQ()` gilt nur fuer das **naechste** `WebChart()`. Das ist Absicht:
+⚠️ `WebChartQ()` gilt nur für das **nächste** `WebChart()`. Das ist Absicht:
 ein `WebChart()`-Aufruf ist eine Datenreihe, und zwei Byte-Reihen im selben
 Diagramm brauchen meist verschiedene Skalen — jede bekommt ihr eigenes
-`WebChartQ()` direkt darueber. Es verhaelt sich also *nicht* wie
+`WebChartQ()` direkt darüber. Es verhält sich also *nicht* wie
 `WebChartSize()`, das gesetzt bleibt.
 
 Das Paar wirkt auch auf ein `float[]`, wo es eine schlichte Einheitenumrechnung
 ist: `WebChartQ(0.001, 0.0)` zeichnet ein Watt-Array in Kilowatt, ohne ein
-zweites Array fuer die umgerechnete Kopie.
+zweites Array für die umgerechnete Kopie.
 
 ⚠️ Ein `WebChart()` auf einem `byte[]` braucht **Firmware-ABI 25**, und der
-Compiler stempelt das `.tcb` entsprechend — ein aelteres Geraet weist es beim
+Compiler stempelt das `.tcb` entsprechend — ein älteres Gerät weist es beim
 Laden ab. Genau das ist der Zweck: die Packung reist als Kennbit an der
 Array-Referenz mit, und eine Firmware, die das Bit nicht kennt, streift es ab
 und liest die Bytes als Floats — sie zeichnet lautlos Unsinn, ohne dass ein
-fehlender Syscall darauf zeigen wuerde. Ein `WebChart()` auf einem `float[]`
-ist davon nicht betroffen und laedt weiterhin ueberall.
+fehlender Syscall darauf zeigen würde. Ein `WebChart()` auf einem `float[]`
+ist davon nicht betroffen und lädt weiterhin überall.
 
 #### Nullpunkt bei unbekanntem Maximum
 
@@ -3961,7 +3963,7 @@ void WebPage() {
 
 **HTML aus Dateien einbinden:**
 
-Verwenden Sie `webSendFile("filename")`, um den Inhalt einer Datei vom Geraetedateisystem direkt an die Webseite zu senden. Dies ist nuetzlich fuer grosses HTML, CSS oder JavaScript, das zu gross waere, um in Bytecode-Konstanten kompiliert zu werden.
+Verwenden Sie `webSendFile("filename")`, um den Inhalt einer Datei vom Gerätedateisystem direkt an die Webseite zu senden. Dies ist nützlich für großes HTML, CSS oder JavaScript, das zu groß wäre, um in Bytecode-Konstanten kompiliert zu werden.
 
 ```c
 void WebPage() {
@@ -3969,19 +3971,19 @@ void WebPage() {
 }
 ```
 
-Die Datei wird in 256-Byte-Stuecken gelesen und per `WSContentSend` gesendet. Der Dateiname kann mit oder ohne fuehrendes `/` angegeben werden.
+Die Datei wird in 256-Byte-Stücken gelesen und per `WSContentSend` gesendet. Der Dateiname kann mit oder ohne führendes `/` angegeben werden.
 
 ### Benutzerdefinierte Web-Handler
 
-Benutzerdefinierte HTTP-Endpunkte auf dem Tasmota-Webserver registrieren. Wenn eine Anfrage eintrifft, wird der `WebOn()`-Callback aufgerufen, wobei die Handler-Nummer ueber `webHandler()` zugaenglich ist.
+Benutzerdefinierte HTTP-Endpunkte auf dem Tasmota-Webserver registrieren. Wenn eine Anfrage eintrifft, wird der `WebOn()`-Callback aufgerufen, wobei die Handler-Nummer über `webHandler()` zugänglich ist.
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `webOn(int num, "url")` | Handler 1–4 fuer den angegebenen URL-Pfad registrieren |
-| `int webHandler()` | Gibt die Handler-Nummer (1–4) innerhalb des `WebOn()`-Callbacks zurueck |
-| `int webArg("name", buf)` | HTTP-Anfrageparameter in char-Puffer lesen, gibt Laenge zurueck (0 wenn fehlend) |
+| `webOn(int num, "url")` | Handler 1–4 für den angegebenen URL-Pfad registrieren |
+| `int webHandler()` | Gibt die Handler-Nummer (1–4) innerhalb des `WebOn()`-Callbacks zurück |
+| `int webArg("name", buf)` | HTTP-Anfrageparameter in char-Puffer lesen, gibt Länge zurück (0 wenn fehlend) |
 
-Verwenden Sie `webSend(buf)`, um den Antwortkoerper auszugeben. Der Standard-Inhaltstyp der Antwort ist `text/plain`.
+Verwenden Sie `webSend(buf)`, um den Antwortkörper auszugeben. Der Standard-Inhaltstyp der Antwort ist `text/plain`.
 
 **Beispiel — JSON-API-Endpunkt:**
 ```c
@@ -4026,40 +4028,40 @@ int main() {
 ```
 
 **Hinweise:**
-- Bis zu 4 Handler koennen registriert werden (1–4)
-- URLs muessen mit `/` beginnen (z.B. `/v1/json`, `/api/data`)
+- Bis zu 4 Handler können registriert werden (1–4)
+- URLs müssen mit `/` beginnen (z.B. `/v1/json`, `/api/data`)
 - `webOn()` wird in `main()` aufgerufen — Handler werden beim Programmstart registriert
-- Der `WebOn()`-Callback laeuft nachdem `main()` zurueckgekehrt ist (wie andere Callbacks)
+- Der `WebOn()`-Callback läuft nachdem `main()` zurückgekehrt ist (wie andere Callbacks)
 - `webArg()` liest sowohl GET-Abfrageparameter als auch POST-Formularfelder
-- Aequivalent zu Scripter's `won(N, "/url")` + `>onN`-Abschnitt
-- CORS ist aktiviert, sodass Endpunkte von externen Anwendungen zugaenglich sind
+- Äquivalent zu Scripter's `won(N, "/url")` + `>onN`-Abschnitt
+- CORS ist aktiviert, sodass Endpunkte von externen Anwendungen zugänglich sind
 
 ### UDP-Multicast (Scripter-kompatibel)
 
-Float-Variablen zwischen Tasmota-Geraeten ueber UDP-Multicast auf 239.255.255.250:1999 teilen.
+Float-Variablen zwischen Tasmota-Geräten über UDP-Multicast auf 239.255.255.250:1999 teilen.
 Kompatibel mit Tasmota Scripter's globalem Variablenprotokoll.
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `float udpRecv("name")` | Letzten empfangenen Wert fuer benannte Variable abrufen (0 wenn keiner) |
-| `int udpReady("name")` | Gibt 1 zurueck wenn neuer Wert seit letzter Pruefung empfangen |
-| `void udpSendArray("name", float_arr, count)` | Float-Array per binaeren Multicast senden |
-| `int udpRecvArray("name", float_arr, maxcount)` | Float-Array empfangen, gibt tatsaechliche Anzahl zurueck |
+| `float udpRecv("name")` | Letzten empfangenen Wert für benannte Variable abrufen (0 wenn keiner) |
+| `int udpReady("name")` | Gibt 1 zurück wenn neuer Wert seit letzter Prüfung empfangen |
+| `void udpSendArray("name", float_arr, count)` | Float-Array per binären Multicast senden |
+| `int udpRecvArray("name", float_arr, maxcount)` | Float-Array empfangen, gibt tatsächliche Anzahl zurück |
 | `udpSendStr("name", char str[])` | String über UDP-Multicast senden |
 
 **Protokoll:**
 - Einzelner Float: sende `=>name:[4 Bytes IEEE-754 Float]`
 - Float-Array: sende `=>name:[2-Byte LE Anzahl][N x 4-Byte Float]`
-- Empfang: sowohl ASCII (`=>name=value`) als auch binaer (einzeln oder Array)
+- Empfang: sowohl ASCII (`=>name=value`) als auch binär (einzeln oder Array)
 - Multicast-Gruppe: `239.255.255.250`, Port `1999`
-- Maximal 8 ueberwachte Variablennamen, je 16 Zeichen
+- Maximal 8 überwachte Variablennamen, je 16 Zeichen
 - Maximal 64 Floats pro Array
 
 **Callback:** Definieren Sie `void UdpCall()`, um bei jeder empfangenen Variable benachrichtigt zu werden.
 Der UDP-Socket wird beim ersten Schreibzugriff auf eine globale Variable, `udpRecv()`- oder `udpReady()`-Aufruf automatisch initialisiert.
-Skalare `global` Float-Variablen werden bei Zuweisung automatisch per UDP gesendet (kein expliziter Aufruf noetig).
+Skalare `global` Float-Variablen werden bei Zuweisung automatisch per UDP gesendet (kein expliziter Aufruf nötig).
 
-**Socket-Watchdog:** Der Multicast-Socket hat einen eingebauten Inaktivitaets-Watchdog (Standard: 60 Sekunden). Wenn innerhalb der Timeout-Periode kein Paket empfangen wird, wird der Socket automatisch geschlossen und neu geoeffnet. Dies behebt das bekannte ESP32-Problem, bei dem der UDP-Empfangspfad nach variabler Zeit stillschweigend aufhoert zu funktionieren. Mit `udp(8, 0, sekunden)` kann der Timeout geaendert werden (0 = deaktiviert).
+**Socket-Watchdog:** Der Multicast-Socket hat einen eingebauten Inaktivitäts-Watchdog (Standard: 60 Sekunden). Wenn innerhalb der Timeout-Periode kein Paket empfangen wird, wird der Socket automatisch geschlossen und neu geöffnet. Dies behebt das bekannte ESP32-Problem, bei dem der UDP-Empfangspfad nach variabler Zeit stillschweigend aufhört zu funktionieren. Mit `udp(8, 0, sekunden)` kann der Timeout geändert werden (0 = deaktiviert).
 
 **Beispiel (Skalar — automatischer Broadcast):**
 ```c
@@ -4094,54 +4096,54 @@ void UdpCall() {
 
 ### Allgemeine UDP-Funktion
 
-Scripter-kompatible `udp()`-Funktion fuer beliebige UDP-Kommunikation. Verwendet einen separaten Socket von der Multicast-Variablenfreigabe oben.
+Scripter-kompatible `udp()`-Funktion für beliebige UDP-Kommunikation. Verwendet einen separaten Socket von der Multicast-Variablenfreigabe oben.
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `int udp(0, int port)` | UDP-Port oeffnen. Gibt 1 bei Erfolg zurueck |
-| `int udp(1, char buf[])` | Empfangenen String in buf lesen. Gibt Byteanzahl zurueck (0 = nichts) |
+| `int udp(0, int port)` | UDP-Port öffnen. Gibt 1 bei Erfolg zurück |
+| `int udp(1, char buf[])` | Empfangenen String in buf lesen. Gibt Byteanzahl zurück (0 = nichts) |
 | `void udp(2, char str[])` | Antwort an Absender-IP und -Port senden |
 | `void udp(3, char url[], char str[])` | String an url mit dem Port von `udp(0)` senden |
-| `int udp(4, char buf[])` | Remote-Absender-IP als String. Gibt Laenge zurueck |
-| `int udp(5)` | Remote-Absender-Port zurueckgeben |
+| `int udp(4, char buf[])` | Remote-Absender-IP als String. Gibt Länge zurück |
+| `int udp(5)` | Remote-Absender-Port zurückgeben |
 | `int udp(6, char url[], int port, char str[])` | String an beliebige url:port senden |
 | `int udp(7, char url[], int port, int arr[], int count)` | Array als Rohbytes an url:port senden |
-| `int udp(8, int welcher, int sekunden)` | Socket-Inaktivitaets-Timeout setzen (welcher: 0=Multicast, 1=Allgemeiner Port; 0=deaktiviert) |
-| `int udp(9, char mcast_ip[], int port)` | Beliebiger UDP-Multicast-Gruppe beitreten und an Port binden. Gibt 1 bei Erfolg zurueck |
+| `int udp(8, int welcher, int sekunden)` | Socket-Inaktivitäts-Timeout setzen (welcher: 0=Multicast, 1=Allgemeiner Port; 0=deaktiviert) |
+| `int udp(9, char mcast_ip[], int port)` | Beliebiger UDP-Multicast-Gruppe beitreten und an Port binden. Gibt 1 bei Erfolg zurück |
 
 **Hinweise:**
 - Das erste Argument (Modus) muss ein ganzzahliges Literal (0-9) sein
-- Modi 6 und 7 erstellen einen temporaeren Socket (kein vorheriges `udp(0)` noetig)
-- Modus 1 ist nicht-blockierend: gibt sofort 0 zurueck wenn kein Paket verfuegbar
+- Modi 6 und 7 erstellen einen temporären Socket (kein vorheriges `udp(0)` nötig)
+- Modus 1 ist nicht-blockierend: gibt sofort 0 zurück wenn kein Paket verfügbar
 - Modus 7 sendet das untere Byte jedes Array-Elements
-- Modus 8 konfiguriert den Socket-Watchdog: wenn innerhalb von `sekunden` kein Paket empfangen wird, wird der Socket automatisch zurueckgesetzt. Standard ist 60 Sekunden. 0 zum Deaktivieren.
-- Modus 9 tritt einer benutzerdefinierten Multicast-Gruppe bei (z.B. SMA Speedwire `239.12.255.254:9522`). Empfang ueber `udp(1, buf)`. Ersetzt eine bestehende Unicast-Bindung auf demselben Socket; `udp(0, port)` erneut aufrufen, um zurueck zu Unicast zu wechseln.
+- Modus 8 konfiguriert den Socket-Watchdog: wenn innerhalb von `sekunden` kein Paket empfangen wird, wird der Socket automatisch zurückgesetzt. Standard ist 60 Sekunden. 0 zum Deaktivieren.
+- Modus 9 tritt einer benutzerdefinierten Multicast-Gruppe bei (z.B. SMA Speedwire `239.12.255.254:9522`). Empfang über `udp(1, buf)`. Ersetzt eine bestehende Unicast-Bindung auf demselben Socket; `udp(0, port)` erneut aufrufen, um zurück zu Unicast zu wechseln.
 
 ### I2C-Bus
 
-Direkter I2C-Bus-Zugriff fuer Sensortreiber (erfordert `USE_I2C`). Alle Funktionen nehmen `bus` als letzten Parameter (0 oder 1).
+Direkter I2C-Bus-Zugriff für Sensortreiber (erfordert `USE_I2C`). Alle Funktionen nehmen `bus` als letzten Parameter (0 oder 1).
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `int i2cExists(int addr, int bus)` | Pruefen ob Geraet an Adresse antwortet. Gibt 1 zurueck wenn gefunden |
-| `int i2cRead8(int addr, int reg, int bus)` | Einzelnes Byte aus Register lesen. Gibt Bytewert (0–255) zurueck |
-| `int i2cWrite8(int addr, int reg, int val, int bus)` | Einzelnes Byte in Register schreiben. Gibt 1=ok, 0=Fehler zurueck |
-| `int i2cRead(int addr, int reg, char buf[], int len, int bus)` | `len` Bytes in char-Array lesen. Gibt 1=ok zurueck |
-| `int i2cWrite(int addr, int reg, char buf[], int len, int bus)` | `len` Bytes aus char-Array schreiben. Gibt 1=ok zurueck |
-| `int i2cRead0(int addr, char buf[], int len, int bus)` | `len` Bytes ohne Register lesen. Gibt 1=ok zurueck |
-| `int i2cWrite0(int addr, int reg, int bus)` | Nur Register-Byte schreiben (keine Daten). Gibt 1=ok zurueck |
-| `int i2cSetDevice(int addr, int bus)` | Pruefen ob Adresse **nicht belegt** und ansprechbar. Gibt 1=verfuegbar zurueck |
+| `int i2cExists(int addr, int bus)` | Prüfen ob Gerät an Adresse antwortet. Gibt 1 zurück wenn gefunden |
+| `int i2cRead8(int addr, int reg, int bus)` | Einzelnes Byte aus Register lesen. Gibt Bytewert (0–255) zurück |
+| `int i2cWrite8(int addr, int reg, int val, int bus)` | Einzelnes Byte in Register schreiben. Gibt 1=ok, 0=Fehler zurück |
+| `int i2cRead(int addr, int reg, char buf[], int len, int bus)` | `len` Bytes in char-Array lesen. Gibt 1=ok zurück |
+| `int i2cWrite(int addr, int reg, char buf[], int len, int bus)` | `len` Bytes aus char-Array schreiben. Gibt 1=ok zurück |
+| `int i2cRead0(int addr, char buf[], int len, int bus)` | `len` Bytes ohne Register lesen. Gibt 1=ok zurück |
+| `int i2cWrite0(int addr, int reg, int bus)` | Nur Register-Byte schreiben (keine Daten). Gibt 1=ok zurück |
+| `int i2cSetDevice(int addr, int bus)` | Prüfen ob Adresse **nicht belegt** und ansprechbar. Gibt 1=verfügbar zurück |
 | `i2cSetActiveFound(int addr, "type", int bus)` | Adresse als belegt registrieren. Loggt Erkennung |
 | `int i2cReadRS(int addr, int reg, char buf[], int len, int bus)` | I2C-Lesen mit Repeated-Start (SMBus) |
 | `I2cResetActive(int addr, int bus)` | Beanspruchte I2C-Adresse freigeben |
 
 **Hinweise:**
-- `bus` = 0 oder 1 — waehlt welcher I2C-Bus verwendet wird
-- Adresse ist 7-Bit (0x00–0x7F), z.B. `0x48` fuer TMP102
+- `bus` = 0 oder 1 — wählt welcher I2C-Bus verwendet wird
+- Adresse ist 7-Bit (0x00–0x7F), z.B. `0x48` für TMP102
 - Register ist 8-Bit (0x00–0xFF)
-- Pufferfunktionen verwenden `char[]`-Arrays — jedes Element enthaelt ein Byte (0–255)
-- Maximale Pufferlaenge ist 255 Bytes
-- Gibt 0 zurueck wenn I2C nicht einkompiliert ist oder die Operation fehlschlaegt
+- Pufferfunktionen verwenden `char[]`-Arrays — jedes Element enthält ein Byte (0–255)
+- Maximale Pufferlänge ist 255 Bytes
+- Gibt 0 zurück wenn I2C nicht einkompiliert ist oder die Operation fehlschlägt
 - `i2cSetDevice` + `i2cSetActiveFound` verwenden, um I2C-Adressen korrekt zu beanspruchen und Konflikte mit Tasmota-Treibern zu vermeiden
 
 **Beispiel — TMP102-Temperatursensor auf Bus 0 lesen:**
@@ -4169,39 +4171,39 @@ void EverySecond() {
 
 ### Smart Meter (SML)
 
-Zaehlerstaende auslesen und Zaehler ueber Tasmota's SML-Treiber steuern (erfordert `USE_SML` oder `USE_SML_M`).
+Zählerstände auslesen und Zähler über Tasmota's SML-Treiber steuern (erfordert `USE_SML` oder `USE_SML_M`).
 
-SML kann **ohne Scripter** laufen — nur `USE_UFILESYS` wird fuer dateibasierte Zaehlerbeschreibungen benoetigt.
-Der SML-Deskriptor-Tab der IDE verwaltet die Zaehlerdefinitionsdatei (`/sml_meter.def`) auf dem Geraet.
+SML kann **ohne Scripter** laufen — nur `USE_UFILESYS` wird für dateibasierte Zählerbeschreibungen benötigt.
+Der SML-Deskriptor-Tab der IDE verwaltet die Zählerdefinitionsdatei (`/sml_meter.def`) auf dem Gerät.
 
 > **⚠ Stolperfalle: Rule1 teilt sich mit Scripter.** Der SML-Treiber gated
-> auf `bitRead(rule_enabled, 0)` und laeuft nur wenn **Rule1** aktiv ist
+> auf `bitRead(rule_enabled, 0)` und läuft nur wenn **Rule1** aktiv ist
 > (`tasm_rule = 1` aus TinyC, oder `Rule1 1` in der Konsole). Dasselbe Bit
 > aktiviert auch jeden noch vorhandenen Scripter-`>S`-Abschnitt. Liegt ein
 > altes `*.tas`-Skript noch im Flash (z.B. ein altes ottelo
 > `1_SML_Chart.tas` / `2_SML_Chart_PV.tas`), wird es sofort wenn SML
 > aktiviert wird seine eigenen Chart-HTML- und
 > `setOnLoadCallback`-Registrierungen parallel zu deiner TinyC-`WebPage()`
-> emittieren — Chart-Targets kollidieren, JS-Callbacks ueberschreiben sich
+> emittieren — Chart-Targets kollidieren, JS-Callbacks überschreiben sich
 > gegenseitig, die Hauptseite zeigt halb-gezeichnete Charts.
 >
 > **Fix beim Portieren von Scripter:** Das Scripter-Quelltext via IDE-
-> *Tools → Edit Script* loeschen (Textfeld leeren, speichern). Der
-> SML-Deskriptor in `/sml_meter.def` ist unabhaengig und bleibt erhalten.
+> *Tools → Edit Script* löschen (Textfeld leeren, speichern). Der
+> SML-Deskriptor in `/sml_meter.def` ist unabhängig und bleibt erhalten.
 
-#### Zaehlerstaende lesen
+#### Zählerstände lesen
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `float smlGet(int index)` | Zaehlerwert abrufen. Index 0 gibt Anzahl zurueck, 1..N gibt Werte zurueck |
-| `int smlGetStr(int index, char buf[])` | Positiver Index: Zaehler-ID/OBIS-Zeichenkette. Negativer Index: numerischer Wert mit voller Praezision als Zeichenkette (4 Nachkommastellen) — entspricht Scripter's `smls[-x]` |
+| `float smlGet(int index)` | Zählerwert abrufen. Index 0 gibt Anzahl zurück, 1..N gibt Werte zurück |
+| `int smlGetStr(int index, char buf[])` | Positiver Index: Zähler-ID/OBIS-Zeichenkette. Negativer Index: numerischer Wert mit voller Präzision als Zeichenkette (4 Nachkommastellen) — entspricht Scripter's `smls[-x]` |
 
 **Hinweise:**
-- Index ist 1-basiert: `smlGet(1)` gibt den ersten Zaehlerwert zurueck
-- `smlGet(0)` gibt die Gesamtzahl der Zaehlervariablen zurueck
-- Gibt 0 zurueck wenn SML nicht einkompiliert ist oder der Index ausserhalb des Bereichs liegt
-- `smlGet()`-Werte entsprechen Scripter's `sml[x]`-Syntax (einfache Float-Praezision)
-- `smlGetStr(-i, buf)` formatiert den zugrundeliegenden `double`-SML-Wert mit 4 Nachkommastellen — nuetzlich bei kumulativen Energiezaehlern, die `float`'s ~7-stellige Praezision ueberschreiten
+- Index ist 1-basiert: `smlGet(1)` gibt den ersten Zählerwert zurück
+- `smlGet(0)` gibt die Gesamtzahl der Zählervariablen zurück
+- Gibt 0 zurück wenn SML nicht einkompiliert ist oder der Index außerhalb des Bereichs liegt
+- `smlGet()`-Werte entsprechen Scripter's `sml[x]`-Syntax (einfache Float-Präzision)
+- `smlGetStr(-i, buf)` formatiert den zugrundeliegenden `double`-SML-Wert mit 4 Nachkommastellen — nützlich bei kumulativen Energiezählern, die `float`'s ~7-stellige Präzision überschreiten
 
 **Beispiel:**
 ```c
@@ -4218,42 +4220,42 @@ void WebCall() {
 }
 ```
 
-#### Zaehler-Setup
+#### Zähler-Setup
 
-Einen Zaehler-Deskriptor laden und die seriellen Pins zur Laufzeit binden
-(statt ueber das GPIO-Template), sodass ein einziges Firmware-Image jeden
-Zaehler bedient — nur die Datei `/sml_meter.def` wird getauscht.
+Einen Zähler-Deskriptor laden und die seriellen Pins zur Laufzeit binden
+(statt über das GPIO-Template), sodass ein einziges Firmware-Image jeden
+Zähler bedient — nur die Datei `/sml_meter.def` wird getauscht.
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `int smlScripterLoad(char path[])` | SML-Zaehler-Deskriptor aus einer Datei laden (z. B. `"/sml_meter.def"`). Liefert 1 bei Erfolg. |
-| `int smlApplyPins(char path[], int rxPin, int txPin, int flags)` | Deskriptor laden **und** den Zaehler an `rxPin`/`txPin` starten. `flags`-Bit 4 (`16`) waehlt den invertierten/IR-Lesekopf-Eingang. Liefert 1 bei Erfolg. Einmal aus `main()` aufrufen. |
+| `int smlScripterLoad(char path[])` | SML-Zähler-Deskriptor aus einer Datei laden (z. B. `"/sml_meter.def"`). Liefert 1 bei Erfolg. |
+| `int smlApplyPins(char path[], int rxPin, int txPin, int flags)` | Deskriptor laden **und** den Zähler an `rxPin`/`txPin` starten. `flags`-Bit 4 (`16`) wählt den invertierten/IR-Lesekopf-Eingang. Liefert 1 bei Erfolg. Einmal aus `main()` aufrufen. |
 
-#### Erweiterte Zaehlersteuerung
+#### Erweiterte Zählersteuerung
 
 Diese Funktionen erfordern, dass `USE_SML_SCRIPT_CMD` in der Firmware aktiviert ist.
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `int smlWrite(int meter, char buf[])` | Hex-Sequenz an Zaehler senden (z.B. Aufweck- oder Anfragebefehle) |
-| `int smlWrite(int meter, "hex")` | Dasselbe, mit Zeichenketten-Literal (kein temporaerer Puffer noetig) |
-| `int smlRead(int meter, char buf[])` | Rohen Zaehlerpuffer in char-Array lesen, gibt gelesene Bytes zurueck |
-| `int smlSetBaud(int meter, int baud)` | Baudrate des seriellen Ports eines Zaehlers aendern |
-| `int smlSetWStr(int meter, char buf[])` | Asynchrone Schreibzeichenkette fuer naechsten geplanten Sendevorgang setzen |
+| `int smlWrite(int meter, char buf[])` | Hex-Sequenz an Zähler senden (z.B. Aufweck- oder Anfragebefehle) |
+| `int smlWrite(int meter, "hex")` | Dasselbe, mit Zeichenketten-Literal (kein temporärer Puffer nötig) |
+| `int smlRead(int meter, char buf[])` | Rohen Zählerpuffer in char-Array lesen, gibt gelesene Bytes zurück |
+| `int smlSetBaud(int meter, int baud)` | Baudrate des seriellen Ports eines Zählers ändern |
+| `int smlSetWStr(int meter, char buf[])` | Asynchrone Schreibzeichenkette für nächsten geplanten Sendevorgang setzen |
 | `int smlSetWStr(int meter, "hex")` | Dasselbe, mit Zeichenketten-Literal |
 | `int smlSetOptions(int options)` | Globale SML-Optionen-Bitmaske setzen |
-| `int smlGetV(int sel)` | Daten-Gueltigkeitsflags abrufen/zuruecksetzen (0=abrufen, 1=zuruecksetzen) |
+| `int smlGetV(int sel)` | Daten-Gültigkeitsflags abrufen/zurücksetzen (0=abrufen, 1=zurücksetzen) |
 
 **Hinweise:**
-- `meter` ist der 1-basierte Zaehlerindex aus dem SML-Deskriptor
+- `meter` ist der 1-basierte Zählerindex aus dem SML-Deskriptor
 - `smlWrite` und `smlSetWStr` akzeptieren entweder ein `char[]`-Array oder ein Zeichenketten-Literal — der Compiler erkennt automatisch welche Variante verwendet wird
-- `smlWrite` sendet eine hex-kodierte Bytesequenz (z.B. `"AA0100"`) an den seriellen Port des Zaehlers
-- `smlRead` kopiert den rohen Empfangspuffer in ein char-Array fuer benutzerdefiniertes Parsen
-- `smlSetBaud` aendert dynamisch die Baudrate des Zaehlers (nuetzlich fuer Zaehler, die Geschwindigkeitsverhandlung erfordern)
-- `smlSetWStr` setzt eine Hex-Zeichenkette, die beim naechsten geplanten Zaehlerabfragezyklus gesendet wird
-- Diese Funktionen ersetzen Scripter's `>F`/`>S`-Abschnitt-Zaehlersteuerungsbefehle
+- `smlWrite` sendet eine hex-kodierte Bytesequenz (z.B. `"AA0100"`) an den seriellen Port des Zählers
+- `smlRead` kopiert den rohen Empfangspuffer in ein char-Array für benutzerdefiniertes Parsen
+- `smlSetBaud` ändert dynamisch die Baudrate des Zählers (nützlich für Zähler, die Geschwindigkeitsverhandlung erfordern)
+- `smlSetWStr` setzt eine Hex-Zeichenkette, die beim nächsten geplanten Zählerabfragezyklus gesendet wird
+- Diese Funktionen ersetzen Scripter's `>F`/`>S`-Abschnitt-Zählersteuerungsbefehle
 
-**Beispiel — OBIS-Zaehler-Aufwecksequenz:**
+**Beispiel — OBIS-Zähler-Aufwecksequenz:**
 ```c
 void EverySecond() {
     // Zeichenketten-Literal — kein temporaerer Puffer noetig
@@ -4276,18 +4278,18 @@ void EverySecond() {
 
 #### SML-Deskriptor-Editor (IDE)
 
-Die IDE enthaelt einen **SML-Deskriptor**-Tab im linken Bereich zur Verwaltung von Zaehlerdefinitionen:
+Die IDE enthält einen **SML-Deskriptor**-Tab im linken Bereich zur Verwaltung von Zählerdefinitionen:
 
-- **Zaehler-Datenbank**: Ein Dropdown laedt `.tas`-Zaehlerdefinitionen aus der [Community-Datenbank](https://github.com/ottelo9/tasmota-sml-script)
-- **Benutzerdefinierte Zaehler-URL**: Die Datenbank-URL wird aus `/sml_meter_url.txt` auf dem Geraetedateisystem gelesen. Um ein anderes Zaehler-Repository zu verwenden, bearbeiten Sie diese Datei mit einer URL, die auf ein Verzeichnis mit einer `smartmeter.json`-Indexdatei zeigt. Die Standard-URL verweist auf das Community-GitHub-Repository.
-- **RX/TX-Pin-Auswahl**: Dropdowns werden aus den freien GPIOs des Geraets befuellt (ueber `freegpio`-API)
-- **Pin-Platzhalter**: `%0rxpin%` und `%0txpin%` in Deskriptoren werden beim Speichern durch die ausgewaehlten Pins ersetzt
-- **Auf Geraet speichern**: Extrahiert nur den `>M`-Abschnitt und speichert ihn als `/sml_meter.def`
-- **Von Geraet laden**: Liest die aktuelle `/sml_meter.def` vom Geraet
+- **Zähler-Datenbank**: Ein Dropdown lädt `.tas`-Zählerdefinitionen aus der [Community-Datenbank](https://github.com/ottelo9/tasmota-sml-script)
+- **Benutzerdefinierte Zähler-URL**: Die Datenbank-URL wird aus `/sml_meter_url.txt` auf dem Gerätedateisystem gelesen. Um ein anderes Zähler-Repository zu verwenden, bearbeiten Sie diese Datei mit einer URL, die auf ein Verzeichnis mit einer `smartmeter.json`-Indexdatei zeigt. Die Standard-URL verweist auf das Community-GitHub-Repository.
+- **RX/TX-Pin-Auswahl**: Dropdowns werden aus den freien GPIOs des Geräts befüllt (über `freegpio`-API)
+- **Pin-Platzhalter**: `%0rxpin%` und `%0txpin%` in Deskriptoren werden beim Speichern durch die ausgewählten Pins ersetzt
+- **Auf Gerät speichern**: Extrahiert nur den `>M`-Abschnitt und speichert ihn als `/sml_meter.def`
+- **Von Gerät laden**: Liest die aktuelle `/sml_meter.def` vom Gerät
 
-#### Callback-Zusammenfuehrung
+#### Callback-Zusammenführung
 
-Viele `.tas`-Zaehlerdateien erfordern periodischen Code (Scripter's `>S`- und `>F`-Abschnitte) fuer Zaehlerkommunikation, Aufwecksequenzen oder Baudratenverhandlung. In TinyC schreiben Sie diese direkt als Callback-Funktionen im SML-Editor:
+Viele `.tas`-Zählerdateien erfordern periodischen Code (Scripter's `>S`- und `>F`-Abschnitte) für Zählerkommunikation, Aufwecksequenzen oder Baudratenverhandlung. In TinyC schreiben Sie diese direkt als Callback-Funktionen im SML-Editor:
 
 ```
 void EverySecond() {
@@ -4302,41 +4304,41 @@ void EverySecond() {
 
 **Funktionsweise:**
 1. Schreiben Sie TinyC-Callback-Funktionen (`EverySecond()`, `Every100ms()` usw.) an beliebiger Stelle im SML-Editor — vor oder nach dem `>M`-Abschnitt
-2. Beim **Speichern** geht nur der `>M`-Abschnitt als `/sml_meter.def` auf das Geraet
-3. Beim **Kompilieren** fuehrt die IDE automatisch SML-Callbacks in das Hauptprogramm zusammen:
-   - Wenn der Haupteditor bereits denselben Callback hat — wird der SML-Code an den bestehenden Funktionsrumpf angefuegt
+2. Beim **Speichern** geht nur der `>M`-Abschnitt als `/sml_meter.def` auf das Gerät
+3. Beim **Kompilieren** führt die IDE automatisch SML-Callbacks in das Hauptprogramm zusammen:
+   - Wenn der Haupteditor bereits denselben Callback hat — wird der SML-Code an den bestehenden Funktionsrumpf angefügt
    - Wenn der Haupteditor ihn nicht hat — wird eine neue Callback-Funktion erstellt
-4. Der zusammengefuehrte Quellcode wird als ein Programm kompiliert — SML-Code und Hauptcode teilen sich dieselben Globalen und Funktionen
+4. Der zusammengeführte Quellcode wird als ein Programm kompiliert — SML-Code und Hauptcode teilen sich dieselben Globalen und Funktionen
 
 ### SPI-Bus
 
-Direkter SPI-Bus-Zugriff fuer Sensoren und Displays. Unterstuetzt sowohl Hardware-SPI (unter Verwendung der von Tasmota konfigurierten Pins) als auch Software-Bitbang auf beliebigen GPIO-Pins.
+Direkter SPI-Bus-Zugriff für Sensoren und Displays. Unterstützt sowohl Hardware-SPI (unter Verwendung der von Tasmota konfigurierten Pins) als auch Software-Bitbang auf beliebigen GPIO-Pins.
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `int spiInit(int sclk, int mosi, int miso, int speed_mhz)` | SPI-Bus initialisieren. Gibt 1=ok zurueck |
-| `spiSetCS(int index, int pin)` | Chip-Select-Pin fuer Slot-Index (1–4) setzen |
-| `int spiTransfer(int cs, char buf[], int len, int mode)` | Bytes uebertragen. Gibt uebertragene Bytes zurueck |
+| `int spiInit(int sclk, int mosi, int miso, int speed_mhz)` | SPI-Bus initialisieren. Gibt 1=ok zurück |
+| `spiSetCS(int index, int pin)` | Chip-Select-Pin für Slot-Index (1–4) setzen |
+| `int spiTransfer(int cs, char buf[], int len, int mode)` | Bytes übertragen. Gibt übertragene Bytes zurück |
 
 **`spiInit`-Pin-Modi:**
-- `sclk = -1` — Tasmota's primaeren Hardware-SPI-Bus verwenden (GPIO in Tasmota konfiguriert)
-- `sclk = -2` — HSPI sekundaeren Hardware-SPI-Bus verwenden (nur ESP32)
+- `sclk = -1` — Tasmota's primären Hardware-SPI-Bus verwenden (GPIO in Tasmota konfiguriert)
+- `sclk = -2` — HSPI sekundären Hardware-SPI-Bus verwenden (nur ESP32)
 - `sclk >= 0` — Bitbang-Modus mit GPIO-Pins (`sclk`, `mosi`, `miso`)
-- Setzen Sie `mosi` oder `miso` auf -1, wenn nicht benoetigt (z.B. Nur-Lesen- oder Nur-Schreiben-Geraet)
-- `speed_mhz` setzt die Taktfrequenz fuer Hardware-SPI (wird fuer Bitbang ignoriert)
+- Setzen Sie `mosi` oder `miso` auf -1, wenn nicht benötigt (z.B. Nur-Lesen- oder Nur-Schreiben-Gerät)
+- `speed_mhz` setzt die Taktfrequenz für Hardware-SPI (wird für Bitbang ignoriert)
 
 **`spiTransfer`-Modi:**
 | Modus | Beschreibung |
 |-------|-------------|
-| 1 | 8-Bit pro Element — jedes `buf[]`-Element = 1 uebertragenes Byte |
+| 1 | 8-Bit pro Element — jedes `buf[]`-Element = 1 übertragenes Byte |
 | 2 | 16-Bit pro Element — jedes `buf[]`-Element = 2 Bytes (MSB zuerst) |
 | 3 | 24-Bit pro Element — jedes `buf[]`-Element = 3 Bytes (MSB zuerst) |
-| 4 | 8-Bit mit CS-Umschaltung pro Byte — CS geht fuer jedes Byte Low/High |
+| 4 | 8-Bit mit CS-Umschaltung pro Byte — CS geht für jedes Byte Low/High |
 
 **Hinweise:**
-- Der `cs`-Parameter ist ein 1-basierter CS-Slot-Index (entsprechend `spiSetCS`). Verwenden Sie 0 fuer keine automatische CS-Verwaltung
-- Die Uebertragung ist Vollduplex: `buf[]` wird geschrieben (MOSI) und gelesene Werte (MISO) ersetzen jedes Element
-- Die maximale praktische Uebertragungslaenge ist durch Ihre char-Array-Groesse begrenzt
+- Der `cs`-Parameter ist ein 1-basierter CS-Slot-Index (entsprechend `spiSetCS`). Verwenden Sie 0 für keine automatische CS-Verwaltung
+- Die Übertragung ist Vollduplex: `buf[]` wird geschrieben (MOSI) und gelesene Werte (MISO) ersetzen jedes Element
+- Die maximale praktische Übertragungslänge ist durch Ihre char-Array-Größe begrenzt
 - SPI-Ressourcen werden automatisch bereinigt, wenn die VM stoppt
 - Hardware-SPI erfordert in Tasmota konfigurierte SPI-Pins (Template- oder Modul-Einstellungen)
 
@@ -4368,25 +4370,25 @@ int main() {
 
 Der ESP32 hat einen eingebauten TWAI-Controller (Two-Wire Automotive
 Interface, elektrisch identisch zu CAN 2.0). Die meisten ESP32-S3 /
-ESP32-C3 / ESP32-C6 Boards koennen ihn ueber beliebige zwei GPIOs
+ESP32-C3 / ESP32-C6 Boards können ihn über beliebige zwei GPIOs
 via GPIO-Matrix exponieren. Ein 3.3 V CAN-Transceiver (SN65HVD230,
 TCAN332, TJA1051 mit Level-Shifter, ...) ist zwingend zwischen MCU
 und dem Differential-Bus-Paar (CAN_H / CAN_L) erforderlich.
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `int twaiBegin(int rx_pin, int tx_pin, int kbits, int mode)` | TWAI-Treiber installieren + starten. `kbits` aus {10, 25, 50, 100, 125, 250, 500, 800, 1000}. `mode`: 0=NORMAL (ACK auf Bus), 1=NO_ACK (Self-Test mit Loopback-Jumper fuer Software-Validierung ohne Transceiver). Returns 0=ok, -1=err |
+| `int twaiBegin(int rx_pin, int tx_pin, int kbits, int mode)` | TWAI-Treiber installieren + starten. `kbits` aus {10, 25, 50, 100, 125, 250, 500, 800, 1000}. `mode`: 0=NORMAL (ACK auf Bus), 1=NO_ACK (Self-Test mit Loopback-Jumper für Software-Validierung ohne Transceiver). Returns 0=ok, -1=err |
 | `twaiEnd()` | Treiber stoppen, Pins freigeben. Vor jedem erneuten `twaiBegin()` notwendig (Treiber ist Single-Instance) |
 | `int twaiAvailable()` | Anzahl RX-Frames in der Treiber-Queue. 0 wenn leer |
-| `int twaiRecv(int meta[], char data[], int max_dlc)` | Einen RX-Frame abholen. `meta[0]=ID, meta[1]=ext_flag, meta[2]=dlc`. `data[0..dlc-1]` mit Payload gefuellt. Returns Anzahl Payload-Bytes (0 = Queue leer, <0 = Treiber-Fehler) |
+| `int twaiRecv(int meta[], char data[], int max_dlc)` | Einen RX-Frame abholen. `meta[0]=ID, meta[1]=ext_flag, meta[2]=dlc`. `data[0..dlc-1]` mit Payload gefüllt. Returns Anzahl Payload-Bytes (0 = Queue leer, <0 = Treiber-Fehler) |
 | `int twaiSend(int id, char data[], int dlc, int ext_flag)` | Einen Frame senden. Returns 0=ok, -1=err. `ext_flag=0` Standard-11-Bit-ID, `=1` Extended-29-Bit |
-| `int twaiStatus(int counters[])` | Snapshot des Treiber-Zustands. Fuellt `counters[]` mit `[state, tx_err, rx_err, tx_failed, rx_missed, arb_lost, bus_err]`. Returns Status: 0=gestoppt, 1=laeuft, 2=bus-off, 3=recovering |
+| `int twaiStatus(int counters[])` | Snapshot des Treiber-Zustands. Fuellt `counters[]` mit `[state, tx_err, rx_err, tx_failed, rx_missed, arb_lost, bus_err]`. Returns Status: 0=gestoppt, 1=läuft, 2=bus-off, 3=recovering |
 | `int twaiFilter(int id_acc, int id_mask, int ext_flag)` | Acceptance-Filter setzen. `id_acc` matcht `RX_ID & ~id_mask`; `id_mask=0` akzeptiert nur die exakte ID, `id_mask=0x1FFFFFFF` akzeptiert alles. Muss VOR `twaiBegin()` aufgerufen werden. Returns 0=ok |
 
 **Hinweise:**
-- Mode 1 (NO_ACK) dient nur dem Software-Bring-up — der Controller treibt TX, erwartet aber keinen ACK. Mit TX→RX-Jumper am selben MCU laesst sich der Protokoll-Stack ohne Transceiver validieren.
+- Mode 1 (NO_ACK) dient nur dem Software-Bring-up — der Controller treibt TX, erwartet aber keinen ACK. Mit TX→RX-Jumper am selben MCU lässt sich der Protokoll-Stack ohne Transceiver validieren.
 - Nach Bus-Off (Status 2) `twaiEnd()` + `twaiBegin()` aufrufen zum Reset.
-- **ESP32-C3 GPIO 9** ist ein BOOT-Strap-Pin mit Pull-up. Funktioniert als TWAI-TX, aber **NICHT** als TWAI-RX (Strap haelt die Leitung dominant). RX auf einen Non-Strap-Pin legen (10, 18, 19, ...).
+- **ESP32-C3 GPIO 9** ist ein BOOT-Strap-Pin mit Pull-up. Funktioniert als TWAI-TX, aber **NICHT** als TWAI-RX (Strap hält die Leitung dominant). RX auf einen Non-Strap-Pin legen (10, 18, 19, ...).
 
 **Beispiel — Sniffer der jeden Frame loggt:**
 ```c
@@ -4414,7 +4416,7 @@ int main() {
 }
 ```
 
-Vollstaendige SLCAN-ueber-TCP-Bridge: `examples/slcan_bridge_tcp.tc`.
+Vollständige SLCAN-über-TCP-Bridge: `examples/slcan_bridge_tcp.tc`.
 
 ### Display-Zeichnung
 
@@ -4424,17 +4426,17 @@ Erfordert einen Tasmota-Build mit aktiviertem `USE_DISPLAY` und einem konfigurie
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `dspClear()` | Display loeschen, Position auf (0,0) zuruecksetzen |
+| `dspClear()` | Display löschen, Position auf (0,0) zurücksetzen |
 | `dspPos(x, y)` | Aktuelle Zeichenposition setzen (Pixel) |
-| `dspFont(f)` | Schriftart setzen (0-7), setzt Textgroesse auf 1 fuer Nicht-GFX-Schriften zurueck |
-| `dspSize(s)` | Textgroessen-Multiplikator setzen |
+| `dspFont(f)` | Schriftart setzen (0-7), setzt Textgröße auf 1 für Nicht-GFX-Schriften zurück |
+| `dspSize(s)` | Textgrößen-Multiplikator setzen |
 | `dspColor(fg, bg)` | Vordergrund- und Hintergrundfarbe setzen (16-Bit RGB565) |
-| `dspPad(n)` | Text-Auffuellung fuer `dspDraw()` setzen: positiv = linksbuendig aufgefuellt auf n Zeichen, negativ = rechtsbuendig aufgefuellt auf n Zeichen, 0 = aus |
+| `dspPad(n)` | Text-Auffüllung für `dspDraw()` setzen: positiv = linksbündig aufgefüllt auf n Zeichen, negativ = rechtsbündig aufgefüllt auf n Zeichen, 0 = aus |
 | `dspDim(val)` | Display-Helligkeit setzen (0-15) |
 | `dspOnOff(on)` | Display ein- (1) oder ausschalten (0) |
-| `dspUpdate()` | Display-Aktualisierung erzwingen (erforderlich fuer E-Paper-Displays) |
-| `dspWidth()` | Gibt Display-Breite in Pixeln zurueck |
-| `dspHeight()` | Gibt Display-Hoehe in Pixeln zurueck |
+| `dspUpdate()` | Display-Aktualisierung erzwingen (erforderlich für E-Paper-Displays) |
+| `dspWidth()` | Gibt Display-Breite in Pixeln zurück |
+| `dspHeight()` | Gibt Display-Höhe in Pixeln zurück |
 
 #### Zeichenprimitiven
 
@@ -4446,44 +4448,44 @@ Alle Primitiven verwenden die aktuelle Position, die durch `dspPos()` gesetzt wu
 | `dspPixel(x, y)` | Einzelnen Pixel an (x,y) zeichnen |
 | `dspLine(x1, y1)` | Linie von aktueller Position zu (x1,y1) zeichnen, aktualisiert Position |
 | `dspHLine(w)` | Horizontale Linie von aktueller Position, Breite w, aktualisiert Position |
-| `dspVLine(h)` | Vertikale Linie von aktueller Position, Hoehe h, aktualisiert Position |
+| `dspVLine(h)` | Vertikale Linie von aktueller Position, Höhe h, aktualisiert Position |
 | `dspRect(w, h)` | Rechteckumriss an aktueller Position zeichnen |
-| `dspFillRect(w, h)` | Gefuelltes Rechteck an aktueller Position zeichnen |
+| `dspFillRect(w, h)` | Gefülltes Rechteck an aktueller Position zeichnen |
 | `dspCircle(r)` | Kreisumriss an aktueller Position mit Radius r zeichnen |
-| `dspFillCircle(r)` | Gefuellten Kreis an aktueller Position zeichnen |
+| `dspFillCircle(r)` | Gefüllten Kreis an aktueller Position zeichnen |
 | `dspRoundRect(w, h, r)` | Abgerundetes Rechteck an aktueller Position mit Eckenradius r |
-| `dspFillRoundRect(w, h, r)` | Gefuelltes abgerundetes Rechteck |
+| `dspFillRoundRect(w, h, r)` | Gefülltes abgerundetes Rechteck |
 | `dspTriangle(x1, y1, x2, y2)` | Dreieck von aktueller Position zu (x1,y1) und (x2,y2) |
-| `dspFillTriangle(x1, y1, x2, y2)` | Gefuelltes Dreieck |
+| `dspFillTriangle(x1, y1, x2, y2)` | Gefülltes Dreieck |
 
 #### Bild & Rohbefehle
 
 | Funktion | Beschreibung |
 |----------|-------------|
 | `dspPicture("file.jpg", scale)` | Bilddatei vom Dateisystem an aktueller Position zeichnen (scale: 0=Original) |
-| `int dspLoadImage("file.jpg")` | JPG in PSRAM als RGB565-Pixelspeicher laden, gibt Slot 0-3 zurueck (-1 bei Fehler). Bleibt im Speicher bis VM stoppt. Nur ESP32+JPEG_PICTS |
-| `dspPushImageRect(slot, sx, sy, dx, dy, w, h)` | Teilrechteck aus geladenem Bild auf Bildschirm zeichnen. Liest aus Bild bei (sx,sy), schreibt auf Bildschirm bei (dx,dy), Groesse w×h. Fuer Hintergrund-Wiederherstellung (z.B. Uhrzeiger ueber Zifferblatt) |
-| `int imgCreate(w, h)` | Eine **leere** RGB565-Leinwand (w×h Pixel, 2 Byte/Pixel) im PSRAM anlegen und ihre Bild-Slot-Nummer liefern (0-3, -1 bei Speichermangel / keinem freien Slot). Der Slot verhaelt sich wie ein per JPG geladener Slot fuer `dspPushImageRect`/`dspImageWidth`/`dspImageHeight`/`dspImgText[Burn]`, unterstuetzt zusaetzlich aber `imgBeginDraw()`. Hoechstens 1024×1024. Wird bei `TinyCStop` automatisch freigegeben |
+| `int dspLoadImage("file.jpg")` | JPG in PSRAM als RGB565-Pixelspeicher laden, gibt Slot 0-3 zurück (-1 bei Fehler). Bleibt im Speicher bis VM stoppt. Nur ESP32+JPEG_PICTS |
+| `dspPushImageRect(slot, sx, sy, dx, dy, w, h)` | Teilrechteck aus geladenem Bild auf Bildschirm zeichnen. Liest aus Bild bei (sx,sy), schreibt auf Bildschirm bei (dx,dy), Größe w×h. Für Hintergrund-Wiederherstellung (z.B. Uhrzeiger über Zifferblatt) |
+| `int imgCreate(w, h)` | Eine **leere** RGB565-Leinwand (w×h Pixel, 2 Byte/Pixel) im PSRAM anlegen und ihre Bild-Slot-Nummer liefern (0-3, -1 bei Speichermangel / keinem freien Slot). Der Slot verhält sich wie ein per JPG geladener Slot für `dspPushImageRect`/`dspImageWidth`/`dspImageHeight`/`dspImgText[Burn]`, unterstützt zusätzlich aber `imgBeginDraw()`. Höchstens 1024×1024. Wird bei `TinyCStop` automatisch freigegeben |
 | `imgBeginDraw(slot)` | **Alle `dsp*`-Zeichenprimitive umleiten** (dspLine, dspFillCircle, dspText, dspRect, dspPixel, dspTriangle, …) — sie schreiben dann in den Pixelspeicher der Leinwand statt auf das physische Display. Muss mit `imgEndDraw()` abgeschlossen werden. Verschachtelte Aufrufe werden ignoriert (Phase 1 = jeweils nur eine Umleitung). Der Slot muss mit `imgCreate` angelegt worden sein (per JPG geladene Slots werden abgelehnt) |
 | `imgEndDraw()` | Das physische Display wieder als Ziel der `dsp*`-Primitive einsetzen. Ohne Wirkung, wenn keine Umleitung aktiv ist |
-| `imgClear(slot, color)` | Die ganze Leinwand schnell mit einer RGB565-Farbe fuellen. Entspricht `imgBeginDraw(slot); dspColor(color,color); dspFillRect(...); imgEndDraw();`, ist aber deutlich schneller (memset-basiert). Markiert die gesamte Leinwand als veraendert |
-| `imgBlit(dst, src, sx, sy, dx, dy, w, h)` | Ein Rechteck **von einer Leinwand in eine andere** kopieren (oder innerhalb derselben — memmove-sicher). Quellrechteck (sx,sy,w,h) → Zielrechteck bei (dx,dy). Beide Seiten werden beschnitten, Argumente ausserhalb der Grenzen sind also harmlos. Der veraenderte Bereich des Ziels wird automatisch mit dem beruehrten Rechteck vereinigt. Typischer Einsatz: eine saubere Referenzleinwand neben einer Arbeitsleinwand halten und mit `imgBlit(work, clean, x, y, x, y, w, h)` einen kleinen Bereich vor dem Neuzeichnen wiederherstellen |
-| `imgInvalidate(slot, x, y, w, h)` | Ein Rechteck von Hand in den veraenderten Bereich des Slots aufnehmen — nuetzlich nach direkten Aenderungen am Puffer oder um das Uebertragen eines Bereichs zu erzwingen, den `markDirty` nicht erfasst hat |
-| `imgFlush(slot, panel_x, panel_y)` | Nur den **veraenderten Bereich** einer Leinwand auf das Panel bei (panel_x+dx, panel_y+dy) uebertragen und den Bereich anschliessend zuruecksetzen. Primitive in die Leinwand zeichnen und am Ende eines Bildes `imgFlush` aufrufen — kein manuelles Rechnen mit umschliessenden Rechtecken noetig. Darf **nicht** aufgerufen werden, solange eine `imgBeginDraw`-Umleitung aktiv ist. Ohne Wirkung, wenn nichts veraendert wurde |
-| `int dspImageWidth(slot)` | Breite des geladenen Bildes im Slot abfragen (0 bei ungueltigem Slot) |
-| `int dspImageHeight(slot)` | Hoehe des geladenen Bildes im Slot abfragen (0 bei ungueltigem Slot) |
-| `int dspTextWidth(len)` | Pixelbreite fuer `len` Zeichen im aktuellen Font und Textgroesse. Fuer transparenten Text auf Bildhintergrund: Text messen, zeichnen, spaeter Hintergrund mit `dspPushImageRect` wiederherstellen |
-| `int dspTextHeight()` | Pixelhoehe fuer aktuellen Font und Textgroesse |
-| `dspImgText(slot, x, y, color, fieldWidth, align, text)` | Text auf ein Bild-Teilrechteck im RAM zusammensetzen und das Ergebnis in einer einzigen SPI-Transaktion uebertragen (flimmerfrei). Der Bildpuffer liefert die Hintergrundpixel; nur Vordergrund-Fontpixel werden ueberschrieben. `slot`: Bild-Slot von `dspLoadImage()`. `x, y`: Pixelposition auf dem Bild (und Bildschirm). `color`: RGB565-Textfarbe. `fieldWidth`: Gesamtfeldbreite in Zeichen — wenn groesser als Textlaenge, zeigt der Rest den Bildhintergrund; 0 fuer automatisch (passt genau zum Text). `align`: 0=links, 1=rechts, 2=zentriert (Ausrichtung innerhalb des Feldes). `text`: der darzustellende String. Funktioniert mit EPD-Fonts 1-4 (gesetzt via `dspText("[f1]")`..`dspText("[f4]")`) bei jeder Textgroesse. Beispiel: `dspText("[f2s1]"); dspImgText(img, 10, 10, 0, 28, 0, buf);` |
-| `int dspLoadImageFromCam(cam_slot)` | JPEG aus einem PSRAM **Cam-Slot** (1-4, gefuellt ueber `camControl(10, ...)`) in einen freien RGB565 **Bild-Slot** (0-3) dekodieren. Gibt den neuen Bild-Slot zurueck, -1 bei Fehler. Der Quell-Cam-Slot bleibt unveraendert. Nur ESP32+JPEG_PICTS+Kamera |
+| `imgClear(slot, color)` | Die ganze Leinwand schnell mit einer RGB565-Farbe füllen. Entspricht `imgBeginDraw(slot); dspColor(color,color); dspFillRect(...); imgEndDraw();`, ist aber deutlich schneller (memset-basiert). Markiert die gesamte Leinwand als verändert |
+| `imgBlit(dst, src, sx, sy, dx, dy, w, h)` | Ein Rechteck **von einer Leinwand in eine andere** kopieren (oder innerhalb derselben — memmove-sicher). Quellrechteck (sx,sy,w,h) → Zielrechteck bei (dx,dy). Beide Seiten werden beschnitten, Argumente außerhalb der Grenzen sind also harmlos. Der veränderte Bereich des Ziels wird automatisch mit dem berührten Rechteck vereinigt. Typischer Einsatz: eine saubere Referenzleinwand neben einer Arbeitsleinwand halten und mit `imgBlit(work, clean, x, y, x, y, w, h)` einen kleinen Bereich vor dem Neuzeichnen wiederherstellen |
+| `imgInvalidate(slot, x, y, w, h)` | Ein Rechteck von Hand in den veränderten Bereich des Slots aufnehmen — nützlich nach direkten Änderungen am Puffer oder um das Übertragen eines Bereichs zu erzwingen, den `markDirty` nicht erfasst hat |
+| `imgFlush(slot, panel_x, panel_y)` | Nur den **veränderten Bereich** einer Leinwand auf das Panel bei (panel_x+dx, panel_y+dy) übertragen und den Bereich anschließend zurücksetzen. Primitive in die Leinwand zeichnen und am Ende eines Bildes `imgFlush` aufrufen — kein manuelles Rechnen mit umschließenden Rechtecken nötig. Darf **nicht** aufgerufen werden, solange eine `imgBeginDraw`-Umleitung aktiv ist. Ohne Wirkung, wenn nichts verändert wurde |
+| `int dspImageWidth(slot)` | Breite des geladenen Bildes im Slot abfragen (0 bei ungültigem Slot) |
+| `int dspImageHeight(slot)` | Höhe des geladenen Bildes im Slot abfragen (0 bei ungültigem Slot) |
+| `int dspTextWidth(len)` | Pixelbreite für `len` Zeichen im aktuellen Font und Textgröße. Für transparenten Text auf Bildhintergrund: Text messen, zeichnen, später Hintergrund mit `dspPushImageRect` wiederherstellen |
+| `int dspTextHeight()` | Pixelhöhe für aktuellen Font und Textgröße |
+| `dspImgText(slot, x, y, color, fieldWidth, align, text)` | Text auf ein Bild-Teilrechteck im RAM zusammensetzen und das Ergebnis in einer einzigen SPI-Transaktion übertragen (flimmerfrei). Der Bildpuffer liefert die Hintergrundpixel; nur Vordergrund-Fontpixel werden überschrieben. `slot`: Bild-Slot von `dspLoadImage()`. `x, y`: Pixelposition auf dem Bild (und Bildschirm). `color`: RGB565-Textfarbe. `fieldWidth`: Gesamtfeldbreite in Zeichen — wenn größer als Textlänge, zeigt der Rest den Bildhintergrund; 0 für automatisch (passt genau zum Text). `align`: 0=links, 1=rechts, 2=zentriert (Ausrichtung innerhalb des Feldes). `text`: der darzustellende String. Funktioniert mit EPD-Fonts 1-4 (gesetzt via `dspText("[f1]")`..`dspText("[f4]")`) bei jeder Textgröße. Beispiel: `dspText("[f2s1]"); dspImgText(img, 10, 10, 0, 28, 0, buf);` |
+| `int dspLoadImageFromCam(cam_slot)` | JPEG aus einem PSRAM **Cam-Slot** (1-4, gefüllt über `camControl(10, ...)`) in einen freien RGB565 **Bild-Slot** (0-3) dekodieren. Gibt den neuen Bild-Slot zurück, -1 bei Fehler. Der Quell-Cam-Slot bleibt unverändert. Nur ESP32+JPEG_PICTS+Kamera |
 | `void dspFreeImage(img_slot)` | Einen RGB565-**Bild-Slot** (0-3) freigeben, der zuvor mit `dspLoadImage` / `dspLoadImageFromCam` geladen wurde. In einer Per-Frame-Kameraschleife unverzichtbar, damit die 4 Bild-Slots nicht ausgehen: dekodieren → anzeigen/`lvglCanvasSetImgSlot` → den Slot des Vorframes freigeben. |
-| `dspImgTextBurn(slot, x, y, color, fieldWidth, align, text)` | Glyphen-Pixel direkt **in** den Bildpuffer schreiben — im Gegensatz zu `dspImgText` wird das Display NICHT angefasst. Fuer kopflose Cam-Boards (kein TFT angeschlossen), um Zeitstempel/Label in ein Frame zu brennen, bevor es neu kodiert wird. Faellt auf Font12 Groesse 1 zurueck, wenn kein Renderer aktiv ist; bei vorhandenem Display werden aktueller Font und Groesse respektiert (`dspText("[f2s1]")` etc.). Parameter identisch zu `dspImgText` |
-| `int dspImageToCam(img_slot, cam_slot, quality)` | RGB565-Bild-Slot zurueck in einen Cam-Slot als JPEG kodieren (ueber esp32-camera `fmt2jpg`). `quality` 1..63 (esp_camera-Konvention, niedriger=besser; 12 ≈ JPEG Q=85). Gibt kodierte Byte-Groesse zurueck, -1 bei Fehler. Das Ergebnis ist sofort einsatzbereit fuer `camControl(11, cam_slot, fh)` (Datei speichern), Mail-Anhang oder jeden anderen Cam-Slot-Konsument |
-| `dspText(buf)` | Rohen DisplayText-Befehl ausfuehren (z.B. `"[z][x50][y20]Hello"`) |
+| `dspImgTextBurn(slot, x, y, color, fieldWidth, align, text)` | Glyphen-Pixel direkt **in** den Bildpuffer schreiben — im Gegensatz zu `dspImgText` wird das Display NICHT angefasst. Für kopflose Cam-Boards (kein TFT angeschlossen), um Zeitstempel/Label in ein Frame zu brennen, bevor es neu kodiert wird. Fällt auf Font12 Größe 1 zurück, wenn kein Renderer aktiv ist; bei vorhandenem Display werden aktueller Font und Größe respektiert (`dspText("[f2s1]")` etc.). Parameter identisch zu `dspImgText` |
+| `int dspImageToCam(img_slot, cam_slot, quality)` | RGB565-Bild-Slot zurück in einen Cam-Slot als JPEG kodieren (über esp32-camera `fmt2jpg`). `quality` 1..63 (esp_camera-Konvention, niedriger=besser; 12 ≈ JPEG Q=85). Gibt kodierte Byte-Größe zurück, -1 bei Fehler. Das Ergebnis ist sofort einsatzbereit für `camControl(11, cam_slot, fh)` (Datei speichern), Mail-Anhang oder jeden anderen Cam-Slot-Konsument |
+| `dspText(buf)` | Rohen DisplayText-Befehl ausführen (z.B. `"[z][x50][y20]Hello"`) |
 
 #### Vordefinierte Farbkonstanten (RGB565)
 
-Die folgenden Farbkonstanten sind **vordefiniert** — kein `#define` noetig:
+Die folgenden Farbkonstanten sind **vordefiniert** — kein `#define` nötig:
 
 | Konstante | Wert | Konstante | Wert |
 |-----------|------|-----------|------|
@@ -4497,7 +4499,7 @@ Die folgenden Farbkonstanten sind **vordefiniert** — kein `#define` noetig:
 | `NAVY` | 16 | `MAROON` | 32768 |
 | `OLIVE` | 33792 | | |
 
-Benutzerdefinierte `#define`-Ueberschreibungen haben Vorrang vor vordefinierten Farben.
+Benutzerdefinierte `#define`-Überschreibungen haben Vorrang vor vordefinierten Farben.
 
 #### Beispiel
 
@@ -4557,16 +4559,16 @@ GFX-Touch-Buttons und Slider auf dem Display erstellen. Diese Komfortfunktionen 
 | `dspPButton(num, x, y, w, h, oc, fc, tc, ts, "text")` | Virtuellen Push-Button erstellen (MQTT PBT) |
 | `dspSlider(num, x, y, w, h, nelem, bg, fc, bc)` | Slider erstellen |
 
-Parameter: `num` = Button-Index (0-15), `x,y` = Position, `w,h` = Groesse, `oc` = Umrissfarbe, `fc` = Fuellfarbe, `tc` = Textfarbe, `ts` = Textgroesse, `nelem` = Slider-Segmente, `bg` = Hintergrundfarbe, `bc` = Balkenfarbe.
+Parameter: `num` = Button-Index (0-15), `x,y` = Position, `w,h` = Größe, `oc` = Umrissfarbe, `fc` = Fuellfarbe, `tc` = Textfarbe, `ts` = Textgröße, `nelem` = Slider-Segmente, `bg` = Hintergrundfarbe, `bc` = Balkenfarbe.
 
 #### Zustand setzen & lesen
 
 | Funktion | Beschreibung |
 |----------|-------------|
 | `dspButtonState(num, val)` | Button-Zustand setzen (0/1) oder Slider-Wert (0-100) |
-| `int touchButton(num)` | Button-Zustand lesen: 0/1 fuer Buttons, -1 wenn undefiniert |
-| `int touchGet(sel)` | Rohzustand des Touch-Panels, ausgewaehlt ueber `sel`: `0` = gedrueckt (0/1), `1` = x-Koordinate, `2` = y-Koordinate, `-1`/`-2` = unkalibriertes rohes x/y. Fuer Gesten oder frei geformte Beruehrflaechen, wo die Abstraktion aus `touchButton` / Touch-Slider nicht passt. |
-| `dspButtonDel(num)` | Button/Slider `num` loeschen, oder alle wenn `num` = -1 |
+| `int touchButton(num)` | Button-Zustand lesen: 0/1 für Buttons, -1 wenn undefiniert |
+| `int touchGet(sel)` | Rohzustand des Touch-Panels, ausgewählt über `sel`: `0` = gedrückt (0/1), `1` = x-Koordinate, `2` = y-Koordinate, `-1`/`-2` = unkalibriertes rohes x/y. Für Gesten oder frei geformte Berührflächen, wo die Abstraktion aus `touchButton` / Touch-Slider nicht passt. |
+| `dspButtonDel(num)` | Button/Slider `num` löschen, oder alle wenn `num` = -1 |
 
 #### Touch-Callback
 
@@ -4597,32 +4599,32 @@ int main() {
 
 ### TinyUI — Retained-Mode-Widget-Schicht
 
-Eine duenne Retained-Mode-UI-Schicht auf den primitiven `dsp*`-Aufrufen. Bietet:
+Eine dünne Retained-Mode-UI-Schicht auf den primitiven `dsp*`-Aufrufen. Bietet:
 
-* **Bildschirme** — bis zu 256 logische Screens; Umschalten loescht die Zeichenflaeche, entfernt interaktive Widgets und zeichnet passive Widgets des neuen Screens neu.
+* **Bildschirme** — bis zu 256 logische Screens; Umschalten löscht die Zeichenfläche, entfernt interaktive Widgets und zeichnet passive Widgets des neuen Screens neu.
 * **Theme** — eine einzige globale Farb-/Padding-Palette, die auf alle Widgets angewendet wird.
-* **Passive Widgets** (`uiLabel`, `uiProgress`, `uiGauge`) — in einem separaten Pool (`tc_ui_widgets[TC_UI_MAX_WIDGETS]`, 16 Eintraege per Default). Sie ueberdauern `uiScreen()`-Wechsel und werden automatisch neu gezeichnet.
-* **Interaktive Widgets** (`uiCheckbox`, `uiIcon`) — auf dem bestehenden VButton-Pool (`MAX_TOUCH_BUTTONS` Eintraege). Ereignisse laufen ueber den normalen `TouchButton(num, state)`-Callback. **Eigener Indexraum, getrennt von passiven Widgets.**
+* **Passive Widgets** (`uiLabel`, `uiProgress`, `uiGauge`) — in einem separaten Pool (`tc_ui_widgets[TC_UI_MAX_WIDGETS]`, 16 Einträge per Default). Sie überdauern `uiScreen()`-Wechsel und werden automatisch neu gezeichnet.
+* **Interaktive Widgets** (`uiCheckbox`, `uiIcon`) — auf dem bestehenden VButton-Pool (`MAX_TOUCH_BUTTONS` Einträge). Ereignisse laufen über den normalen `TouchButton(num, state)`-Callback. **Eigener Indexraum, getrennt von passiven Widgets.**
 
-TinyUI ist wirklich klein: ~400 Zeilen C, kein zusaetzlicher RAM im unbenutzten Zustand, keine zusaetzlichen Abhaengigkeiten, und verwendet den bestehenden Display-Renderer. Im Vergleich zu LVGL (~150–500 KB Flash, 10–30 KB RAM).
+TinyUI ist wirklich klein: ~400 Zeilen C, kein zusätzlicher RAM im unbenutzten Zustand, keine zusätzlichen Abhängigkeiten, und verwendet den bestehenden Display-Renderer. Im Vergleich zu LVGL (~150–500 KB Flash, 10–30 KB RAM).
 
 #### API
 
 | Funktion | Beschreibung |
 |---|---|
-| `uiScreen(int id)` | Zu Screen `id` (0..255) wechseln. Fuellt Canvas mit `theme.bg`, loescht alle VButtons, zeichnet passive Widgets des neuen Screens neu. Danach eigene `build_screenN()` aufrufen, um interaktive Widgets wiederherzustellen. |
+| `uiScreen(int id)` | Zu Screen `id` (0..255) wechseln. Fuellt Canvas mit `theme.bg`, löscht alle VButtons, zeichnet passive Widgets des neuen Screens neu. Danach eigene `build_screenN()` aufrufen, um interaktive Widgets wiederherzustellen. |
 | `uiTheme(bg, accent, text, border)` | Globale Palette setzen (RGB565). Wird von danach erstellten Widgets verwendet. |
-| `uiClearScreen()` | Canvas mit `theme.bg` fuellen. |
+| `uiClearScreen()` | Canvas mit `theme.bg` füllen. |
 | `uiLabel(num, x, y, w, h, "text", align)` | Passives Textlabel im Widget-Pool-Slot `num` (0..15). `align`: `-1`=rechts, `0`=zentriert, `1`=links. |
 | `uiLabelSet(num, "text")` oder `uiLabelSet(num, buf)` | Label-Text aktualisieren und neu zeichnen. Akzeptiert Stringliteral oder `char[]`-Puffer. |
 | `uiProgress(num, x, y, w, h, value, max)` | Horizontaler Fortschrittsbalken. Bereich `0..max`. |
 | `uiProgressSet(num, value)` | Balkenwert aktualisieren + neu zeichnen. |
 | `uiGauge(num, x, y, r, value, vmin, vmax)` | 240°-Skala zentriert bei `x,y`, Radius `r`. Erneuter Aufruf mit gleichem `num` bewegt die Nadel. |
-| `uiCheckbox(num, x, y, w, h, "label")` | Interaktive rastende Toggle-Checkbox ueber VButton-Slot `num`, Trefferflaeche vom Aufrufer bestimmt (`w` × `h`, Minimum 8×8). Ein `TouchButton(num, state)` pro Tap, `state` = neuer rastender Wert (0/1). |
-| `uiButton(num, x, y, w, h, "label")` | Tastender Momentantaster im VButton-Slot `num` (gleiche Trefferflaechen-Regel wie `uiCheckbox`). Feuert `TouchButton(num, 1)` beim Druecken und `TouchButton(num, 0)` beim Loslassen — fuer Ausloeseaktionen (Puls, Klingel, Weiter). |
+| `uiCheckbox(num, x, y, w, h, "label")` | Interaktive rastende Toggle-Checkbox über VButton-Slot `num`, Trefferfläche vom Aufrufer bestimmt (`w` × `h`, Minimum 8×8). Ein `TouchButton(num, state)` pro Tap, `state` = neuer rastender Wert (0/1). |
+| `uiButton(num, x, y, w, h, "label")` | Tastender Momentantaster im VButton-Slot `num` (gleiche Trefferflächen-Regel wie `uiCheckbox`). Feuert `TouchButton(num, 1)` beim Drücken und `TouchButton(num, 0)` beim Loslassen — für Auslöseaktionen (Puls, Klingel, Weiter). |
 | `uiIcon(num, x, y, img_slot)` | *(reserviert)* bildbasiertes Icon — Verdrahtung zum Image-Slot-System folgt. |
 
-Passive Widgets (Label/Progress/Gauge) verwenden einen Indexraum (0..15). Checkboxes / Pushbuttons / Icons teilen sich den VButton-Indexraum (0..MAX_TOUCH_BUTTONS-1). Die beiden Indexraeume kollidieren **nicht** miteinander.
+Passive Widgets (Label/Progress/Gauge) verwenden einen Indexraum (0..15). Checkboxes / Pushbuttons / Icons teilen sich den VButton-Indexraum (0..MAX_TOUCH_BUTTONS-1). Die beiden Indexräume kollidieren **nicht** miteinander.
 
 #### Beispiel
 
@@ -4651,7 +4653,7 @@ void EverySecond() {
 }
 ```
 
-Siehe `examples/tinyui_demo.tc` fuer ein 3-Screen-Demo mit Live-Werten, Arc-Gauge und interaktiven Checkboxes.
+Siehe `examples/tinyui_demo.tc` für ein 3-Screen-Demo mit Live-Werten, Arc-Gauge und interaktiven Checkboxes.
 
 #### Compile-time-Limits
 
@@ -4664,19 +4666,19 @@ Siehe `examples/tinyui_demo.tc` fuer ein 3-Screen-Demo mit Live-Werten, Arc-Gaug
 
 | Funktion | Beschreibung |
 |---|---|
-| `audioVol(int vol)` | Audiolautstaerke setzen (0-100) |
+| `audioVol(int vol)` | Audiolautstärke setzen (0-100) |
 | `audioPlay("file.mp3")` | MP3-Datei vom Dateisystem abspielen |
 | `audioSay("hello")` | Text-zu-Sprache-Ausgabe |
-| `audioMicGain(int gain)` | Mikrofon-Eingangsverstaerkung (1-100) fuer den Codec-ADC (ES7210/ES8311) des Audio-Plugins setzen — das Eingangs-Pendant zu `audioVol`. Laeuft ueber das Audio-BinPlugin, also der Weg, die Mic-Verstaerkung auf Boards zu setzen, wo das Plugin den Codec besitzt (z. B. P4). |
+| `audioMicGain(int gain)` | Mikrofon-Eingangsverstärkung (1-100) für den Codec-ADC (ES7210/ES8311) des Audio-Plugins setzen — das Eingangs-Pendant zu `audioVol`. Läuft über das Audio-BinPlugin, also der Weg, die Mic-Verstärkung auf Boards zu setzen, wo das Plugin den Codec besitzt (z. B. P4). |
 
-Erfordert einen auf dem Geraet konfigurierten I2S-Audiotreiber.
+Erfordert einen auf dem Gerät konfigurierten I2S-Audiotreiber.
 
 **Plugin-Mikrofon (Boards mit geteiltem Codec, z. B. P4).** Wo das Audio-Plugin den Codec besitzt
 (der Vollduplex-ES8311 + ES7210 des P4), kann der native `i2sMic*`-Pfad weiter unten keinen zweiten
-I2S-Kanal oeffnen. Stattdessen die Verstaerkung mit `audioMicGain(gain)` setzen und die Live-Lautheit
-ueber `pluginQuery(buf, 42, 0, 10)` lesen — Audio-Plugin **Modul 42, Selektor 10 = Mic-Pegel** (siehe
+I2S-Kanal öffnen. Stattdessen die Verstärkung mit `audioMicGain(gain)` setzen und die Live-Lautheit
+über `pluginQuery(buf, 42, 0, 10)` lesen — Audio-Plugin **Modul 42, Selektor 10 = Mic-Pegel** (siehe
 `examples/mic_plugin_level.tc`). Hinweis: gleichzeitiges Abspielen **und** Mic wird auf diesem
-Vollduplex-Codec noch nicht unterstuetzt — es ist ein Pegel-/Listen-Pfad.
+Vollduplex-Codec noch nicht unterstützt — es ist ein Pegel-/Listen-Pfad.
 
 ```c
 audioVol(50);              // Lautstaerke auf 50% setzen
@@ -4686,8 +4688,8 @@ audioSay("sensor alert");  // Text sprechen
 
 #### Rohe I2S-Ausgabe
 
-Zugriff auf niedrigerer Ebene auf einen I2S-DAC/-Verstaerker, um eigene
-PCM-Samples zu streamen (z. B. eine WAV-Datei stueckweise abzuspielen).
+Zugriff auf niedrigerer Ebene auf einen I2S-DAC/-Verstärker, um eigene
+PCM-Samples zu streamen (z. B. eine WAV-Datei stückweise abzuspielen).
 
 | Funktion | Beschreibung |
 |----------|-------------|
@@ -4707,16 +4709,16 @@ PCM-Samples zu streamen (z. B. eine WAV-Datei stueckweise abzuspielen).
 |---|---|
 | `saveVars()` | Alle `persist` Globals in die `.pvs`-Datei des Programms speichern |
 
-Persist-Variablen werden automatisch beim Programmstart geladen und beim `TinyCStop` gespeichert. Verwenden Sie `saveVars()` um an kritischen Stellen zu speichern (z.B. nach Mitternachts-Zaehleraktualisierung).
+Persist-Variablen werden automatisch beim Programmstart geladen und beim `TinyCStop` gespeichert. Verwenden Sie `saveVars()` um an kritischen Stellen zu speichern (z.B. nach Mitternachts-Zähleraktualisierung).
 
-### Watch-Variablen (Aenderungserkennung)
+### Watch-Variablen (Änderungserkennung)
 
 | Funktion | Beschreibung |
 |---|---|
-| `changed(var)` | Gibt 1 zurueck wenn Watch-Variable vom Schattenwert abweicht |
-| `delta(var)` | Gibt aktuell - Schatten zurueck (int oder float je nach Variablentyp) |
-| `written(var)` | Gibt 1 zurueck wenn Variable seit letztem `snapshot()` zugewiesen wurde |
-| `snapshot(var)` | Schattenwert aktualisieren und Written-Flag loeschen |
+| `changed(var)` | Gibt 1 zurück wenn Watch-Variable vom Schattenwert abweicht |
+| `delta(var)` | Gibt aktuell - Schatten zurück (int oder float je nach Variablentyp) |
+| `written(var)` | Gibt 1 zurück wenn Variable seit letztem `snapshot()` zugewiesen wurde |
+| `snapshot(var)` | Schattenwert aktualisieren und Written-Flag löschen |
 
 Watch-Variablen sind Compiler-Intrinsics — sie erzeugen Inline-Vergleichscode ohne Laufzeit-Overhead (kein Syscall).
 
@@ -4726,7 +4728,7 @@ Watch-Variablen sind Compiler-Intrinsics — sie erzeugen Inline-Vergleichscode 
 |---|---|
 | `deepSleep(int sekunden)` | Tiefschlaf mit Timer-Aufwachen nach `sekunden` |
 | `deepSleepGpio(int sekunden, int pin, int level)` | Tiefschlaf mit Timer + GPIO-Aufwachen (0=low, 1=high) |
-| `int wakeupCause()` | Gibt ESP32-Aufwachgrund zurueck (0=Reset, 2=EXT0, 3=EXT1, 4=Timer, ...) |
+| `int wakeupCause()` | Gibt ESP32-Aufwachgrund zurück (0=Reset, 2=EXT0, 3=EXT1, 4=Timer, ...) |
 
 Persistente Variablen und Einstellungen werden vor dem Tiefschlaf automatisch gespeichert.
 
@@ -4744,29 +4746,29 @@ deepSleepGpio(3600, 12, 1);
 
 ### Hardware-Register
 
-Direkt auf Peripherie-Register des ESP32 zugreifen (fuer Low-Level-Treiber und Debugging).
+Direkt auf Peripherie-Register des ESP32 zugreifen (für Low-Level-Treiber und Debugging).
 
 | Funktion | Beschreibung |
 |----------|-------------|
 | `int peekReg(int addr)` | 32-Bit-Wert aus Peripherie-Register lesen |
 | `pokeReg(int addr, int val)` | 32-Bit-Wert in Peripherie-Register schreiben |
 
-### Email (ESP32 — benoetigt USE_SENDMAIL)
+### Email (ESP32 — benötigt USE_SENDMAIL)
 
 | Funktion | Beschreibung |
 |---|---|
 | `mailBody(body)` | E-Mail-Text setzen (HTML). `body` ist ein `char[]`-Array |
-| `mailAttach("/pfad")` | Dateianhang vom Dateisystem hinzufuegen (String-Literal, bis zu 8) |
-| `int mailSend(params)` | E-Mail senden. `params` ist `char[]` mit `[server:port:user:passwd:von:an:betreff]`. Gibt 0=ok zurueck |
+| `mailAttach("/pfad")` | Dateianhang vom Dateisystem hinzufügen (String-Literal, bis zu 8) |
+| `int mailSend(params)` | E-Mail senden. `params` ist `char[]` mit `[server:port:user:passwd:von:an:betreff]`. Gibt 0=ok zurück |
 
-Fuer einfache E-Mails ohne Anhaenge den Text nach `]` in params setzen:
+Für einfache E-Mails ohne Anhänge den Text nach `]` in params setzen:
 ```c
 char cmd[200];
 strcpy(cmd, "[smtp.gmail.com:465:user:pass:von@x.com:an@y.com:Alarm] Sensor ausgeloest!");
 int result = mailSend(cmd);
 ```
 
-Fuer E-Mails mit Dateianhaengen `mailBody()` und `mailAttach()` vor `mailSend()` verwenden:
+Für E-Mails mit Dateianhängen `mailBody()` und `mailAttach()` vor `mailSend()` verwenden:
 ```c
 // Text aufbauen
 char body[200];
@@ -4784,24 +4786,24 @@ int result = mailSend(params);
 // result: 0=ok, 1=Parse-Fehler, 4=Speicherfehler
 ```
 
-`*` fuer Server/Port/User/Passwort/Von-Felder verwenden um `#define`-Standardwerte aus `user_config_override.h` zu nutzen.
+`*` für Server/Port/User/Passwort/Von-Felder verwenden um `#define`-Standardwerte aus `user_config_override.h` zu nutzen.
 
-### Tesla Powerwall (ESP32 — benoetigt TESLA_POWERWALL)
+### Tesla Powerwall (ESP32 — benötigt TESLA_POWERWALL)
 
-Zugriff auf die lokale Tesla Powerwall API ueber HTTPS. Verwendet die SSL-Implementierung der E-Mail-Bibliothek (Standard-Arduino-SSL funktioniert nicht mit Powerwall).
+Zugriff auf die lokale Tesla Powerwall API über HTTPS. Verwendet die SSL-Implementierung der E-Mail-Bibliothek (Standard-Arduino-SSL funktioniert nicht mit Powerwall).
 
-**Benoetigt:** `#define TESLA_POWERWALL` in `user_config_override.h` und die ESP-Mail-Client-Bibliothek.
+**Benötigt:** `#define TESLA_POWERWALL` in `user_config_override.h` und die ESP-Mail-Client-Bibliothek.
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `int pwlRequest(url)` | Konfigurationsbefehl oder API-Anfrage. Gibt 0=ok, -1=Fehler zurueck |
-| `pwlBind(&var, pfad)` | Globale Float-Variable fuer Auto-Fill registrieren. Pfad mit `#`-Trenner (max 24 Bindings) |
-| `float pwlGet(pfad)` | Float-Wert aus letzter Antwort. Unterstuetzt `[N]`-Suffix fuer N-tes Vorkommen |
-| `int pwlStr(pfad, buf)` | String aus letzter Antwort in `char[]`-Puffer extrahieren. Gibt Laenge zurueck |
+| `int pwlRequest(url)` | Konfigurationsbefehl oder API-Anfrage. Gibt 0=ok, -1=Fehler zurück |
+| `pwlBind(&var, pfad)` | Globale Float-Variable für Auto-Fill registrieren. Pfad mit `#`-Trenner (max 24 Bindings) |
+| `float pwlGet(pfad)` | Float-Wert aus letzter Antwort. Unterstützt `[N]`-Suffix für N-tes Vorkommen |
+| `int pwlStr(pfad, buf)` | String aus letzter Antwort in `char[]`-Puffer extrahieren. Gibt Länge zurück |
 
-**Empfohlener Ansatz — `pwlBind` (einmal parsen, alle fuellen):**
+**Empfohlener Ansatz — `pwlBind` (einmal parsen, alle füllen):**
 
-Globale Variablen mit JSON-Pfaden in `Setup()` registrieren. Wenn `pwlRequest()` eine Antwort erhaelt, wird JSON **einmal** geparst und alle passenden gebundenen Variablen direkt gefuellt. Keine String-Ersetzungen, kein wiederholtes Parsen.
+Globale Variablen mit JSON-Pfaden in `Setup()` registrieren. Wenn `pwlRequest()` eine Antwort erhält, wird JSON **einmal** geparst und alle passenden gebundenen Variablen direkt gefüllt. Keine String-Ersetzungen, kein wiederholtes Parsen.
 
 ```c
 float sip, sop, bip, hip, pwl, rper;
@@ -4832,23 +4834,23 @@ void Loop() {
 }
 ```
 
-**Konfigurations-Praefixe:**
-| Praefix | Beschreibung |
+**Konfigurations-Präfixe:**
+| Präfix | Beschreibung |
 |---------|-------------|
 | `@Dip,email,passwort` | IP und Zugangsdaten konfigurieren |
 | `@Ccts1,cts2` | CTS-Seriennummern konfigurieren (werden in Antworten maskiert) |
-| `@N` | Auth-Cookie loeschen (erneute Authentifizierung erzwingen) |
+| `@N` | Auth-Cookie löschen (erneute Authentifizierung erzwingen) |
 
-**Haeufige API-Endpunkte:**
+**Häufige API-Endpunkte:**
 | Endpunkt | Daten |
 |----------|-------|
 | `/api/meters/aggregates` | Netz-, Batterie-, Haus-, Solarleistung (W) |
 | `/api/system_status/soe` | Ladestand / Batterieprozent |
 | `/api/system_status` | Systemstatus-Informationen |
 | `/api/operation` | Betriebsmodus, Reserveprozent |
-| `/api/meters/readings` | Detaillierte Zaehlerablesung pro CTS |
+| `/api/meters/readings` | Detaillierte Zählerablesung pro CTS |
 
-**N-tes Vorkommen:** `pwlGet("key[N]")` extrahiert das N-te Vorkommen eines wiederholten Schluessels aus der JSON-Antwort. Nuetzlich fuer `/api/meters/readings` mit mehreren CTS-Objekten mit gleichen Schluesselnamen:
+**N-tes Vorkommen:** `pwlGet("key[N]")` extrahiert das N-te Vorkommen eines wiederholten Schlüssels aus der JSON-Antwort. Nützlich für `/api/meters/readings` mit mehreren CTS-Objekten mit gleichen Schlüsselnamen:
 
 ```c
 // Netzphasen — CTS2 Grid-Phasen sind Vorkommen 6,7,8 von "p_W"
@@ -4857,22 +4859,22 @@ phs2 = pwlGet("p_W[7]");
 phs3 = pwlGet("p_W[8]");
 ```
 
-**Ad-hoc-Zugriff:** `pwlGet()` und `pwlStr()` stehen fuer einmalige Wertextraktion zur Verfuegung, aber `pwlBind()` wird fuer wiederholtes Polling bevorzugt, da es erneutes Parsen vermeidet.
+**Ad-hoc-Zugriff:** `pwlGet()` und `pwlStr()` stehen für einmalige Wertextraktion zur Verfügung, aber `pwlBind()` wird für wiederholtes Polling bevorzugt, da es erneutes Parsen vermeidet.
 
-### Adressierbare LED-Streifen (WS2812 — benoetigt USE_WS2812)
+### Adressierbare LED-Streifen (WS2812 — benötigt USE_WS2812)
 
 WS2812 / NeoPixel adressierbare LED-Streifen direkt aus TinyC steuern.
 
-**Benoetigt:** `#define USE_WS2812` in `user_config_override.h`.
+**Benötigt:** `#define USE_WS2812` in `user_config_override.h`.
 
 | Funktion | Beschreibung |
 |----------|-------------|
 | `setPixels(array, len, offset)` | Setzt `len` Pixel aus `array`, ab Strip-Position `offset & 0x7FF`. Aktualisiert den Strip sofort. |
-| `int rgbLed(gpio, color)` | Steuert eine **einzelne** WS2812/NeoPixel an `gpio` mit gepacktem `0xRRGGBB`-`color` (`0` schaltet sie aus). Liefert 1 bei Erfolg, 0 bei Fehler. Der RMT-Treiber wird beim ersten Aufruf fuer diesen Pin angelegt. Praktisch fuer eine On-Board-Status-LED (z. B. GPIO8 auf einem ESP32-C6-Devboard) und vom Matter-Farblicht-Beispiel zum Darstellen von Hue/Saturation/Level genutzt. |
+| `int rgbLed(gpio, color)` | Steuert eine **einzelne** WS2812/NeoPixel an `gpio` mit gepacktem `0xRRGGBB`-`color` (`0` schaltet sie aus). Liefert 1 bei Erfolg, 0 bei Fehler. Der RMT-Treiber wird beim ersten Aufruf für diesen Pin angelegt. Praktisch für eine On-Board-Status-LED (z. B. GPIO8 auf einem ESP32-C6-Devboard) und vom Matter-Farblicht-Beispiel zum Darstellen von Hue/Saturation/Level genutzt. |
 
 **Farbformat:** Jedes Array-Element (und `rgbLed`s `color`) ist `0xRRGGBB` (24-Bit RGB als Integer gepackt).
 
-**RGBW-Modus:** Bit 12 von offset setzen (`offset | 0x1000`) fuer RGBW-Modus. Im RGBW-Modus kodieren zwei aufeinanderfolgende Array-Elemente ein Pixel (High-Word = `0x00RG`, Low-Word = `0xBW00`).
+**RGBW-Modus:** Bit 12 von offset setzen (`offset | 0x1000`) für RGBW-Modus. Im RGBW-Modus kodieren zwei aufeinanderfolgende Array-Elemente ein Pixel (High-Word = `0x00RG`, Low-Word = `0xBW00`).
 
 **Beispiel — Regenbogen-Effekt:**
 ```c
@@ -4906,12 +4908,12 @@ int hueToRGB(int h) {
 
 ### ESP Kamera (ESP32)
 
-Kamera-Unterstuetzung fuer ESP32-Boards mit OV2640/OV3660/OV5640-Sensoren. Zwei Modi verfuegbar:
+Kamera-Unterstützung für ESP32-Boards mit OV2640/OV3660/OV5640-Sensoren. Zwei Modi verfügbar:
 
 - **Tasmota Webcam-Treiber** (sel 0-7): Verwendet den Standard `USE_WEBCAM` Treiber. `USE_WEBCAM` in `user_config_override.h` definieren.
-- **TinyC integrierte Kamera** (sel 8-18): Direkter esp_camera-Treiber mit boardspezifischen Pins, MJPEG-Streaming auf Port 81 und PSRAM-Slot-Verwaltung. `USE_TINYC_CAMERA` definieren (via `-DTINYC_CAMERA` Build-Flag). Keine `USE_WEBCAM` Abhaengigkeit.
+- **TinyC integrierte Kamera** (sel 8-18): Direkter esp_camera-Treiber mit boardspezifischen Pins, MJPEG-Streaming auf Port 81 und PSRAM-Slot-Verwaltung. `USE_TINYC_CAMERA` definieren (via `-DTINYC_CAMERA` Build-Flag). Keine `USE_WEBCAM` Abhängigkeit.
 
-Beide Modi unterstuetzen `mailAttachPic()` fuer E-Mail-Bildanhaenge (bis zu 4 Bilder pro E-Mail).
+Beide Modi unterstützen `mailAttachPic()` für E-Mail-Bildanhänge (bis zu 4 Bilder pro E-Mail).
 
 #### Kamera-Init mit eigenen Pins (TinyC integrierter Modus)
 
@@ -4923,44 +4925,44 @@ int ok = cameraInit(campins, PIXFORMAT_JPEG, FRAMESIZE_VGA, 12, 0, 0, -1);
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `cameraInit(pins[], format, framesize, quality, fb_count, grab_mode, xclk_freq)` | Kamera mit Pin-Array initialisieren. Gibt 0=ok, sonst Fehler zurueck. `fb_count`=0 auto, `grab_mode`=0 auto, `xclk_freq`=-1 Standard 20MHz. |
+| `cameraInit(pins[], format, framesize, quality, fb_count, grab_mode, xclk_freq)` | Kamera mit Pin-Array initialisieren. Gibt 0=ok, sonst Fehler zurück. `fb_count`=0 auto, `grab_mode`=0 auto, `xclk_freq`=-1 Standard 20MHz. |
 
 #### Kamerasteuerung (camControl)
 
 Alle Kamera-Operationen nutzen `camControl(sel, p1, p2)`:
 
-**Tasmota Webcam-Treiber (sel 0-7, benoetigt USE_WEBCAM):**
+**Tasmota Webcam-Treiber (sel 0-7, benötigt USE_WEBCAM):**
 
 | sel | Funktion | Beschreibung |
 |-----|----------|-------------|
-| 0 | `camControl(0, resolution, 0)` | Init ueber Tasmota-Treiber (WcSetup) |
+| 0 | `camControl(0, resolution, 0)` | Init über Tasmota-Treiber (WcSetup) |
 | 1 | `camControl(1, bufnum, 0)` | Bild in Tasmota Pic-Buffer aufnehmen (1-4) |
 | 2 | `camControl(2, option, wert)` | Optionen setzen (WcSetOptions) |
 | 3 | `camControl(3, 0, 0)` | Breite abfragen |
-| 4 | `camControl(4, 0, 0)` | Hoehe abfragen |
+| 4 | `camControl(4, 0, 0)` | Höhe abfragen |
 | 5 | `camControl(5, on_off, 0)` | Tasmota Stream-Server starten/stoppen |
 | 6 | `camControl(6, param, 0)` | Bewegungserkennung (-1=Bewegung lesen, -2=Helligkeit lesen, ms=Intervall) |
 
-**TinyC integrierte Kamera (sel 7-18, benoetigt USE_WEBCAM oder USE_TINYC_CAMERA):**
+**TinyC integrierte Kamera (sel 7-18, benötigt USE_WEBCAM oder USE_TINYC_CAMERA):**
 
 | sel | Funktion | Beschreibung |
 |-----|----------|-------------|
-| 7 | `camControl(7, bufnum, dateiHandle)` | Bild-Buffer in Datei speichern, gibt Bytes zurueck |
+| 7 | `camControl(7, bufnum, dateiHandle)` | Bild-Buffer in Datei speichern, gibt Bytes zurück |
 | 8 | `camControl(8, 0, 0)` | Sensor-PID abfragen (z.B. 0x2642 = OV2640, 0x3660 = OV3660) |
 | 9 | `camControl(9, param, wert)` | Sensor-Parameter setzen (siehe Tabelle) |
-| 10 | `camControl(10, slot, 0)` | Bild in PSRAM-Slot aufnehmen (1-4), gibt JPEG-Groesse zurueck |
-| 11 | `camControl(11, slot, dateiHandle)` | PSRAM-Slot in Datei speichern, gibt Bytes zurueck |
+| 10 | `camControl(10, slot, 0)` | Bild in PSRAM-Slot aufnehmen (1-4), gibt JPEG-Größe zurück |
+| 11 | `camControl(11, slot, dateiHandle)` | PSRAM-Slot in Datei speichern, gibt Bytes zurück |
 | 12 | `camControl(12, slot, 0)` | PSRAM-Slot freigeben (0 = alle Slots) |
 | 13 | `camControl(13, 0, 0)` | Kamera deinitialisieren + alle Slots + Stream stoppen |
-| 14 | `camControl(14, slot, 0)` | Slot-Groesse in Bytes abfragen (0 wenn leer) |
+| 14 | `camControl(14, slot, 0)` | Slot-Größe in Bytes abfragen (0 wenn leer) |
 | 15 | `camControl(15, on_off, 0)` | MJPEG Stream-Server auf Port 81 starten/stoppen |
 | 16 | `camControl(16, intervall_ms, schwelle)` | Bewegungserkennung aktivieren (0=deaktivieren) |
-| 17 | `camControl(17, sel, 0)` | Bewegungswert: 0=Trigger, 1=Helligkeit, 2=ausgeloest, 3=Intervall |
+| 17 | `camControl(17, sel, 0)` | Bewegungswert: 0=Trigger, 1=Helligkeit, 2=ausgelöst, 3=Intervall |
 | 18 | `camControl(18, 0, 0)` | Bewegungs-Referenzbuffer freigeben |
 | 19 | `camControl(19, addr, mask)` | Rohes Sensorregister lesen |
 | 20 | `camControl(20, addr, val)` | Rohes Sensorregister schreiben |
 | 21 | `camControl(21, score_x100, 0)` | **Personenerkennung** auf dem Bild in Kameraplatz 1 — gibt die Zahl der Treffer zurück, `<0` bei Fehler. Braucht eine Firmware mit `-DUSE_TINYC_ESPDL` und das Modell als Datei; ohne beides liefert der Aufruf einfach −1 |
-| 22 | `camControl(22, sel, 0)` | Ergebnis des letzten `camControl(21)` lesen: `0`=Anzahl, `1`=bester Score ×100, `2..5`=Kasten `x,y,w,h` (bereits auf die Originalgrösse zurückgerechnet), `6`=Rechenzeit ms, `7`=JPEG-Entpacken ms |
+| 22 | `camControl(22, sel, 0)` | Ergebnis des letzten `camControl(21)` lesen: `0`=Anzahl, `1`=bester Score ×100, `2..5`=Kasten `x,y,w,h` (bereits auf die Originalgröße zurückgerechnet), `6`=Rechenzeit ms, `7`=JPEG-Entpacken ms |
 
 #### Personenerkennung (ESP-DL)
 
@@ -5013,11 +5015,11 @@ gedeckelt: ESP-DL prüft eine fehlgeschlagene Belegung nicht und greift auf null
 zu (`LoadProhibited`, `EXCVADDR 00000000`). 64 kB lief zweimal mit 152 ms und
 warf das Gerät beim dritten identischen Aufruf um.
 
-Aufnahme (sel 10) kopiert das JPEG vom Kamera-Framebuffer in einen PSRAM-Slot und gibt den Framebuffer sofort zurueck, was schnelle aufeinanderfolgende Aufnahmen ermoeglicht. Bis zu 4 Slots koennen gleichzeitig Bilder halten.
+Aufnahme (sel 10) kopiert das JPEG vom Kamera-Framebuffer in einen PSRAM-Slot und gibt den Framebuffer sofort zurück, was schnelle aufeinanderfolgende Aufnahmen ermöglicht. Bis zu 4 Slots können gleichzeitig Bilder halten.
 
-**Wichtig:** Kamera-Aufnahme (`camControl(10, ...)`) muss in `TaskLoop()` (VM-Task-Thread) laufen. Aufruf aus `EverySecond()` (Haupt-Thread) friert das Geraet ein.
+**Wichtig:** Kamera-Aufnahme (`camControl(10, ...)`) muss in `TaskLoop()` (VM-Task-Thread) laufen. Aufruf aus `EverySecond()` (Haupt-Thread) friert das Gerät ein.
 
-**Stream-Server (sel 15):** Startet einen MJPEG-Server auf Port 81 mit `/stream`, `/cam.mjpeg` und `/cam.jpg` Endpunkten. Wird automatisch verzoegert, wenn WiFi noch nicht bereit ist (sicher fuer Autoexec). Der Stream wird auf der Tasmota-Hauptseite eingebettet.
+**Stream-Server (sel 15):** Startet einen MJPEG-Server auf Port 81 mit `/stream`, `/cam.mjpeg` und `/cam.jpg` Endpunkten. Wird automatisch verzögert, wenn WiFi noch nicht bereit ist (sicher für Autoexec). Der Stream wird auf der Tasmota-Hauptseite eingebettet.
 
 #### Sensor-Parameter (sel=9)
 
@@ -5025,37 +5027,37 @@ Aufnahme (sel 10) kopiert das JPEG vom Kamera-Framebuffer in einen PSRAM-Slot un
 |-------|------------|---------|
 | 0 | vflip | 0/1 |
 | 1 | Helligkeit | -2..2 |
-| 2 | Saettigung | -2..2 |
+| 2 | Sättigung | -2..2 |
 | 3 | hmirror | 0/1 |
 | 4 | Kontrast | -2..2 |
-| 5 | Bildgroesse | FRAMESIZE_* |
-| 6 | Qualitaet | 10..63 |
-| 7 | Schaerfe | -2..2 |
+| 5 | Bildgröße | FRAMESIZE_* |
+| 6 | Qualität | 10..63 |
+| 7 | Schärfe | -2..2 |
 | 8 | Spezialeffekt | 0..6 |
-| 9 | Weissabgleich automatisch | 0/1 |
+| 9 | Weißabgleich automatisch | 0/1 |
 | 12 | Belichtungsautomatik (AEC) | 0/1 |
-| 13 | Nachtmodus (aec2, Register 0x3A00 Bit 2) | 0/1 — aus/an laesst die AEC neu einschwingen |
+| 13 | Nachtmodus (aec2, Register 0x3A00 Bit 2) | 0/1 — aus/an lässt die AEC neu einschwingen |
 | 14 | Belichtungsziel (ae_level) | -5..5 |
 | 15 | Belichtung von Hand (aec_value) | 0..max |
-| 16 | Verstaerkungsautomatik (AGC) | 0/1 |
-| 17 | Verstaerkung von Hand (agc_gain) | 0..64 |
-| 18 | Verstaerkungsgrenze (gainceiling) | ⚠️ OV3660: ROHWERT 0..0x3FF (0xF8 = 15,5x, 0x3FF = 64x), NICHT die Stufen 0..6 der gainceiling_t |
+| 16 | Verstärkungsautomatik (AGC) | 0/1 |
+| 17 | Verstärkung von Hand (agc_gain) | 0..64 |
+| 18 | Verstärkungsgrenze (gainceiling) | ⚠️ OV3660: ROHWERT 0..0x3FF (0xF8 = 15,5x, 0x3FF = 64x), NICHT die Stufen 0..6 der gainceiling_t |
 | 19 | Linsenkorrektur (lenc) | 0/1 |
 | 20 | Gamma roh (raw_gma) | 0/1 |
 
 Die Zeilen 8–20 fehlten bis 05.09.2026 in dieser Tabelle, obwohl die VM sie
-laengst ausfuehrte (`xdrv_124_tinyc_vm.h`, `case 8` bis `case 20`).
+längst ausführte (`xdrv_124_tinyc_vm.h`, `case 8` bis `case 20`).
 
-Fuer laengere Belichtung im Dunkeln reichen die Parameter nicht: die
+Für längere Belichtung im Dunkeln reichen die Parameter nicht: die
 Obergrenzen liegen in den Registern 0x3A02/03 (60 Hz) und 0x3A14/15 (50 Hz),
 ab Werk 0x0930. Sie werden mit `camControl(20, adr, wert)` gesetzt; danach den
 Nachtmodus (13) aus- und wieder einschalten, sonst bleibt eine laufende
-Belichtung ueber einer neuen, niedrigeren Grenze stehen. Beispiel:
+Belichtung über einer neuen, niedrigeren Grenze stehen. Beispiel:
 `webcam_tinyc.tc`, `nacht_anwenden()`.
 
-#### E-Mail Bildanhaenge
+#### E-Mail Bildanhänge
 
-In PSRAM-Slots aufgenommene Bilder koennen per `mailAttachPic()` an E-Mails angehaengt werden. Bis zu 4 Bilder pro E-Mail:
+In PSRAM-Slots aufgenommene Bilder können per `mailAttachPic()` an E-Mails angehängt werden. Bis zu 4 Bilder pro E-Mail:
 
 ```c
 // 2 Bilder in Slot 1 und 2 aufnehmen
@@ -5084,17 +5086,17 @@ fileClose(fh);
 camControl(15, 1, 0);
 ```
 
-#### Zeitstempel- / Text-Overlay auf JPEG-Frames (Cam ↔ Bild Bruecke)
+#### Zeitstempel- / Text-Overlay auf JPEG-Frames (Cam ↔ Bild Brücke)
 
 Drei Hilfs-Syscalls verbinden **Cam-Slots** (JPEG im PSRAM, geschrieben von `camControl(10)`) und **Bild-Slots** (RGB565 im PSRAM, vom Display-Subsystem genutzt). Gemeinsam bilden sie eine Pipeline **Aufnahme → Dekodierung → Text-Overlay → Neu-Enkodierung → Speichern/Streamen** auf jedem Cam-Board, mit oder ohne physisch angeschlossenem Display.
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `int dspLoadImageFromCam(cam_slot)` | JPEG aus Cam-Slot in einen freien RGB565-Bild-Slot dekodieren. Gibt Bild-Slot zurueck, -1 bei Fehler. Quell-Cam-Slot bleibt unveraendert |
+| `int dspLoadImageFromCam(cam_slot)` | JPEG aus Cam-Slot in einen freien RGB565-Bild-Slot dekodieren. Gibt Bild-Slot zurück, -1 bei Fehler. Quell-Cam-Slot bleibt unverändert |
 | `dspImgTextBurn(slot, x, y, color, fieldw, align, text)` | Glyphen-Pixel direkt in den Bildpuffer schreiben (kein Display-Push). Parameter wie `dspImgText`. Funktioniert kopflos |
-| `int dspImageToCam(img_slot, cam_slot, quality)` | Bild-Slot zurueck in einen Cam-Slot als JPEG kodieren. Gibt Bytes zurueck, -1 bei Fehler. `quality` 1..63 (12 ≈ Q=85) |
+| `int dspImageToCam(img_slot, cam_slot, quality)` | Bild-Slot zurück in einen Cam-Slot als JPEG kodieren. Gibt Bytes zurück, -1 bei Fehler. `quality` 1..63 (12 ≈ Q=85) |
 
-**Build-Voraussetzungen:** `USE_WEBCAM` oder `USE_TINYC_CAMERA`, zusaetzlich `USE_DISPLAY` (fuer die Font-Tabellen — das TFT muss nicht verdrahtet sein), auf ESP32 mit `JPEG_PICTS` / PSRAM.
+**Build-Voraussetzungen:** `USE_WEBCAM` oder `USE_TINYC_CAMERA`, zusätzlich `USE_DISPLAY` (für die Font-Tabellen — das TFT muss nicht verdrahtet sein), auf ESP32 mit `JPEG_PICTS` / PSRAM.
 
 **Beispiel — Zeitstempel in VGA-Aufnahme brennen, auf Dateisystem speichern:**
 ```c
@@ -5135,23 +5137,23 @@ void TaskLoop() {
 ```
 
 **Hinweise:**
-- Aufnahme + Dekodierung + Neu-Enkodierung muessen in `TaskLoop()` (VM-Task-Thread) laufen. Aufruf aus `EverySecond()` friert das Geraet ein (gleiche Regel wie bei reinem `camControl(10)`).
-- Font-Auswahl folgt dem Display-Stack: `dspText("[f2s1]")` vor `dspImgTextBurn` aufrufen, um einen groesseren Font zu waehlen. Auf kopflosen Boards ohne geladenen Display-Treiber faellt es auf Font12 Groesse 1 zurueck.
-- Das Ergebnis in `CAM_OUT` verhaelt sich genau wie eine frische Aufnahme — es kann via `camControl(11)` in eine Datei geschrieben, via `mailAttachPic()` angehaengt oder ueber den Stream-Server geroutet werden.
+- Aufnahme + Dekodierung + Neu-Enkodierung müssen in `TaskLoop()` (VM-Task-Thread) laufen. Aufruf aus `EverySecond()` friert das Gerät ein (gleiche Regel wie bei reinem `camControl(10)`).
+- Font-Auswahl folgt dem Display-Stack: `dspText("[f2s1]")` vor `dspImgTextBurn` aufrufen, um einen größeren Font zu wählen. Auf kopflosen Boards ohne geladenen Display-Treiber fällt es auf Font12 Größe 1 zurück.
+- Das Ergebnis in `CAM_OUT` verhält sich genau wie eine frische Aufnahme — es kann via `camControl(11)` in eine Datei geschrieben, via `mailAttachPic()` angehängt oder über den Stream-Server geroutet werden.
 
-Siehe `snap_with_timestamp.tc` fuer die vollstaendige Pipeline oben.
+Siehe `snap_with_timestamp.tc` für die vollständige Pipeline oben.
 
 #### Komplettes Kamera-Skript
 
-Siehe `webcam_tinyc.tc` fuer ein vollstaendiges Sicherheitskamera-Beispiel mit MJPEG-Streaming, Bewegungserkennung, PIR-Alarm, E-Mail-Benachrichtigung, Zeitraffer und automatischem Aufraeumen. Siehe `webcam.tc` fuer die Variante mit dem Tasmota Webcam-Treiber.
+Siehe `webcam_tinyc.tc` für ein vollständiges Sicherheitskamera-Beispiel mit MJPEG-Streaming, Bewegungserkennung, PIR-Alarm, E-Mail-Benachrichtigung, Zeitraffer und automatischem Aufräumen. Siehe `webcam.tc` für die Variante mit dem Tasmota Webcam-Treiber.
 
 ---
 
-### HomeKit (ESP32 — benoetigt USE_HOMEKIT)
+### HomeKit (ESP32 — benötigt USE_HOMEKIT)
 
-Apple HomeKit-Integration — Geraete direkt aus TinyC als HomeKit-Zubehoer bereitstellen. Sensoren, Lichter, Schalter und Steckdosen werden ueber Apple Home steuerbar. Alle HomeKit-gebundenen Variablen verwenden **native Float-Werte** — keine x10-Skalierung noetig.
+Apple HomeKit-Integration — Geräte direkt aus TinyC als HomeKit-Zubehör bereitstellen. Sensoren, Lichter, Schalter und Steckdosen werden über Apple Home steuerbar. Alle HomeKit-gebundenen Variablen verwenden **native Float-Werte** — keine x10-Skalierung nötig.
 
-**Benoetigt:** `#define USE_HOMEKIT` in `user_config_override.h`.
+**Benötigt:** `#define USE_HOMEKIT` in `user_config_override.h`.
 
 #### Vordefinierte HomeKit-Konstanten
 
@@ -5171,17 +5173,17 @@ Apple HomeKit-Integration — Geraete direkt aus TinyC als HomeKit-Zubehoer bere
 | Funktion | Beschreibung |
 |----------|-------------|
 | `hkSetCode(code)` | Kopplungscode festlegen (Format: `"XXX-XX-XXX"`) |
-| `hkAdd(name, typ)` | Geraet hinzufuegen — Name und Typ (z.B. `HK_TEMPERATURE`) |
-| `hkVar(variable)` | Float-Variable an das aktuelle Geraet binden |
-| `int hkReady(variable)` | Gibt 1 zurueck wenn HomeKit diese Variable geaendert hat (loescht Flag automatisch) |
-| `int hkStart()` | Deskriptor fertigstellen und HomeKit starten. Gibt 0=ok zurueck |
+| `hkAdd(name, typ)` | Gerät hinzufügen — Name und Typ (z.B. `HK_TEMPERATURE`) |
+| `hkVar(variable)` | Float-Variable an das aktuelle Gerät binden |
+| `int hkReady(variable)` | Gibt 1 zurück wenn HomeKit diese Variable geändert hat (löscht Flag automatisch) |
+| `int hkStart()` | Deskriptor fertigstellen und HomeKit starten. Gibt 0=ok zurück |
 | `int hkInit(char descriptor[])` | HomeKit mit Raw-Deskriptor starten |
-| `hkReset()` | Alle Kopplungsdaten loeschen (Werksreset). Nach Neustart erneut koppeln |
+| `hkReset()` | Alle Kopplungsdaten löschen (Werksreset). Nach Neustart erneut koppeln |
 | `hkStop()` | HomeKit-Server beenden |
 
-#### hkReady() — Aenderungsabfrage
+#### hkReady() — Änderungsabfrage
 
-`hkReady(var)` funktioniert wie `udpReady()` — gibt 1 zurueck wenn Apple Home diese Variable seit dem letzten Aufruf geaendert hat, und loescht das Flag automatisch. Die Firmware schreibt den Wert direkt in die globale Variable, daher ist keine manuelle Zuweisung noetig. Da `global` Variablen automatisch per UDP senden, ist kein expliziter Aufruf mehr noetig:
+`hkReady(var)` funktioniert wie `udpReady()` — gibt 1 zurück wenn Apple Home diese Variable seit dem letzten Aufruf geändert hat, und löscht das Flag automatisch. Die Firmware schreibt den Wert direkt in die globale Variable, daher ist keine manuelle Zuweisung nötig. Da `global` Variablen automatisch per UDP senden, ist kein expliziter Aufruf mehr nötig:
 
 ```c
 void EverySecond() {
@@ -5191,7 +5193,7 @@ void EverySecond() {
 
 #### HomeKitWrite-Callback (Optional)
 
-Wird aufgerufen wenn Apple Home einen Wert aendert. Der Wert ist bereits in der globalen Variable gespeichert bevor dieser Callback laeuft — nur fuer lokale Seiteneffekte wie Relais-Weiterleitung verwenden:
+Wird aufgerufen wenn Apple Home einen Wert ändert. Der Wert ist bereits in der globalen Variable gespeichert bevor dieser Callback läuft — nur für lokale Seiteneffekte wie Relais-Weiterleitung verwenden:
 
 ```c
 void HomeKitWrite(int dev, int var, float val) {
@@ -5204,7 +5206,7 @@ void HomeKitWrite(int dev, int var, float val) {
 
 #### Builder-Pattern (hkAdd + hkVar)
 
-Geraete werden schrittweise definiert. `hkAdd()` beginnt ein Geraet, `hkVar()` bindet Float-Variablen daran. Mehrere `hkVar()`-Aufrufe fuer Geraete mit mehreren Eigenschaften (z.B. Licht mit Farbe):
+Geräte werden schrittweise definiert. `hkAdd()` beginnt ein Gerät, `hkVar()` bindet Float-Variablen daran. Mehrere `hkVar()`-Aufrufe für Geräte mit mehreren Eigenschaften (z.B. Licht mit Farbe):
 
 ```c
 // Farbiges Licht — 4 Variablen: Power, Hue, Saturation, Brightness
@@ -5222,7 +5224,7 @@ hkVar(temp);
 hkStart();
 ```
 
-#### Vollstaendiges Beispiel — Buero mit Licht + Sensoren
+#### Vollständiges Beispiel — Büro mit Licht + Sensoren
 
 ```c
 // HomeKit-gebundene Variablen (native Float-Werte)
@@ -5271,23 +5273,23 @@ int main() {
 1. Firmware mit `USE_HOMEKIT` kompilieren und flashen
 2. TinyC-Programm mit `hkSetCode()` / `hkAdd()` / `hkStart()` kompilieren und hochladen
 3. QR-Code unter `http://<Geraet>/hk` mit iPhone scannen
-4. Bei Konfigurationsaenderungen `hkReset()` einmalig ausfuehren, dann erneut koppeln
+4. Bei Konfigurationsänderungen `hkReset()` einmalig ausführen, dann erneut koppeln
 
-### Matter (ESP32 — benoetigt USE_MATTER_C)
+### Matter (ESP32 — benötigt USE_MATTER_C)
 
 Matter ist die Alternative zu HomeKit und nutzt **denselben TinyC-Integrations-
-Slot** (`TINYC_MATTER` ersetzt `TINYC_HOMEKIT` zur Build-Zeit — beide schliessen
+Slot** (`TINYC_MATTER` ersetzt `TINYC_HOMEKIT` zur Build-Zeit — beide schließen
 sich gegenseitig aus). Die reine C-Engine `matter_c` in der Firmware erledigt
 die schwierigen Teile — Kopplung (SPAKE2+/PASE), das Interaction Model
 (Read/Subscribe) und die Subscription-/Report-Engine. Ein `.tc`-Skript
-*deklariert* nur das Matter-Geraet und *veroeffentlicht* Attributwerte — kein
-Firmware-Neubau, um das Geraet zu aendern.
+*deklariert* nur das Matter-Gerät und *veröffentlicht* Attributwerte — kein
+Firmware-Neubau, um das Gerät zu ändern.
 
 #### Vordefinierte Matter-Konstanten
 
 | Gruppe | Konstanten |
 |---|---|
-| Geraetetypen | `MATTER_PLUG` `MATTER_ONOFF_LIGHT` `MATTER_DIMM_LIGHT` `MATTER_TEMP_SENSOR` `MATTER_HUM_SENSOR` |
+| Gerätetypen | `MATTER_PLUG` `MATTER_ONOFF_LIGHT` `MATTER_DIMM_LIGHT` `MATTER_TEMP_SENSOR` `MATTER_HUM_SENSOR` |
 | Cluster-IDs | `CLUSTER_ONOFF` `CLUSTER_LEVEL` `CLUSTER_TEMP` `CLUSTER_HUM` `CLUSTER_POWER` `CLUSTER_ENERGY` |
 | Attributtypen | `MTR_BOOL` `MTR_U8` `MTR_U16` `MTR_U32` `MTR_U64` `MTR_ENUM8` |
 
@@ -5295,15 +5297,15 @@ Firmware-Neubau, um das Geraet zu aendern.
 
 | Funktion | Beschreibung |
 |---|---|
-| `int matterAdd(geraetetyp)` | Endpunkt eines Geraetetyps hinzufuegen; liefert die Endpunkt-ID (<0 bei Fehler). Die Pflicht-Cluster des Typs werden automatisch angehaengt (z.B. `MATTER_PLUG` → OnOff → Relais 1) |
-| `matterCluster(ep, clusterId)` | Cluster zu einem Endpunkt hinzufuegen |
+| `int matterAdd(geraetetyp)` | Endpunkt eines Gerätetyps hinzufügen; liefert die Endpunkt-ID (<0 bei Fehler). Die Pflicht-Cluster des Typs werden automatisch angehängt (z.B. `MATTER_PLUG` → OnOff → Relais 1) |
+| `matterCluster(ep, clusterId)` | Cluster zu einem Endpunkt hinzufügen |
 | `matterAttr(ep, cl, attr, typ)` | Attribut deklarieren (`typ` = `MTR_U32` usw.) |
-| `matterSet(ep, cl, attr, wert)` | Attributwert veroeffentlichen; Abonnenten werden im naechsten Loop benachrichtigt |
-| `matterEvent(ep, cl, eventId, a, b)` | Ein Matter-**Ereignis** einreihen (im Unterschied zu einer Attributaenderung) auf Endpunkt `ep`, Cluster `cl`. `eventId` ist die Ereignisnummer des Clusters, `a`/`b` sind zwei ganzzahlige Nutzdatenfelder. Ereignisse sind einmalige Meldungen — passend fuer einen Tastendruck oder einen Alarm, wo ein Zustandsattribut die falsche Form waere. |
+| `matterSet(ep, cl, attr, wert)` | Attributwert veröffentlichen; Abonnenten werden im nächsten Loop benachrichtigt |
+| `matterEvent(ep, cl, eventId, a, b)` | Ein Matter-**Ereignis** einreihen (im Unterschied zu einer Attributänderung) auf Endpunkt `ep`, Cluster `cl`. `eventId` ist die Ereignisnummer des Clusters, `a`/`b` sind zwei ganzzahlige Nutzdatenfelder. Ereignisse sind einmalige Meldungen — passend für einen Tastendruck oder einen Alarm, wo ein Zustandsattribut die falsche Form wäre. |
 | `int matterGet(ep, cl, attr)` | Zwischengespeicherten Attributwert lesen (0 falls nicht vorhanden) |
 | `matterName(ep, "label")` | Endpunkt benennen, damit ein Controller ihn mit diesem Titel anzeigt (siehe *Endpunkte benennen* unten) |
 | `int matterStart()` | Bewerben + Kopplung annehmen. Liefert 0=ok |
-| `matterReset()` | Datenmodell auf den Root-Knoten zuruecksetzen (vor eigener Deklaration aufrufen) |
+| `matterReset()` | Datenmodell auf den Root-Knoten zurücksetzen (vor eigener Deklaration aufrufen) |
 
 OnOff (Cluster `CLUSTER_ONOFF`) auf einem Plug-/Light-Endpunkt steuert
 automatisch Relais 1 — die Firmware wendet On/Off/Toggle auf den realen GPIO an.
@@ -5315,41 +5317,41 @@ mehreren Endpunkten in Apple Home als *"Temperatursensor 1 … N"*.
 `matterName(ep, "label")` macht den Knoten zu einer Matter-**Bridge**, sodass
 jeder Endpunkt mit eigenem Titel erscheint: der erste Aufruf legt einen
 **Aggregator**-Endpunkt an, der benannte Endpunkt wird zum **Bridged Node** und
-traegt einen Bridged-Device-Basic-Information-`NodeLabel`.
+trägt einen Bridged-Device-Basic-Information-`NodeLabel`.
 
 ```c
 e = matterAdd(MATTER_TEMP_SENSOR);
 matterName(e, "Buero Temp");          // erscheint als "Buero Temp" statt "Temperatursensor 1"
 ```
 
-- **Nach** `matterAdd` fuer diesen Endpunkt aufrufen; pro Endpunkt optional
+- **Nach** `matterAdd` für diesen Endpunkt aufrufen; pro Endpunkt optional
   (unbenannte Endpunkte bleiben einfach); idempotent (zum Umbenennen erneut).
 - Labels sind ASCII — ein String-Literal speichert ein Byte pro Zeichen, Umlaute
-  wuerden Latin-1 statt UTF-8 erzeugen; ASCII verwenden (`"Buero"`) und bei
+  würden Latin-1 statt UTF-8 erzeugen; ASCII verwenden (`"Buero"`) und bei
   Bedarf im Controller in `Büro` umbenennen.
-- Eine Bridge aendert die Knotenidentitaet → ein bereits gekoppelter Knoten muss
-  im Controller **entfernt und neu hinzugefuegt** werden, um die Namen zu uebernehmen.
+- Eine Bridge ändert die Knotenidentität → ein bereits gekoppelter Knoten muss
+  im Controller **entfernt und neu hinzugefügt** werden, um die Namen zu übernehmen.
 
 #### Farblichter (Extended Color Light)
 
-Fuer Farblichter gibt es noch keine benannten Konstanten — die rohen Matter-IDs
-verwenden: Geraetetyp **`0x010D`** (Extended Color Light) und Cluster **`0x0300`**
+Für Farblichter gibt es noch keine benannten Konstanten — die rohen Matter-IDs
+verwenden: Gerätetyp **`0x010D`** (Extended Color Light) und Cluster **`0x0300`**
 (Color Control). Die Firmware verarbeitet `LevelControl` (`CLUSTER_LEVEL`,
 Helligkeit) und `ColorControl` (`0x0300`, Hue/Saturation) vom Controller und
 schreibt sie ins Datenmodell; dein `MatterInvoke()` liest die Werte dann mit
-`matterGet()` zurueck und faerbt eine LED mit `rgbLed()`. ColorControl-Attribute:
+`matterGet()` zurück und färbt eine LED mit `rgbLed()`. ColorControl-Attribute:
 `0` = CurrentHue, `1` = CurrentSaturation (beide 0..254).
 
-Siehe **`examples/matter_rgb.tc`** fuer ein vollstaendiges Dual-Endpunkt-Geraet
+Siehe **`examples/matter_rgb.tc`** für ein vollständiges Dual-Endpunkt-Gerät
 (On/Off-Steckdose + HSV-Farblicht auf einer On-Board-WS2812) und
-**`examples/rgb_selftest.tc`** fuer einen Controller-freien Test der Farb-Pipeline.
+**`examples/rgb_selftest.tc`** für einen Controller-freien Test der Farb-Pipeline.
 
 #### MatterInvoke-Callback (Optional)
 
 Definiere `MatterInvoke(ep, cluster, cmd)`, um Controller-Befehle selbst zu
-behandeln (das Matter-Gegenstueck zu `HomeKitWrite`). Ist die Funktion
-vorhanden, **gehoert der Befehl deinem Skript** — das eingebaute OnOff→Relais-
-Standardverhalten tritt zurueck, also kein doppeltes Umschalten. Weglassen, um
+behandeln (das Matter-Gegenstück zu `HomeKitWrite`). Ist die Funktion
+vorhanden, **gehört der Befehl deinem Skript** — das eingebaute OnOff→Relais-
+Standardverhalten tritt zurück, also kein doppeltes Umschalten. Weglassen, um
 das automatische Relaisverhalten zu behalten.
 
 ```c
@@ -5390,19 +5392,19 @@ int main() {
 3. Mit einem beliebigen On-Network-Matter-Controller koppeln (chip-tool,
    Apple Home, …); die Kopplungsinfo wird unter `http://<Geraet>/mt` angezeigt
 
-> Status: an allen drei grossen Ecosystemen am Geraet verifiziert. Die
+> Status: an allen drei großen Ecosystemen am Gerät verifiziert. Die
 > Datenmodell-Skripting-API (`matter*`) und der `MatterInvoke`-Callback sind
 > aktiv; der CSA-Referenz-Controller **chip-tool**, **Apple Home**, **Google
-> Home** und **Amazon Alexa** koppeln und steuern den Knoten ueber IPv6 (PASE →
-> Attestation → CSR → AddNOC → CASE), und die Fabric bleibt ueber Neustarts
+> Home** und **Amazon Alexa** koppeln und steuern den Knoten über IPv6 (PASE →
+> Attestation → CSR → AddNOC → CASE), und die Fabric bleibt über Neustarts
 > erhalten. Die operative Discovery wird spezifikationskonform unter
 > `_matter._tcp` beworben; Multi-Fabric / mehrere gleichzeitige operative
-> Sessions werden unterstuetzt.
+> Sessions werden unterstützt.
 >
 > Seit **v1.6.28 koppelt und steuert die volle gemischte Bridge** (Aktoren +
 > Sensoren, `matter_home_bridge.tc`) **auch unter Alexa**, auf einem Knoten —
-> der fruehere Rat, fuer Alexa in einen Lampen-Knoten + einen Sensor-Knoten zu
-> teilen, ist **hinfaellig** (das war ein False-Negative durch veraltete
+> der frühere Rat, für Alexa in einen Lampen-Knoten + einen Sensor-Knoten zu
+> teilen, ist **hinfällig** (das war ein False-Negative durch veraltete
 > Firmware; ein frisch verifizierter Flash koppelt die volle Bridge). Die
 > Bind/Unbind-Buttons und der On-Device-QR liegen unter `http://<Geraet>/mt`.
 
@@ -5411,55 +5413,55 @@ int main() {
 Die Matter-Engine gibt es in zwei Formen, und eine Firmware kann beide
 enthalten:
 
-- **Eingebaut** — `USE_MATTER_C` uebersetzt `matter_c` in die Firmware.
-- **Binaer-Plugin `MATTERF`** — dieselbe Engine als BinPlugin
-  (`MATTERF_32.bin` fuer ESP32/S3, `MATTERF_32r.bin` fuer C3/C6/P4), hochgeladen in
-  eine Plugin-Partition (`chkpt aN`, dann Upload ueber die Weboberflaeche).
-  Schritt fuer Schritt: [docs/MATTER_PLUGIN_DE.md](docs/MATTER_PLUGIN_DE.md).
+- **Eingebaut** — `USE_MATTER_C` übersetzt `matter_c` in die Firmware.
+- **Binär-Plugin `MATTERF`** — dieselbe Engine als BinPlugin
+  (`MATTERF_32.bin` für ESP32/S3, `MATTERF_32r.bin` für C3/C6/P4), hochgeladen in
+  eine Plugin-Partition (`chkpt aN`, dann Upload über die Weboberfläche).
+  Schritt für Schritt: [docs/MATTER_PLUGIN_DE.md](docs/MATTER_PLUGIN_DE.md).
 
 Seit 1.6.70 hat nur noch der S3-Testbau die Engine eingebaut; die Testbauten
-fuer C3, C6 und P4 sind Nur-Plugin (`-DUSE_MATTER_C_PLUGIN_ONLY`).
+für C3, C6 und P4 sind Nur-Plugin (`-DUSE_MATTER_C_PLUGIN_ONLY`).
 
-Beim Booten waehlt die Firmware: Ist ein Modul `MATTERF`
+Beim Booten wählt die Firmware: Ist ein Modul `MATTERF`
 geladen, wird es benutzt, sonst die eingebaute Engine. Das Protokoll sagt,
 welche (`MTR: using the Matter plugin (MATTERF)` / `…built-in…`). Die
-Skripte sind fuer beide gleich. `-DUSE_MATTER_C_PLUGIN_ONLY` baut eine
+Skripte sind für beide gleich. `-DUSE_MATTER_C_PLUGIN_ONLY` baut eine
 Firmware, die nur den Verteiler und keine eingebaute Engine hat.
 
 | | Eingebaut | Plugin `MATTERF` |
 |---|---|---|
 | Flash, ESP32 / S3 (Xtensa) | +47.596 B in der Firmware | 61.348 B in der Plugin-Partition |
 | Flash, C3 (RISC-V) | +51.486 B in der Firmware | 56.988 B in der Plugin-Partition |
-| Statisches RAM | 33,5 KB, immer — auch auf Geraeten ohne Matter | keins |
+| Statisches RAM | 33,5 KB, immer — auch auf Geräten ohne Matter | keins |
 | Heap im Betrieb | der Kontext, belegt bei `matterStart` | 71.332 B, belegt beim Laden des Plugins (angezeigt in `mdir` / auf der Plugin-Seite) |
 | Aktualisieren | Firmware-OTA | neues `MATTERF` hochladen (vorher entladen: `deiniz N`, `unlink N`) |
 
 Gemessen am 27.09.2026; Plugin mit `-Os` gebaut, beide Varianten passen in
 eine 64-KB-Plugin-Partition. Auf einem C3 ohne PSRAM sinkt der freie Heap mit
-laufendem Plugin von 173 KB auf etwa 88 KB (groesster freier Block ~70 KB).
+laufendem Plugin von 173 KB auf etwa 88 KB (größter freier Block ~70 KB).
 
 **Eingebaut — Vorteile:** keine Plugin-Partition, nichts hochzuladen, in
-Summe 6–14 KB weniger Flash (C3 / Xtensa). **Nachteile:** jedes Geraet mit dieser
+Summe 6–14 KB weniger Flash (C3 / Xtensa). **Nachteile:** jedes Gerät mit dieser
 Firmware zahlt den Flash und die 33,5 KB statisches RAM, ob es Matter nutzt
 oder nicht; eine Korrektur braucht ein Firmware-Update.
 
 **Plugin — Vorteile:** die Firmware bleibt etwa 50 KB kleiner, und Matter
-kommt nur auf die Geraete, die es brauchen; Aktualisieren ohne Firmware-OTA;
-Entladen gibt das ganze RAM zurueck; laeuft auf ESPs ohne PSRAM (auf einem C3
+kommt nur auf die Geräte, die es brauchen; Aktualisieren ohne Firmware-OTA;
+Entladen gibt das ganze RAM zurück; läuft auf ESPs ohne PSRAM (auf einem C3
 getestet). **Nachteile:** braucht eine Plugin-Partition von mindestens 64 KB
-und die Plugin-Datei fuer die passende CPU; in Summe etwas mehr Flash; braucht
-einen zusammenhaengenden Heap-Block von ~70 KB — deshalb wird er beim Booten
-belegt, spaeter auf einem zerstueckelten Heap geladen kann das scheitern.
+und die Plugin-Datei für die passende CPU; in Summe etwas mehr Flash; braucht
+einen zusammenhängenden Heap-Block von ~70 KB — deshalb wird er beim Booten
+belegt, später auf einem zerstückelten Heap geladen kann das scheitern.
 
 #### Vordefinierte Datei-Konstanten
 
-Fuer `fileOpen()` stehen folgende Kurzformen zur Verfuegung:
+Für `fileOpen()` stehen folgende Kurzformen zur Verfügung:
 
 | Konstante | Wert | Beschreibung |
 |-----------|------|-------------|
 | `r` | 0 | Lesen |
 | `w` | 1 | Schreiben |
-| `a` | 2 | Anhaengen |
+| `a` | 2 | Anhängen |
 
 ```c
 int f = fileOpen("/daten.csv", r);   // statt fileOpen("/daten.csv", 0)
@@ -5470,31 +5472,31 @@ f = fileOpen("/log.txt", a);          // statt fileOpen("/log.txt", 2)
 
 | Funktion | Beschreibung |
 |----------|-------------|
-| `int pluginQuery(char dst[], int index, int p1, int p2)` | Binäres Plugin abfragen. Gibt Ergebnis zurueck und schreibt optionale String-Antwort in `dst` |
-| `int bcall(char name[], char buf[], int len)` | Eine benannte Funktion aufrufen, die eine geladene **Binaerbibliothek** (blib) bereitstellt — z. B. `bcall("mb_crc16", buf, 6)` fuer eine Modbus-CRC16 ueber `buf`. Die Funktion arbeitet auf dem Byte-Puffer und liefert ein int-Ergebnis. Setzt voraus, dass die passende `.blib` geladen ist. |
-| `float fcall("name", float a, float b)` | Das Float-Gegenstueck zu `bcall`: eine benannte blib-Funktion aufrufen, die zwei Floats nimmt und einen Float liefert — z. B. eine Kennlinie oder einen Filterschritt in nativem Code. Liefert `0.0`, wenn der Build keine BinPlugin-Unterstuetzung hat. |
+| `int pluginQuery(char dst[], int index, int p1, int p2)` | Binäres Plugin abfragen. Gibt Ergebnis zurück und schreibt optionale String-Antwort in `dst` |
+| `int bcall(char name[], char buf[], int len)` | Eine benannte Funktion aufrufen, die eine geladene **Binärbibliothek** (blib) bereitstellt — z. B. `bcall("mb_crc16", buf, 6)` für eine Modbus-CRC16 über `buf`. Die Funktion arbeitet auf dem Byte-Puffer und liefert ein int-Ergebnis. Setzt voraus, dass die passende `.blib` geladen ist. |
+| `float fcall("name", float a, float b)` | Das Float-Gegenstück zu `bcall`: eine benannte blib-Funktion aufrufen, die zwei Floats nimmt und einen Float liefert — z. B. eine Kennlinie oder einen Filterschritt in nativem Code. Liefert `0.0`, wenn der Build keine BinPlugin-Unterstützung hat. |
 
 ### Cross-VM Share-Tabelle (ESP32)
 
-Treiber-globaler benannter Schluessel/Wert-Speicher mit Mutex-Schutz, ueber den zwei oder mehr TinyC-Slots Skalare und kurze Strings austauschen koennen. Sinnvoll, wenn ein Programm einen einzelnen Slot sprengt (`TC_MAX_PROGRAM = 128 KB`) und auf zwei Slots aufgeteilt wird, oder wenn mehrere kooperierende Programme Zustand austauschen sollen — ohne Umweg ueber MQTT oder Dateisystem.
+Treiber-globaler benannter Schlüssel/Wert-Speicher mit Mutex-Schutz, über den zwei oder mehr TinyC-Slots Skalare und kurze Strings austauschen können. Sinnvoll, wenn ein Programm einen einzelnen Slot sprengt (`TC_MAX_PROGRAM = 128 KB`) und auf zwei Slots aufgeteilt wird, oder wenn mehrere kooperierende Programme Zustand austauschen sollen — ohne Umweg über MQTT oder Dateisystem.
 
-Kapazitaet (per `user_config_override.h` aenderbar): **`TC_SHARE_MAX = 32`** Eintraege · **`TC_SHARE_KEY_LEN = 16`** Zeichen Schluessel · **`TC_SHARE_STR_LEN = 64`** Zeichen Wert. Worst-Case-Speicher ≈ 2,6 KB DRAM. Mutex wird beim ersten Zugriff angelegt.
+Kapazität (per `user_config_override.h` änderbar): **`TC_SHARE_MAX = 32`** Einträge · **`TC_SHARE_KEY_LEN = 16`** Zeichen Schlüssel · **`TC_SHARE_STR_LEN = 64`** Zeichen Wert. Worst-Case-Speicher ≈ 2,6 KB DRAM. Mutex wird beim ersten Zugriff angelegt.
 
 | Funktion | Beschreibung |
 |---|---|
-| `void shareSetInt(char key[], int v)`     | Integer-Wert fuer `key` setzen (Eintrag wird angelegt, Typ ueberschrieben) |
-| `void shareSetFloat(char key[], float v)` | Float-Wert fuer `key` setzen |
-| `void shareSetFloatKey(char key[], float v)` | Wie `shareSetFloat`, aber der Schluessel darf aus einem **zur Laufzeit** erzeugten `char[]` stammen (mit `sprintf` gebaut, aus einer Datei gelesen, …) statt aus einem Literal. Fuer berechnete Schluessel, z. B. einen Eintrag je Kanal. |
-| `void shareSetStr(char key[], char v[])`  | String-Wert fuer `key` setzen (auf `TC_SHARE_STR_LEN` gekuerzt) |
-| `int shareGetInt(char key[])`             | Integer lesen; **0** wenn Schluessel fehlt oder falscher Typ |
+| `void shareSetInt(char key[], int v)`     | Integer-Wert für `key` setzen (Eintrag wird angelegt, Typ überschrieben) |
+| `void shareSetFloat(char key[], float v)` | Float-Wert für `key` setzen |
+| `void shareSetFloatKey(char key[], float v)` | Wie `shareSetFloat`, aber der Schlüssel darf aus einem **zur Laufzeit** erzeugten `char[]` stammen (mit `sprintf` gebaut, aus einer Datei gelesen, …) statt aus einem Literal. Für berechnete Schlüssel, z. B. einen Eintrag je Kanal. |
+| `void shareSetStr(char key[], char v[])`  | String-Wert für `key` setzen (auf `TC_SHARE_STR_LEN` gekürzt) |
+| `int shareGetInt(char key[])`             | Integer lesen; **0** wenn Schlüssel fehlt oder falscher Typ |
 | `float shareGetFloat(char key[])`         | Float lesen; **0.0** wenn fehlend |
-| `int shareGetStr(char key[], char dst[])` | String nach `dst` lesen; gibt kopierte Zeichen zurueck, **0** + leerer `dst` wenn fehlend |
-| `int shareHas(char key[])`                | **1** wenn Schluessel existiert, sonst **0** |
-| `int shareDelete(char key[])`             | Eintrag loeschen; **1** wenn vorhanden, **0** sonst |
+| `int shareGetStr(char key[], char dst[])` | String nach `dst` lesen; gibt kopierte Zeichen zurück, **0** + leerer `dst` wenn fehlend |
+| `int shareHas(char key[])`                | **1** wenn Schlüssel existiert, sonst **0** |
+| `int shareDelete(char key[])`             | Eintrag löschen; **1** wenn vorhanden, **0** sonst |
 
-**Schluessel-Beschraenkung:** jedes `key`-Argument muss ein **String-Literal** sein (zu einem Konstantenpool-Index zur Compilezeit aufgeloest). Variable Schluessel werden nicht unterstuetzt. Schluessel sind Gross-/Kleinschreibung-relevant.
+**Schlüssel-Beschränkung:** jedes `key`-Argument muss ein **String-Literal** sein (zu einem Konstantenpool-Index zur Compilezeit aufgelöst). Variable Schlüssel werden nicht unterstützt. Schlüssel sind Groß-/Kleinschreibung-relevant.
 
-**Semantik fehlender Schluessel:** Lesezugriffe loesen niemals einen Fehler aus. `shareHas()` unterscheidet "Schluessel fehlt" von "Schluessel existiert mit Wert 0". Erneutes `shareSet*` mit anderem Typ ueberschreibt den Eintrag stillschweigend.
+**Semantik fehlender Schlüssel:** Lesezugriffe lösen niemals einen Fehler aus. `shareHas()` unterscheidet "Schlüssel fehlt" von "Schlüssel existiert mit Wert 0". Erneutes `shareSet*` mit anderem Typ überschreibt den Eintrag stillschweigend.
 
 **Beispiel — Slot 0 Schreiber + Slot 1 Leser:**
 ```c
@@ -5530,9 +5532,9 @@ int main() { addCommand("RDR"); return 0; }
 
 #### shareDump() *(seit 1.6.2)*
 
-Reine Diagnose — laeuft die gesamte `tc_share_table[]` unter dem Share-Mutex
-ab und protokolliert jeden belegten Eintrag ueber `AddLog`. Liefert der
-aufrufenden VM die Anzahl der belegten Eintraege. Nur lesend, ohne Allokation.
+Reine Diagnose — läuft die gesamte `tc_share_table[]` unter dem Share-Mutex
+ab und protokolliert jeden belegten Eintrag über `AddLog`. Liefert der
+aufrufenden VM die Anzahl der belegten Einträge. Nur lesend, ohne Allokation.
 
 ```c
 int n = shareDump();
@@ -5544,17 +5546,17 @@ int n = shareDump();
 //   TCC: shareDump: 8/32 live entries
 ```
 
-Hilfreich, um Ungereimtheiten beim Austausch zwischen VMs zu klaeren: Ist der
+Hilfreich, um Ungereimtheiten beim Austausch zwischen VMs zu klären: Ist der
 Schreibzugriff wirklich angekommen? Unter welchem Index? Mit welchem Typ und
 Wert? Erspart es, die Firmware zum Nachsehen mit Debug-Ausgaben zu versehen.
 
 #### dumpPersist() *(seit 1.6.9)*
 
-Das Gegenstueck zu `shareDump()` fuer die Persist-Schicht. Protokolliert jeden
-`persist`-Eintrag — globalen Index, Slot-Anzahl und die rohen int32-Woerter
+Das Gegenstück zu `shareDump()` für die Persist-Schicht. Protokolliert jeden
+`persist`-Eintrag — globalen Index, Slot-Anzahl und die rohen int32-Wörter
 (16 je Zeile, damit lange Arrays nicht stillschweigend abgeschnitten werden) —
 dazu eine Kopfzeile mit dem `.pvs`-Dateinamen und dem FNV-1a-Layout-Hash.
-Liefert die Anzahl der Persist-Eintraege.
+Liefert die Anzahl der Persist-Einträge.
 
 ```c
 int n = dumpPersist();
@@ -5565,55 +5567,55 @@ int n = dumpPersist();
 //   TCC: persist p[1] i=6 n=40 @16:...
 ```
 
-**Hauptzweck — sichern vor einem Flash mit Layout-Aenderung.** Das Hinzufuegen,
+**Hauptzweck — sichern vor einem Flash mit Layout-Änderung.** Das Hinzufügen,
 Entfernen oder Umsortieren IRGENDEINER `persist`-Variablen macht die gesamte
-`.pvs` ungueltig und setzt beim naechsten Start **alle** Persist-Werte auf die
-Vorgaben zurueck (nicht nur die geaenderten). `dumpPersist()` aus einem
+`.pvs` ungültig und setzt beim nächsten Start **alle** Persist-Werte auf die
+Vorgaben zurück (nicht nur die geänderten). `dumpPersist()` aus einem
 `Command()`-Handler aufrufen, die Log-Zeilen kopieren — fertig ist ein
-bitgenauer Abzug zum spaeteren Wiederherstellen. Es werden bewusst rohe
-int32-Woerter ausgegeben (nicht als Float formatiert), damit die
-Wiederherstellung bitgenau bleibt, unabhaengig davon, ob ein Slot einen int
-oder einen float haelt — Persist speichert keinen Typ je Slot. Einmalige
+bitgenauer Abzug zum späteren Wiederherstellen. Es werden bewusst rohe
+int32-Wörter ausgegeben (nicht als Float formatiert), damit die
+Wiederherstellung bitgenau bleibt, unabhängig davon, ob ein Slot einen int
+oder einen float hält — Persist speichert keinen Typ je Slot. Einmalige
 Diagnose; belastet die serielle Ausgabe stark wie `shareDump()`.
 
 ### Symmetrische Kryptografie (ESP32)
 
-AES-128 (ECB + CBC), HMAC-SHA256, SHA-256 sowie Hex⇄Binaer-Helfer — auf Basis
-von mbedtls (fuer HTTPS / MQTT-TLS ohnehin eingebunden, also ohne zusaetzlichen
+AES-128 (ECB + CBC), HMAC-SHA256, SHA-256 sowie Hex⇄Binär-Helfer — auf Basis
+von mbedtls (für HTTPS / MQTT-TLS ohnehin eingebunden, also ohne zusätzlichen
 Flash-Bedarf). Alle Operationen arbeiten an Ort und Stelle auf TinyC-Puffern
 (`char[]` oder gepacktem `byte[]`). Auf dem ESP8266 liefern die Rumpffunktionen
 `0` bzw. tun nichts.
 
 Motivierender Anwendungsfall: TinyC-Skripte, die das **lokale Tuya-Protokoll**
 sprechen (v3.3 = AES-128-ECB + CRC32), damit sich per Smart Life gesteuerte
-Geraete (Pool-Waermepumpen, Steckdosen, Schalter, Luftentfeuchter) direkt aus
-Tasmota heraus bedienen lassen, ohne den Umweg ueber die Cloud — siehe
-`examples/pool_pump.tc`. Ebenso nuetzlich fuer signierte REST-Schnittstellen
-(HMAC-SHA256), verschluesselte SML-Dekoder und Fingerabdruecke je Geraet bei
+Geräte (Pool-Wärmepumpen, Steckdosen, Schalter, Luftentfeuchter) direkt aus
+Tasmota heraus bedienen lassen, ohne den Umweg über die Cloud — siehe
+`examples/pool_pump.tc`. Ebenso nützlich für signierte REST-Schnittstellen
+(HMAC-SHA256), verschlüsselte SML-Dekoder und Fingerabdrücke je Gerät bei
 MQTT-TLS.
 
 | Funktion | Beschreibung |
 |---|---|
-| `int aesEcb(char key[], char data[], int enc_flag)` | AES-128-ECB auf **einem 16-Byte-Block** an Ort und Stelle. `key` muss genau 16 Byte lang sein. `enc_flag`: 1=verschluesseln, 0=entschluesseln. Liefert 1=ok, 0=Fehler. Fuer mehrere Bloecke in einer `for`-Schleife ueber 16-Byte-Abschnitte aufrufen |
+| `int aesEcb(char key[], char data[], int enc_flag)` | AES-128-ECB auf **einem 16-Byte-Block** an Ort und Stelle. `key` muss genau 16 Byte lang sein. `enc_flag`: 1=verschlüsseln, 0=entschlüsseln. Liefert 1=ok, 0=Fehler. Für mehrere Blöcke in einer `for`-Schleife über 16-Byte-Abschnitte aufrufen |
 | `int aesCbc(char key[], char iv[], char data[], int len, int enc_flag)` | AES-128-CBC an Ort und Stelle. `key` und `iv` je 16 Byte. `len` muss ein Vielfaches von 16 sein. Liefert 1=ok, 0=Fehler |
 | `int hmacSha256(char key[], int klen, char data[], int dlen, char out[])` | HMAC-SHA256. `key` ≤ 1024 B, `data` ≤ 4 KB, `out` muss ≥ 32 B sein. Liefert 1=ok |
 | `int sha256(char data[], int dlen, char out[])` | SHA-256 von `data[0..dlen-1]` nach `out[0..31]`. Liefert 1=ok |
-| `int md5(char data[], int dlen, char out[])` | MD5 von `data[0..dlen-1]` nach `out[0..15]` (16-Byte-Pruefsumme). Liefert 1=ok, 0=Fehler (auch wenn MD5 in der mbedtls-Konfiguration abgeschaltet ist). Fuer altbestehende Schluesselableitungen (z. B. den Tuya-BLE-Handschlag) — nicht fuer neue Sicherheitsentwuerfe |
+| `int md5(char data[], int dlen, char out[])` | MD5 von `data[0..dlen-1]` nach `out[0..15]` (16-Byte-Prüfsumme). Liefert 1=ok, 0=Fehler (auch wenn MD5 in der mbedtls-Konfiguration abgeschaltet ist). Für altbestehende Schlüsselableitungen (z. B. den Tuya-BLE-Handschlag) — nicht für neue Sicherheitsentwürfe |
 | `int hex2bin(char hex[], int hex_len, char out[])` | Hex-Zeichenkette → Bytes dekodieren. Liefert die geschriebenen Bytes (= `hex_len / 2`). Eine ungerade `hex_len` wird durch Abschneiden des letzten Halbbytes toleriert |
 | `int bin2hex(char bin[], int bin_len, char out[])` | Bytes → Hex-Zeichenkette (klein geschrieben) kodieren. Schreibt `bin_len * 2` Zeichen plus NUL-Abschluss. Liefert die geschriebenen Zeichen (ohne NUL) |
-| `int rsaEncrypt(char n_b64url[], char e_b64url[], char plaintext[], char out_hex[])` | RSA-Verschluesselung nach PKCS#1 v1.5 (Typ 2) von `plaintext` mit dem oeffentlichen Schluessel (`n`,`e`), beide **base64url**-kodiert wie in einem JWK. Schreibt Hex in Kleinbuchstaben nach `out_hex` und liefert dessen Laenge, -1 bei Fehler. Nutzt `br_rsa_public` von BearSSL; die Typ-2-Auffuellung baut die Firmware. Fuer die Anmeldung an Cloud-Schnittstellen, die ein RSA-verpacktes Geheimnis erwarten. |
+| `int rsaEncrypt(char n_b64url[], char e_b64url[], char plaintext[], char out_hex[])` | RSA-Verschlüsselung nach PKCS#1 v1.5 (Typ 2) von `plaintext` mit dem öffentlichen Schlüssel (`n`,`e`), beide **base64url**-kodiert wie in einem JWK. Schreibt Hex in Kleinbuchstaben nach `out_hex` und liefert dessen Länge, -1 bei Fehler. Nutzt `br_rsa_public` von BearSSL; die Typ-2-Auffüllung baut die Firmware. Für die Anmeldung an Cloud-Schnittstellen, die ein RSA-verpacktes Geheimnis erwarten. |
 
 **Puffer-Konvention:** Ein TinyC-`char[]` belegt ein Byte je int32-Slot — nur die
 unteren 8 Bit werden genutzt. Ein `byte[]` liegt gepackt und wird von denselben
-Funktionen direkt angenommen. Laengen sind Byte-Angaben und muessen in die
-zugewiesene Kapazitaet der Referenz passen.
+Funktionen direkt angenommen. Längen sind Byte-Angaben und müssen in die
+zugewiesene Kapazität der Referenz passen.
 
 **Grenzen:** AES-CBC belegt je Aufruf bis zu 4 KB. HMAC/SHA sind auf 1024 B
-Schluessel und 4 KB Daten je Aufruf begrenzt — groessere Nutzlasten muessen in
+Schlüssel und 4 KB Daten je Aufruf begrenzt — größere Nutzlasten müssen in
 Abschnitten gehasht werden.
 
-**Noch nicht verfuegbar:** AES-GCM, ECDH (Tuya v3.4 braucht beides — die meisten
-Smart-Life-Geraete sind noch v3.3, das ist also selten ein Hindernis).
+**Noch nicht verfügbar:** AES-GCM, ECDH (Tuya v3.4 braucht beides — die meisten
+Smart-Life-Geräte sind noch v3.3, das ist also selten ein Hindernis).
 
 ```c
 // Beispiel — einen JSON-Befehl fuer ein Tuya-v3.3-Geraet verschluesseln
@@ -5900,45 +5902,45 @@ void TaskLoop() {
 }
 ```
 
-### Bluetooth Classic — SPP (nur urspruenglicher ESP32, benoetigt USE_TINYC_SPP)
+### Bluetooth Classic — SPP (nur ursprünglicher ESP32, benötigt USE_TINYC_SPP)
 
-Eine **serielle Verbindung zu jedem Bluetooth-Classic-Geraet**. Das Protokoll darueber
+Eine **serielle Verbindung zu jedem Bluetooth-Classic-Gerät**. Das Protokoll darüber
 steht im Skript, nicht in der Firmware — dasselbe Grundwerkzeug bedient SMA-Wechselrichter,
-OBD-Adapter, Waagen und Bondrucker, und es laesst sich ohne Flashen aendern.
+OBD-Adapter, Waagen und Bondrucker, und es lässt sich ohne Flashen ändern.
 
 | Funktion | Beschreibung |
 |----------|--------------|
 | `int sppInit()` | Stapel hochfahren (mehrfach aufrufbar). `1` = bereit. Kostet ~48 KB internen Heap. |
-| `int sppConnect("aa:bb:..", kanal)` | Als Master verbinden. `kanal 0` = ueber die Dienstsuche ermitteln. Adresse auch als `char[]`. `0` = angestossen, `<0` = Fehler. Kehrt SOFORT zurueck — `sppState()` abfragen. |
+| `int sppConnect("aa:bb:..", kanal)` | Als Master verbinden. `kanal 0` = über die Dienstsuche ermitteln. Adresse auch als `char[]`. `0` = angestoßen, `<0` = Fehler. Kehrt SOFORT zurück — `sppState()` abfragen. |
 | `int sppState()` | `0` aus, `1` bereit, `2` verbindet, `3` **offen**, `4` letzter Versuch FEHLGESCHLAGEN |
 | `int sppAvailable()` | wartende Bytes |
 | `int sppRead(char buf[], int n)` | nicht blockierend; liefert, was da ist (auch 0) |
 | `int sppWrite(char buf[], int n)` | senden; gesendete Bytes oder `-1` |
 | `int sppClose()` | trennen (Stapel bleibt oben) |
-| `int sppDeinit()` | Stapel **abbauen**, die ~48 KB zurueckgeben |
-| `int sppScan(char buf[], int n, int sekunden)` | Suche; schreibt je Fund `"AA:BB:CC:DD:EE:FF Name\n"`. Gibt die Anzahl zurueck. Wartet die Suchzeit ab. |
+| `int sppDeinit()` | Stapel **abbauen**, die ~48 KB zurückgeben |
+| `int sppScan(char buf[], int n, int sekunden)` | Suche; schreibt je Fund `"AA:BB:CC:DD:EE:FF Name\n"`. Gibt die Anzahl zurück. Wartet die Suchzeit ab. |
 
 **Lesen blockiert nicht.** `sppRead()` liefert, was angekommen ist, und kehrt sofort
-zurueck — das Skript wartet selbst und bleibt Herr des Ablaufs. Wuerde die Firmware warten,
-haengte die VM an den Zeitueberschreitungen der Gegenstelle.
+zurück — das Skript wartet selbst und bleibt Herr des Ablaufs. Würde die Firmware warten,
+hängte die VM an den Zeitüberschreitungen der Gegenstelle.
 
-⚠️ **Aus `TaskLoop()` betreiben, NIE aus einem `spawnTask()`-Worker.** Ein Worker laeuft auf
-einer eigenen VM, deren Feld-Tabelle nie gefuellt wird — dort hat *jedes* `char[]` die
-Groesse 0 und der erste Zugriff endet in Laufzeitfehler 9.
+⚠️ **Aus `TaskLoop()` betreiben, NIE aus einem `spawnTask()`-Worker.** Ein Worker läuft auf
+einer eigenen VM, deren Feld-Tabelle nie gefüllt wird — dort hat *jedes* `char[]` die
+Größe 0 und der erste Zugriff endet in Laufzeitfehler 9.
 
-⚠️ **`sppDeinit()` ist wichtig.** Der Stapel belegt ~48 KB, solange er laeuft, und gibt sie
-von selbst nie zurueck; ein offener RFCOMM-Kanal kostet weitere ~19 KB. Auf einem 4-MB-Board
-blieben damit 2,3 KB frei bei einem groessten Block von 1,5 KB — und *jeder* Funktionsaufruf
-der VM braucht 1 KB am Stueck. Der Fehlschlag meldet sich als **"Stack overflow"**, weil die
-OOM-Pfade des Laders diesen Code zurueckgeben. Nichts daran zeigt auf Bluetooth.
+⚠️ **`sppDeinit()` ist wichtig.** Der Stapel belegt ~48 KB, solange er läuft, und gibt sie
+von selbst nie zurück; ein offener RFCOMM-Kanal kostet weitere ~19 KB. Auf einem 4-MB-Board
+blieben damit 2,3 KB frei bei einem größten Block von 1,5 KB — und *jeder* Funktionsaufruf
+der VM braucht 1 KB am Stück. Der Fehlschlag meldet sich als **"Stack overflow"**, weil die
+OOM-Pfade des Laders diesen Code zurückgeben. Nichts daran zeigt auf Bluetooth.
 
-⚠️ **Vor `sppInit()` den freien Speicher pruefen.** Bluedroids eigenes `bta_sys_init()` macht
-ein memset auf einen *ungeprueften* malloc; bei Speichermangel schreibt es auf NULL und das
-ganze Geraet startet neu (`Exception 29 StoreProhibited`). Mit `tasm_heap` / `tasm_maxblock`
+⚠️ **Vor `sppInit()` den freien Speicher prüfen.** Bluedroids eigenes `bta_sys_init()` macht
+ein memset auf einen *ungeprüften* malloc; bei Speichermangel schreibt es auf NULL und das
+ganze Gerät startet neu (`Exception 29 StoreProhibited`). Mit `tasm_heap` / `tasm_maxblock`
 absichern und lieber einen Takt auslassen.
 
 **Fehlersuche.** Die Firmware protokolliert jedes SPP- und GAP-Ereignis mit Status. Die
-Schichten antworten in dieser Reihenfolge, und wo das Protokoll aufhoert, liegt der Fehler:
+Schichten antworten in dieser Reihenfolge, und wo das Protokoll aufhört, liegt der Fehler:
 
 ```
 SPP: gap ACL_CONN_CMPL stat=0   Basisband steht -> Funk, Adresse und Reichweite stimmen
@@ -5947,19 +5949,95 @@ SPP: gap AUTH_CMPL stat=0       Kopplung erledigt (nur falls verlangt)
 SPP: ev OPEN status=0           Kanal offen — erst jetzt meldet sppState() eine 3
 ```
 
-Gar kein `ACL_CONN_CMPL` heisst: die Gegenstelle hat nicht geantwortet — zu weit weg, aus,
-oder ihr einziger Verbindungsplatz ist belegt. GAP-Statuswerte ueber 0x100 sind HCI-Fehler
-und werden zusaetzlich im Klartext ausgegeben (`stat=260` = HCI 0x04 = PAGE TIMEOUT).
+Gar kein `ACL_CONN_CMPL` heißt: die Gegenstelle hat nicht geantwortet — zu weit weg, aus,
+oder ihr einziger Verbindungsplatz ist belegt. GAP-Statuswerte über 0x100 sind HCI-Fehler
+und werden zusätzlich im Klartext ausgegeben (`stat=260` = HCI 0x04 = PAGE TIMEOUT).
 
-**Voraussetzungen.** Bluetooth Classic gibt es nur auf dem *urspruenglichen* ESP32 — S3, C3,
-C6 und P4 koennen ausschliesslich BLE. Tasmota liefert ein mit NimBLE vorkompiliertes
+**Voraussetzungen.** Bluetooth Classic gibt es nur auf dem *ursprünglichen* ESP32 — S3, C3,
+C6 und P4 können ausschließlich BLE. Tasmota liefert ein mit NimBLE vorkompiliertes
 Framework ohne jeden Classic-Header; die Umgebung muss es mit Bluedroid neu bauen und drei
-`-I`-Pfade von Hand ergaenzen. Einzelheiten im Kopf von
+`-I`-Pfade von Hand ergänzen. Einzelheiten im Kopf von
 `tasmota/include/xdrv_124_tinyc_spp.h`.
 
-Siehe `examples/spp_scan.tc` (findet die Suche ueberhaupt etwas?), `examples/spp_connect.tc`
+Siehe `examples/spp_scan.tc` (findet die Suche überhaupt etwas?), `examples/spp_connect.tc`
 (an welcher Schicht stirbt eine Verbindung?) und `examples/sma_sunnyboy.tc` (ein
-vollstaendiges Protokoll darueber).
+vollständiges Protokoll darüber).
+
+### USB-Host seriell — FTDI (nur ESP32-S3 / S2, benötigt USE_TINYC_USBSERIAL)
+
+Hier ist der ESP32 der **Host**, nicht das Gerät: Ein USB-Seriell-Adapter an der OTG-Buchse
+wird für das Skript zu einer seriellen Schnittstelle. Bei Geräten mit fest eingebautem FTDI,
+deren UART nirgends herausgeführt ist (etwa einem VarioLab), ist das der einzige Zugang.
+Unterstützt wird nur FT232R/FT232RL (`0403:6001`). FTDI ist herstellerspezifisch, kein CDC,
+ein allgemeiner Klassentreiber erreicht den Chip also nicht.
+
+| Funktion | Beschreibung |
+|----------|-------------|
+| `int usbInit()` | USB-Host starten (mehrfacher Aufruf schadet nicht). `1` = läuft, `0` = nicht möglich. Kostet etwa 20 KB Heap. Das Gerät darf vorher oder nachher angesteckt werden. |
+| `int usbState()` | `0` aus, `1` Host bereit, `2` **FTDI erkannt**, `3` **offen**, `4` Fehler. Fällt auf `1` zurück, wenn das Gerät abgezogen wird. |
+| `int usbOpen(baud)` | Chip zurücksetzen, 8N1 mit `baud` einstellen, Lesen starten. `1` = offen. Nur im Zustand `2` sinnvoll. |
+| `int usbAvailable()` | Anzahl Bytes, die im Ringpuffer warten |
+| `int usbRead(buf[], max)` | In ein int-Array lesen, **ein Byte je Element** (wie bei SPP). Gibt die Anzahl zurück, `0` = nichts da. |
+| `int usbWrite(buf[], n)` | `n` Array-Elemente als Bytes senden. Gibt die gesendeten Bytes zurück, `-1` = Fehler. |
+| `int usbClose()` | Lesen beenden, der Host läuft weiter |
+| `int usbDeinit()` | Host beenden und den Speicher freigeben |
+| `int usbInfo(sel)` | `0` = VID, `1` = PID, `2` = empfangene Bytes, `3` = gesendete Bytes, `4` = **verlorene** Bytes (Ringpuffer übergelaufen, das Skript liest zu langsam) |
+
+**In `TaskLoop()` lesen, nicht in einem Callback.** Bei 230.400 Baud kommen 23 kB/s an. In
+`Every50ms()` konkurriert das mit der Hauptschleife von Tasmota, und der Ringpuffer läuft
+über. Zu sehen ist das an `usbInfo(4)`.
+
+**Durchsatz, gemessen an einem echten VarioLab (12.09.2026):**
+
+| | |
+|---|---|
+| Senden | **22.349 B/s = 97 % der Leitung**, 262.144 von 262.144 Bytes, 0 verloren |
+| Empfangen | 18,5 kB/s dauerhaft, zweimal 15 s, 0 verloren. Mehr sendet dieses Gerät nicht. |
+
+⚠️ **Der Host muss die 5 V (VBUS) liefern.** Wird der Zustand `2` nie erreicht, messen Sie das
+zuerst. Ein Gerät ohne Strom meldet sich nicht an.
+
+**Nur für Änderungen am Treiber wichtig:**
+
+- `usb_host_lib_handle_events` mit Wartezeit `0` aufrufen. Eine blockierende Wartezeit hält
+  auch die Übertragungen auf; mit 50 ms kamen nur 4,96 kB/s an.
+- Der Ringpuffer hat 16 kB (0,7 s), damit er einen WLAN-Aussetzer übersteht. Mit 2048 Bytes
+  gingen einzelne Bytes verloren.
+- Die Eingangspuffer müssen 64 Bytes groß bleiben. Der FTDI stellt **jedem** 64-Byte-Paket zwei
+  Statusbytes voran, der Treiber entfernt nur die ersten beiden je Puffer. Mehr Durchsatz
+  bringen mehr gleichzeitige Übertragungen (`TC_USB_IN_N`, derzeit 4).
+
+**Beispiel: eine TCP-Brücke (`examples/usb_variolab_tcp.tc`).** Ein PC-Programm öffnet
+`<esp-ip>:2000` und spricht mit dem Gerät, als wäre die serielle Schnittstelle lokal.
+
+```c
+int b[1024];          // 1024, not 256: 90 round trips per second, not 360
+int offen = 0;
+
+int main() {
+    usbInit();
+    tcpServer(2000);
+    return 0;
+}
+
+void TaskLoop() {
+    if (usbState() == 2 && offen == 0) {
+        if (usbOpen(230400) == 1) { offen = 1; }
+    }
+    if (usbState() < 2) { offen = 0; }
+
+    int n = tcpAvailable();
+    if (n > 0) {
+        n = tcpReadArray(b);
+        if (n > 0 && offen == 1) { usbWrite(b, n); }
+    }
+    if (offen == 1 && usbAvailable() > 0) {
+        n = usbRead(b, 1024);
+        if (n > 0) { tcpWriteArray(b, n, 0); }   // 0 = raw bytes; 1 would be uint16!
+    }
+    delay(2);
+}
+```
 
 ### LVGL-GUI (ESP32 — benötigt USE_TINYC_LVGL)
 
@@ -6033,17 +6111,17 @@ Farben sind `0xRRGGBB`. Häufige LVGL-9-Konstanten als einfache Integer:
 | `int lvglSlider(int parent)` / `lvglBar` / `lvglArc` | Slider / Bar / Arc erzeugen |
 | `int lvglSwitch(int parent)` / `lvglCheckbox(int parent)` | Switch / Checkbox erzeugen |
 | `void lvglSetValue(int h, int v, int anim)` | Wert setzen (Slider/Bar/Arc). `anim`=1 animiert (Arc ignoriert es) |
-| `int lvglScreenCreate()` | Einen neuen, leeren **Bildschirm** anlegen (ein Wurzelobjekt ohne Elternteil) und dessen Handle liefern. Darauf eine zweite Seite der Oberflaeche aufbauen und mit `lvglScreenLoad` umschalten. |
+| `int lvglScreenCreate()` | Einen neuen, leeren **Bildschirm** anlegen (ein Wurzelobjekt ohne Elternteil) und dessen Handle liefern. Darauf eine zweite Seite der Oberfläche aufbauen und mit `lvglScreenLoad` umschalten. |
 | `void lvglScreenLoad(int h)` | Bildschirm `h` sofort zum aktiven Bildschirm machen. |
-| `void lvglScreenLoadAnim(int h, int anim, int ms)` | Zu Bildschirm `h` mit einem Uebergang von `ms` Millisekunden wechseln. `anim`: `0`=keiner, `1`-`4`=ueber links/rechts/oben/unten, `5`-`8`=schieben links/rechts/oben/unten, `9`=einblenden, `10`=ausblenden, `11`-`14`=hinaus links/rechts/oben/unten. |
+| `void lvglScreenLoadAnim(int h, int anim, int ms)` | Zu Bildschirm `h` mit einem Übergang von `ms` Millisekunden wechseln. `anim`: `0`=keiner, `1`-`4`=über links/rechts/oben/unten, `5`-`8`=schieben links/rechts/oben/unten, `9`=einblenden, `10`=ausblenden, `11`-`14`=hinaus links/rechts/oben/unten. |
 | `int lvglGetValue(int h)` | Aktueller Wert (Slider/Bar/Arc) |
 | `void lvglSetRange(int h, int min, int max)` | Wertebereich |
 | `void lvglSetChecked(int h, int on)` | Checked-Zustand setzen (Switch/Checkbox) |
 | `int lvglIsChecked(int h)` | 1 wenn checked |
 | `void lvglArcBgAngles(int h, int start, int end)` | Den **Hintergrund-Bogen** eines Arc in Grad festlegen (LVGL: 0°=rechts, 90°=unten, 180°=links, 270°=oben). `135,45` = eine 270°-Skala; `180,360` = ein oberer Halbkreis. |
-| `void lvglArcStyle(int h, int part, int rgb, int width)` | Farbe und Dicke eines Arc-**Teils**: `0`=MAIN (Hintergrundbahn), `1`=INDICATOR (Wertbogen), `2`=KNOB. Ermoeglicht zonierte Skalen und farbige Wertbogen (das allgemeine `lvglSetBgColor`/`lvglSetStyleInt` erreicht nur MAIN). `width<=0` behaelt die aktuelle Dicke des Teils. |
-| `void lvglLinePoly(int h, int xs[], int ys[], int n)` | Einen kompletten **Streckenzug aus N Punkten** mit einem einzigen `lvglLine`-Objekt zeichnen — parallele int-Arrays `xs`/`ys` uebergeben (absolute Bildschirmpixel). Deutlich guenstiger als N Zweipunkt-Segmente und mit sauberen Verbindungen; geeignet fuer eine Diagrammkurve, ein Gitterlinien-Bueschel oder ein Bogenband einer Skala (den Bogen in `xs`/`ys` abtasten). Die Arrays werden kopiert, ein gemeinsamer Zwischenpuffer ist also unbedenklich. |
-| `void lvglRotate(int h, int deci_deg)` | **Jedes** Objekt per LVGL-Transformation um seinen Mittelpunkt drehen, in 0,1°-Schritten (`2700` = 270°). Fuer einen senkrechten y-Achsen-Titel (ein gedrehtes `lvglLabel`). Wird auf dem partiell zeichnenden DSI dargestellt. |
+| `void lvglArcStyle(int h, int part, int rgb, int width)` | Farbe und Dicke eines Arc-**Teils**: `0`=MAIN (Hintergrundbahn), `1`=INDICATOR (Wertbogen), `2`=KNOB. Ermöglicht zonierte Skalen und farbige Wertbogen (das allgemeine `lvglSetBgColor`/`lvglSetStyleInt` erreicht nur MAIN). `width<=0` behält die aktuelle Dicke des Teils. |
+| `void lvglLinePoly(int h, int xs[], int ys[], int n)` | Einen kompletten **Streckenzug aus N Punkten** mit einem einzigen `lvglLine`-Objekt zeichnen — parallele int-Arrays `xs`/`ys` übergeben (absolute Bildschirmpixel). Deutlich günstiger als N Zweipunkt-Segmente und mit sauberen Verbindungen; geeignet für eine Diagrammkurve, ein Gitterlinien-Büschel oder ein Bogenband einer Skala (den Bogen in `xs`/`ys` abtasten). Die Arrays werden kopiert, ein gemeinsamer Zwischenpuffer ist also unbedenklich. |
+| `void lvglRotate(int h, int deci_deg)` | **Jedes** Objekt per LVGL-Transformation um seinen Mittelpunkt drehen, in 0,1°-Schritten (`2700` = 270°). Für einen senkrechten y-Achsen-Titel (ein gedrehtes `lvglLabel`). Wird auf dem partiell zeichnenden DSI dargestellt. |
 
 **Diagramm & Bild**
 
@@ -6055,19 +6133,19 @@ Farben sind `0xRRGGBB`. Häufige LVGL-9-Konstanten als einfache Integer:
 | `void lvglChartNext(int chart, int series, int v)` | Nächsten Wert einschieben (scrollend) |
 | `void lvglChartRange(int chart, int axis, int min, int max)` | Y-Achsen-Bereich (`axis` 0=PRIMARY_Y) |
 | `void lvglChartCount(int chart, int n)` | Anzahl der Punkte |
-| `void lvglChartUpdateMode(int chart, int mode)` | `0` = schieben (LVGL-Vorgabe), `1` = umlaufend. **Entscheidet, ob eine schnelle Messkurve ueberhaupt darstellbar ist** — siehe Hinweis unten. |
+| `void lvglChartUpdateMode(int chart, int mode)` | `0` = schieben (LVGL-Vorgabe), `1` = umlaufend. **Entscheidet, ob eine schnelle Messkurve überhaupt darstellbar ist** — siehe Hinweis unten. |
 
-> **⭐ Schnelle Messkurven: der Modus zaehlt, nicht nur die Rate.**
+> **⭐ Schnelle Messkurven: der Modus zählt, nicht nur die Rate.**
 > Beim **Schieben** wandern bei jedem neuen Wert *alle* Punkte, also wird die **ganze
-> Diagrammflaeche** ungueltig und neu gezeichnet. **Umlaufend** ueberschreibt den aeltesten
+> Diagrammfläche** ungültig und neu gezeichnet. **Umlaufend** überschreibt den ältesten
 > Wert an Ort und Stelle — ein wandernder Schreibstrich wie auf einem Krankenhausmonitor —
-> und nur eine schmale Spalte wird ungueltig. Bei einer 760x300-Flaeche mit 250 Punkten sind
+> und nur eine schmale Spalte wird ungültig. Bei einer 760x300-Fläche mit 250 Punkten sind
 > das rund 228.000 Pixel je Wert gegen etwa 900, also Faktor ~250. Bei 250 Hz (EKG) ist
 > Schieben aussichtslos und Umlaufen unproblematisch. LVGL steht auf Schieben, der Aufruf
-> ist also noetig.
+> ist also nötig.
 >
 > Wer beim Schieben bleibt, entkoppelt stattdessen die Raten: mit voller Geschwindigkeit in
-> einen Ringpuffer abtasten und je Bild 8-10 Punkte anhaengen, 25-30 Bilder/s. Mehr sieht
+> einen Ringpuffer abtasten und je Bild 8-10 Punkte anhängen, 25-30 Bilder/s. Mehr sieht
 > das Auge ohnehin nicht.
 | `int lvglImage(int parent)` | Bild erzeugen |
 | `void lvglImageSrc(int h, str path)` | Bildquelle aus LVGL-FS-Pfad (z. B. `"A:/logo.bin"` oder `"A:/img.png"` — PNG-Dekodierung ist eingebaut) |
@@ -6089,13 +6167,13 @@ Beispiele: `lvgl_demo.tc` (Button → Label), `lvgl_widgets.tc` (Slider/Bar/Swit
 | Funktion      | Beschreibung                    |
 |---------------|---------------------------------|
 | `dumpVM()`    | VM-Zustand auf Konsole ausgeben |
-| `int vmStackDepth()` | Liefert die aktuelle Tiefe des Operanden-Stacks. Diagnose fuer Stack-Lecks in Skripten/Callback-Ketten — an gleicher Stelle ueber mehrere Durchlaeufe aufrufen; der Wert sollte konstant bleiben. |
+| `int vmStackDepth()` | Liefert die aktuelle Tiefe des Operanden-Stacks. Diagnose für Stack-Lecks in Skripten/Callback-Ketten — an gleicher Stelle über mehrere Durchläufe aufrufen; der Wert sollte konstant bleiben. |
 
 ---
 
 ## Multi-VM Slots (ESP32)
 
-Auf dem ESP32 koennen bis zu **6 unabhaengige TinyC-Programme** gleichzeitig in separaten VM-Slots laufen. Jeder Slot hat eigenen Bytecode, Globals, Stack, Heap und Ausgabepuffer. Speicher wird dynamisch allokiert — leere Slots kosten null Bytes, nicht-autoexec Slots verwenden Lazy Loading (nur ~33 Bytes bis zum ersten Start). Der ESP8266 unterstuetzt nur 1 Slot.
+Auf dem ESP32 können bis zu **6 unabhängige TinyC-Programme** gleichzeitig in separaten VM-Slots laufen. Jeder Slot hat eigenen Bytecode, Globals, Stack, Heap und Ausgabepuffer. Speicher wird dynamisch allokiert — leere Slots kosten null Bytes, nicht-autoexec Slots verwenden Lazy Loading (nur ~33 Bytes bis zum ersten Start). Der ESP8266 unterstützt nur 1 Slot.
 
 ### Slot-Konfiguration
 
@@ -6114,30 +6192,30 @@ Jede Zeile entspricht einem Slot (0–3): `Dateiname,Autoexec-Flag`. Die letzte 
 
 ### Tasmota-Befehle
 
-Alle Befehle verwenden standardmaessig Slot 0, wenn keine Slot-Nummer angegeben wird (abwaertskompatibel).
+Alle Befehle verwenden standardmäßig Slot 0, wenn keine Slot-Nummer angegeben wird (abwärtskompatibel).
 
 | Befehl                        | Beschreibung                                     |
 |-------------------------------|--------------------------------------------------|
-| `TinyC`                       | Status aller Slots anzeigen (JSON). Je Slot ist `Size` das Programm in Bytes und `Ram` der RAM, den der Slot belegt (Slot-Struktur, RAM-Kopie des Programms, Stack, Globals, Konstanten, Heap; ein Programm, das aus dem Plugin-Flash laeuft, braucht keine Kopie; Frame-Caches zaehlen nicht mit). `Ram` steht auch in der Telemetrie (`TinyC`, `TinyC<n>`) und in der Statuszeile der Hauptseite |
+| `TinyC`                       | Status aller Slots anzeigen (JSON). Je Slot ist `Size` das Programm in Bytes und `Ram` der RAM, den der Slot belegt (Slot-Struktur, RAM-Kopie des Programms, Stack, Globals, Konstanten, Heap; ein Programm, das aus dem Plugin-Flash läuft, braucht keine Kopie; Frame-Caches zählen nicht mit). `Ram` steht auch in der Telemetrie (`TinyC`, `TinyC<n>`) und in der Statuszeile der Hauptseite |
 | `TinyCRun [slot] [/datei.tcb]`| Slot starten (optional Datei vorher laden)       |
 | `TinyCStop [slot]`            | Slot stoppen                                     |
-| `TinyCReset [slot]`           | Slot stoppen und zuruecksetzen                   |
+| `TinyCReset [slot]`           | Slot stoppen und zurücksetzen                   |
 | `TinyCExec <n>`               | Instruktionen pro Tick setzen (Standard 1000)    |
 | `TinyCInfo 0\|1`              | VM-Debug-Zeilen auf Hauptseite ein-/ausblenden   |
-| `TinyCUdp [0\|1]`              | UDP-Globals pruefen (`1`/`0` schaltet den Empfang auf den alten NetworkUDP-Weg bzw. den eigenen lwIP-Socket, zum Vergleichen): je angemeldetem Namen letzter Wert, empfangene Pakete (`rx`) und davon an eine VM verteilte (`inj`) im Log; Antwort mit Summen (`Rx`, `Unknown`, `SlotSkip`, `Raw`/`Pkts` vor/nach Doppelten, Gruppenbeitritt je Netzschnittstelle). Kommt ein Wert nicht an, zeigt `rx 0`, ob das Paket gar nicht empfangen wurde. |
-| `TinyCStrict [0\|1]`           | `1` = ein String, der gekuerzt werden muesste (`strcpy`/`strcat` in ein zu kleines Array, fester Puffer in einem Syscall), haelt das Skript mit "String truncated" an; die Logzeile `TCC: HALT (TinyCStrict)` nennt Skript, Syscall, Laengen und den Anfang des Strings. `0` (Standard) = der String wird gekuerzt und dieselbe Zeile einmal je Skriptladung geloggt. Wird nicht gespeichert - ein Neustart schaltet ab; Bauvorgabe `-DTINYC_STRICT=1`. Fuer die Entwicklung gedacht. |
-| `TinyCLogName [0\|1]`          | `1` = jede Zeile, die ein Skript mit `addLog()` / `addLogLvl()` schreibt, beginnt mit dem `// @name:` des Programms in eckigen Klammern, `TCC: [Name] Text`; so sieht man in der Konsole, welches Skript sie geschrieben hat (ein Skript ohne `@name` bleibt unveraendert; traegt es selbst ein Praefix, stehen beide da). `0` (Standard) = unveraendert. Wird in `/tinyc.cfg` gespeichert (`_logname,1`); Bau-Standard `-DTINYC_LOG_NAME=1`. |
-| `TinyCTlsCert <Zertifikatsdatei> <Schluesseldatei>` / `0` | ESP32: ein TLS-**Client-Zertifikat** laden, das `tlsConnect()` zeigt, wenn der Server danach fragt (Smart-Meter-Gateways mit Anmeldung per Zertifikat). Zertifikatsdatei: das X.509-Zertifikat (DER) als Hex-Text; Schluesseldatei: Zeile 1 `P-256` oder `P-384`, Zeile 2 der private EC-Skalar als Hex, optional Zeile 3 `RSA`, wenn eine RSA-CA es signiert hat. Beide Dateien duerfen `*.secret` sein (die Firmware liest sie selbst, die Antwort enthaelt nie Schluesselmaterial). `0` = aus, ohne Argument = Zustand. **Wirkt nur in einem Bau mit `USE_MQTT_CLIENT_CERT`** (rund +12 KB Code; die EEBUS-Baeue haben es, die Standard-TinyC-Images nicht). Ohne den Schalter laedt der Befehl nichts und antwortet `{"loaded":0,"error":"needs USE_MQTT_CLIENT_CERT"}`. Andreas, 08.11.2026 |
+| `TinyCUdp [0\|1]`              | UDP-Globals prüfen (`1`/`0` schaltet den Empfang auf den alten NetworkUDP-Weg bzw. den eigenen lwIP-Socket, zum Vergleichen): je angemeldetem Namen letzter Wert, empfangene Pakete (`rx`) und davon an eine VM verteilte (`inj`) im Log; Antwort mit Summen (`Rx`, `Unknown`, `SlotSkip`, `Raw`/`Pkts` vor/nach Doppelten, Gruppenbeitritt je Netzschnittstelle). Kommt ein Wert nicht an, zeigt `rx 0`, ob das Paket gar nicht empfangen wurde. |
+| `TinyCStrict [0\|1]`           | `1` = ein String, der gekürzt werden müsste (`strcpy`/`strcat` in ein zu kleines Array, fester Puffer in einem Syscall), hält das Skript mit "String truncated" an; die Logzeile `TCC: HALT (TinyCStrict)` nennt Skript, Syscall, Längen und den Anfang des Strings. `0` (Standard) = der String wird gekürzt und dieselbe Zeile einmal je Skriptladung geloggt. Wird nicht gespeichert - ein Neustart schaltet ab; Bauvorgabe `-DTINYC_STRICT=1`. Für die Entwicklung gedacht. |
+| `TinyCLogName [0\|1]`          | `1` = jede Zeile, die ein Skript mit `addLog()` / `addLogLvl()` schreibt, beginnt mit dem `// @name:` des Programms in eckigen Klammern, `TCC: [Name] Text`; so sieht man in der Konsole, welches Skript sie geschrieben hat (ein Skript ohne `@name` bleibt unverändert; trägt es selbst ein Präfix, stehen beide da). `0` (Standard) = unverändert. Wird in `/tinyc.cfg` gespeichert (`_logname,1`); Bau-Standard `-DTINYC_LOG_NAME=1`. |
+| `TinyCTlsCert <Zertifikatsdatei> <Schluesseldatei>` / `0` | ESP32: ein TLS-**Client-Zertifikat** laden, das `tlsConnect()` zeigt, wenn der Server danach fragt (Smart-Meter-Gateways mit Anmeldung per Zertifikat). Zertifikatsdatei: das X.509-Zertifikat (DER) als Hex-Text; Schlüsseldatei: Zeile 1 `P-256` oder `P-384`, Zeile 2 der private EC-Skalar als Hex, optional Zeile 3 `RSA`, wenn eine RSA-CA es signiert hat. Beide Dateien dürfen `*.secret` sein (die Firmware liest sie selbst, die Antwort enthält nie Schlüsselmaterial). `0` = aus, ohne Argument = Zustand. **Wirkt nur in einem Bau mit `USE_MQTT_CLIENT_CERT`** (rund +12 KB Code; die EEBUS-Bauten haben es, die Standard-TinyC-Images nicht). Ohne den Schalter lädt der Befehl nichts und antwortet `{"loaded":0,"error":"needs USE_MQTT_CLIENT_CERT"}`. Andreas, 08.11.2026 |
 | `TinyCTlsGueltig` | ESP32: das ERSTE Zertifikat, das die Gegenstelle beim LETZTEN TLS-Verbindungsaufbau ohne Prüfung geschickt hat (`tlsConnect()` / `setInsecure`), z. B. das selbstsignierte TLS-Zertifikat eines Smart-Meter-Gateways: `{"host","von","bis" (UTC),"zeit":"UTC","fuer" (Subject-CN, nur die letzten 4 Zeichen, der Rest `*`),"seriennr","seriennr_hex"}`. Bei einem Gateway ist `bis` das Datum, bis zu dem es getauscht werden muss (TRuDI zeigt es als "Zertifikat der TLS-Verbindung"). Vor der ersten Verbindung leer; die nächste Verbindung überschreibt es. |
-| `TinyCIde [url]`              | Browser-IDE aus dem Repo (oder einer URL) aktualisieren; ersetzt `/tinyc_ide.html.gz`, kein Dateimanager (benoetigt `USE_UFILESYS`) |
+| `TinyCIde [url]`              | Browser-IDE aus dem Repo (oder einer URL) aktualisieren; ersetzt `/tinyc_ide.html.gz`, kein Dateimanager (benötigt `USE_UFILESYS`) |
 
-> ⚠️ **Ein Firmware-Flash tauscht die IDE NICHT mit aus.** Die Browser-IDE ist eine *Datei im Geraete-Dateisystem* (`/tinyc_ide.html.gz`) und nicht Teil des Firmware-Abbilds. Nach dem Flashen einer Version mit neuen Syscalls kennt die alte IDE diese nicht, und der Compiler meldet `Undefined function: <name>` — obwohl die Firmware es koennte. Nach jedem Firmware-Update, das neue Built-ins bringt, einmal **`TinyCIde`** in der Konsole aufrufen und die Browser-Seite hart neu laden.
+> ⚠️ **Ein Firmware-Flash tauscht die IDE NICHT mit aus.** Die Browser-IDE ist eine *Datei im Geräte-Dateisystem* (`/tinyc_ide.html.gz`) und nicht Teil des Firmware-Abbilds. Nach dem Flashen einer Version mit neuen Syscalls kennt die alte IDE diese nicht, und der Compiler meldet `Undefined function: <name>` — obwohl die Firmware es könnte. Nach jedem Firmware-Update, das neue Built-ins bringt, einmal **`TinyCIde`** in der Konsole aufrufen und die Browser-Seite hart neu laden.
 | `TinyC ?<abfrage>`            | Globale Variablen per Index abfragen (siehe unten)|
 | `TinyCChkpt`                  | Partitionstabelle anzeigen (nur ESP32). Es listet nur und packt (`p`); die Plugin-Partition `custom` legt der Treiber-Befehl **`chkpt a<n>`** an (z. B. `chkpt a2` = 128 KB), nicht `TinyCChkpt` |
-| `TinyCFlash [0\|1]`          | ESP32 mit Plugin-Partition (`custom`): wohin ein hochgeladenes `.tcb` geht. `0` (Vorgabe) = Dateisystem wie bisher. `1` = Plugin-Flash als Modultyp `xtcb`; der Lader fuehrt es dann direkt aus dem Flash aus (keine RAM-Kopie, spart die Programmgroesse im Heap; C3 etwa 5 % langsamer, S3 gleich). Gilt fuer `/tc_upload` (IDE, `tc_deploy`, curl) und die `/tc`-Seite; `/tc_upload?flash=0\|1` ueberstimmt es je Upload. Der Modulname ist der Dateiname ohne `.tcb`; der Kopf fasst 15 Zeichen, ein laengerer Name wird zu den ersten 10 Zeichen + `~` + 4 Hexziffern des CRC32 des ganzen Namens (`tcb2plug.py` macht dasselbe). Der Lader sucht immer zuerst im Plugin-Flash und bevorzugt eine abweichende Datei im Dateisystem (Groesse/CRC32). Gespeichert in `/tinyc.cfg` als `_toflash,1`. Die Partition entsteht jederzeit mit `chkpt a<n>` (n x 64 KB, hoechstens 8) und verschwindet mit `chkpt r` (formatiert das Flash-Dateisystem) |
-| `TinyCToFlash [slot]` / `TinyCToFs [slot]` | Programm eines Slots zwischen Dateisystem und Plugin-Flash (`xtcb`) verschieben, direkt auf dem Geraet: `ToFlash` schreibt die Datei (oder die RAM-Kopie des Slots) als `xtcb` und loescht die Datei, `ToFs` schreibt die Datei zurueck und entfernt das Modul. Der Slot wird vom neuen Ort geladen und wieder gestartet, wenn er gestartet war (auch ein Programm, dessen `main()` zurueckgekehrt ist und das nur auf Callbacks, Webseiten und Befehle antwortet). Antwort `Done` oder der Grund (`no room in plugin flash`, `bad file name`, ...). Die Slot-Zeilen auf `/tc` haben dasselbe als Knopf. |
-| `TinyCHeap`                   | Fragmentierung des INTERNEN Heaps (ESP32): frei, groesster Block, Zahl der Bloecke und Loecher und ein Groessenhistogramm beider (`heap_caps_walk`), dazu PSRAM. Der freie Heap allein verbirgt Fragmentierung; ein kleiner `largest` mit vielen kleinen `holes` ist die Krankheit |
-| `TinyCPsram [grenze]`         | ESP32 mit PSRAM: ab welcher Bytezahl `malloc()` ins PSRAM geht. Jeder PSRAM-Bau startet mit **512** (`TC_PSRAM_DEFAULT`; die Framework-Vorgabe 4096 laesst alles Kleinere im internen DRAM landen und zerstueckelt ihn). In `/tinyc.cfg` nur abgelegt, wenn es von der Bauvorgabe abweicht, beim Booten angewandt, bevor ein Slot laedt; `0` = Framework-Vorgabe 4096. DMA-Puffer und Task-Stapel bleiben ohnehin intern |
+| `TinyCFlash [0\|1]`          | ESP32 mit Plugin-Partition (`custom`): wohin ein hochgeladenes `.tcb` geht. `0` (Vorgabe) = Dateisystem wie bisher. `1` = Plugin-Flash als Modultyp `xtcb`; der Lader führt es dann direkt aus dem Flash aus (keine RAM-Kopie, spart die Programmgröße im Heap; C3 etwa 5 % langsamer, S3 gleich). Gilt für `/tc_upload` (IDE, `tc_deploy`, curl) und die `/tc`-Seite; `/tc_upload?flash=0\|1` überstimmt es je Upload. Der Modulname ist der Dateiname ohne `.tcb`; der Kopf fasst 15 Zeichen, ein längerer Name wird zu den ersten 10 Zeichen + `~` + 4 Hexziffern des CRC32 des ganzen Namens (`tcb2plug.py` macht dasselbe). Der Lader sucht immer zuerst im Plugin-Flash und bevorzugt eine abweichende Datei im Dateisystem (Größe/CRC32). Gespeichert in `/tinyc.cfg` als `_toflash,1`. Die Partition entsteht jederzeit mit `chkpt a<n>` (n x 64 KB, höchstens 8) und verschwindet mit `chkpt r` (formatiert das Flash-Dateisystem) |
+| `TinyCToFlash [slot]` / `TinyCToFs [slot]` | Programm eines Slots zwischen Dateisystem und Plugin-Flash (`xtcb`) verschieben, direkt auf dem Gerät: `ToFlash` schreibt die Datei (oder die RAM-Kopie des Slots) als `xtcb` und löscht die Datei, `ToFs` schreibt die Datei zurück und entfernt das Modul. Der Slot wird vom neuen Ort geladen und wieder gestartet, wenn er gestartet war (auch ein Programm, dessen `main()` zurückgekehrt ist und das nur auf Callbacks, Webseiten und Befehle antwortet). Antwort `Done` oder der Grund (`no room in plugin flash`, `bad file name`, ...). Die Slot-Zeilen auf `/tc` haben dasselbe als Knopf. |
+| `TinyCHeap`                   | Fragmentierung des INTERNEN Heaps (ESP32): frei, größter Block, Zahl der Blöcke und Löcher und ein Größenhistogramm beider (`heap_caps_walk`), dazu PSRAM. Der freie Heap allein verbirgt Fragmentierung; ein kleiner `largest` mit vielen kleinen `holes` ist die Krankheit |
+| `TinyCPsram [grenze]`         | ESP32 mit PSRAM: ab welcher Bytezahl `malloc()` ins PSRAM geht. Jeder PSRAM-Bau startet mit **512** (`TC_PSRAM_DEFAULT`; die Framework-Vorgabe 4096 lässt alles Kleinere im internen DRAM landen und zerstückelt ihn). In `/tinyc.cfg` nur abgelegt, wenn es von der Bauvorgabe abweicht, beim Booten angewandt, bevor ein Slot lädt; `0` = Framework-Vorgabe 4096. DMA-Puffer und Task-Stapel bleiben ohnehin intern |
 
 **Beispiele:**
 ```
@@ -6151,49 +6229,49 @@ TinyCInfo 1                 → Debug-Info auf Hauptseite anzeigen
 
 ### Web-Konsole (`/tc`)
 
-Die TinyC-Konsolenseite unter `/tc` zeigt eine kompakte Uebersicht aller Slots:
+Die TinyC-Konsolenseite unter `/tc` zeigt eine kompakte Übersicht aller Slots:
 
-- **Statusanzeige**: gruener Punkt = aktiv (laeuft oder Callback-bereit), orange = geladen aber nicht gestartet, grau = leer
-- **Run / Stop Buttons**: kontextabhaengig — Run ausgegraut wenn aktiv, Stop ausgegraut wenn inaktiv
-- **A-Button**: schaltet Auto-Ausfuehrung beim Booten um (gruen = aktiviert). Wird sofort in `/tinyc.cfg` gespeichert
+- **Statusanzeige**: grüner Punkt = aktiv (läuft oder Callback-bereit), orange = geladen aber nicht gestartet, grau = leer
+- **Run / Stop Buttons**: kontextabhängig — Run ausgegraut wenn aktiv, Stop ausgegraut wenn inaktiv
+- **A-Button**: schaltet Auto-Ausführung beim Booten um (grün = aktiviert). Wird sofort in `/tinyc.cfg` gespeichert
 - **Programm laden**: Dateiauswahl mit Slot-Dropdown um beliebige `.tcb`-Datei in beliebigen Slot zu laden
 - **Repository**: wenn `/tinyc_repo.cfg` auf dem Dateisystem existiert, wird ein entferntes Programm-Repository angezeigt (siehe unten)
 - **Programm hochladen**: Datei-Upload mit Slot-Dropdown um eine `.tcb`-Datei direkt hochzuladen. Das kleine Textfeld neben dem Slot ist der Ordner auf dem Gerät (z. B. `/module`); leer = Hauptordner
 
 ### Programm-Repository
 
-TinyC unterstuetzt das Herunterladen vorkompilierter `.tcb`-Programme aus einem entfernten Repository direkt auf dem Geraet.
+TinyC unterstützt das Herunterladen vorkompilierter `.tcb`-Programme aus einem entfernten Repository direkt auf dem Gerät.
 
 **Einrichtung:**
-1. Erstelle eine Datei `/tinyc_repo.cfg` auf dem Geraete-Dateisystem mit der Basis-URL des Repositories (eine Zeile):
+1. Erstelle eine Datei `/tinyc_repo.cfg` auf dem Geräte-Dateisystem mit der Basis-URL des Repositories (eine Zeile):
    ```
    https://raw.githubusercontent.com/gemu2015/Sonoff-Tasmota/universal/tasmota/tinyc/bytecode
    ```
-2. Das Repository muss eine `index.txt`-Datei enthalten, die die verfuegbaren `.tcb`-Dateien auflistet (ein Dateiname pro Zeile):
+2. Das Repository muss eine `index.txt`-Datei enthalten, die die verfügbaren `.tcb`-Dateien auflistet (ein Dateiname pro Zeile):
    ```
    blink.tcb
    bme280.tcb
    lcd_i2c.tcb
    onewire.tcb
    ```
-3. Die `.tcb`-Dateien muessen unter `<basis_url>/<dateiname>` erreichbar sein
+3. Die `.tcb`-Dateien müssen unter `<basis_url>/<dateiname>` erreichbar sein
 
 **Verwendung:**
-Wenn `/tinyc_repo.cfg` vorhanden ist, zeigt die TinyC-Konsolenseite ein zusaetzliches **Repository**-Feld mit:
+Wenn `/tinyc_repo.cfg` vorhanden ist, zeigt die TinyC-Konsolenseite ein zusätzliches **Repository**-Feld mit:
 - Einem Dropdown mit allen `.tcb`-Dateien aus der entfernten `index.txt`
-- Einem Slot-Waehler
-- Einem **Download & Load**-Button, der die ausgewaehlte Datei auf das Geraete-Dateisystem herunterlaed und in den gewaehlten Slot laed
+- Einem Slot-Wähler
+- Einem **Download & Load**-Button, der die ausgewählte Datei auf das Geräte-Dateisystem herunterlädt und in den gewählten Slot lädt
 
-Das Standard-Repository unter `https://raw.githubusercontent.com/gemu2015/Sonoff-Tasmota/universal/tasmota/tinyc/bytecode` enthaelt Beispielprogramme fuer Sensoren, Displays, Charts und mehr. Lade die mitgelieferte `tinyc_repo.cfg` auf dein Geraet hoch um es zu aktivieren.
+Das Standard-Repository unter `https://raw.githubusercontent.com/gemu2015/Sonoff-Tasmota/universal/tasmota/tinyc/bytecode` enthält Beispielprogramme für Sensoren, Displays, Charts und mehr. Lade die mitgelieferte `tinyc_repo.cfg` auf dein Gerät hoch um es zu aktivieren.
 
-#### Zwischen mehreren Repositories waehlen
+#### Zwischen mehreren Repositories wählen
 
 Ein Image kann mehrere Quellen anbieten. Die Liste ist **einkompiliert**, ein
-frisch geflashtes Geraet hat sie also schon und es muss nichts hochgeladen
+frisch geflashtes Gerät hat sie also schon und es muss nichts hochgeladen
 werden. Seit 1.6.74 hat der Standard unser Repository **und** das von ottelo
 (`TINYC_REPO_LIST` in `xdrv_124_tinyc.ino`; seine Images tragen dieselben zwei
-Eintraege, ein Wechsel zwischen den Images behaelt also die Auswahl). Ein Bau kann
-sie ueberschreiben:
+Einträge, ein Wechsel zwischen den Images behält also die Auswahl). Ein Bau kann
+sie überschreiben:
 
 ```c
 // user_config_override.h — ein Eintrag je Zeile, "Klarname|Basis-URL"
@@ -6202,20 +6280,20 @@ sie ueberschreiben:
   "SmartMeter/PV/Emulator (ottelo)|https://raw.githubusercontent.com/ottelo9/tasmota-sml-script/main/tinyc"
 ```
 
-Mit **einem** Eintrag zeigt die Seite gar kein Quellen-Klappmenue. Bis 1.6.73 war das
-der Standard, und ein Geraet, das von Ottelos Image kam, verlor beim Update das
-Klappmenue (und seine Programme); eine Datei `/tinyc_repos.cfg` mit den zwei Zeilen
-oben bringt es ohne Flashen zurueck.
+Mit **einem** Eintrag zeigt die Seite gar kein Quellen-Klappmenü. Bis 1.6.73 war das
+der Standard, und ein Gerät, das von Ottelos Image kam, verlor beim Update das
+Klappmenü (und seine Programme); eine Datei `/tinyc_repos.cfg` mit den zwei Zeilen
+oben bringt es ohne Flashen zurück.
 
 Liegt `/tinyc_repos.cfg` auf dem Dateisystem, **ersetzt** sie diese Liste --
-so laesst sich ein Geraet auch nach dem Flashen umstellen. Die `/tc`-Seite
-zeigt dann ein zweites Klappmenue ueber der Programmliste; die Wahl merkt sich
+so lässt sich ein Gerät auch nach dem Flashen umstellen. Die `/tc`-Seite
+zeigt dann ein zweites Klappmenü über der Programmliste; die Wahl merkt sich
 der Browser.
 
 **⚠️ Je Eintrag eine BASIS-URL, keine Bytecode-URL.** Alles, was ein
-Repository liefert, haengt unter derselben Basis und wird daraus abgeleitet:
+Repository liefert, hängt unter derselben Basis und wird daraus abgeleitet:
 
-| abgeleiteter Pfad | wofuer |
+| abgeleiteter Pfad | wofür |
 |---|---|
 | `<basis>/bytecode` | `.tcb` + `index.json` (Programmliste) |
 | `<basis>/examples` | `.tc` (Beispiele in der IDE) |
@@ -6223,21 +6301,21 @@ Repository liefert, haengt unter derselben Basis und wird daraus abgeleitet:
 | `<basis>` | die Seite `/tcrepo` |
 
 Das ist Absicht: Umschalten schaltet **alles zusammen** um, damit niemand die
-Beispiele des einen Forks gegen den Bytecode eines anderen laufen laesst.
+Beispiele des einen Forks gegen den Bytecode eines anderen laufen lässt.
 
-**⚠️ `/tinyc_repo.cfg` (Einzahl) ist eine ANDERE Datei** und behaelt ihre alte
-Bedeutung -- eine einzelne Bytecode-URL, kein Auswahlmenue. Sie enthaelt
-`<basis>/bytecode`, die Liste enthaelt `<basis>`; genau deshalb sind es nicht
-dieselben Dateien. Ein Geraet mit der alten Datei verhaelt sich unveraendert.
+**⚠️ `/tinyc_repo.cfg` (Einzahl) ist eine ANDERE Datei** und behält ihre alte
+Bedeutung -- eine einzelne Bytecode-URL, kein Auswahlmenü. Sie enthält
+`<basis>/bytecode`, die Liste enthält `<basis>`; genau deshalb sind es nicht
+dieselben Dateien. Ein Gerät mit der alten Datei verhält sich unverändert.
 
-**⚠️ Die Firmware auf dem Geraet wird NICHT mitgeschaltet.** Eine `.tcb` fuer
-einen anderen Opcode-Satz stuerzt nicht ab -- sie rechnet falsch. Die
-Versionsmarke, die das abfaengt, gehoert in die `index.json` des Repositories.
+**⚠️ Die Firmware auf dem Gerät wird NICHT mitgeschaltet.** Eine `.tcb` für
+einen anderen Opcode-Satz stürzt nicht ab -- sie rechnet falsch. Die
+Versionsmarke, die das abfängt, gehört in die `index.json` des Repositories.
 
 ### Klarnamen, Info-Links und Versionen (`// @name:` / `// @info:` / `// @version:`)
 
 Beide Programmlisten auf der `/tc`-Seite zeigen nackte Dateinamen, solange ein
-Programm nichts anderes sagt. Zwei Kommentarzeilen am Anfang der `.tc` aendern
+Programm nichts anderes sagt. Zwei Kommentarzeilen am Anfang der `.tc` ändern
 das:
 
 ```c
@@ -6248,22 +6326,22 @@ das:
 
 Der Compiler legt sie in den `.tcb`-Kopf, und die Seite zeigt dann
 `SML Chart + Marstek CT002` (nur der Name, dazu das Versionsdatum aus der `"version"` des Repositorys, wenn es eine gibt: `SML Chart · 14.10.26`; der Dateiname steht als Tooltip der Slot-Zeile) samt einem
-**i**-Knopf neben der Liste, der den Link oeffnet. Der Knopf folgt der Auswahl und blendet ab,
-wenn das gewaehlte Programm keinen Link traegt.
+**i**-Knopf neben der Liste, der den Link öffnet. Der Knopf folgt der Auswahl und blendet ab,
+wenn das gewählte Programm keinen Link trägt.
 
 `@version` ist optional: `YYYYMMDD_HHMM`, Datum **und** Uhrzeit, von Hand gesetzt, wenn sich das Programm
-aendert (nicht die Bauzeit, sonst wuerde jeder Neubau jedes Programm als geaendert melden). Die Slot-Zeile
-zeigt sie hinter dem Namen als `17.10.26 14:30`. Fuehrt der `index.json` des Repositorys dieselbe Datei mit
+ändert (nicht die Bauzeit, sonst würde jeder Neubau jedes Programm als geändert melden). Die Slot-Zeile
+zeigt sie hinter dem Namen als `17.10.26 14:30`. Führt der `index.json` des Repositorys dieselbe Datei mit
 einer **neueren** `"version"`, bekommt die Zeile einen `🔄`-Knopf, der nachfragt und dann
 „Download & Load" in denselben Slot macht (die Einstellungen bleiben, die `.pvs` ist namensbasiert).
 „Neuer" ist ein reiner Textvergleich, ein Testbau, der neuer ist als das Repository, bekommt also nie ein
 Downgrade angeboten; steht eine der beiden Versionen nicht in dieser Form da (oder hat der Slot keine),
-heisst es „anders". Keine `"version"` im Repository: kein Knopf. `compile_examples.mjs` schreibt `"version"`
-in den `index.json` fuer Programme mit der Zeile.
+heißt es „anders". Keine `"version"` im Repository: kein Knopf. `compile_examples.mjs` schreibt `"version"`
+in den `index.json` für Programme mit der Zeile.
 
 Alles daran ist optional. Ein Programm ohne diese Zeilen steht genau so in der
 Liste wie bisher, und `build.html` schreibt `index.json` **neben** `index.txt`
--- die Repository-Box liest die JSON und faellt auf die Textdatei zurueck.
+-- die Repository-Box liest die JSON und fällt auf die Textdatei zurück.
 Alte Firmware gegen ein neues Repository und neue Firmware gegen ein altes
 Repository laufen damit beide weiter.
 
@@ -6275,8 +6353,8 @@ Repository laufen damit beide weiter.
               "info":"https://ottelo9.github.io/tasmota-sml-script/ct002/"}]}
 ```
 
-Zwei optionale Merkmale fuer ein Repository mit EIGENER Reihenfolge (ottelo, 12.10.2026): `"ordered":true`
-auf oberster Ebene behaelt die Reihenfolge von `programs` bei, statt die Liste nach ihrem Etikett zu
+Zwei optionale Merkmale für ein Repository mit EIGENER Reihenfolge (ottelo, 12.10.2026): `"ordered":true`
+auf oberster Ebene behält die Reihenfolge von `programs` bei, statt die Liste nach ihrem Etikett zu
 sortieren, und ein Eintrag `{"sep":1}` wird zu einer gesperrten Trennzeile. Ohne `"ordered"` wird wie
 bisher sortiert, Trennzeilen fallen dann weg.
 
@@ -6286,28 +6364,28 @@ bisher sortiert, Trennzeilen fallen dann weg.
 ```
 
 Anmerkungen:
-- ⚠️ Die zwei Zeilen gehoeren an den **Anfang der Programmdatei, VOR die
-  `#include`s**, und gelesen werden muessen sie aus der UNAUFGELOESTEN Quelle.
+- ⚠️ Die zwei Zeilen gehören an den **Anfang der Programmdatei, VOR die
+  `#include`s**, und gelesen werden müssen sie aus der UNAUFGELOESTEN Quelle.
   Bausteine in `examples/common/` tragen eigene Kopfkommentare; sind die
   Includes erst eingesetzt, kann ein fremdes `// @name:` mitten in der Datei
   stehen und gewinnen. Der Compiler nimmt den ERSTEN Treffer, und `build.html`
-  umgeht die Frage, indem es den Wert ueber `options.meta` aus der Datei
-  mitgibt, die es vor dem Aufloesen gelesen hat. (Von Hans gemeldet,
+  umgeht die Frage, indem es den Wert über `options.meta` aus der Datei
+  mitgibt, die es vor dem Auflösen gelesen hat. (Von Hans gemeldet,
   2026-08-28, nachdem es sie gebissen hat.)
 - Der Name ist auf 48 Byte begrenzt, die URL auf 160, beide auf Zeichengrenze
-  gekuerzt -- ein halb abgeschnittener Umlaut wuerde sonst die Anzeige
+  gekürzt -- ein halb abgeschnittener Umlaut würde sonst die Anzeige
   zerlegen.
 - Angeboten werden nur `http://`- und `https://`-Links. Ein `javascript:` in
-  einer `.tcb`, die jemand anderes uebersetzt hat, liefe sonst in der Herkunft
-  des Geraets.
-- Diese Felder aendern den Bytecode **nicht**. Der V6-Kopf ist
+  einer `.tcb`, die jemand anderes übersetzt hat, liefe sonst in der Herkunft
+  des Geräts.
+- Diese Felder ändern den Bytecode **nicht**. Der V6-Kopf ist
   selbstbeschreibend (`header_size` in B20-21), eine Firmware, die davon nichts
-  weiss, ueberliest sie -- kein ABI-Schritt, jedes Geraet im Feld laedt so eine
+  weiß, überliest sie -- kein ABI-Schritt, jedes Gerät im Feld lädt so eine
   `.tcb`. Alles hinter dem Kopf ist bytegleich mit einem Bau ohne Annotation.
 
 ### API-Endpunkte
 
-Die JSON-API unter `/tc_api` unterstuetzt einen `slot`-Parameter:
+Die JSON-API unter `/tc_api` unterstützt einen `slot`-Parameter:
 
 ```
 GET /tc_api?cmd=run&slot=2     → Slot 2 starten
@@ -6343,9 +6421,9 @@ Die Share-Funktionen gibt es nur, wenn die Share-Tabelle eingebaut ist (`TC_USE_
 
 ### Variablen-Abfrage — `_Q()` Makro (Google Charts)
 
-Globale TinyC-Variablen koennen per HTTP als JSON abgefragt werden, um Live-Dashboards mit Google Charts oder anderen JavaScript-Charting-Bibliotheken zu erstellen.
+Globale TinyC-Variablen können per HTTP als JSON abgefragt werden, um Live-Dashboards mit Google Charts oder anderen JavaScript-Charting-Bibliotheken zu erstellen.
 
-Das `_Q()` Makro wird zur **Kompilierzeit** in String-Literalen expandiert. Der Compiler ersetzt Variablennamen durch ihre Indizes und Typen — das Binary enthaelt keine Variablennamen, nur kompakte Index-basierte Abfragen.
+Das `_Q()` Makro wird zur **Kompilierzeit** in String-Literalen expandiert. Der Compiler ersetzt Variablennamen durch ihre Indizes und Typen — das Binary enthält keine Variablennamen, nur kompakte Index-basierte Abfragen.
 
 **Syntax:** `_Q(var1, var2, ...)`
 
@@ -6383,7 +6461,7 @@ void WebPage() {
 }
 ```
 
-Fuer einen bestimmten Slot wird die Slot-Nummer vorangestellt:
+Für einen bestimmten Slot wird die Slot-Nummer vorangestellt:
 ```
 TinyC ?2 0f;1i      → Abfrage aus Slot 2
 ```
@@ -6391,14 +6469,14 @@ TinyC ?2 0f;1i      → Abfrage aus Slot 2
 ### Boot-Ablauf
 
 Beim Booten liest TinyC `/tinyc.cfg` und:
-1. Laedt jede konfigurierte `.tcb`-Datei in ihren Slot
+1. Lädt jede konfigurierte `.tcb`-Datei in ihren Slot
 2. Startet automatisch Slots mit gesetztem Autoexec-Flag (`1`)
 
 Wenn keine `/tinyc.cfg` existiert (erster Start), werden keine Programme geladen.
 
 ### Ressourcenverbrauch
 
-Jeder VM-Slot verbraucht ca. **3,2 KB RAM** (nur Struct, ohne Programm-Bytecode). Slots werden dynamisch allokiert — nur aktive Slots verbrauchen Speicher. Das Slot-Pointer-Array selbst benoetigt nur 24 Bytes. Nicht-autoexec Slots verwenden Lazy Loading: nur der Dateiname (~33 Bytes) wird gespeichert bis zum ersten Start.
+Jeder VM-Slot verbraucht ca. **3,2 KB RAM** (nur Struct, ohne Programm-Bytecode). Slots werden dynamisch allokiert — nur aktive Slots verbrauchen Speicher. Das Slot-Pointer-Array selbst benötigt nur 24 Bytes. Nicht-autoexec Slots verwenden Lazy Loading: nur der Dateiname (~33 Bytes) wird gespeichert bis zum ersten Start.
 
 | Ressource             | Kosten                       |
 |-----------------------|------------------------------|
@@ -6406,29 +6484,29 @@ Jeder VM-Slot verbraucht ca. **3,2 KB RAM** (nur Struct, ohne Programm-Bytecode)
 | Pro-Slot Struct       | ~3,2 KB                      |
 | Programm-Bytecode     | variabel (malloc)            |
 | Heap (alle Arrays)    | max 64 KB **je Slot**, bei Bedarf allokiert |
-| Autoexec-Staffelung   | 100 ms Verzoegerung zwischen Starts |
+| Autoexec-Staffelung   | 100 ms Verzögerung zwischen Starts |
 
-⚠️ Die Heap-Obergrenze gilt **je Slot**: sechs geladene Slots koennten also
+⚠️ Die Heap-Obergrenze gilt **je Slot**: sechs geladene Slots könnten also
 im Prinzip 6 × 64 KB verlangen — ein Mehrfaches des internen RAMs jedes ESP32
-ohne PSRAM. Die Obergrenze ist nicht das Budget; was ein Slot tatsaechlich
-belegt, ist die Summe seiner Arrays, und das Geraet ist lange vor der
+ohne PSRAM. Die Obergrenze ist nicht das Budget; was ein Slot tatsächlich
+belegt, ist die Summe seiner Arrays, und das Gerät ist lange vor der
 Obergrenze am Ende.
 
 ### Callbacks mit mehreren Slots
 
-Jeder Slot erhaelt seine eigenen Callbacks unabhaengig:
+Jeder Slot erhält seine eigenen Callbacks unabhängig:
 
 - `EverySecond()`, `Every100ms()`, `Every50ms()` — werden an alle aktiven Slots verteilt
-- `WebCall()` — jeder Slot kann eigene Sensorzeilen zur Hauptseite hinzufuegen
-- `JsonCall()` — jeder Slot fuegt eigene Telemetriedaten hinzu
-- `TaskLoop()` — laeuft im eigenen FreeRTOS-Task des Slots (ESP32)
-- `CleanUp()` — wird auf allen Slots vor Geraete-Neustart aufgerufen
+- `WebCall()` — jeder Slot kann eigene Sensorzeilen zur Hauptseite hinzufügen
+- `JsonCall()` — jeder Slot fügt eigene Telemetriedaten hinzu
+- `TaskLoop()` — läuft im eigenen FreeRTOS-Task des Slots (ESP32)
+- `CleanUp()` — wird auf allen Slots vor Geräte-Neustart aufgerufen
 
 Geteilte Ressourcen (UDP, SPI, Datei-Handles) sind global — nur ein Slot sollte diese gleichzeitig nutzen.
 
 ### Beispiel: Zwei Programme nebeneinander
 
-Slot 0 — Temperaturueberwachung:
+Slot 0 — Temperaturüberwachung:
 ```c
 int temp = 0;
 void EverySecond() { temp = tasm_analog0; }
@@ -6440,7 +6518,7 @@ void WebCall() {
 int main() { return 0; }
 ```
 
-Slot 1 — Betriebszeitzaehler:
+Slot 1 — Betriebszeitzähler:
 ```c
 int uptime = 0;
 void EverySecond() { uptime++; }
@@ -6460,68 +6538,68 @@ Beide zeigen ihre Sensorzeilen gleichzeitig auf der Tasmota-Hauptseite an.
 
 | Ressource | ESP8266 | ESP32 | Browser | Anmerkungen |
 |---|---|---|---|---|
-| Stack-Tiefe | 64 | 256 | 256 | Operandenstack-Eintraege (`TC_STACK_SIZE`) |
+| Stack-Tiefe | 64 | 256 | 256 | Operandenstack-Einträge (`TC_STACK_SIZE`) |
 | Aufrufrahmen | 8 | 32 | 32 | Maximale Rekursions-/Aufruftiefe (`TC_MAX_FRAMES`) |
 | Lokale pro Rahmen | 256 | 256 | 256 | Skalare + kleine Arrays ≤16 inline (`TC_MAX_LOCALS`) |
 | Globale Variablen | 64 | 512 | 8192 | Skalare + kleine Arrays ≤16 inline (`TC_MAX_GLOBALS`; harte Obergrenze, nicht anhebbar) |
-| Codegroesse | 4 KB | 128 KB | unbegrenzt | `TC_MAX_PROGRAM`; ESP32 faellt bei DRAM-Mangel auf PSRAM zurueck. Der Simulator prueft nichts — ein Programm, das dort laeuft, kann das Geraet trotzdem ablehnen |
-| Heap-Speicher | 8 KB | 64 KB | 64 KB | Fuer Arrays >16 Elemente (autom. Allokation); Obergrenze, keine Reservierung — waechst nach Bedarf. Der ESP32-Wert ist `TC_MAX_HEAP` und in `user_config_override.h` anhebbar |
+| Codegröße | 4 KB | 128 KB | unbegrenzt | `TC_MAX_PROGRAM`; ESP32 fällt bei DRAM-Mangel auf PSRAM zurück. Der Simulator prüft nichts — ein Programm, das dort läuft, kann das Gerät trotzdem ablehnen |
+| Heap-Speicher | 8 KB | 64 KB | 64 KB | Für Arrays >16 Elemente (autom. Allokation); Obergrenze, keine Reservierung — wächst nach Bedarf. Der ESP32-Wert ist `TC_MAX_HEAP` und in `user_config_override.h` anhebbar |
 | Heap-Handles | 8 | 128 | 32 | Max. gleichzeitige Heap-Allokationen (`TC_MAX_HEAP_HANDLES`) |
-| Konstantenpool | 64 | 1024 | unbegrenzt | Zeichenketten- & Float-Konstanten (DRAM, ESP32 faellt auf PSRAM zurueck). `TC_MAX_CONSTANTS`, in `user_config_override.h` anhebbar; der Lader meldet `constant pool truncated`, wenn ein Programm mehr mitbringt. Der Index im `.tcb` ist 16 Bit, das Format endet also bei 65536 |
-| Instruktionen je Callback | 20.000 | 200.000 | 200.000 | `TC_CALLBACK_MAX_INSTR` — Wachhund fuer EINEN Callback-Aufruf; wird er ueberschritten, meldet das Log `Instruction limit in '<name>'` und der Aufruf bricht ab. `main()` ist so **nicht** begrenzt (siehe naechste Zeile); der Simulator stoppt `main()` zusaetzlich bei 50 Mio. |
+| Konstantenpool | 64 | 1024 | unbegrenzt | Zeichenketten- & Float-Konstanten (DRAM, ESP32 fällt auf PSRAM zurück). `TC_MAX_CONSTANTS`, in `user_config_override.h` anhebbar; der Lader meldet `constant pool truncated`, wenn ein Programm mehr mitbringt. Der Index im `.tcb` ist 16 Bit, das Format endet also bei 65536 |
+| Instruktionen je Callback | 20.000 | 200.000 | 200.000 | `TC_CALLBACK_MAX_INSTR` — Wachhund für EINEN Callback-Aufruf; wird er überschritten, meldet das Log `Instruction limit in '<name>'` und der Aufruf bricht ab. `main()` ist so **nicht** begrenzt (siehe nächste Zeile); der Simulator stoppt `main()` zusätzlich bei 50 Mio. |
 | Instruktionen je Tick | 500 | 1.000 | n/a | `TC_INSTR_PER_TICK` — wie weit ein dauerhaft laufendes `main()` je 50-ms-Tick kommt, danach wird fortgesetzt. Zur Laufzeit mit `TinyCExec <n>` einstellbar |
-| GPIO-Pins | 18 | 21–55 | keine Pruefung | `MAX_GPIO_PIN` aus Tasmotas eigenem Template — **je Chip**: klassischer ESP32 40, C2 21, C3 22, C5 29, C6 31, S2 47, S3 49, P4 55. Ein Pin ausserhalb des Bereichs wird stillschweigend ignoriert, nicht gemeldet |
-| Datei-Handles | 4 | 4 | 8 | Gleichzeitig geoeffnete Dateien (`TC_MAX_FILE_HANDLES`) |
+| GPIO-Pins | 18 | 21–55 | keine Prüfung | `MAX_GPIO_PIN` aus Tasmotas eigenem Template — **je Chip**: klassischer ESP32 40, C2 21, C3 22, C5 29, C6 31, S2 47, S3 49, P4 55. Ein Pin außerhalb des Bereichs wird stillschweigend ignoriert, nicht gemeldet |
+| Datei-Handles | 4 | 4 | 8 | Gleichzeitig geöffnete Dateien (`TC_MAX_FILE_HANDLES`) |
 | VM-Slots | 1 | 6 | 1 | Gleichzeitige Programme (`TC_MAX_VMS`) |
-| Dateiname eines Programms | 32 | 64 | n/a | Laengster Pfad eines Programms im Slot (`TC_FILENAME_MAX`, die NUL mitgezaehlt): **31 / 63 Zeichen einschliesslich fuehrendem `/` und `.tcb`**, also ein Name von 26 / 58 Zeichen. Bis 1.6.73 waren es auch auf dem ESP32 32, ein laengerer Name wurde gekuerzt, verlor seine Endung, und die Persist-Datei ueberschrieb das Programm. Ein laengerer Name wird jetzt beim Hochladen mit 400 abgelehnt |
+| Dateiname eines Programms | 32 | 64 | n/a | Längster Pfad eines Programms im Slot (`TC_FILENAME_MAX`, die NUL mitgezählt): **31 / 63 Zeichen einschließlich führendem `/` und `.tcb`**, also ein Name von 26 / 58 Zeichen. Bis 1.6.73 waren es auch auf dem ESP32 32, ein längerer Name wurde gekürzt, verlor seine Endung, und die Persist-Datei überschrieb das Programm. Ein längerer Name wird jetzt beim Hochladen mit 400 abgelehnt |
 | Cross-VM-Share | n/a | 32 Keys | n/a | Treiber-globale Share-Tabelle (`TC_SHARE_MAX`). Nur ESP32 — Tabelle und Syscalls werden bei `TC_MAX_VMS` = 1 komplett wegkompiliert |
 
-**ESP32 PSRAM-Fallback (seit v1.3.19):** `TC_MAX_PROGRAM` von 64 KB auf 128 KB angehoben. Bytecode-Puffer (`s->program`) und Konstantendaten-Pool (`vm->const_data`) werden zuerst aus dem internen DRAM allokiert; bei OOM faellt die Allokation automatisch auf `heap_caps_malloc(MALLOC_CAP_SPIRAM)` zurueck. Kleine/normale Skripte bleiben im schnellen statischen RAM; nur sehr grosse Programme (100+ KB) landen im PSRAM. Ein `AddLog`-INFO-Eintrag wird ausgegeben, wenn der PSRAM-Pfad genutzt wird.
+**ESP32 PSRAM-Fallback (seit v1.3.19):** `TC_MAX_PROGRAM` von 64 KB auf 128 KB angehoben. Bytecode-Puffer (`s->program`) und Konstantendaten-Pool (`vm->const_data`) werden zuerst aus dem internen DRAM allokiert; bei OOM fällt die Allokation automatisch auf `heap_caps_malloc(MALLOC_CAP_SPIRAM)` zurück. Kleine/normale Skripte bleiben im schnellen statischen RAM; nur sehr große Programme (100+ KB) landen im PSRAM. Ein `AddLog`-INFO-Eintrag wird ausgegeben, wenn der PSRAM-Pfad genutzt wird.
 
 ---
 
-## Geraetedateiverwaltung (IDE)
+## Gerätedateiverwaltung (IDE)
 
 ### IDE-Installation
 
-Die IDE-Datei (`tinyc_ide.html.gz`) kann entweder auf dem **Flash-Dateisystem** oder der **SD-Karte** liegen — je nachdem, welches als Benutzer-Dateisystem (`ufsp`) gemountet ist. Laden Sie `tinyc_ide.html.gz` ueber die Tasmota-Seite **Dateisystem verwalten** hoch.
+Die IDE-Datei (`tinyc_ide.html.gz`) kann entweder auf dem **Flash-Dateisystem** oder der **SD-Karte** liegen — je nachdem, welches als Benutzer-Dateisystem (`ufsp`) gemountet ist. Laden Sie `tinyc_ide.html.gz` über die Tasmota-Seite **Dateisystem verwalten** hoch.
 
 > **Hinweis:** TinyC-Skripte und Datendateien (`.tc`, `.tcb` usw.) werden ebenfalls auf dem Benutzer-Dateisystem (`ufsp`) gespeichert.
 
 ### Dateioperationen
 
-Die IDE-Werkzeugleiste enthaelt Steuerelemente zur Verwaltung von Dateien auf dem Tasmota-Geraetedateisystem:
+Die IDE-Werkzeugleiste enthält Steuerelemente zur Verwaltung von Dateien auf dem Tasmota-Gerätedateisystem:
 
-- **Geraetedateien-Dropdown** — Listet alle Dateien auf dem Geraet auf. Waehlen Sie eine Datei, um sie in den Editor zu laden. Die Liste zeigt Dateiname und Groesse (z.B. `config.tc (1.2KB)`).
-- **Datei-Speichern-Schaltflaeche** — Speichert den aktuellen Editorinhalt als Datei auf dem Geraet. Fragt nach einem Dateinamen (Standard ist der aktuelle Dateiname).
-- **Automatische Aktualisierung** — Die Dateiliste wird automatisch aktualisiert, wenn die Geraete-IP eingegeben oder geaendert wird, und nach jedem Speichervorgang.
+- **Gerätedateien-Dropdown** — Listet alle Dateien auf dem Gerät auf. Wählen Sie eine Datei, um sie in den Editor zu laden. Die Liste zeigt Dateiname und Größe (z.B. `config.tc (1.2KB)`).
+- **Datei-Speichern-Schaltfläche** — Speichert den aktuellen Editorinhalt als Datei auf dem Gerät. Fragt nach einem Dateinamen (Standard ist der aktuelle Dateiname).
+- **Automatische Aktualisierung** — Die Dateiliste wird automatisch aktualisiert, wenn die Geräte-IP eingegeben oder geändert wird, und nach jedem Speichervorgang.
 
-Alle Dateioperationen verwenden den `/tc_api`-Endpunkt mit CORS-Unterstuetzung, sodass die IDE von jedem Browser aus verwendet werden kann — sie muss nicht vom Geraet bereitgestellt werden.
+Alle Dateioperationen verwenden den `/tc_api`-Endpunkt mit CORS-Unterstützung, sodass die IDE von jedem Browser aus verwendet werden kann — sie muss nicht vom Gerät bereitgestellt werden.
 
 ### API-Endpunkte
 
 | Endpunkt | Methode | Beschreibung |
 |----------|---------|-------------|
-| `/tc_api?cmd=listfiles` | GET | Gibt JSON-Liste der Dateien zurueck: `{"ok":true,"files":[{"name":"x","size":123},...]}` |
-| `/tc_api?cmd=readfile&path=/name` | GET | Gibt Dateiinhalt als Klartext zurueck |
-| `/tc_api?cmd=readfile&path=/name@von_bis` | GET | Gibt zeitgefilterte CSV-Daten zurueck (siehe unten) |
-| `/tc_api?cmd=writefile&path=/name` | POST | Schreibt POST-Body in Datei, gibt `{"ok":true,"size":N}` zurueck |
-| `/tc_api?cmd=deletefile&path=/name` | GET | Loescht eine Datei vom Dateisystem |
+| `/tc_api?cmd=listfiles` | GET | Gibt JSON-Liste der Dateien zurück: `{"ok":true,"files":[{"name":"x","size":123},...]}` |
+| `/tc_api?cmd=readfile&path=/name` | GET | Gibt Dateiinhalt als Klartext zurück |
+| `/tc_api?cmd=readfile&path=/name@von_bis` | GET | Gibt zeitgefilterte CSV-Daten zurück (siehe unten) |
+| `/tc_api?cmd=writefile&path=/name` | POST | Schreibt POST-Body in Datei, gibt `{"ok":true,"size":N}` zurück |
+| `/tc_api?cmd=deletefile&path=/name` | GET | Löscht eine Datei vom Dateisystem |
 
-### Geschuetzte Dateien (`.secret`)
+### Geschützte Dateien (`.secret`)
 
-Zugangsdaten, die ein Projekt in eigenen Dateien haelt (FTP-Login, Passwoerter), gehoeren in eine Datei, deren Name **auf `.secret` endet** (Gross-/Kleinschreibung egal), zum Beispiel `/ftp.secret`.
+Zugangsdaten, die ein Projekt in eigenen Dateien hält (FTP-Login, Passwörter), gehören in eine Datei, deren Name **auf `.secret` endet** (Groß-/Kleinschreibung egal), zum Beispiel `/ftp.secret`.
 
-- Die Firmware **gibt so eine Datei nicht heraus und laesst sie von aussen nicht aendern**: Download auf Port 82, Upload auf Port 83 und `/tc_api` `readfile` / `writefile` / `deletefile` lehnen sie ab. Geprueft wird nur der Dateiname ohne Pfad (jeder Ordner, auch die Kopie auf SD oder USB-Stick; ein angehaengter `@von_bis`-Bereich wird ignoriert).
+- Die Firmware **gibt so eine Datei nicht heraus und lässt sie von außen nicht ändern**: Download auf Port 82, Upload auf Port 83 und `/tc_api` `readfile` / `writefile` / `deletefile` lehnen sie ab. Geprüft wird nur der Dateiname ohne Pfad (jeder Ordner, auch die Kopie auf SD oder USB-Stick; ein angehängter `@von_bis`-Bereich wird ignoriert).
 - **TinyC-Programme lesen und schreiben sie ganz normal** (`fopen`, `fread`, ... und die Dateifunktionen von `common/cfg.tc`).
-- Auf diesen Wegen ebenfalls gesperrt: `eebus_key.der`, `tlskey`, `.settings*`, `.drvset*`, `.snsset*`; Schreiben zusaetzlich fuer `eebus_cert.der`, `eebus_peer.txt`, `eebus_cs_trust.txt`, `eebus_cs_typ.txt` und `eebus_cs.txt`.
-- Es ist eine **Vereinbarung, nichts Automatisches**: Ein Passwort in einer normalen Datei (zum Beispiel `/ftp.cfg`) ist nicht geschuetzt.
-- Es schuetzt gegen Versehen und fremde Webseiten, **nicht gegen einen gezielten Angreifer im Netz**. Setzt ein Web-Passwort (`WebPassword`): `/tc_api` fragt es dann ebenfalls ab.
-- **Nicht abgedeckt:** die Seite des Tasmota-Dateimanagers (Benutzerdateisystem). Sie ist nur durch das Web-Passwort geschuetzt und sperrt `.secret` nicht.
+- Auf diesen Wegen ebenfalls gesperrt: `eebus_key.der`, `tlskey`, `.settings*`, `.drvset*`, `.snsset*`; Schreiben zusätzlich für `eebus_cert.der`, `eebus_peer.txt`, `eebus_cs_trust.txt`, `eebus_cs_typ.txt` und `eebus_cs.txt`.
+- Es ist eine **Vereinbarung, nichts Automatisches**: Ein Passwort in einer normalen Datei (zum Beispiel `/ftp.cfg`) ist nicht geschützt.
+- Es schützt gegen Versehen und fremde Webseiten, **nicht gegen einen gezielten Angreifer im Netz**. Setzt ein Web-Passwort (`WebPassword`): `/tc_api` fragt es dann ebenfalls ab.
+- **Nicht abgedeckt:** die Seite des Tasmota-Dateimanagers (Benutzerdateisystem). Sie ist nur durch das Web-Passwort geschützt und sperrt `.secret` nicht.
 
 ### Zeitbereichs-gefilterter Dateizugriff
 
-Haengen Sie `@von_bis` an den Dateipfad an, um nur Zeilen innerhalb eines Zeitbereichs aus einer CSV-Datendatei zu extrahieren. Dies ist nuetzlich fuer die Bereitstellung von IoT-Zeitreihendaten an Chart-Bibliotheken.
+Hängen Sie `@von_bis` an den Dateipfad an, um nur Zeilen innerhalb eines Zeitbereichs aus einer CSV-Datendatei zu extrahieren. Dies ist nützlich für die Bereitstellung von IoT-Zeitreihendaten an Chart-Bibliotheken.
 
 **URL-Format:**
 ```
@@ -6533,15 +6611,15 @@ Haengen Sie `@von_bis` an den Dateipfad an, um nur Zeilen innerhalb eines Zeitbe
 /tc_api?cmd=readfile&path=/sml.csv@1.1.24-00:00_31.1.24-23:59
 ```
 
-Sowohl das deutsche (`TT.MM.JJ HH:MM`) als auch das ISO-Format (`JJJJ-MM-TTTHH:MM:SS`) werden unterstuetzt. Der `_` (Unterstrich) trennt die Von- und Bis-Zeitstempel.
+Sowohl das deutsche (`TT.MM.JJ HH:MM`) als auch das ISO-Format (`JJJJ-MM-TTTHH:MM:SS`) werden unterstützt. Der `_` (Unterstrich) trennt die Von- und Bis-Zeitstempel.
 
-**Antwort:** Die Kopfzeile (erste Zeile) wird immer eingeschlossen, gefolgt von nur den Datenzeilen, deren Zeitstempel in der ersten Spalte innerhalb `[von..bis]` liegt. Zeilen nach dem Endzeitstempel werden effizient uebersprungen (fruehzeitiger Abbruch).
+**Antwort:** Die Kopfzeile (erste Zeile) wird immer eingeschlossen, gefolgt von nur den Datenzeilen, deren Zeitstempel in der ersten Spalte innerhalb `[von..bis]` liegt. Zeilen nach dem Endzeitstempel werden effizient übersprungen (frühzeitiger Abbruch).
 
-**Leistungsoptimierung:** Wenn eine Indexdatei existiert (gleicher Name mit `.ind`-Erweiterung, enthaltend `Zeitstempel\tByte-Offset`-Zeilen), werden Byte-Offsets verwendet, um direkt zur Startposition zu springen. Andernfalls wird eine geschaetzte Positionssuche basierend auf dem ersten und letzten Zeitstempel der Datei durchgefuehrt (aehnlich wie Scripters `opt_fext`).
+**Leistungsoptimierung:** Wenn eine Indexdatei existiert (gleicher Name mit `.ind`-Erweiterung, enthaltend `Zeitstempel\tByte-Offset`-Zeilen), werden Byte-Offsets verwendet, um direkt zur Startposition zu springen. Andernfalls wird eine geschätzte Positionssuche basierend auf dem ersten und letzten Zeitstempel der Datei durchgeführt (ähnlich wie Scripters `opt_fext`).
 
 ### Port 82 Download-Server (ESP32)
 
-Fuer grosse Datenbankdateien kann der zeitgefilterte Dateizugriff auf Port 80 die Haupt-Webserver-Schleife blockieren. TinyC enthaelt einen dedizierten **Port 82 Download-Server**, der Dateien in einem FreeRTOS-Hintergrund-Task bereitstellt und das Geraet waehrend grosser Uebertragungen reaktionsfaehig haelt.
+Für große Datenbankdateien kann der zeitgefilterte Dateizugriff auf Port 80 die Haupt-Webserver-Schleife blockieren. TinyC enthält einen dedizierten **Port 82 Download-Server**, der Dateien in einem FreeRTOS-Hintergrund-Task bereitstellt und das Gerät während großer Übertragungen reaktionsfähig hält.
 
 **URL-Format:**
 ```
@@ -6556,44 +6634,44 @@ http://192.168.1.100:82/ufs/sml.csv@1.1.24-00:00_31.1.24-23:59
 ```
 
 **Eigenschaften:**
-- Laeuft in einem dedizierten FreeRTOS-Task (angeheftet an Core 1, Prioritaet 3)
-- Blockiert nicht die Tasmota-Hauptschleife oder Weboberflaeche
-- Unterstuetzt die gleiche `@von_bis` Zeitbereichsfilterung wie `/tc_api` readfile
-- Verwendet Chunked-Transfer-Encoding fuer gefilterte Antworten
-- Content-Disposition-Header fuer Browser-Download
-- Ein Download gleichzeitig (gibt HTTP 503 zurueck wenn beschaeftigt)
+- Läuft in einem dedizierten FreeRTOS-Task (angeheftet an Core 1, Priorität 3)
+- Blockiert nicht die Tasmota-Hauptschleife oder Weboberfläche
+- Unterstützt die gleiche `@von_bis` Zeitbereichsfilterung wie `/tc_api` readfile
+- Verwendet Chunked-Transfer-Encoding für gefilterte Antworten
+- Content-Disposition-Header für Browser-Download
+- Ein Download gleichzeitig (gibt HTTP 503 zurück wenn beschäftigt)
 - Automatische MIME-Typ-Erkennung (`.csv`/`.txt` = text/plain, `.html`, `.json`)
-- Der Port kann durch Definition von `TC_DLPORT` vor der Kompilierung geaendert werden (Standard: 82)
+- Der Port kann durch Definition von `TC_DLPORT` vor der Kompilierung geändert werden (Standard: 82)
 
 ### Typischer Arbeitsablauf
 
-1. Geraete-IP in die Werkzeugleiste eingeben
-2. Das **Geraetedateien**-Dropdown fuellt sich automatisch mit allen Dateien auf dem Geraet
-3. Datei auswaehlen, um sie in den Editor zu laden — oder neuen Code schreiben
-4. **Datei speichern** klicken, um den Quellcode auf dem Geraet zu speichern (z.B. als `myapp.tc`)
-5. **Auf Geraet ausfuehren** klicken, um zu kompilieren, die `.tcb`-Binaerdatei hochzuladen und die Ausfuehrung zu starten
+1. Geräte-IP in die Werkzeugleiste eingeben
+2. Das **Gerätedateien**-Dropdown füllt sich automatisch mit allen Dateien auf dem Gerät
+3. Datei auswählen, um sie in den Editor zu laden — oder neuen Code schreiben
+4. **Datei speichern** klicken, um den Quellcode auf dem Gerät zu speichern (z.B. als `myapp.tc`)
+5. **Auf Gerät ausführen** klicken, um zu kompilieren, die `.tcb`-Binärdatei hochzuladen und die Ausführung zu starten
 
-So koennen Sie TinyC-Quelldateien zusammen mit ihrem kompilierten Bytecode auf dem Geraet aufbewahren, was das Bearbeiten von Programmen direkt ohne lokale Dateispeicherung erleichtert.
+So können Sie TinyC-Quelldateien zusammen mit ihrem kompilierten Bytecode auf dem Gerät aufbewahren, was das Bearbeiten von Programmen direkt ohne lokale Dateispeicherung erleichtert.
 
-## Tastenkuerzel (IDE)
+## Tastenkürzel (IDE)
 
-| Tastenkuerzel      | Aktion                |
+| Tastenkürzel      | Aktion                |
 |--------------------|-----------------------|
 | Ctrl + Enter       | Kompilieren           |
-| Ctrl + Shift + Enter | Kompilieren & Ausfuehren |
+| Ctrl + Shift + Enter | Kompilieren & Ausführen |
 | Ctrl + S           | Datei speichern       |
-| Ctrl + O           | Datei oeffnen         |
+| Ctrl + O           | Datei öffnen         |
 | Ctrl + F           | Suchen                |
-| Enter (in Suche)   | Naechstes finden      |
+| Enter (in Suche)   | Nächstes finden      |
 | Shift + Enter (in Suche) | Vorheriges finden |
-| Escape             | Suchleiste schliessen |
-| Tab (im Editor)    | 4 Leerzeichen einfuegen |
+| Escape             | Suchleiste schließen |
+| Tab (im Editor)    | 4 Leerzeichen einfügen |
 
 ---
 
 ## Beispiele
 
-Die IDE enthaelt 19 sofort einsatzbereite Beispiele im Dropdown "Beispiel laden..." — von einfachem Blinken bis zu Wetterstationsempfaengern und interaktiven WebUI-Dashboards.
+Die IDE enthält 19 sofort einsatzbereite Beispiele im Dropdown "Beispiel laden..." — von einfachem Blinken bis zu Wetterstationsempfängern und interaktiven WebUI-Dashboards.
 
 ### Hello World
 ```c
@@ -6730,26 +6808,26 @@ int main() {
 
 | Merkmal | Standard-C | TinyC |
 |---|---|---|
-| Zeiger (Daten) | Volle Unterstuetzung | **Nicht unterstuetzt** (kein `int *p`, kein `&x` auf Skalare, keine Zeigerarithmetik). Zeichenketten sind `char arr[N]` statt `char*`; Arrays werden ohnehin per Referenz an Funktionsparameter uebergeben; Referenzparameter `int& a` (seit 1.4.3) decken den ueblichen Fall „mehrere Rueckgaben / Aufrufer aendern" ab |
-| Funktionszeiger | Volle Unterstuetzung | **Unterstuetzt seit 1.4.1** — ueber `typedef`: `typedef int (*cmp_fn)(int,int); cmp_fn fn = my_function; fn(a, b);`. Als Lokale, Globale, Parameter und **Struct-Felder** (seit 1.4.2). Nicht enthalten: Inline-Deklaration `void (*p)(int)` ohne `typedef`, `&fn` (blosses `fn` nutzen), Vergleich `fn1 == fn2`, Rueckgabe eines Funktionszeigers, Lambdas, Signaturpruefung bei der Zuweisung |
-| Structs | Volle Unterstuetzung | Unterstuetzt: skalare Felder (`int`, `float`, `char`, `bool`), Array-Felder (`char text[32]`), Member-Zugriff **einschliesslich verschachtelter Structs** (`o.tl.x`, korrekte Offset-Arithmetik), Initialisierungslisten, Zuweisung ganzer Structs, Struct als Parameter und Rueckgabewert, `sizeof(Tag)`, Funktionszeiger-Felder (seit 1.4.2). Nicht enthalten: selbstbezuegliche Structs (`struct Node { Node next; }` braucht Zeiger), 2D-Array-Felder, Unions, Bitfelder, benannte Initialisierer, Struct-Gleichheit `a == b` |
-| Referenzparameter | C++-Merkmal | **Unterstuetzt seit 1.4.3** — `void swap(int& a, int& b)` fuer Skalare per Referenz (`int`, `float`, `char`). Mehrere Rueckgaben, zusammengesetzte Zuweisung direkt am Referenzparameter (`n += 5`), Globals als Referenzargument. Das Argument muss ein **einfacher Variablenname** sein (lokal oder global); Array-Elemente, Struct-Felder und Heap-Arrays erzeugen einen klaren Uebersetzungsfehler. Der Typ wird noch nicht streng geprueft — `float` an ein `int&` uebersetzt still falsch |
-| Enums | Volle Unterstuetzung | Unterstuetzt: benannte/anonyme Enums, negative Werte, Auto-Inkrement, innerhalb von Funktionen |
-| Dynamischer Speicher | malloc/free | Auto-Heap fuer Arrays >16 Elemente (kein explizites malloc) |
-| Mehrdimensionale Arrays | `int a[3][4]` | **2D unterstuetzt seit 1.3.38** — `char buf[N][M]`, `int grid[R][C]`, `float coef[R][C]`. Elementzugriff `arr[i][j]`, Zeilenuebergabe `func(arr[i])` an 1D-Array-Parameter, `strcpy`/`strcat`/`strcmp` auf Zeilen, `sprintf("%s", arr[i])` bei 2D-`char`. Zeilenreferenzen erfordern Heap-Speicherung. 3D und hoeher **nicht unterstuetzt**; 2D-Literal-Initialisierer (`int m[2][3] = {{1,2,3},{4,5,6}}`) noch nicht — stattdessen in `main()` fuellen |
-| Zeichenkettentyp | `char*` | Nur `char arr[N]` — keine Zeigerarithmetik. `char name[] = "Literal"` leitet die Groesse ab. Zusaetzlich der gepackte `byte[]` (seit 1.6.56), der als Textpuffer ein vollwertiger Ersatz fuer `char[]` ist und ein Viertel des Speichers braucht. Zeichenkettenoperationen (`strReplace`, `strStartsWith`/`strEndsWith`/`strContains`, `strToUpper`/`strToLower`, `strTrim`, `strSub`, `strToken`) — siehe [Zeichenkettenmanipulation](#zeichenkettenmanipulation) |
-| Praeprozessor | Volles CPP | `#define` (Konstanten + funktionsaehnliche Makros), `#ifdef`/`#ifndef`/`#if`/`#else`/`#endif`/`#undef`, `#include "file.tc"` (Text-Paste zur Compile-Zeit, rekursiv, zyklus-sicher) |
-| Header-Dateien | `#include` | `#include "file.tc"` unterstuetzt — Text-Paste vor der Praeprozessor-Verarbeitung; Aufloesung ist projekt-relativ (IDE) bzw. geraete-FS-relativ (`/cedit`) |
-| typedef | Volle Unterstuetzung | Unterstuetzt: primitive Aliase, benannte Struct-Aliase, anonyme Struct-typedefs, verkettete Aliase, lokale typedefs, Funktionszeiger-typedefs (ab 1.4.1) |
-| `const` | Typgeprueft | Akzeptiert (Dokumentationshinweis, zur Laufzeit nicht erzwungen) |
-| `static` lokale Variablen | Volle Unterstuetzung | Unterstuetzt: nullinitialisiert, bleibt zwischen Aufrufen erhalten. Nicht-null-Initialisierer werden nicht ausgefuehrt |
-| sizeof | Volle Unterstuetzung | Nur zur Uebersetzungszeit: `sizeof(typ)` und `sizeof(name)` unterstuetzt; `sizeof(ausdruck)` nicht unterstuetzt. Siehe [sizeof-Operator](#sizeof-operator) |
-| Ternaerer Operator `?:` | Volle Unterstuetzung | Unterstuetzt, auch verschachtelt; **String-Zweige** (`cond ? "a" : "b"`, Literale und/oder `char[]`) direkt als String-Argument nutzbar (`sprintf` `%s`, `addLog`, `strcpy`, `webSend`, `responseCmnd`, …) — eine Zeigerauswahl, ohne Kopie. Siehe [Ternaerer Operator](#ternaerer-operator) |
-| do-while | Volle Unterstuetzung | Unterstuetzt |
-| Zusammengesetzte Zuweisungen | Volle Unterstuetzung | Unterstuetzt: `+=` `-=` `*=` `/=` `%=` `&=` `\|=` `^=` `<<=` `>>=` |
-| Hex-Escape `\xNN` | Volle Unterstuetzung | Unterstuetzt in String- und Char-Literalen |
-| goto | Volle Unterstuetzung | **Nicht unterstuetzt** |
-| Variadische Benutzerfunktionen | `va_list` usw. | **Nicht unterstuetzt** (nur `sprintf`/`sprintfAppend` akzeptieren mehrere Argumente per Compiler-Expansion) |
+| Zeiger (Daten) | Volle Unterstützung | **Nicht unterstützt** (kein `int *p`, kein `&x` auf Skalare, keine Zeigerarithmetik). Zeichenketten sind `char arr[N]` statt `char*`; Arrays werden ohnehin per Referenz an Funktionsparameter übergeben; Referenzparameter `int& a` (seit 1.4.3) decken den üblichen Fall „mehrere Rückgaben / Aufrufer ändern" ab |
+| Funktionszeiger | Volle Unterstützung | **Unterstützt seit 1.4.1** — über `typedef`: `typedef int (*cmp_fn)(int,int); cmp_fn fn = my_function; fn(a, b);`. Als Lokale, Globale, Parameter und **Struct-Felder** (seit 1.4.2). Nicht enthalten: Inline-Deklaration `void (*p)(int)` ohne `typedef`, `&fn` (bloßes `fn` nutzen), Vergleich `fn1 == fn2`, Rückgabe eines Funktionszeigers, Lambdas, Signaturprüfung bei der Zuweisung |
+| Structs | Volle Unterstützung | Unterstützt: skalare Felder (`int`, `float`, `char`, `bool`), Array-Felder (`char text[32]`), Member-Zugriff **einschließlich verschachtelter Structs** (`o.tl.x`, korrekte Offset-Arithmetik), Initialisierungslisten, Zuweisung ganzer Structs, Struct als Parameter und Rückgabewert, `sizeof(Tag)`, Funktionszeiger-Felder (seit 1.4.2). Nicht enthalten: selbstbezügliche Structs (`struct Node { Node next; }` braucht Zeiger), 2D-Array-Felder, Unions, Bitfelder, benannte Initialisierer, Struct-Gleichheit `a == b` |
+| Referenzparameter | C++-Merkmal | **Unterstützt seit 1.4.3** — `void swap(int& a, int& b)` für Skalare per Referenz (`int`, `float`, `char`). Mehrere Rückgaben, zusammengesetzte Zuweisung direkt am Referenzparameter (`n += 5`), Globals als Referenzargument. Das Argument muss ein **einfacher Variablenname** sein (lokal oder global); Array-Elemente, Struct-Felder und Heap-Arrays erzeugen einen klaren Übersetzungsfehler. Der Typ wird noch nicht streng geprüft — `float` an ein `int&` übersetzt still falsch |
+| Enums | Volle Unterstützung | Unterstützt: benannte/anonyme Enums, negative Werte, Auto-Inkrement, innerhalb von Funktionen |
+| Dynamischer Speicher | malloc/free | Auto-Heap für Arrays >16 Elemente (kein explizites malloc) |
+| Mehrdimensionale Arrays | `int a[3][4]` | **2D unterstützt seit 1.3.38** — `char buf[N][M]`, `int grid[R][C]`, `float coef[R][C]`. Elementzugriff `arr[i][j]`, Zeilenübergabe `func(arr[i])` an 1D-Array-Parameter, `strcpy`/`strcat`/`strcmp` auf Zeilen, `sprintf("%s", arr[i])` bei 2D-`char`. Zeilenreferenzen erfordern Heap-Speicherung. 3D und höher **nicht unterstützt**; 2D-Literal-Initialisierer (`int m[2][3] = {{1,2,3},{4,5,6}}`) noch nicht — stattdessen in `main()` füllen |
+| Zeichenkettentyp | `char*` | Nur `char arr[N]` — keine Zeigerarithmetik. `char name[] = "Literal"` leitet die Größe ab. Zusätzlich der gepackte `byte[]` (seit 1.6.56), der als Textpuffer ein vollwertiger Ersatz für `char[]` ist und ein Viertel des Speichers braucht. Zeichenkettenoperationen (`strReplace`, `strStartsWith`/`strEndsWith`/`strContains`, `strToUpper`/`strToLower`, `strTrim`, `strSub`, `strToken`) — siehe [Zeichenkettenmanipulation](#zeichenkettenmanipulation) |
+| Präprozessor | Volles CPP | `#define` (Konstanten + funktionsähnliche Makros), `#ifdef`/`#ifndef`/`#if`/`#else`/`#endif`/`#undef`, `#include "file.tc"` (Text-Paste zur Compile-Zeit, rekursiv, zyklus-sicher) |
+| Header-Dateien | `#include` | `#include "file.tc"` unterstützt — Text-Paste vor der Präprozessor-Verarbeitung; Auflösung ist projekt-relativ (IDE) bzw. geräte-FS-relativ (`/cedit`) |
+| typedef | Volle Unterstützung | Unterstützt: primitive Aliase, benannte Struct-Aliase, anonyme Struct-typedefs, verkettete Aliase, lokale typedefs, Funktionszeiger-typedefs (ab 1.4.1) |
+| `const` | Typgeprüft | Akzeptiert (Dokumentationshinweis, zur Laufzeit nicht erzwungen) |
+| `static` lokale Variablen | Volle Unterstützung | Unterstützt: nullinitialisiert, bleibt zwischen Aufrufen erhalten. Nicht-null-Initialisierer werden nicht ausgeführt |
+| sizeof | Volle Unterstützung | Nur zur Übersetzungszeit: `sizeof(typ)` und `sizeof(name)` unterstützt; `sizeof(ausdruck)` nicht unterstützt. Siehe [sizeof-Operator](#sizeof-operator) |
+| Ternärer Operator `?:` | Volle Unterstützung | Unterstützt, auch verschachtelt; **String-Zweige** (`cond ? "a" : "b"`, Literale und/oder `char[]`) direkt als String-Argument nutzbar (`sprintf` `%s`, `addLog`, `strcpy`, `webSend`, `responseCmnd`, …) — eine Zeigerauswahl, ohne Kopie. Siehe [Ternärer Operator](#ternärer-operator) |
+| do-while | Volle Unterstützung | Unterstützt |
+| Zusammengesetzte Zuweisungen | Volle Unterstützung | Unterstützt: `+=` `-=` `*=` `/=` `%=` `&=` `\|=` `^=` `<<=` `>>=` |
+| Hex-Escape `\xNN` | Volle Unterstützung | Unterstützt in String- und Char-Literalen |
+| goto | Volle Unterstützung | **Nicht unterstützt** |
+| Variadische Benutzerfunktionen | `va_list` usw. | **Nicht unterstützt** (nur `sprintf`/`sprintfAppend` akzeptieren mehrere Argumente per Compiler-Expansion) |
 | Standardbibliothek | stdio, stdlib | Nur eingebaute Funktionen (siehe [Eingebaute Funktionen](#eingebaute-funktionen)) |
 
 ---

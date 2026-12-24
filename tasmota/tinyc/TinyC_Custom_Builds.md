@@ -1,7 +1,8 @@
 # TinyC — Custom Build Guide
 
-Pre-built firmware is provided for ESP32 (4MB), ESP32-S3 (16MB), ESP32-C3 (4MB), and ESP8266 (4MB).
-For other ESP32 variants, build your own firmware using the configurations below.
+Pre-built firmware is provided for ESP32, ESP32-S3, C3, C6, P4, S31 and ESP8266, see the
+[release page](https://github.com/gemu2015/Sonoff-Tasmota/releases/tag/testing). For other boards or a
+different set of features, build your own firmware with the configurations below.
 
 ## Prerequisites
 
@@ -81,9 +82,9 @@ Numbers below are measured firmware deltas on this env (commit-era 1.6.8; the sh
 largest optional subsystem — bigger than HomeKit. Enabling HomeKit *would*
 still link (≈108 KB free), but that margin is too thin given TinyC's growth
 rate plus per-build extras (extra sensors, display variants, etc.). So as a
-policy **HomeKit ships only in the ESP32-S3 / 16 MB builds**, which have a far
-larger app partition and ample headroom; the 4 MB env force-drops it
-(`build_unflags = -DTINYC_HOMEKIT` in `[env:tinyc32-4M]`). RISC-V (C3) is
+policy **HomeKit is only for your own ESP32-S3 / 16 MB build**, which has a far
+larger app partition and ample headroom; the release images are built without it
+(`build_unflags = -DTINYC_HOMEKIT`). RISC-V (C3) is
 tighter still and also omits camera.
 
 ## What's Included in Pre-Built Firmware
@@ -94,10 +95,8 @@ All pre-built firmware includes:
 - **Email** — SMTP with file/picture attachments
 - **I2C / SPI / Serial** — Hardware bus access (native TinyC, no Scripter dependency)
 
-- **HomeKit** — Apple Home integration via `-DTINYC_HOMEKIT`. **Only in the
-  ESP32-S3 / 16 MB builds** by policy — it adds ≈152 KB; on 4 MB that would
-  link but leaves too little headroom (see Flash Budget above), so the
-  4 MB / C3 builds force-drop it.
+**Not included:** HomeKit and Matter. HomeKit needs your own build with `-DTINYC_HOMEKIT`
+(≈152 KB, ESP32-S3 / 16 MB). Matter is loaded as a plugin, see [Matter plugin](docs/MATTER_PLUGIN.md).
 
 ESP32 and ESP32-S3 builds additionally include:
 - **Camera** — Integrated camera driver via `-DTINYC_CAMERA` (≈+42 KB, measured). Supports OV2640, OV3660, OV5640 with MJPEG streaming, PSRAM slot management, and motion detection
@@ -117,8 +116,8 @@ them on firmware built without the flag will fail to compile in the IDE
 | `-DTINYC_MATTER` (`USE_MATTER_C`) | `matterReset`, `matterAdd`, `matterCluster`, `matterAttr`, `matterSet`, `matterGet`, `matterStart`, `MatterInvoke` callback (replaces HomeKit — same slot) |
 | `-DUSE_TINYC_BLE` (`USE_BLE_ESP32`) | scan + GATT client: `bleScan`, `bleScanStop`, `bleNext`, `bleMac`, `bleAddrType`, `bleRssi`, `bleName`, `bleMfg`, `bleTarget`, `bleReadStart`, `bleWriteStart`, `bleDone`, `bleResult`. GATT **server** (peripheral): `bleServer`, `bleService`, `bleChar`, `bleServerStart`, `bleConnected`, `bleCharWritten`, `bleCharRead`, `bleCharSet`, `bleNotify`, `bleServerStop` (+ consts `BLE_READ`/`BLE_WRITE`/`BLE_NOTIFY`). Unlike the camera/HomeKit builtins these are always present in the IDE compiler (scripts compile anywhere) and simply no-op at runtime on a non-BLE build |
 
-Since the 4 MB / C3 pre-built firmware ships **without** HomeKit, the `hk*`
-builtins are unavailable there — use an S3/16 MB build for HomeKit scripts.
+The release images ship **without** HomeKit, so the `hk*` builtins are unavailable
+there. Use your own S3/16 MB build with `-DTINYC_HOMEKIT` for HomeKit scripts.
 
 ESP32-C3 (RISC-V) does **not** include camera support — the esp32-camera library requires Xtensa.
 
