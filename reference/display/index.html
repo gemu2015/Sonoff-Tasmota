@@ -1,0 +1,3306 @@
+<!DOCTYPE html><html lang="en" class="no-js"><head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Drawing, touch buttons, TinyUI, LVGL, LED strips">
+      
+      
+      
+        <link rel="canonical" href="https://gemu2015.github.io/Sonoff-Tasmota/reference/display/">
+      
+      
+        <link rel="prev" href="../web/">
+      
+      
+        <link rel="next" href="../camera-audio/">
+      
+      
+        
+          <link rel="alternate" href="./" hreflang="en">
+        
+          <link rel="alternate" href="../../de/reference/display/" hreflang="de">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Display and touch - TinyC for Tasmota</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <link href="../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: white; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#display-and-touch" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="TinyC for Tasmota" class="md-header__button md-logo" aria-label="TinyC for Tasmota" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"></path></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            TinyC for Tasmota
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Display and touch
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to dark mode" type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"></path></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../de/reference/display/" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required="">
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix="">
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/gemu2015/Sonoff-Tasmota" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    gemu2015/Sonoff-Tasmota
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Getting started
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guides/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../examples/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../gallery/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Gallery
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../releases/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Downloads
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="TinyC for Tasmota" class="md-nav__button md-logo" aria-label="TinyC for Tasmota" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"></path></svg>
+
+    </a>
+    TinyC for Tasmota
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/gemu2015/Sonoff-Tasmota" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    gemu2015/Sonoff-Tasmota
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../guides/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/matter-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matter plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/picotts-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Speech output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/usb-host/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    USB host
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/obd2-logger/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OBD2 logger
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/wave-rover/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WAVE ROVER
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked="">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2">
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The language
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    The language
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../language/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Language basics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arrays, structs and pointers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../strings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Strings and preprocessor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../callbacks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Callbacks and system variables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" checked="">
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Built-in functions
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Built-in functions
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../general/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Text, math and Tasmota
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hardware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pins, buses and meters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../files-time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files, time and sharing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Network and messaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web pages and charts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Display and touch
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Display and touch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#display-drawing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Display Drawing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Display Drawing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#setup--control" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Setup &amp; Control
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#drawing-primitives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Drawing Primitives
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#image--raw-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Image &amp; Raw Commands
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#predefined-color-constants-rgb565" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Predefined Color Constants (RGB565)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#touch-buttons--sliders" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Touch Buttons &amp; Sliders
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Touch Buttons &amp; Sliders">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#button-creation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Button Creation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#state-control--reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        State Control &amp; Reading
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#touch-callback" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Touch Callback
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tinyui--retained-mode-widget-layer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TinyUI — Retained-Mode Widget Layer
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="TinyUI — Retained-Mode Widget Layer">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        API
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example-2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#compile-time-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compile-time limits
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#addressable-led-strip-ws2812--requires-use_ws2812" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Addressable LED Strip (WS2812 — requires USE_WS2812)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lvgl-gui-esp32--requires-use_tinyc_lvgl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LVGL GUI (ESP32 — requires USE_TINYC_LVGL)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../camera-audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Camera and audio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bluetooth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bluetooth
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../smarthome/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matter and HomeKit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Function index A–Z
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4">
+        
+          
+          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running and tools
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Running and tools
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Slots and limits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with the IDE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../snippets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Samples and differences from C
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../custom-builds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom builds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../examples/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../gallery/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gallery
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Gallery
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/solar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solar manager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/energy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Energy management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    File manager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../releases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Downloads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#display-drawing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Display Drawing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Display Drawing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#setup--control" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Setup &amp; Control
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#drawing-primitives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Drawing Primitives
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#image--raw-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Image &amp; Raw Commands
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#predefined-color-constants-rgb565" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Predefined Color Constants (RGB565)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#touch-buttons--sliders" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Touch Buttons &amp; Sliders
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Touch Buttons &amp; Sliders">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#button-creation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Button Creation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#state-control--reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        State Control &amp; Reading
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#touch-callback" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Touch Callback
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tinyui--retained-mode-widget-layer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TinyUI — Retained-Mode Widget Layer
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="TinyUI — Retained-Mode Widget Layer">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        API
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example-2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#compile-time-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compile-time limits
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#addressable-led-strip-ws2812--requires-use_ws2812" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Addressable LED Strip (WS2812 — requires USE_WS2812)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lvgl-gui-esp32--requires-use_tinyc_lvgl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LVGL GUI (ESP32 — requires USE_TINYC_LVGL)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="display-and-touch">Display and touch<a class="headerlink" href="#display-and-touch" title="Permanent link">¶</a></h1>
+<p>Drawing, touch buttons, TinyUI, LVGL, LED strips.</p>
+<h2 id="display-drawing">Display Drawing<a class="headerlink" href="#display-drawing" title="Permanent link">¶</a></h2>
+<p>Requires a Tasmota build with <code>USE_DISPLAY</code> enabled and a configured display driver. All drawing functions operate on the Tasmota display renderer directly — much more efficient than building DisplayText command strings.</p>
+<h3 id="setup--control">Setup &amp; Control<a class="headerlink" href="#setup--control" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dspClear()</code></td>
+<td>Clear display, reset position to (0,0)</td>
+</tr>
+<tr>
+<td><code>dspPos(x, y)</code></td>
+<td>Set current draw position (pixels)</td>
+</tr>
+<tr>
+<td><code>dspFont(f)</code></td>
+<td>Set font (0-7), resets text size to 1 for non-GFX fonts</td>
+</tr>
+<tr>
+<td><code>dspSize(s)</code></td>
+<td>Set text size multiplier</td>
+</tr>
+<tr>
+<td><code>dspColor(fg, bg)</code></td>
+<td>Set foreground and background color (16-bit RGB565)</td>
+</tr>
+<tr>
+<td><code>dspPad(n)</code></td>
+<td>Set text padding for <code>dspDraw()</code>: positive = left-aligned padded to n chars, negative = right-aligned padded to n chars, 0 = off</td>
+</tr>
+<tr>
+<td><code>dspDim(val)</code></td>
+<td>Set display brightness (0-15)</td>
+</tr>
+<tr>
+<td><code>dspOnOff(on)</code></td>
+<td>Turn display on (1) or off (0)</td>
+</tr>
+<tr>
+<td><code>dspUpdate()</code></td>
+<td>Force display update (required for e-paper displays)</td>
+</tr>
+<tr>
+<td><code>dspWidth()</code></td>
+<td>Returns display width in pixels</td>
+</tr>
+<tr>
+<td><code>dspHeight()</code></td>
+<td>Returns display height in pixels</td>
+</tr>
+</tbody>
+</table>
+<h3 id="drawing-primitives">Drawing Primitives<a class="headerlink" href="#drawing-primitives" title="Permanent link">¶</a></h3>
+<p>All primitives use the current position set by <code>dspPos()</code> and the current foreground color set by <code>dspColor()</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dspDraw(buf)</code></td>
+<td>Draw text string at current position</td>
+</tr>
+<tr>
+<td><code>dspPixel(x, y)</code></td>
+<td>Draw single pixel at (x,y)</td>
+</tr>
+<tr>
+<td><code>dspLine(x1, y1)</code></td>
+<td>Draw line from current pos to (x1,y1), updates pos</td>
+</tr>
+<tr>
+<td><code>dspHLine(w)</code></td>
+<td>Horizontal line from current pos, width w, updates pos</td>
+</tr>
+<tr>
+<td><code>dspVLine(h)</code></td>
+<td>Vertical line from current pos, height h, updates pos</td>
+</tr>
+<tr>
+<td><code>dspRect(w, h)</code></td>
+<td>Draw rectangle outline at current pos</td>
+</tr>
+<tr>
+<td><code>dspFillRect(w, h)</code></td>
+<td>Draw filled rectangle at current pos</td>
+</tr>
+<tr>
+<td><code>dspCircle(r)</code></td>
+<td>Draw circle outline at current pos with radius r</td>
+</tr>
+<tr>
+<td><code>dspFillCircle(r)</code></td>
+<td>Draw filled circle at current pos</td>
+</tr>
+<tr>
+<td><code>dspRoundRect(w, h, r)</code></td>
+<td>Rounded rectangle at current pos with corner radius r</td>
+</tr>
+<tr>
+<td><code>dspFillRoundRect(w, h, r)</code></td>
+<td>Filled rounded rectangle</td>
+</tr>
+<tr>
+<td><code>dspTriangle(x1, y1, x2, y2)</code></td>
+<td>Triangle from current pos to (x1,y1) and (x2,y2)</td>
+</tr>
+<tr>
+<td><code>dspFillTriangle(x1, y1, x2, y2)</code></td>
+<td>Filled triangle</td>
+</tr>
+</tbody>
+</table>
+<h3 id="image--raw-commands">Image &amp; Raw Commands<a class="headerlink" href="#image--raw-commands" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dspPicture("file.jpg", scale)</code></td>
+<td>Draw image file from filesystem at current pos (scale: 0=original)</td>
+</tr>
+<tr>
+<td><code>int dspLoadImage("file.jpg")</code></td>
+<td>Load JPG into PSRAM as RGB565 pixel store, returns slot 0-3 (-1 on error). Stays in memory until VM stops. ESP32+JPEG_PICTS only</td>
+</tr>
+<tr>
+<td><code>int imgCreate(w, h)</code></td>
+<td>Allocate a <strong>blank</strong> RGB565 canvas (w×h pixels, 2 bytes/pixel) in PSRAM and return its image slot id (0-3, -1 on OOM / no free slot). The slot behaves exactly like a JPG-loaded slot for <code>dspPushImageRect</code>/<code>dspImageWidth</code>/<code>dspImageHeight</code>/<code>dspImgText[Burn]</code>, but additionally supports <code>imgBeginDraw()</code>. Max 1024×1024. Freed automatically on <code>TinyCStop</code></td>
+</tr>
+<tr>
+<td><code>imgBeginDraw(slot)</code></td>
+<td><strong>Redirect all <code>dsp*</code> drawing primitives</strong> (dspLine, dspFillCircle, dspText, dspRect, dspPixel, dspTriangle, …) into the canvas slot's pixel buffer instead of the physical display. Must be paired with <code>imgEndDraw()</code>. Nested begin-calls are ignored (Phase 1 = single redirect at a time). Slot must have been created with <code>imgCreate</code> (JPG-loaded slots are rejected)</td>
+</tr>
+<tr>
+<td><code>imgEndDraw()</code></td>
+<td>Restore the physical display as the target for <code>dsp*</code> primitives. No-op if no redirect is active</td>
+</tr>
+<tr>
+<td><code>imgClear(slot, color)</code></td>
+<td>Fast fill of the whole canvas with an RGB565 color. Equivalent to <code>imgBeginDraw(slot); dspColor(color,color); dspFillRect(...); imgEndDraw();</code> but much faster (memset-based). Marks the whole canvas dirty</td>
+</tr>
+<tr>
+<td><code>imgBlit(dst, src, sx, sy, dx, dy, w, h)</code></td>
+<td>Copy a rectangle <strong>from one canvas to another</strong> (or within the same canvas — memmove-safe). Source rect (sx,sy,w,h) → dest rect at (dx,dy). Both sides are clipped, so out-of-bounds args are harmless. The destination's dirty region is unioned with the touched rect automatically. Typical use: keep a clean reference canvas alongside a working canvas, then <code>imgBlit(work, clean, x, y, x, y, w, h)</code> to restore a small area before redrawing</td>
+</tr>
+<tr>
+<td><code>imgInvalidate(slot, x, y, w, h)</code></td>
+<td>Manually union a rect into the slot's dirty region — useful after direct buffer mutations, or to force a flush of an area you know you changed but <code>markDirty</code> didn't catch</td>
+</tr>
+<tr>
+<td><code>imgFlush(slot, panel_x, panel_y)</code></td>
+<td>Blit only the <strong>dirty region</strong> of a canvas to the panel at (panel_x+dx, panel_y+dy) and then clear the dirty rect. Draw primitives into a canvas and call <code>imgFlush</code> at the end of a frame — no manual bounding-box math needed. Must NOT be called while an <code>imgBeginDraw</code> redirect is active. No-op if dirty is empty</td>
+</tr>
+<tr>
+<td><code>dspPushImageRect(slot, sx, sy, dx, dy, w, h)</code></td>
+<td>Push a sub-rectangle from a loaded image (JPG or canvas) to screen. Reads from image at (sx,sy), writes to screen at (dx,dy), size w×h. Use for dirty-rect background restore (e.g., analog clock hands over a watchface, or needle over a procedurally-drawn gauge face). <strong>Do not call while a canvas redirect is active</strong> — it would no-op, since setAddrWindow/pushColors are stubbed on the canvas target. Unlike <code>imgFlush</code>, does NOT consult or clear the canvas's dirty region</td>
+</tr>
+<tr>
+<td><code>int dspImageWidth(slot)</code></td>
+<td>Get width of loaded image in slot (0 if invalid)</td>
+</tr>
+<tr>
+<td><code>int dspImageHeight(slot)</code></td>
+<td>Get height of loaded image in slot (0 if invalid)</td>
+</tr>
+<tr>
+<td><code>int dspTextWidth(len)</code></td>
+<td>Get pixel width for <code>len</code> characters in current font and text size. For transparent text on image backgrounds: measure text, draw text, later restore background with <code>dspPushImageRect</code> using the measured bounds</td>
+</tr>
+<tr>
+<td><code>int dspTextHeight()</code></td>
+<td>Get pixel height for current font and text size</td>
+</tr>
+<tr>
+<td><code>dspImgText(slot, x, y, color, fieldWidth, align, text)</code></td>
+<td>Composite text onto an image sub-rect in RAM and push the result in a single SPI transaction (flicker-free). The image buffer provides the background pixels; only foreground font pixels are overwritten. <code>slot</code>: image slot from <code>dspLoadImage()</code>. <code>x, y</code>: pixel position on the image (and screen). <code>color</code>: RGB565 text color. <code>fieldWidth</code>: total field width in characters — if larger than text length, remaining area shows image background; use 0 for auto (fits text exactly). <code>align</code>: 0=left, 1=right, 2=center (alignment within the field). <code>text</code>: the string to render. Works with EPD fonts 1-4 (set via <code>dspText("[f1]")</code>..<code>dspText("[f4]")</code>) at any text size. Example: <code>dspText("[f2s1]"); dspImgText(img, 10, 10, 0, 28, 0, buf);</code></td>
+</tr>
+<tr>
+<td><code>int dspLoadImageFromCam(cam_slot)</code></td>
+<td>Decode the JPEG already held in a PSRAM <strong>cam slot</strong> (1-4, captured via <code>camControl(10, ...)</code>) into a free RGB565 <strong>image slot</strong> (0-3). Returns the new image slot, or -1 on failure. The source cam slot is untouched. ESP32+JPEG_PICTS+camera only</td>
+</tr>
+<tr>
+<td><code>void dspFreeImage(img_slot)</code></td>
+<td>Free one RGB565 <strong>image slot</strong> (0-3) previously loaded by <code>dspLoadImage</code> / <code>dspLoadImageFromCam</code>. Essential in a per-frame camera loop so the 4 image slots don't run out: decode → display/<code>lvglCanvasSetImgSlot</code> → free the previous frame's slot.</td>
+</tr>
+<tr>
+<td><code>dspImgTextBurn(slot, x, y, color, fieldWidth, align, text)</code></td>
+<td>Write glyph pixels directly <strong>into</strong> an image buffer — unlike <code>dspImgText</code> this does NOT touch the display. Use on headless cam boards (no TFT attached) to burn timestamps/labels into a frame before re-encoding. Falls back to built-in Font12 at size 1 if no renderer is active; if a display IS attached, honors its current font + size (<code>dspText("[f2s1]")</code> etc.). Parameters identical to <code>dspImgText</code></td>
+</tr>
+<tr>
+<td><code>int dspImageToCam(img_slot, cam_slot, quality)</code></td>
+<td>Re-encode an RGB565 image slot back into a cam slot as JPEG (via esp32-camera <code>fmt2jpg</code>). <code>quality</code> range 1..63 (esp_camera convention, lower=better; 12 ≈ JPEG Q=85). Returns encoded byte size, or -1 on failure. Result is ready for <code>camControl(11, cam_slot, fh)</code> to save-to-file, email attach, or any other cam-slot consumer</td>
+</tr>
+<tr>
+<td><code>dspText(buf)</code></td>
+<td>Execute raw DisplayText command string (e.g., <code>"[z][x50][y20]Hello"</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="predefined-color-constants-rgb565">Predefined Color Constants (RGB565)<a class="headerlink" href="#predefined-color-constants-rgb565" title="Permanent link">¶</a></h3>
+<p>The following color constants are <strong>predefined</strong> — no <code>#define</code> needed:</p>
+<table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Value</th>
+<th>Constant</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BLACK</code></td>
+<td>0</td>
+<td><code>WHITE</code></td>
+<td>65535</td>
+</tr>
+<tr>
+<td><code>RED</code></td>
+<td>63488</td>
+<td><code>GREEN</code></td>
+<td>2016</td>
+</tr>
+<tr>
+<td><code>BLUE</code></td>
+<td>31</td>
+<td><code>YELLOW</code></td>
+<td>65504</td>
+</tr>
+<tr>
+<td><code>CYAN</code></td>
+<td>2047</td>
+<td><code>MAGENTA</code></td>
+<td>63519</td>
+</tr>
+<tr>
+<td><code>ORANGE</code></td>
+<td>64800</td>
+<td><code>PURPLE</code></td>
+<td>30735</td>
+</tr>
+<tr>
+<td><code>GREY</code></td>
+<td>33808</td>
+<td><code>DARKGREY</code></td>
+<td>21130</td>
+</tr>
+<tr>
+<td><code>LIGHTGREY</code></td>
+<td>50712</td>
+<td><code>DARKGREEN</code></td>
+<td>992</td>
+</tr>
+<tr>
+<td><code>NAVY</code></td>
+<td>16</td>
+<td><code>MAROON</code></td>
+<td>32768</td>
+</tr>
+<tr>
+<td><code>OLIVE</code></td>
+<td>33792</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>User <code>#define</code> overrides take precedence over predefined colors.</p>
+<h3 id="example-1">Example<a class="headerlink" href="#example-1" title="Permanent link">¶</a></h3>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kt">int</span><span class="w"> </span><span class="n">counter</span><span class="p">;</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">32</span><span class="p">];</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="kt">void</span><span class="w"> </span><span class="nf">EverySecond</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="n">counter</span><span class="o">++</span><span class="p">;</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">    </span><span class="n">dspClear</span><span class="p">();</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="n">dspColor</span><span class="p">(</span><span class="n">WHITE</span><span class="p">,</span><span class="w"> </span><span class="n">BLACK</span><span class="p">);</span><span class="w">    </span><span class="c1">// white on black</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="c1">// Title</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="n">dspFont</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="n">dspSize</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">    </span><span class="n">dspPos</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">    </span><span class="n">dspDraw</span><span class="p">(</span><span class="s">"TinyC Display"</span><span class="p">);</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">    </span><span class="c1">// Counter</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">    </span><span class="n">dspFont</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">    </span><span class="n">dspSize</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">    </span><span class="n">sprintf</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"Count: %d"</span><span class="p">,</span><span class="w"> </span><span class="n">counter</span><span class="p">);</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">    </span><span class="n">dspPos</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">60</span><span class="p">);</span>
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">    </span><span class="n">dspDraw</span><span class="p">(</span><span class="n">buf</span><span class="p">);</span>
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">    </span><span class="c1">// Draw a red box around the counter</span>
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">    </span><span class="n">dspColor</span><span class="p">(</span><span class="n">RED</span><span class="p">,</span><span class="w"> </span><span class="n">BLACK</span><span class="p">);</span>
+</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="w">    </span><span class="n">dspPos</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">55</span><span class="p">);</span>
+</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="w">    </span><span class="n">dspRect</span><span class="p">(</span><span class="mi">150</span><span class="p">,</span><span class="w"> </span><span class="mi">25</span><span class="p">);</span>
+</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>
+</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="w">    </span><span class="c1">// Draw a blue filled circle</span>
+</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="w">    </span><span class="n">dspColor</span><span class="p">(</span><span class="n">BLUE</span><span class="p">,</span><span class="w"> </span><span class="n">BLACK</span><span class="p">);</span>
+</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="w">    </span><span class="n">dspPos</span><span class="p">(</span><span class="mi">200</span><span class="p">,</span><span class="w"> </span><span class="mi">80</span><span class="p">);</span>
+</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="w">    </span><span class="n">dspFillCircle</span><span class="p">(</span><span class="mi">20</span><span class="p">);</span>
+</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>
+</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="w">    </span><span class="n">dspUpdate</span><span class="p">();</span><span class="w">  </span><span class="c1">// needed for e-paper</span>
+</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a><span class="p">}</span>
+</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>
+</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="w">    </span><span class="n">counter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a><span class="w">    </span><span class="n">dspClear</span><span class="p">();</span>
+</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a><span class="p">}</span>
+</span></code></pre></div>
+<h2 id="touch-buttons--sliders">Touch Buttons &amp; Sliders<a class="headerlink" href="#touch-buttons--sliders" title="Permanent link">¶</a></h2>
+<p>Create GFX touch buttons and sliders on the display. Colors are RGB565 values (use predefined constants like WHITE, BLUE, etc.).</p>
+<h3 id="button-creation">Button Creation<a class="headerlink" href="#button-creation" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dspButton(num, x, y, w, h, oc, fc, tc, ts, "text")</code></td>
+<td>Create power button (controls relay <code>num</code>)</td>
+</tr>
+<tr>
+<td><code>dspTButton(num, x, y, w, h, oc, fc, tc, ts, "text")</code></td>
+<td>Create virtual toggle button (MQTT TBT)</td>
+</tr>
+<tr>
+<td><code>dspPButton(num, x, y, w, h, oc, fc, tc, ts, "text")</code></td>
+<td>Create virtual push button (MQTT PBT)</td>
+</tr>
+<tr>
+<td><code>dspSlider(num, x, y, w, h, nelem, bg, fc, bc)</code></td>
+<td>Create slider</td>
+</tr>
+</tbody>
+</table>
+<p>Parameters: <code>num</code> = button index (0-15), <code>x,y</code> = position, <code>w,h</code> = size, <code>oc</code> = outline color, <code>fc</code> = fill color, <code>tc</code> = text color, <code>ts</code> = text size, <code>nelem</code> = slider segments, <code>bg</code> = background color, <code>bc</code> = bar color.</p>
+<h3 id="state-control--reading">State Control &amp; Reading<a class="headerlink" href="#state-control--reading" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dspButtonState(num, val)</code></td>
+<td>Set button state (0/1) or slider value (0-100)</td>
+</tr>
+<tr>
+<td><code>int touchButton(num)</code></td>
+<td>Read button state: 0/1 for buttons, -1 if undefined</td>
+</tr>
+<tr>
+<td><code>int touchGet(sel)</code></td>
+<td>Raw touch-panel state, selected by <code>sel</code>: <code>0</code> = pressed (0/1), <code>1</code> = x coordinate, <code>2</code> = y coordinate, <code>-1</code>/<code>-2</code> = uncalibrated raw x/y. Use it for gestures or free-form touch areas, where the <code>touchButton</code> / touch-slider abstraction does not fit.</td>
+</tr>
+<tr>
+<td><code>dspButtonDel(num)</code></td>
+<td>Delete button/slider <code>num</code>, or all if <code>num</code> is -1</td>
+</tr>
+</tbody>
+</table>
+<h3 id="touch-callback">Touch Callback<a class="headerlink" href="#touch-callback" title="Permanent link">¶</a></h3>
+<p>The <code>TouchButton</code> callback is called on touch events with the button index and value:</p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kt">void</span><span class="w"> </span><span class="nf">TouchButton</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">btn</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">val</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">btn</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">        </span><span class="c1">// Toggle button pressed, val = 0 or 1</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">        </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">16</span><span class="p">];</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">        </span><span class="n">sprintf</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"%d"</span><span class="p">,</span><span class="w"> </span><span class="n">val</span><span class="p">);</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">        </span><span class="n">tasmCmd</span><span class="p">(</span><span class="s">"Power1"</span><span class="p">,</span><span class="w"> </span><span class="n">buf</span><span class="p">);</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">btn</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">        </span><span class="c1">// Slider moved, val = 0-100</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">        </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">16</span><span class="p">];</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">        </span><span class="n">sprintf</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"%d"</span><span class="p">,</span><span class="w"> </span><span class="n">val</span><span class="p">);</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">        </span><span class="n">tasmCmd</span><span class="p">(</span><span class="s">"Dimmer"</span><span class="p">,</span><span class="w"> </span><span class="n">buf</span><span class="p">);</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="p">}</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="w">    </span><span class="n">dspTButton</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="mi">50</span><span class="p">,</span><span class="w"> </span><span class="n">WHITE</span><span class="p">,</span><span class="w"> </span><span class="n">BLUE</span><span class="p">,</span><span class="w"> </span><span class="n">WHITE</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="s">"Light"</span><span class="p">);</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">    </span><span class="n">dspSlider</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">80</span><span class="p">,</span><span class="w"> </span><span class="mi">200</span><span class="p">,</span><span class="w"> </span><span class="mi">40</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="n">DARKGREY</span><span class="p">,</span><span class="w"> </span><span class="n">WHITE</span><span class="p">,</span><span class="w"> </span><span class="n">CYAN</span><span class="p">);</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="p">}</span>
+</span></code></pre></div>
+<h2 id="tinyui--retained-mode-widget-layer">TinyUI — Retained-Mode Widget Layer<a class="headerlink" href="#tinyui--retained-mode-widget-layer" title="Permanent link">¶</a></h2>
+<p>A thin, retained-mode UI layer on top of the primitive <code>dsp*</code> calls. It adds:</p>
+<ul>
+<li><strong>Screens</strong> — keep up to 256 logical screens; switching clears the canvas, removes interactive widgets, and re-draws passive widgets tagged with the new screen.</li>
+<li><strong>Theme</strong> — a single global colour palette + padding applied to all widgets.</li>
+<li><strong>Passive widgets</strong> (<code>uiLabel</code>, <code>uiProgress</code>, <code>uiGauge</code>) — stored in a separate pool (<code>tc_ui_widgets[TC_UI_MAX_WIDGETS]</code>, default 16 entries). They survive <code>uiScreen()</code> switches and redraw automatically.</li>
+<li><strong>Interactive widgets</strong> (<code>uiCheckbox</code>, <code>uiIcon</code>) — backed by the existing VButton pool (<code>MAX_TOUCH_BUTTONS</code> entries). They dispatch through the normal <code>TouchButton(num, state)</code> callback. <strong>Different index space from passive widgets.</strong></li>
+</ul>
+<p>TinyUI is "really tiny": ~400 LOC of C, zero extra RAM when unused, no extra dependencies, and it reuses the existing display renderer. Compare to LVGL (~150–500 KB flash, 10–30 KB RAM).</p>
+<h3 id="api">API<a class="headerlink" href="#api" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>uiScreen(int id)</code></td>
+<td>Switch to screen <code>id</code> (0..255). Clears canvas with <code>theme.bg</code>, deletes all VButtons, redraws passive widgets tagged with the new screen. Call your <code>build_screenN()</code> afterwards to re-create interactive widgets.</td>
+</tr>
+<tr>
+<td><code>uiTheme(bg, accent, text, border)</code></td>
+<td>Set global palette (RGB565). Used by widgets created afterwards.</td>
+</tr>
+<tr>
+<td><code>uiClearScreen()</code></td>
+<td>Fill canvas with <code>theme.bg</code>.</td>
+</tr>
+<tr>
+<td><code>uiLabel(num, x, y, w, h, "text", align)</code></td>
+<td>Passive text label in widget pool slot <code>num</code> (0..15). <code>align</code>: <code>-1</code>=right, <code>0</code>=centre, <code>1</code>=left.</td>
+</tr>
+<tr>
+<td><code>uiLabelSet(num, "text")</code> or <code>uiLabelSet(num, buf)</code></td>
+<td>Update a label's text and redraw. Accepts a const string literal or a <code>char[]</code> buffer.</td>
+</tr>
+<tr>
+<td><code>uiProgress(num, x, y, w, h, value, max)</code></td>
+<td>Horizontal progress bar. Range <code>0..max</code>.</td>
+</tr>
+<tr>
+<td><code>uiProgressSet(num, value)</code></td>
+<td>Update bar value + redraw.</td>
+</tr>
+<tr>
+<td><code>uiGauge(num, x, y, r, value, vmin, vmax)</code></td>
+<td>240° arc gauge centred at <code>x,y</code>, radius <code>r</code>. Calling again with the same <code>num</code> re-renders (needle sweeps).</td>
+</tr>
+<tr>
+<td><code>uiCheckbox(num, x, y, w, h, "label")</code></td>
+<td>Interactive latching toggle using VButton slot <code>num</code>, with caller-sized hit area (<code>w</code> × <code>h</code>, minimum 8×8). One <code>TouchButton(num, state)</code> per tap, <code>state</code> = new latched value (0/1).</td>
+</tr>
+<tr>
+<td><code>uiButton(num, x, y, w, h, "label")</code></td>
+<td>Momentary pushbutton in VButton slot <code>num</code> (same hit-area rules as <code>uiCheckbox</code>). Fires <code>TouchButton(num, 1)</code> on press and <code>TouchButton(num, 0)</code> on release — useful for trigger actions (pulse, bell, next).</td>
+</tr>
+<tr>
+<td><code>uiIcon(num, x, y, img_slot)</code></td>
+<td><em>(reserved)</em> image-backed icon — wiring to the image slot subsystem is pending.</td>
+</tr>
+</tbody>
+</table>
+<p>Passive widgets (Label/Progress/Gauge) use one index space (0..15). Checkboxes / pushbuttons / icons share the VButton index space (0..MAX_TOUCH_BUTTONS-1). The two spaces do <strong>not</strong> collide with each other.</p>
+<h3 id="example-2">Example<a class="headerlink" href="#example-2" title="Permanent link">¶</a></h3>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kt">int</span><span class="w"> </span><span class="n">current</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kt">float</span><span class="w"> </span><span class="n">power</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="kt">void</span><span class="w"> </span><span class="nf">build_screen1</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="n">uiLabel</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w">   </span><span class="mi">0</span><span class="p">,</span><span class="w">  </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">320</span><span class="p">,</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="s">"Dashboard"</span><span class="p">,</span><span class="w">   </span><span class="mi">0</span><span class="p">);</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="n">uiLabel</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w">  </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">50</span><span class="p">,</span><span class="w"> </span><span class="mi">150</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="s">"Power:  0 W"</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="n">uiProgress</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">80</span><span class="p">,</span><span class="w"> </span><span class="mi">300</span><span class="p">,</span><span class="w"> </span><span class="mi">18</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1000</span><span class="p">);</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="p">}</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">    </span><span class="n">uiTheme</span><span class="p">(</span><span class="mh">0x0000</span><span class="p">,</span><span class="w"> </span><span class="mh">0x07FF</span><span class="p">,</span><span class="w"> </span><span class="mh">0xFFFF</span><span class="p">,</span><span class="w"> </span><span class="mh">0x39E7</span><span class="p">);</span><span class="w">  </span><span class="c1">// bg, accent, text, border</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">    </span><span class="n">uiScreen</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">    </span><span class="n">build_screen1</span><span class="p">();</span>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="p">}</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="kt">void</span><span class="w"> </span><span class="nf">EverySecond</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="w">    </span><span class="n">power</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">power</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">50</span><span class="p">;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">power</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1000</span><span class="p">)</span><span class="w"> </span><span class="n">power</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">32</span><span class="p">];</span>
+</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="w">    </span><span class="n">sprintfFloat</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"Power: %.0f W"</span><span class="p">,</span><span class="w"> </span><span class="n">power</span><span class="p">);</span>
+</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="w">    </span><span class="n">uiLabelSet</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">buf</span><span class="p">);</span>
+</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="w">    </span><span class="n">uiProgressSet</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">power</span><span class="p">);</span>
+</span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>See <code>examples/tinyui_demo.tc</code> for a 3-screen demo with live values, an arc gauge, and interactive checkboxes.</p>
+<h3 id="compile-time-limits">Compile-time limits<a class="headerlink" href="#compile-time-limits" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Default</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TC_UI_MAX_WIDGETS</code></td>
+<td>16</td>
+<td>Passive widget pool size (<code>tc_ui_widgets[]</code>)</td>
+</tr>
+<tr>
+<td><code>MAX_TOUCH_BUTTONS</code></td>
+<td>16</td>
+<td>Interactive VButton pool (shared with <code>dspButton/dspTButton/…</code>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="addressable-led-strip-ws2812--requires-use_ws2812">Addressable LED Strip (WS2812 — requires USE_WS2812)<a class="headerlink" href="#addressable-led-strip-ws2812--requires-use_ws2812" title="Permanent link">¶</a></h2>
+<p>Control WS2812 / NeoPixel addressable LED strips directly from TinyC.</p>
+<p><strong>Requires:</strong> <code>#define USE_WS2812</code> in <code>user_config_override.h</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>setPixels(array, len, offset)</code></td>
+<td>Set <code>len</code> pixels from <code>array</code>, starting at strip position <code>offset &amp; 0x7FF</code>. Updates strip immediately.</td>
+</tr>
+<tr>
+<td><code>int rgbLed(gpio, color)</code></td>
+<td>Drive a <strong>single</strong> WS2812 / NeoPixel on <code>gpio</code> with packed <code>0xRRGGBB</code> <code>color</code> (use <code>0</code> to turn it off). Returns 1 on success, 0 on error. The RMT driver is created on the first call for that pin. Handy for an on-board status LED (e.g. GPIO8 on an ESP32-C6 dev board) and used by the Matter colour-light example to render Hue/Saturation/Level.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Color format:</strong> Each array element (and <code>rgbLed</code>'s <code>color</code>) is <code>0xRRGGBB</code> (24-bit RGB packed into an int).</p>
+<p><strong>RGBW mode:</strong> Set bit 12 of offset (<code>offset | 0x1000</code>) for RGBW mode. In RGBW mode, two consecutive array elements encode one pixel (high word = <code>0x00RG</code>, low word = <code>0xBW00</code>).</p>
+<p><strong>Example — Rainbow effect:</strong>
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kt">int</span><span class="w"> </span><span class="n">leds</span><span class="p">[</span><span class="mi">60</span><span class="p">];</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kt">void</span><span class="w"> </span><span class="nf">setup</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">60</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">hue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">256</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">60</span><span class="p">;</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">        </span><span class="n">leds</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hueToRGB</span><span class="p">(</span><span class="n">hue</span><span class="p">);</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">    </span><span class="n">setPixels</span><span class="p">(</span><span class="n">leds</span><span class="p">,</span><span class="w"> </span><span class="mi">60</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="p">}</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="kt">int</span><span class="w"> </span><span class="nf">hueToRGB</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">h</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="n">g</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">region</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">43</span><span class="p">;</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">remainder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">h</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">region</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">43</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">6</span><span class="p">;</span>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">    </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="n">region</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="mi">0</span><span class="p">:</span><span class="w">  </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">255</span><span class="p">;</span><span class="w"> </span><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">remainder</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="mi">1</span><span class="p">:</span><span class="w">  </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">255</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">remainder</span><span class="p">;</span><span class="w"> </span><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">255</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="mi">2</span><span class="p">:</span><span class="w">  </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">255</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">remainder</span><span class="p">;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="mi">3</span><span class="p">:</span><span class="w">  </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">255</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">remainder</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">255</span><span class="p">;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="mi">4</span><span class="p">:</span><span class="w">  </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">remainder</span><span class="p">;</span><span class="w"> </span><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">255</span><span class="p">;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="w">        </span><span class="k">default</span><span class="o">:</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">255</span><span class="p">;</span><span class="w"> </span><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">255</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">remainder</span><span class="p">;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="n">r</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">16</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="p">(</span><span class="n">g</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">8</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+</span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="p">}</span>
+</span></code></pre></div><p></p>
+<h2 id="lvgl-gui-esp32--requires-use_tinyc_lvgl">LVGL GUI (ESP32 — requires USE_TINYC_LVGL)<a class="headerlink" href="#lvgl-gui-esp32--requires-use_tinyc_lvgl" title="Permanent link">¶</a></h2>
+<p>Build a <strong>retained-mode, touch-interactive GUI</strong> on the device's panel using the LVGL 9 engine
+(buttons, sliders, charts, …). Built on Tasmota's <code>xdrv_54_lvgl</code> over Universal Display, so it draws
+to the same panel as <code>drawLine()</code>/TinyUI and reads the same touch driver (GT911 etc.). <strong>Requires a
+firmware built with <code>USE_TINYC_LVGL</code></strong> (pulls in <code>USE_LVGL</code>, ≈ <strong>+250 KB flash</strong> + a partial draw
+buffer in RAM/PSRAM). On a build without it every <code>lvgl*</code> builtin is a no-op returning <code>0</code>. ESP32
+family only.</p>
+<p>LVGL is <em>not</em> re-entrant: the firmware renders it on the main loop while your <code>lvgl*</code> calls run on
+the VM task, so a mutex serialises them for you — just call the builtins normally.</p>
+<p><strong>Rotation.</strong> <code>DisplayRotate 0|1|2|3</code> (0/90/180/270°) rotates the whole panel — legacy <code>dsp*</code> drawing,
+LVGL, <strong>and</strong> touch all follow — on the P4 MIPI-DSI panel; the renderer transposes into the portrait
+framebuffer, no per-app code needed. For a <strong>landscape</strong> LVGL UI, set <code>DisplayRotate 1</code> <strong>persisted
+and reboot</strong> so the panel comes up rotated <em>before</em> <code>lvglInit()</code> lays out the screen at the swapped
+resolution. (Switching rotation at runtime under a live LVGL screen can glitch the in-flight frame.)</p>
+<p><strong>Model.</strong> Objects are addressed by an integer <strong>handle</strong> (1…). <strong>Handle <code>0</code> is the active screen</strong> —
+use it as a parent (<code>lvglLabel(0)</code>) or to style the screen itself (<code>lvglSetBgColor(0, …)</code>). Objects
+are auto-removed from the handle table when LVGL deletes them, so handles never dangle. There is <strong>no
+callback into TinyC</strong>; instead you <strong>poll</strong> an event ring in your loop (same idea as BLE):
+<code>while (lvglEvent()) { if (lvglEventObj()==btn &amp;&amp; lvglEventCode()==10) … }</code>.</p>
+<p>Colours are <code>0xRRGGBB</code>. Common LVGL 9 constants you pass as plain integers:
+- <strong>Align:</strong> <code>1</code>=TOP_LEFT, <code>2</code>=TOP_MID, <code>5</code>=BOTTOM_MID, <code>9</code>=CENTER.
+- <strong>Event codes:</strong> <code>0</code>=ALL, <code>1</code>=PRESSED, <code>4</code>=SHORT_CLICKED, <code>10</code>=CLICKED, <code>11</code>=RELEASED, <code>35</code>=VALUE_CHANGED.
+- <strong>Style props (<code>lvglSetStyleInt</code>):</strong> <code>120</code>=RADIUS, <code>56</code>=BORDER_WIDTH, <code>112</code>=OPA.
+- <strong>Chart:</strong> type <code>1</code>=LINE, <code>2</code>=BAR; axis <code>0</code>=PRIMARY_Y.</p>
+<p><strong>Lifecycle &amp; objects</strong></p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int lvglInit()</code></td>
+<td>Start LVGL on the panel (idempotent). Returns 1 if active. Call once before any other <code>lvgl*</code>.</td>
+</tr>
+<tr>
+<td><code>int lvglActive()</code></td>
+<td>1 if LVGL is running, else 0</td>
+</tr>
+<tr>
+<td><code>int lvglObj(int parent)</code></td>
+<td>Create a base container. <code>parent</code> = a handle or 0 (screen). Returns a handle (0 = table full)</td>
+</tr>
+<tr>
+<td><code>int lvglLabel(int parent)</code></td>
+<td>Create a label</td>
+</tr>
+<tr>
+<td><code>int lvglButton(int parent)</code></td>
+<td>Create a button (add a child label for its caption)</td>
+</tr>
+<tr>
+<td><code>int lvglDelete(int h)</code></td>
+<td>Delete an object (and its children). 1=ok</td>
+</tr>
+<tr>
+<td><code>int lvglClean(int h)</code></td>
+<td>Delete an object's children only</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Common properties</strong></p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>void lvglSetPos(int h, int x, int y)</code></td>
+<td>Absolute position within the parent</td>
+</tr>
+<tr>
+<td><code>void lvglSetSize(int h, int w, int ht)</code></td>
+<td>Size in pixels</td>
+</tr>
+<tr>
+<td><code>void lvglAlign(int h, int align, int dx, int dy)</code></td>
+<td>Align within parent (e.g. <code>9</code>=CENTER) + offset</td>
+</tr>
+<tr>
+<td><code>void lvglSetText(int h, str)</code></td>
+<td>Set label / checkbox text</td>
+</tr>
+<tr>
+<td><code>void lvglSetBgColor(int h, int rgb888)</code></td>
+<td>Background colour (opaque)</td>
+</tr>
+<tr>
+<td><code>void lvglSetTextColor(int h, int rgb888)</code></td>
+<td>Text colour</td>
+</tr>
+<tr>
+<td><code>void lvglSetStyleInt(int h, int prop, int val)</code></td>
+<td>Generic int style on MAIN part (e.g. <code>120</code>=RADIUS)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Events (poll)</strong></p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>void lvglEventEnable(int h, int filter)</code></td>
+<td>Route events of code <code>filter</code> (0=ALL) from object <code>h</code> into the ring</td>
+</tr>
+<tr>
+<td><code>int lvglEvent()</code></td>
+<td>Pop the next event into "current"; 1=got one, 0=empty</td>
+</tr>
+<tr>
+<td><code>int lvglEventObj()</code></td>
+<td>Handle of the current event's object</td>
+</tr>
+<tr>
+<td><code>int lvglEventCode()</code></td>
+<td>Code of the current event (e.g. <code>10</code>=CLICKED, <code>35</code>=VALUE_CHANGED)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Value widgets</strong></p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int lvglSlider(int parent)</code> / <code>lvglBar</code> / <code>lvglArc</code></td>
+<td>Create a slider / bar / arc</td>
+</tr>
+<tr>
+<td><code>int lvglSwitch(int parent)</code> / <code>lvglCheckbox(int parent)</code></td>
+<td>Create a switch / checkbox</td>
+</tr>
+<tr>
+<td><code>void lvglSetValue(int h, int v, int anim)</code></td>
+<td>Set value (slider/bar/arc). <code>anim</code>=1 animates (arc ignores it)</td>
+</tr>
+<tr>
+<td><code>int lvglScreenCreate()</code></td>
+<td>Create a new, empty <strong>screen</strong> (a root object with no parent) and return its handle. Build a second page of your UI on it, then switch with <code>lvglScreenLoad</code>.</td>
+</tr>
+<tr>
+<td><code>void lvglScreenLoad(int h)</code></td>
+<td>Make screen <code>h</code> the active screen immediately.</td>
+</tr>
+<tr>
+<td><code>void lvglScreenLoadAnim(int h, int anim, int ms)</code></td>
+<td>Switch to screen <code>h</code> with a transition lasting <code>ms</code> milliseconds. <code>anim</code>: <code>0</code>=none, <code>1</code>-<code>4</code>=over left/right/top/bottom, <code>5</code>-<code>8</code>=move left/right/top/bottom, <code>9</code>=fade in, <code>10</code>=fade out, <code>11</code>-<code>14</code>=out left/right/top/bottom.</td>
+</tr>
+<tr>
+<td><code>int lvglGetValue(int h)</code></td>
+<td>Current value (slider/bar/arc)</td>
+</tr>
+<tr>
+<td><code>void lvglSetRange(int h, int min, int max)</code></td>
+<td>Value range</td>
+</tr>
+<tr>
+<td><code>void lvglArcBgAngles(int h, int start, int end)</code></td>
+<td>Set an arc's <strong>background sweep</strong> in degrees (LVGL: 0°=right, 90°=bottom, 180°=left, 270°=top). <code>135,45</code> = a 270° dial; <code>180,360</code> = a top semicircle.</td>
+</tr>
+<tr>
+<td><code>void lvglArcStyle(int h, int part, int rgb, int width)</code></td>
+<td>Colour + thickness of an arc <strong>part</strong>: <code>0</code>=MAIN (background track), <code>1</code>=INDICATOR (value arc), <code>2</code>=KNOB. Unlocks zoned gauges + coloured value arcs (the generic <code>lvglSetBgColor</code>/<code>lvglSetStyleInt</code> only reach MAIN). <code>width&lt;=0</code> keeps the part's current thickness.</td>
+</tr>
+<tr>
+<td><code>void lvglSetChecked(int h, int on)</code></td>
+<td>Set checked state (switch/checkbox)</td>
+</tr>
+<tr>
+<td><code>int lvglIsChecked(int h)</code></td>
+<td>1 if checked</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Chart &amp; image</strong></p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int lvglChart(int parent)</code></td>
+<td>Create a chart</td>
+</tr>
+<tr>
+<td><code>void lvglChartType(int h, int type)</code></td>
+<td><code>1</code>=LINE, <code>2</code>=BAR</td>
+</tr>
+<tr>
+<td><code>int lvglChartSeries(int chart, int rgb888)</code></td>
+<td>Add a coloured series; returns a series handle</td>
+</tr>
+<tr>
+<td><code>void lvglChartNext(int chart, int series, int v)</code></td>
+<td>Shift in the next value (scrolling)</td>
+</tr>
+<tr>
+<td><code>void lvglChartRange(int chart, int axis, int min, int max)</code></td>
+<td>Y-axis range (<code>axis</code> 0=PRIMARY_Y)</td>
+</tr>
+<tr>
+<td><code>void lvglChartCount(int chart, int n)</code></td>
+<td>Number of points</td>
+</tr>
+<tr>
+<td><code>void lvglChartUpdateMode(int chart, int mode)</code></td>
+<td><code>0</code> = SHIFT (LVGL default), <code>1</code> = CIRCULAR. <strong>This is the difference between a fast live trace being possible and impossible</strong> — see the note below.</td>
+</tr>
+<tr>
+<td><code>int lvglImage(int parent)</code></td>
+<td>Create an image</td>
+</tr>
+<tr>
+<td><code>void lvglImageSrc(int h, str path)</code></td>
+<td>Set image source from an LVGL FS path (e.g. <code>"A:/logo.bin"</code>, or <code>"A:/img.png"</code> — PNG decode is built in)</td>
+</tr>
+<tr>
+<td><code>void lvglImageAngle(int h, int deci_deg)</code></td>
+<td>Rotate the image, 0.1° units (3600 = 360°) — e.g. a clock hand</td>
+</tr>
+<tr>
+<td><code>void lvglImagePivot(int h, int x, int y)</code></td>
+<td>Set the rotation pivot, px from the image's top-left (default is image centre)</td>
+</tr>
+<tr>
+<td><code>void lvglSetFont(int h, int size)</code></td>
+<td>Set a label's font size; snapped to the built-in Montserrat sizes (10/14/20/28).</td>
+</tr>
+<tr>
+<td><code>void lvglImageScale(int h, int sx, int sy)</code></td>
+<td>Scale an image per-axis, 256 = 100% (e.g. a pulsing cover).</td>
+</tr>
+<tr>
+<td>&gt; <strong>⭐ Fast live traces: pick the update mode, not just the rate.</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>&gt; In <strong>SHIFT</strong> mode every new value moves <em>all</em> points, so the <strong>whole chart area</strong> is</td>
+<td></td>
+</tr>
+<tr>
+<td>&gt; invalidated and redrawn. In <strong>CIRCULAR</strong> mode the new value overwrites the oldest one in</td>
+<td></td>
+</tr>
+<tr>
+<td>&gt; place — a sweeping cursor, like a hospital monitor — and only a narrow column is</td>
+<td></td>
+</tr>
+<tr>
+<td>&gt; invalidated. For a 760×300 chart holding 250 points that is ~228,000 pixels per value</td>
+<td></td>
+</tr>
+<tr>
+<td>&gt; against ~900: a factor of about 250. At 250 Hz (an ECG) SHIFT is hopeless and CIRCULAR is</td>
+<td></td>
+</tr>
+<tr>
+<td>&gt; unremarkable. LVGL defaults to SHIFT, so a fast chart needs the call.</td>
+<td></td>
+</tr>
+<tr>
+<td>&gt;</td>
+<td></td>
+</tr>
+<tr>
+<td>&gt; With SHIFT, decouple the two rates instead: sample into a ring buffer at full speed and</td>
+<td></td>
+</tr>
+<tr>
+<td>&gt; append 8–10 points per frame at 25–30 fps. The eye cannot see more anyway.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>| <code>int lvglCanvas(int parent)</code> | Create a live-image object backed by a raw RGB565 buffer. Despite the name it is an <code>lv_image</code>, so <code>lvglImageScale</code>/<code>lvglImageAngle</code>/<code>lvglImagePivot</code> all work on it — use it for camera frames or any dynamic pixel buffer. |
+| <code>void lvglCanvasSetImgSlot(int canvas, int img_slot)</code> | Point a <code>lvglCanvas</code> at a PSRAM RGB565 <strong>image slot</strong> (0-3, e.g. from <code>dspLoadImageFromCam</code>) zero-copy and redraw. The slot must stay valid until the next call; free the previous frame's slot with <code>dspFreeImage</code>. This is how a live camera view is driven on the LVGL screen (see <code>examples/cam_view_lvgl.tc</code>). |
+| <code>int lvglLine(int parent)</code> | Create a line object. |
+| <code>void lvglLinePoints(int h, int x1, int y1, int x2, int y2)</code> | Set a line's two endpoints. |
+| <code>void lvglLineStyle(int h, int rgb, int width)</code> | Set a line's color (0xRRGGBB) and width (px). |
+| <code>void lvglLinePoly(int h, int xs[], int ys[], int n)</code> | Draw a whole <strong>N-point polyline</strong> with one <code>lvglLine</code> object — pass parallel <code>xs</code>/<code>ys</code> int arrays (absolute screen px). Far cheaper than N two-point segments and gives proper joins; use it for a chart series, a gridline run, or a gauge arc band (sample the arc into <code>xs</code>/<code>ys</code>). The arrays are copied, so reusing a shared scratch buffer is fine. |
+| <code>void lvglRotate(int h, int deci_deg)</code> | Rotate <strong>any</strong> object about its centre via LVGL transform, 0.1° units (<code>2700</code> = 270°). Use for a vertical y-axis title (a rotated <code>lvglLabel</code>). Renders on the partial-render DSI. |</p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1">// Tap a button -&gt; change a label (see examples/lvgl_demo.tc)</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kt">int</span><span class="w"> </span><span class="n">lbl</span><span class="p">,</span><span class="w"> </span><span class="n">btn</span><span class="p">;</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="n">lvglInit</span><span class="p">();</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="n">lbl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lvglLabel</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span><span class="w">  </span><span class="n">lvglSetText</span><span class="p">(</span><span class="n">lbl</span><span class="p">,</span><span class="w"> </span><span class="s">"Tap me"</span><span class="p">);</span><span class="w">  </span><span class="n">lvglAlign</span><span class="p">(</span><span class="n">lbl</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">-40</span><span class="p">);</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="n">btn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lvglButton</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span><span class="w"> </span><span class="n">lvglSetSize</span><span class="p">(</span><span class="n">btn</span><span class="p">,</span><span class="w"> </span><span class="mi">160</span><span class="p">,</span><span class="w"> </span><span class="mi">60</span><span class="p">);</span><span class="w">   </span><span class="n">lvglAlign</span><span class="p">(</span><span class="n">btn</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">30</span><span class="p">);</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span><span class="n">lvglEventEnable</span><span class="p">(</span><span class="n">btn</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span><span class="w">                          </span><span class="c1">// 10 = CLICKED</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">lvglEvent</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">lvglEventObj</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">btn</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">lvglSetText</span><span class="p">(</span><span class="n">lbl</span><span class="p">,</span><span class="w"> </span><span class="s">"Tapped!"</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">    </span><span class="n">delay</span><span class="p">(</span><span class="mi">30</span><span class="p">);</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>Examples: <code>lvgl_demo.tc</code> (button → label), <code>lvgl_widgets.tc</code> (slider/bar/switch), <code>lvgl_chart.tc</code>
+(live chart), <code>lvgl_smoke.tc</code> (bring-up test).</p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden="">
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"></path></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer">
+        
+          
+          <a href="../web/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Web pages and charts">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Web pages and charts
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../camera-audio/" class="md-footer__link md-footer__link--next" aria-label="Next: Camera and audio">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Camera and audio
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"></path></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright © 2026 Gerhard Mutz
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/gemu2015/Sonoff-Tasmota" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "content.code.copy", "content.tabs.link", "search.suggest", "search.highlight"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  
+<script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(()=>{ lightbox.reload(); });
+</script></body></html>

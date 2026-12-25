@@ -1,0 +1,2908 @@
+<!DOCTYPE html><html lang="de" class="no-js"><head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Geräte für Apple Home, Google Home und Alexa">
+      
+      
+      
+        <link rel="canonical" href="https://gemu2015.github.io/Sonoff-Tasmota/de/reference/smarthome/">
+      
+      
+        <link rel="prev" href="../bluetooth/">
+      
+      
+        <link rel="next" href="../functions/">
+      
+      
+        
+          <link rel="alternate" href="../../../reference/smarthome/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="de">
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Matter und HomeKit - TinyC for Tasmota</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <link href="../../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: white; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#matter-und-homekit" class="md-skip">
+          Zum Inhalt
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Kopfzeile">
+    <a href="../../" title="TinyC for Tasmota" class="md-header__button md-logo" aria-label="TinyC for Tasmota" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"></path></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            TinyC for Tasmota
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Matter und HomeKit
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to dark mode" type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sprache wechseln">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"></path></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../reference/smarthome/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Suche" placeholder="Suche" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required="">
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Suche">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Zurücksetzen" aria-label="Zurücksetzen" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix="">
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Suche wird initialisiert
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/gemu2015/Sonoff-Tasmota" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    gemu2015/Sonoff-Tasmota
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Hauptnavigation" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Startseite
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Erste Schritte
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guides/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Anleitungen
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Referenz
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../examples/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Beispiele
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../gallery/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Galerie
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../releases/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Downloads
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="TinyC for Tasmota" class="md-nav__button md-logo" aria-label="TinyC for Tasmota" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"></path></svg>
+
+    </a>
+    TinyC for Tasmota
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/gemu2015/Sonoff-Tasmota" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    gemu2015/Sonoff-Tasmota
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Startseite
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Erste Schritte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../guides/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anleitungen
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Anleitungen
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/matter-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matter-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/picotts-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sprachausgabe
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/usb-host/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    USB-Host
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/obd2-logger/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OBD2-Logger
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/wave-rover/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WAVE ROVER
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked="">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referenz
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Referenz
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2">
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Die Sprache
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Die Sprache
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../language/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sprachgrundlagen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arrays, Structs und Zeiger
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../strings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zeichenketten und Präprozessor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../callbacks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Callbacks und Systemvariablen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" checked="">
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Eingebaute Funktionen
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Eingebaute Funktionen
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../general/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Text, Mathematik und Tasmota
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hardware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pins, Busse und Zähler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../files-time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dateien, Zeit und Datenaustausch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Netzwerk und Nachrichten
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Webseiten und Diagramme
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Display und Touch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../camera-audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kamera und Audio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bluetooth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bluetooth
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matter und HomeKit
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matter und HomeKit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Inhaltsverzeichnis">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Inhaltsverzeichnis
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#homekit-esp32--benötigt-use_homekit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HomeKit (ESP32 — benötigt USE_HOMEKIT)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="HomeKit (ESP32 — benötigt USE_HOMEKIT)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#vordefinierte-homekit-konstanten" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vordefinierte HomeKit-Konstanten
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#homekit-funktionen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HomeKit-Funktionen
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hkready--änderungsabfrage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        hkReady() — Änderungsabfrage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#homekitwrite-callback-optional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HomeKitWrite-Callback (Optional)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#builder-pattern-hkadd--hkvar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Builder-Pattern (hkAdd + hkVar)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vollständiges-beispiel--büro-mit-licht--sensoren" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vollständiges Beispiel — Büro mit Licht + Sensoren
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kopplung" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kopplung
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#matter-esp32--benötigt-use_matter_c" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Matter (ESP32 — benötigt USE_MATTER_C)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Matter (ESP32 — benötigt USE_MATTER_C)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#vordefinierte-matter-konstanten" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vordefinierte Matter-Konstanten
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#matter-funktionen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Matter-Funktionen
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#endpunkte-benennen-mattername" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Endpunkte benennen (matterName)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#farblichter-extended-color-light" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Farblichter (Extended Color Light)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#matterinvoke-callback-optional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MatterInvoke-Callback (Optional)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#beispiel--steckdose--leistungssensor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Beispiel — Steckdose + Leistungssensor
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kopplung-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kopplung
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#eingebaut-oder-als-plugin-matterf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Eingebaut oder als Plugin (MATTERF)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vordefinierte-datei-konstanten" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vordefinierte Datei-Konstanten
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Funktionsindex A–Z
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4">
+        
+          
+          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ausführen und Werkzeuge
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Ausführen und Werkzeuge
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Slots und Grenzen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arbeiten mit der IDE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../snippets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kurzbeispiele und Unterschiede zu C
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../custom-builds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Eigene Builds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../examples/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Beispiele
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Beispiele
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../gallery/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Galerie
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Galerie
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/solar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solar-Manager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/energy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Energiemanagement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dateimanager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../releases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Downloads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Inhaltsverzeichnis">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Inhaltsverzeichnis
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#homekit-esp32--benötigt-use_homekit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HomeKit (ESP32 — benötigt USE_HOMEKIT)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="HomeKit (ESP32 — benötigt USE_HOMEKIT)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#vordefinierte-homekit-konstanten" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vordefinierte HomeKit-Konstanten
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#homekit-funktionen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HomeKit-Funktionen
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hkready--änderungsabfrage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        hkReady() — Änderungsabfrage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#homekitwrite-callback-optional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HomeKitWrite-Callback (Optional)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#builder-pattern-hkadd--hkvar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Builder-Pattern (hkAdd + hkVar)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vollständiges-beispiel--büro-mit-licht--sensoren" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vollständiges Beispiel — Büro mit Licht + Sensoren
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kopplung" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kopplung
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#matter-esp32--benötigt-use_matter_c" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Matter (ESP32 — benötigt USE_MATTER_C)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Matter (ESP32 — benötigt USE_MATTER_C)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#vordefinierte-matter-konstanten" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vordefinierte Matter-Konstanten
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#matter-funktionen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Matter-Funktionen
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#endpunkte-benennen-mattername" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Endpunkte benennen (matterName)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#farblichter-extended-color-light" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Farblichter (Extended Color Light)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#matterinvoke-callback-optional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MatterInvoke-Callback (Optional)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#beispiel--steckdose--leistungssensor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Beispiel — Steckdose + Leistungssensor
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kopplung-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kopplung
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#eingebaut-oder-als-plugin-matterf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Eingebaut oder als Plugin (MATTERF)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vordefinierte-datei-konstanten" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vordefinierte Datei-Konstanten
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="matter-und-homekit">Matter und HomeKit<a class="headerlink" href="#matter-und-homekit" title="Permanent link">¶</a></h1>
+<p>Geräte für Apple Home, Google Home und Alexa.</p>
+<h2 id="homekit-esp32--benötigt-use_homekit">HomeKit (ESP32 — benötigt USE_HOMEKIT)<a class="headerlink" href="#homekit-esp32--benötigt-use_homekit" title="Permanent link">¶</a></h2>
+<p>Apple HomeKit-Integration — Geräte direkt aus TinyC als HomeKit-Zubehör bereitstellen. Sensoren, Lichter, Schalter und Steckdosen werden über Apple Home steuerbar. Alle HomeKit-gebundenen Variablen verwenden <strong>native Float-Werte</strong> — keine x10-Skalierung nötig.</p>
+<p><strong>Benötigt:</strong> <code>#define USE_HOMEKIT</code> in <code>user_config_override.h</code>.</p>
+<h3 id="vordefinierte-homekit-konstanten">Vordefinierte HomeKit-Konstanten<a class="headerlink" href="#vordefinierte-homekit-konstanten" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>Konstante</th>
+<th>Wert</th>
+<th>HAP-Kategorie</th>
+<th>Variablen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HK_TEMPERATURE</code></td>
+<td>1</td>
+<td>Sensor (Temperatur)</td>
+<td>1: Temperatur in °C</td>
+</tr>
+<tr>
+<td><code>HK_HUMIDITY</code></td>
+<td>2</td>
+<td>Sensor (Feuchte)</td>
+<td>1: Feuchte in %</td>
+</tr>
+<tr>
+<td><code>HK_LIGHT_SENSOR</code></td>
+<td>3</td>
+<td>Sensor (Helligkeit)</td>
+<td>1: Lux-Wert</td>
+</tr>
+<tr>
+<td><code>HK_BATTERY</code></td>
+<td>4</td>
+<td>Sensor (Batterie)</td>
+<td>3: Ladezustand, Schwach-Flag, Ladestatus</td>
+</tr>
+<tr>
+<td><code>HK_CONTACT</code></td>
+<td>5</td>
+<td>Sensor (Kontakt)</td>
+<td>1: Offen/Geschlossen</td>
+</tr>
+<tr>
+<td><code>HK_SWITCH</code></td>
+<td>6</td>
+<td>Schalter</td>
+<td>1: Ein/Aus</td>
+</tr>
+<tr>
+<td><code>HK_OUTLET</code></td>
+<td>7</td>
+<td>Steckdose</td>
+<td>1: Ein/Aus</td>
+</tr>
+<tr>
+<td><code>HK_LIGHT</code></td>
+<td>8</td>
+<td>Licht (Farbe)</td>
+<td>4: Power, Hue, Saturation, Brightness</td>
+</tr>
+</tbody>
+</table>
+<h3 id="homekit-funktionen">HomeKit-Funktionen<a class="headerlink" href="#homekit-funktionen" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hkSetCode(code)</code></td>
+<td>Kopplungscode festlegen (Format: <code>"XXX-XX-XXX"</code>)</td>
+</tr>
+<tr>
+<td><code>hkAdd(name, typ)</code></td>
+<td>Gerät hinzufügen — Name und Typ (z.B. <code>HK_TEMPERATURE</code>)</td>
+</tr>
+<tr>
+<td><code>hkVar(variable)</code></td>
+<td>Float-Variable an das aktuelle Gerät binden</td>
+</tr>
+<tr>
+<td><code>int hkReady(variable)</code></td>
+<td>Gibt 1 zurück wenn HomeKit diese Variable geändert hat (löscht Flag automatisch)</td>
+</tr>
+<tr>
+<td><code>int hkStart()</code></td>
+<td>Deskriptor fertigstellen und HomeKit starten. Gibt 0=ok zurück</td>
+</tr>
+<tr>
+<td><code>int hkInit(char descriptor[])</code></td>
+<td>HomeKit mit Raw-Deskriptor starten</td>
+</tr>
+<tr>
+<td><code>hkReset()</code></td>
+<td>Alle Kopplungsdaten löschen (Werksreset). Nach Neustart erneut koppeln</td>
+</tr>
+<tr>
+<td><code>hkStop()</code></td>
+<td>HomeKit-Server beenden</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hkready--änderungsabfrage">hkReady() — Änderungsabfrage<a class="headerlink" href="#hkready--änderungsabfrage" title="Permanent link">¶</a></h3>
+<p><code>hkReady(var)</code> funktioniert wie <code>udpReady()</code> — gibt 1 zurück wenn Apple Home diese Variable seit dem letzten Aufruf geändert hat, und löscht das Flag automatisch. Die Firmware schreibt den Wert direkt in die globale Variable, daher ist keine manuelle Zuweisung nötig. Da <code>global</code> Variablen automatisch per UDP senden, ist kein expliziter Aufruf mehr nötig:</p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kt">void</span><span class="w"> </span><span class="nf">EverySecond</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="c1">// global Variablen senden automatisch bei Zuweisung — kein expliziter udpSend noetig</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">}</span>
+</span></code></pre></div>
+<h3 id="homekitwrite-callback-optional">HomeKitWrite-Callback (Optional)<a class="headerlink" href="#homekitwrite-callback-optional" title="Permanent link">¶</a></h3>
+<p>Wird aufgerufen wenn Apple Home einen Wert ändert. Der Wert ist bereits in der globalen Variable gespeichert bevor dieser Callback läuft — nur für lokale Seiteneffekte wie Relais-Weiterleitung verwenden:</p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kt">void</span><span class="w"> </span><span class="nf">HomeKitWrite</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">dev</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">var</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">val</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="c1">// dev = Geraeteindex (Reihenfolge der hkAdd-Aufrufe, ab 0)</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="c1">// var = Variablenindex (Reihenfolge der hkVar-Aufrufe pro Geraet, ab 0)</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="c1">// val = neuer Float-Wert von Apple Home (bereits in der Variablen gespeichert)</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="c1">// Nur fuer Seiteneffekte wie tasm_power = 1 noetig</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="p">}</span>
+</span></code></pre></div>
+<h3 id="builder-pattern-hkadd--hkvar">Builder-Pattern (hkAdd + hkVar)<a class="headerlink" href="#builder-pattern-hkadd--hkvar" title="Permanent link">¶</a></h3>
+<p>Geräte werden schrittweise definiert. <code>hkAdd()</code> beginnt ein Gerät, <code>hkVar()</code> bindet Float-Variablen daran. Mehrere <code>hkVar()</code>-Aufrufe für Geräte mit mehreren Eigenschaften (z.B. Licht mit Farbe):</p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1">// Farbiges Licht — 4 Variablen: Power, Hue, Saturation, Brightness</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kt">float</span><span class="w"> </span><span class="n">pwr</span><span class="p">,</span><span class="w"> </span><span class="n">hue</span><span class="p">,</span><span class="w"> </span><span class="n">sat</span><span class="p">,</span><span class="w"> </span><span class="n">bri</span><span class="p">;</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">hkSetCode</span><span class="p">(</span><span class="s">"111-22-333"</span><span class="p">);</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">hkAdd</span><span class="p">(</span><span class="s">"Lampe"</span><span class="p">,</span><span class="w"> </span><span class="n">HK_LIGHT</span><span class="p">);</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">hkVar</span><span class="p">(</span><span class="n">pwr</span><span class="p">);</span><span class="w"> </span><span class="n">hkVar</span><span class="p">(</span><span class="n">hue</span><span class="p">);</span><span class="w"> </span><span class="n">hkVar</span><span class="p">(</span><span class="n">sat</span><span class="p">);</span><span class="w"> </span><span class="n">hkVar</span><span class="p">(</span><span class="n">bri</span><span class="p">);</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="c1">// Einfacher Sensor — 1 Variable</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="kt">float</span><span class="w"> </span><span class="n">temp</span><span class="p">;</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="n">hkAdd</span><span class="p">(</span><span class="s">"Temperatur"</span><span class="p">,</span><span class="w"> </span><span class="n">HK_TEMPERATURE</span><span class="p">);</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="n">hkVar</span><span class="p">(</span><span class="n">temp</span><span class="p">);</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="n">hkStart</span><span class="p">();</span>
+</span></code></pre></div>
+<h3 id="vollständiges-beispiel--büro-mit-licht--sensoren">Vollständiges Beispiel — Büro mit Licht + Sensoren<a class="headerlink" href="#vollständiges-beispiel--büro-mit-licht--sensoren" title="Permanent link">¶</a></h3>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1">// HomeKit-gebundene Variablen (native Float-Werte)</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kt">float</span><span class="w"> </span><span class="n">mh_pwr</span><span class="p">,</span><span class="w"> </span><span class="n">mh_hue</span><span class="p">,</span><span class="w"> </span><span class="n">mh_sat</span><span class="p">,</span><span class="w"> </span><span class="n">mh_bri</span><span class="p">;</span><span class="w">  </span><span class="c1">// Farblicht</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kt">float</span><span class="w"> </span><span class="n">elamp</span><span class="p">;</span><span class="w">     </span><span class="c1">// Ecklicht ein/aus</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="kt">float</span><span class="w"> </span><span class="n">btemp</span><span class="p">;</span><span class="w">     </span><span class="c1">// Temperatur (z.B. 22.5)</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="kt">float</span><span class="w"> </span><span class="n">bhumi</span><span class="p">;</span><span class="w">     </span><span class="c1">// Feuchte (z.B. 55.0)</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="kt">int</span><span class="w"> </span><span class="n">last_pwr</span><span class="p">;</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="c1">// Nur fuer Relais-Weiterleitung noetig — Wert ist bereits in der Variable</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="kt">void</span><span class="w"> </span><span class="nf">HomeKitWrite</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">dev</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">var</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">val</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">dev</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">var</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">pwr</span><span class="p">;</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">        </span><span class="n">pwr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">val</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">0.0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">pwr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pwr</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">last_pwr</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">tasm_power</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pwr</span><span class="p">;</span><span class="w"> </span><span class="n">last_pwr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pwr</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="p">}</span>
+</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>
+</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="kt">void</span><span class="w"> </span><span class="nf">EverySecond</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="w">    </span><span class="c1">// Sensorwerte via UDP empfangen</span>
+</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">udpReady</span><span class="p">(</span><span class="s">"btemp"</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">btemp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">udpRecv</span><span class="p">(</span><span class="s">"btemp"</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">udpReady</span><span class="p">(</span><span class="s">"bhumi"</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">bhumi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">udpRecv</span><span class="p">(</span><span class="s">"bhumi"</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>
+</span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="w">    </span><span class="c1">// global Variablen senden automatisch bei Zuweisung — kein expliziter udpSend noetig</span>
+</span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="p">}</span>
+</span><span id="__span-3-25"><a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>
+</span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="w">    </span><span class="n">mh_pwr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span><span class="w"> </span><span class="n">mh_hue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span><span class="w"> </span><span class="n">mh_sat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span><span class="w"> </span><span class="n">mh_bri</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">50.0</span><span class="p">;</span>
+</span><span id="__span-3-28"><a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a><span class="w">    </span><span class="n">elamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span><span class="w"> </span><span class="n">btemp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">22.0</span><span class="p">;</span><span class="w"> </span><span class="n">bhumi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">50.0</span><span class="p">;</span>
+</span><span id="__span-3-29"><a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a><span class="w">    </span><span class="n">last_pwr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+</span><span id="__span-3-30"><a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a>
+</span><span id="__span-3-31"><a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a><span class="w">    </span><span class="n">hkSetCode</span><span class="p">(</span><span class="s">"111-11-111"</span><span class="p">);</span>
+</span><span id="__span-3-32"><a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a><span class="w">    </span><span class="n">hkAdd</span><span class="p">(</span><span class="s">"Licht"</span><span class="p">,</span><span class="w"> </span><span class="n">HK_LIGHT</span><span class="p">);</span>
+</span><span id="__span-3-33"><a id="__codelineno-3-33" name="__codelineno-3-33" href="#__codelineno-3-33"></a><span class="w">    </span><span class="n">hkVar</span><span class="p">(</span><span class="n">mh_pwr</span><span class="p">);</span><span class="w"> </span><span class="n">hkVar</span><span class="p">(</span><span class="n">mh_hue</span><span class="p">);</span><span class="w"> </span><span class="n">hkVar</span><span class="p">(</span><span class="n">mh_sat</span><span class="p">);</span><span class="w"> </span><span class="n">hkVar</span><span class="p">(</span><span class="n">mh_bri</span><span class="p">);</span>
+</span><span id="__span-3-34"><a id="__codelineno-3-34" name="__codelineno-3-34" href="#__codelineno-3-34"></a><span class="w">    </span><span class="n">hkAdd</span><span class="p">(</span><span class="s">"Ecklicht"</span><span class="p">,</span><span class="w"> </span><span class="n">HK_OUTLET</span><span class="p">);</span><span class="w">          </span><span class="n">hkVar</span><span class="p">(</span><span class="n">elamp</span><span class="p">);</span>
+</span><span id="__span-3-35"><a id="__codelineno-3-35" name="__codelineno-3-35" href="#__codelineno-3-35"></a><span class="w">    </span><span class="n">hkAdd</span><span class="p">(</span><span class="s">"Temperatur"</span><span class="p">,</span><span class="w"> </span><span class="n">HK_TEMPERATURE</span><span class="p">);</span><span class="w">    </span><span class="n">hkVar</span><span class="p">(</span><span class="n">btemp</span><span class="p">);</span>
+</span><span id="__span-3-36"><a id="__codelineno-3-36" name="__codelineno-3-36" href="#__codelineno-3-36"></a><span class="w">    </span><span class="n">hkAdd</span><span class="p">(</span><span class="s">"Feuchte"</span><span class="p">,</span><span class="w"> </span><span class="n">HK_HUMIDITY</span><span class="p">);</span><span class="w">          </span><span class="n">hkVar</span><span class="p">(</span><span class="n">bhumi</span><span class="p">);</span>
+</span><span id="__span-3-37"><a id="__codelineno-3-37" name="__codelineno-3-37" href="#__codelineno-3-37"></a><span class="w">    </span><span class="n">hkStart</span><span class="p">();</span>
+</span><span id="__span-3-38"><a id="__codelineno-3-38" name="__codelineno-3-38" href="#__codelineno-3-38"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-3-39"><a id="__codelineno-3-39" name="__codelineno-3-39" href="#__codelineno-3-39"></a><span class="p">}</span>
+</span></code></pre></div>
+<h3 id="kopplung">Kopplung<a class="headerlink" href="#kopplung" title="Permanent link">¶</a></h3>
+<ol>
+<li>Firmware mit <code>USE_HOMEKIT</code> kompilieren und flashen</li>
+<li>TinyC-Programm mit <code>hkSetCode()</code> / <code>hkAdd()</code> / <code>hkStart()</code> kompilieren und hochladen</li>
+<li>QR-Code unter <code>http://&lt;Geraet&gt;/hk</code> mit iPhone scannen</li>
+<li>Bei Konfigurationsänderungen <code>hkReset()</code> einmalig ausführen, dann erneut koppeln</li>
+</ol>
+<h2 id="matter-esp32--benötigt-use_matter_c">Matter (ESP32 — benötigt USE_MATTER_C)<a class="headerlink" href="#matter-esp32--benötigt-use_matter_c" title="Permanent link">¶</a></h2>
+<p>Matter ist die Alternative zu HomeKit und nutzt <strong>denselben TinyC-Integrations-
+Slot</strong> (<code>TINYC_MATTER</code> ersetzt <code>TINYC_HOMEKIT</code> zur Build-Zeit — beide schließen
+sich gegenseitig aus). Die reine C-Engine <code>matter_c</code> in der Firmware erledigt
+die schwierigen Teile — Kopplung (SPAKE2+/PASE), das Interaction Model
+(Read/Subscribe) und die Subscription-/Report-Engine. Ein <code>.tc</code>-Skript
+<em>deklariert</em> nur das Matter-Gerät und <em>veröffentlicht</em> Attributwerte — kein
+Firmware-Neubau, um das Gerät zu ändern.</p>
+<h3 id="vordefinierte-matter-konstanten">Vordefinierte Matter-Konstanten<a class="headerlink" href="#vordefinierte-matter-konstanten" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>Gruppe</th>
+<th>Konstanten</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gerätetypen</td>
+<td><code>MATTER_PLUG</code> <code>MATTER_ONOFF_LIGHT</code> <code>MATTER_DIMM_LIGHT</code> <code>MATTER_TEMP_SENSOR</code> <code>MATTER_HUM_SENSOR</code></td>
+</tr>
+<tr>
+<td>Cluster-IDs</td>
+<td><code>CLUSTER_ONOFF</code> <code>CLUSTER_LEVEL</code> <code>CLUSTER_TEMP</code> <code>CLUSTER_HUM</code> <code>CLUSTER_POWER</code> <code>CLUSTER_ENERGY</code></td>
+</tr>
+<tr>
+<td>Attributtypen</td>
+<td><code>MTR_BOOL</code> <code>MTR_U8</code> <code>MTR_U16</code> <code>MTR_U32</code> <code>MTR_U64</code> <code>MTR_ENUM8</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="matter-funktionen">Matter-Funktionen<a class="headerlink" href="#matter-funktionen" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int matterAdd(geraetetyp)</code></td>
+<td>Endpunkt eines Gerätetyps hinzufügen; liefert die Endpunkt-ID (&lt;0 bei Fehler). Die Pflicht-Cluster des Typs werden automatisch angehängt (z.B. <code>MATTER_PLUG</code> → OnOff → Relais 1)</td>
+</tr>
+<tr>
+<td><code>matterCluster(ep, clusterId)</code></td>
+<td>Cluster zu einem Endpunkt hinzufügen</td>
+</tr>
+<tr>
+<td><code>matterAttr(ep, cl, attr, typ)</code></td>
+<td>Attribut deklarieren (<code>typ</code> = <code>MTR_U32</code> usw.)</td>
+</tr>
+<tr>
+<td><code>matterSet(ep, cl, attr, wert)</code></td>
+<td>Attributwert veröffentlichen; Abonnenten werden im nächsten Loop benachrichtigt</td>
+</tr>
+<tr>
+<td><code>matterEvent(ep, cl, eventId, a, b)</code></td>
+<td>Ein Matter-<strong>Ereignis</strong> einreihen (im Unterschied zu einer Attributänderung) auf Endpunkt <code>ep</code>, Cluster <code>cl</code>. <code>eventId</code> ist die Ereignisnummer des Clusters, <code>a</code>/<code>b</code> sind zwei ganzzahlige Nutzdatenfelder. Ereignisse sind einmalige Meldungen — passend für einen Tastendruck oder einen Alarm, wo ein Zustandsattribut die falsche Form wäre.</td>
+</tr>
+<tr>
+<td><code>int matterGet(ep, cl, attr)</code></td>
+<td>Zwischengespeicherten Attributwert lesen (0 falls nicht vorhanden)</td>
+</tr>
+<tr>
+<td><code>matterName(ep, "label")</code></td>
+<td>Endpunkt benennen, damit ein Controller ihn mit diesem Titel anzeigt (siehe <em>Endpunkte benennen</em> unten)</td>
+</tr>
+<tr>
+<td><code>int matterStart()</code></td>
+<td>Bewerben + Kopplung annehmen. Liefert 0=ok</td>
+</tr>
+<tr>
+<td><code>matterReset()</code></td>
+<td>Datenmodell auf den Root-Knoten zurücksetzen (vor eigener Deklaration aufrufen)</td>
+</tr>
+</tbody>
+</table>
+<p>OnOff (Cluster <code>CLUSTER_ONOFF</code>) auf einem Plug-/Light-Endpunkt steuert
+automatisch Relais 1 — die Firmware wendet On/Off/Toggle auf den realen GPIO an.</p>
+<h3 id="endpunkte-benennen-mattername">Endpunkte benennen (<code>matterName</code>)<a class="headerlink" href="#endpunkte-benennen-mattername" title="Permanent link">¶</a></h3>
+<p>Reines Matter kennt keinen Namen pro Endpunkt, daher erscheint ein Knoten mit
+mehreren Endpunkten in Apple Home als <em>"Temperatursensor 1 … N"</em>.
+<code>matterName(ep, "label")</code> macht den Knoten zu einer Matter-<strong>Bridge</strong>, sodass
+jeder Endpunkt mit eigenem Titel erscheint: der erste Aufruf legt einen
+<strong>Aggregator</strong>-Endpunkt an, der benannte Endpunkt wird zum <strong>Bridged Node</strong> und
+trägt einen Bridged-Device-Basic-Information-<code>NodeLabel</code>.</p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">matterAdd</span><span class="p">(</span><span class="n">MATTER_TEMP_SENSOR</span><span class="p">);</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">matterName</span><span class="p">(</span><span class="n">e</span><span class="p">,</span><span class="w"> </span><span class="s">"Buero Temp"</span><span class="p">);</span><span class="w">          </span><span class="c1">// erscheint als "Buero Temp" statt "Temperatursensor 1"</span>
+</span></code></pre></div>
+<ul>
+<li><strong>Nach</strong> <code>matterAdd</code> für diesen Endpunkt aufrufen; pro Endpunkt optional
+  (unbenannte Endpunkte bleiben einfach); idempotent (zum Umbenennen erneut).</li>
+<li>Labels sind ASCII — ein String-Literal speichert ein Byte pro Zeichen, Umlaute
+  würden Latin-1 statt UTF-8 erzeugen; ASCII verwenden (<code>"Buero"</code>) und bei
+  Bedarf im Controller in <code>Büro</code> umbenennen.</li>
+<li>Eine Bridge ändert die Knotenidentität → ein bereits gekoppelter Knoten muss
+  im Controller <strong>entfernt und neu hinzugefügt</strong> werden, um die Namen zu übernehmen.</li>
+</ul>
+<h3 id="farblichter-extended-color-light">Farblichter (Extended Color Light)<a class="headerlink" href="#farblichter-extended-color-light" title="Permanent link">¶</a></h3>
+<p>Für Farblichter gibt es noch keine benannten Konstanten — die rohen Matter-IDs
+verwenden: Gerätetyp <strong><code>0x010D</code></strong> (Extended Color Light) und Cluster <strong><code>0x0300</code></strong>
+(Color Control). Die Firmware verarbeitet <code>LevelControl</code> (<code>CLUSTER_LEVEL</code>,
+Helligkeit) und <code>ColorControl</code> (<code>0x0300</code>, Hue/Saturation) vom Controller und
+schreibt sie ins Datenmodell; dein <code>MatterInvoke()</code> liest die Werte dann mit
+<code>matterGet()</code> zurück und färbt eine LED mit <code>rgbLed()</code>. ColorControl-Attribute:
+<code>0</code> = CurrentHue, <code>1</code> = CurrentSaturation (beide 0..254).</p>
+<p>Siehe <strong><code>examples/matter_rgb.tc</code></strong> für ein vollständiges Dual-Endpunkt-Gerät
+(On/Off-Steckdose + HSV-Farblicht auf einer On-Board-WS2812) und
+<strong><code>examples/rgb_selftest.tc</code></strong> für einen Controller-freien Test der Farb-Pipeline.</p>
+<h3 id="matterinvoke-callback-optional">MatterInvoke-Callback (Optional)<a class="headerlink" href="#matterinvoke-callback-optional" title="Permanent link">¶</a></h3>
+<p>Definiere <code>MatterInvoke(ep, cluster, cmd)</code>, um Controller-Befehle selbst zu
+behandeln (das Matter-Gegenstück zu <code>HomeKitWrite</code>). Ist die Funktion
+vorhanden, <strong>gehört der Befehl deinem Skript</strong> — das eingebaute OnOff→Relais-
+Standardverhalten tritt zurück, also kein doppeltes Umschalten. Weglassen, um
+das automatische Relaisverhalten zu behalten.</p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kt">void</span><span class="w"> </span><span class="nf">MatterInvoke</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">ep</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">cluster</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">cmd</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">cluster</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">CLUSTER_ONOFF</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">cmd</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">tasm_power</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">tasmPower</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span><span class="w"> </span><span class="p">}</span><span class="w">  </span><span class="c1">// Umschalten</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">        </span><span class="k">else</span><span class="w">          </span><span class="p">{</span><span class="w"> </span><span class="n">tasm_power</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cmd</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">               </span><span class="c1">// 0=Aus, 1=Ein</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="p">}</span>
+</span></code></pre></div>
+<h3 id="beispiel--steckdose--leistungssensor">Beispiel — Steckdose + Leistungssensor<a class="headerlink" href="#beispiel--steckdose--leistungssensor" title="Permanent link">¶</a></h3>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kt">int</span><span class="w"> </span><span class="n">ep</span><span class="p">;</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kt">int</span><span class="w"> </span><span class="n">watts</span><span class="p">,</span><span class="w"> </span><span class="n">tick</span><span class="p">;</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="kt">void</span><span class="w"> </span><span class="nf">EverySecond</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span><span class="c1">// Echter Zaehler: watts = (int)sensorGet("ENERGY#Power");  // oder smlGet("Power")</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">    </span><span class="n">tick</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tick</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">watts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">tick</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">13</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">250</span><span class="p">;</span><span class="w">            </span><span class="c1">// Demo-Saegezahn</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">    </span><span class="n">matterSet</span><span class="p">(</span><span class="n">ep</span><span class="p">,</span><span class="w"> </span><span class="n">CLUSTER_POWER</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">watts</span><span class="p">);</span><span class="w">                 </span><span class="c1">// ActivePower</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="p">}</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">    </span><span class="n">matterReset</span><span class="p">();</span><span class="w">                          </span><span class="c1">// sauberer Start (nur Root-Knoten)</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">    </span><span class="n">ep</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">matterAdd</span><span class="p">(</span><span class="n">MATTER_PLUG</span><span class="p">);</span><span class="w">            </span><span class="c1">// Endpunkt + OnOff-Cluster -&gt; Relais 1</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="w">    </span><span class="n">matterCluster</span><span class="p">(</span><span class="n">ep</span><span class="p">,</span><span class="w"> </span><span class="n">CLUSTER_POWER</span><span class="p">);</span><span class="w">      </span><span class="c1">// Electrical Power Measurement</span>
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="w">    </span><span class="n">matterAttr</span><span class="p">(</span><span class="n">ep</span><span class="p">,</span><span class="w"> </span><span class="n">CLUSTER_POWER</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MTR_U32</span><span class="p">);</span>
+</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="w">    </span><span class="n">matterStart</span><span class="p">();</span><span class="w">                          </span><span class="c1">// bewerben + Kopplung annehmen</span>
+</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a><span class="p">}</span>
+</span></code></pre></div>
+<h3 id="kopplung-1">Kopplung<a class="headerlink" href="#kopplung-1" title="Permanent link">¶</a></h3>
+<ol>
+<li>Firmware mit <code>USE_MATTER_C</code> (<code>-DTINYC_MATTER</code>) kompilieren und flashen</li>
+<li>TinyC-Programm mit <code>matterAdd()</code> / <code>matterStart()</code> kompilieren und hochladen</li>
+<li>Mit einem beliebigen On-Network-Matter-Controller koppeln (chip-tool,
+   Apple Home, …); die Kopplungsinfo wird unter <code>http://&lt;Geraet&gt;/mt</code> angezeigt</li>
+</ol>
+<blockquote>
+<p>Status: an allen drei großen Ecosystemen am Gerät verifiziert. Die
+Datenmodell-Skripting-API (<code>matter*</code>) und der <code>MatterInvoke</code>-Callback sind
+aktiv; der CSA-Referenz-Controller <strong>chip-tool</strong>, <strong>Apple Home</strong>, <strong>Google
+Home</strong> und <strong>Amazon Alexa</strong> koppeln und steuern den Knoten über IPv6 (PASE →
+Attestation → CSR → AddNOC → CASE), und die Fabric bleibt über Neustarts
+erhalten. Die operative Discovery wird spezifikationskonform unter
+<code>_matter._tcp</code> beworben; Multi-Fabric / mehrere gleichzeitige operative
+Sessions werden unterstützt.</p>
+<p>Seit <strong>v1.6.28 koppelt und steuert die volle gemischte Bridge</strong> (Aktoren +
+Sensoren, <code>matter_home_bridge.tc</code>) <strong>auch unter Alexa</strong>, auf einem Knoten —
+der frühere Rat, für Alexa in einen Lampen-Knoten + einen Sensor-Knoten zu
+teilen, ist <strong>hinfällig</strong> (das war ein False-Negative durch veraltete
+Firmware; ein frisch verifizierter Flash koppelt die volle Bridge). Die
+Bind/Unbind-Buttons und der On-Device-QR liegen unter <code>http://&lt;Geraet&gt;/mt</code>.</p>
+</blockquote>
+<h3 id="eingebaut-oder-als-plugin-matterf">Eingebaut oder als Plugin (<code>MATTERF</code>)<a class="headerlink" href="#eingebaut-oder-als-plugin-matterf" title="Permanent link">¶</a></h3>
+<p>Die Matter-Engine gibt es in zwei Formen, und eine Firmware kann beide
+enthalten:</p>
+<ul>
+<li><strong>Eingebaut</strong> — <code>USE_MATTER_C</code> übersetzt <code>matter_c</code> in die Firmware.</li>
+<li><strong>Binär-Plugin <code>MATTERF</code></strong> — dieselbe Engine als BinPlugin
+  (<code>MATTERF_32.bin</code> für ESP32/S3, <code>MATTERF_32r.bin</code> für C3/C6/P4), hochgeladen in
+  eine Plugin-Partition (<code>chkpt aN</code>, dann Upload über die Weboberfläche).
+  Schritt für Schritt: <a href="../../guides/matter-plugin/">docs/MATTER_PLUGIN_DE.md</a>.</li>
+</ul>
+<p>Seit 1.6.70 hat nur noch der S3-Testbau die Engine eingebaut; die Testbauten
+für C3, C6 und P4 sind Nur-Plugin (<code>-DUSE_MATTER_C_PLUGIN_ONLY</code>).</p>
+<p>Beim Booten wählt die Firmware: Ist ein Modul <code>MATTERF</code>
+geladen, wird es benutzt, sonst die eingebaute Engine. Das Protokoll sagt,
+welche (<code>MTR: using the Matter plugin (MATTERF)</code> / <code>…built-in…</code>). Die
+Skripte sind für beide gleich. <code>-DUSE_MATTER_C_PLUGIN_ONLY</code> baut eine
+Firmware, die nur den Verteiler und keine eingebaute Engine hat.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Eingebaut</th>
+<th>Plugin <code>MATTERF</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flash, ESP32 / S3 (Xtensa)</td>
+<td>+47.596 B in der Firmware</td>
+<td>61.348 B in der Plugin-Partition</td>
+</tr>
+<tr>
+<td>Flash, C3 (RISC-V)</td>
+<td>+51.486 B in der Firmware</td>
+<td>56.988 B in der Plugin-Partition</td>
+</tr>
+<tr>
+<td>Statisches RAM</td>
+<td>33,5 KB, immer — auch auf Geräten ohne Matter</td>
+<td>keins</td>
+</tr>
+<tr>
+<td>Heap im Betrieb</td>
+<td>der Kontext, belegt bei <code>matterStart</code></td>
+<td>71.332 B, belegt beim Laden des Plugins (angezeigt in <code>mdir</code> / auf der Plugin-Seite)</td>
+</tr>
+<tr>
+<td>Aktualisieren</td>
+<td>Firmware-OTA</td>
+<td>neues <code>MATTERF</code> hochladen (vorher entladen: <code>deiniz N</code>, <code>unlink N</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Gemessen am 27.09.2026; Plugin mit <code>-Os</code> gebaut, beide Varianten passen in
+eine 64-KB-Plugin-Partition. Auf einem C3 ohne PSRAM sinkt der freie Heap mit
+laufendem Plugin von 173 KB auf etwa 88 KB (größter freier Block ~70 KB).</p>
+<p><strong>Eingebaut — Vorteile:</strong> keine Plugin-Partition, nichts hochzuladen, in
+Summe 6–14 KB weniger Flash (C3 / Xtensa). <strong>Nachteile:</strong> jedes Gerät mit dieser
+Firmware zahlt den Flash und die 33,5 KB statisches RAM, ob es Matter nutzt
+oder nicht; eine Korrektur braucht ein Firmware-Update.</p>
+<p><strong>Plugin — Vorteile:</strong> die Firmware bleibt etwa 50 KB kleiner, und Matter
+kommt nur auf die Geräte, die es brauchen; Aktualisieren ohne Firmware-OTA;
+Entladen gibt das ganze RAM zurück; läuft auf ESPs ohne PSRAM (auf einem C3
+getestet). <strong>Nachteile:</strong> braucht eine Plugin-Partition von mindestens 64 KB
+und die Plugin-Datei für die passende CPU; in Summe etwas mehr Flash; braucht
+einen zusammenhängenden Heap-Block von ~70 KB — deshalb wird er beim Booten
+belegt, später auf einem zerstückelten Heap geladen kann das scheitern.</p>
+<h3 id="vordefinierte-datei-konstanten">Vordefinierte Datei-Konstanten<a class="headerlink" href="#vordefinierte-datei-konstanten" title="Permanent link">¶</a></h3>
+<p>Für <code>fileOpen()</code> stehen folgende Kurzformen zur Verfügung:</p>
+<table>
+<thead>
+<tr>
+<th>Konstante</th>
+<th>Wert</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>r</code></td>
+<td>0</td>
+<td>Lesen</td>
+</tr>
+<tr>
+<td><code>w</code></td>
+<td>1</td>
+<td>Schreiben</td>
+</tr>
+<tr>
+<td><code>a</code></td>
+<td>2</td>
+<td>Anhängen</td>
+</tr>
+</tbody>
+</table>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kt">int</span><span class="w"> </span><span class="n">f</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fileOpen</span><span class="p">(</span><span class="s">"/daten.csv"</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">);</span><span class="w">   </span><span class="c1">// statt fileOpen("/daten.csv", 0)</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">f</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fileOpen</span><span class="p">(</span><span class="s">"/log.txt"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">);</span><span class="w">          </span><span class="c1">// statt fileOpen("/log.txt", 2)</span>
+</span></code></pre></div>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden="">
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"></path></svg>
+  Zurück zum Seitenanfang
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Fußzeile">
+        
+          
+          <a href="../bluetooth/" class="md-footer__link md-footer__link--prev" aria-label="Zurück: Bluetooth">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Zurück
+              </span>
+              <div class="md-ellipsis">
+                Bluetooth
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../functions/" class="md-footer__link md-footer__link--next" aria-label="Weiter: Funktionsindex A–Z">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Weiter
+              </span>
+              <div class="md-ellipsis">
+                Funktionsindex A–Z
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"></path></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright © 2026 Gerhard Mutz
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/gemu2015/Sonoff-Tasmota" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "content.code.copy", "content.tabs.link", "search.suggest", "search.highlight"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "In Zwischenablage kopiert", "clipboard.copy": "In Zwischenablage kopieren", "search.result.more.one": "1 weiteres Suchergebnis auf dieser Seite", "search.result.more.other": "# weitere Suchergebnisse auf dieser Seite", "search.result.none": "Keine Suchergebnisse", "search.result.one": "1 Suchergebnis", "search.result.other": "# Suchergebnisse", "search.result.placeholder": "Suchbegriff eingeben", "search.result.term.missing": "Es fehlt", "select.version": "Version ausw\u00e4hlen"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  
+<script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(()=>{ lightbox.reload(); });
+</script></body></html>

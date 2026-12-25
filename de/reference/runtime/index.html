@@ -1,0 +1,2892 @@
+<!DOCTYPE html><html lang="de" class="no-js"><head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Mehrere Programme, Konsolenbefehle, Speicher- und Größengrenzen">
+      
+      
+      
+        <link rel="canonical" href="https://gemu2015.github.io/Sonoff-Tasmota/de/reference/runtime/">
+      
+      
+        <link rel="prev" href="../functions/">
+      
+      
+        <link rel="next" href="../ide/">
+      
+      
+        
+          <link rel="alternate" href="../../../reference/runtime/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="de">
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Slots und Grenzen - TinyC for Tasmota</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <link href="../../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: white; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#slots-und-grenzen" class="md-skip">
+          Zum Inhalt
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Kopfzeile">
+    <a href="../../" title="TinyC for Tasmota" class="md-header__button md-logo" aria-label="TinyC for Tasmota" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"></path></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            TinyC for Tasmota
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Slots und Grenzen
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to dark mode" type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sprache wechseln">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"></path></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../reference/runtime/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Suche" placeholder="Suche" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required="">
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Suche">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Zurücksetzen" aria-label="Zurücksetzen" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix="">
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Suche wird initialisiert
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/gemu2015/Sonoff-Tasmota" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    gemu2015/Sonoff-Tasmota
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Hauptnavigation" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Startseite
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Erste Schritte
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guides/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Anleitungen
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Referenz
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../examples/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Beispiele
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../gallery/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Galerie
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../releases/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Downloads
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="TinyC for Tasmota" class="md-nav__button md-logo" aria-label="TinyC for Tasmota" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"></path></svg>
+
+    </a>
+    TinyC for Tasmota
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/gemu2015/Sonoff-Tasmota" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    gemu2015/Sonoff-Tasmota
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Startseite
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Erste Schritte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../guides/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anleitungen
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Anleitungen
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/matter-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matter-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/picotts-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sprachausgabe
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/usb-host/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    USB-Host
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/obd2-logger/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OBD2-Logger
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/wave-rover/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WAVE ROVER
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked="">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referenz
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Referenz
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2">
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Die Sprache
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Die Sprache
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../language/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sprachgrundlagen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arrays, Structs und Zeiger
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../strings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zeichenketten und Präprozessor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../callbacks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Callbacks und Systemvariablen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3">
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Eingebaute Funktionen
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Eingebaute Funktionen
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../general/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Text, Mathematik und Tasmota
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hardware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pins, Busse und Zähler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../files-time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dateien, Zeit und Datenaustausch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Netzwerk und Nachrichten
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Webseiten und Diagramme
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Display und Touch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../camera-audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kamera und Audio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bluetooth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bluetooth
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../smarthome/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matter und HomeKit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Funktionsindex A–Z
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4" checked="">
+        
+          
+          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ausführen und Werkzeuge
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Ausführen und Werkzeuge
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Slots und Grenzen
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Slots und Grenzen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Inhaltsverzeichnis">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Inhaltsverzeichnis
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#multi-vm-slots-esp32" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-VM Slots (ESP32)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Multi-VM Slots (ESP32)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#slot-konfiguration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Slot-Konfiguration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tasmota-befehle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tasmota-Befehle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#web-konsole-tc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Web-Konsole (/tc)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#programm-repository" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Programm-Repository
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#klarnamen-info-links-und-versionen--name---info---version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Klarnamen, Info-Links und Versionen (// @name: / // @info: / // @version:)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#api-endpunkte" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        API-Endpunkte
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#schnittstelle-für-andere-treiber" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Schnittstelle für andere Treiber
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#variablen-abfrage--_q-makro-google-charts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Variablen-Abfrage — _Q() Makro (Google Charts)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#boot-ablauf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Boot-Ablauf
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ressourcenverbrauch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ressourcenverbrauch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#callbacks-mit-mehreren-slots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Callbacks mit mehreren Slots
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#beispiel-zwei-programme-nebeneinander" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Beispiel: Zwei Programme nebeneinander
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vm-grenzen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VM-Grenzen
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arbeiten mit der IDE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../snippets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kurzbeispiele und Unterschiede zu C
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../custom-builds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Eigene Builds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../examples/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Beispiele
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Beispiele
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../gallery/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Galerie
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Galerie
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/solar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solar-Manager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/energy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Energiemanagement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dateimanager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../releases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Downloads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Inhaltsverzeichnis">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Inhaltsverzeichnis
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#multi-vm-slots-esp32" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-VM Slots (ESP32)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Multi-VM Slots (ESP32)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#slot-konfiguration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Slot-Konfiguration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tasmota-befehle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tasmota-Befehle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#web-konsole-tc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Web-Konsole (/tc)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#programm-repository" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Programm-Repository
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#klarnamen-info-links-und-versionen--name---info---version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Klarnamen, Info-Links und Versionen (// @name: / // @info: / // @version:)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#api-endpunkte" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        API-Endpunkte
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#schnittstelle-für-andere-treiber" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Schnittstelle für andere Treiber
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#variablen-abfrage--_q-makro-google-charts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Variablen-Abfrage — _Q() Makro (Google Charts)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#boot-ablauf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Boot-Ablauf
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ressourcenverbrauch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ressourcenverbrauch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#callbacks-mit-mehreren-slots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Callbacks mit mehreren Slots
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#beispiel-zwei-programme-nebeneinander" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Beispiel: Zwei Programme nebeneinander
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vm-grenzen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VM-Grenzen
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="slots-und-grenzen">Slots und Grenzen<a class="headerlink" href="#slots-und-grenzen" title="Permanent link">¶</a></h1>
+<p>Mehrere Programme, Konsolenbefehle, Speicher- und Größengrenzen.</p>
+<h2 id="multi-vm-slots-esp32">Multi-VM Slots (ESP32)<a class="headerlink" href="#multi-vm-slots-esp32" title="Permanent link">¶</a></h2>
+<p>Auf dem ESP32 können bis zu <strong>6 unabhängige TinyC-Programme</strong> gleichzeitig in separaten VM-Slots laufen. Jeder Slot hat eigenen Bytecode, Globals, Stack, Heap und Ausgabepuffer. Speicher wird dynamisch allokiert — leere Slots kosten null Bytes, nicht-autoexec Slots verwenden Lazy Loading (nur ~33 Bytes bis zum ersten Start). Der ESP8266 unterstützt nur 1 Slot.</p>
+<h3 id="slot-konfiguration">Slot-Konfiguration<a class="headerlink" href="#slot-konfiguration" title="Permanent link">¶</a></h3>
+<p>Slot-Zuweisungen und Autoexec-Flags werden in <code>/tinyc.cfg</code> auf dem Dateisystem gespeichert. Diese Datei wird automatisch erstellt und aktualisiert, wenn ein Programm geladen, hochgeladen oder das Autoexec-Flag umgeschaltet wird. Eine manuelle Bearbeitung ist nicht notwendig.</p>
+<p>Beispiel <code>/tinyc.cfg</code>:
+</p><div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>/weather.tcb,1
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>/display.tcb,1
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>/logger.tcb,0
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>,0
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>_info,0
+</span></code></pre></div><p></p>
+<p>Jede Zeile entspricht einem Slot (0–3): <code>Dateiname,Autoexec-Flag</code>. Die letzte Zeile <code>_info,&lt;0|1&gt;</code> steuert, ob Debug-Statuszeilen auf der Tasmota-Hauptseite angezeigt werden.</p>
+<h3 id="tasmota-befehle">Tasmota-Befehle<a class="headerlink" href="#tasmota-befehle" title="Permanent link">¶</a></h3>
+<p>Alle Befehle verwenden standardmäßig Slot 0, wenn keine Slot-Nummer angegeben wird (abwärtskompatibel).</p>
+<table>
+<thead>
+<tr>
+<th>Befehl</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TinyC</code></td>
+<td>Status aller Slots anzeigen (JSON). Je Slot ist <code>Size</code> das Programm in Bytes und <code>Ram</code> der RAM, den der Slot belegt (Slot-Struktur, RAM-Kopie des Programms, Stack, Globals, Konstanten, Heap; ein Programm, das aus dem Plugin-Flash läuft, braucht keine Kopie; Frame-Caches zählen nicht mit). <code>Ram</code> steht auch in der Telemetrie (<code>TinyC</code>, <code>TinyC&lt;n&gt;</code>) und in der Statuszeile der Hauptseite</td>
+</tr>
+<tr>
+<td><code>TinyCRun [slot] [/datei.tcb]</code></td>
+<td>Slot starten (optional Datei vorher laden)</td>
+</tr>
+<tr>
+<td><code>TinyCStop [slot]</code></td>
+<td>Slot stoppen</td>
+</tr>
+<tr>
+<td><code>TinyCReset [slot]</code></td>
+<td>Slot stoppen und zurücksetzen</td>
+</tr>
+<tr>
+<td><code>TinyCExec &lt;n&gt;</code></td>
+<td>Instruktionen pro Tick setzen (Standard 1000)</td>
+</tr>
+<tr>
+<td><code>TinyCInfo 0\|1</code></td>
+<td>VM-Debug-Zeilen auf Hauptseite ein-/ausblenden</td>
+</tr>
+<tr>
+<td><code>TinyCUdp [0\|1]</code></td>
+<td>UDP-Globals prüfen (<code>1</code>/<code>0</code> schaltet den Empfang auf den alten NetworkUDP-Weg bzw. den eigenen lwIP-Socket, zum Vergleichen): je angemeldetem Namen letzter Wert, empfangene Pakete (<code>rx</code>) und davon an eine VM verteilte (<code>inj</code>) im Log; Antwort mit Summen (<code>Rx</code>, <code>Unknown</code>, <code>SlotSkip</code>, <code>Raw</code>/<code>Pkts</code> vor/nach Doppelten, Gruppenbeitritt je Netzschnittstelle). Kommt ein Wert nicht an, zeigt <code>rx 0</code>, ob das Paket gar nicht empfangen wurde.</td>
+</tr>
+<tr>
+<td><code>TinyCStrict [0\|1]</code></td>
+<td><code>1</code> = ein String, der gekürzt werden müsste (<code>strcpy</code>/<code>strcat</code> in ein zu kleines Array, fester Puffer in einem Syscall), hält das Skript mit "String truncated" an; die Logzeile <code>TCC: HALT (TinyCStrict)</code> nennt Skript, Syscall, Längen und den Anfang des Strings. <code>0</code> (Standard) = der String wird gekürzt und dieselbe Zeile einmal je Skriptladung geloggt. Wird nicht gespeichert - ein Neustart schaltet ab; Bauvorgabe <code>-DTINYC_STRICT=1</code>. Für die Entwicklung gedacht.</td>
+</tr>
+<tr>
+<td><code>TinyCLogName [0\|1]</code></td>
+<td><code>1</code> = jede Zeile, die ein Skript mit <code>addLog()</code> / <code>addLogLvl()</code> schreibt, beginnt mit dem <code>// @name:</code> des Programms in eckigen Klammern, <code>TCC: [Name] Text</code>; so sieht man in der Konsole, welches Skript sie geschrieben hat (ein Skript ohne <code>@name</code> bleibt unverändert; trägt es selbst ein Präfix, stehen beide da). <code>0</code> (Standard) = unverändert. Wird in <code>/tinyc.cfg</code> gespeichert (<code>_logname,1</code>); Bau-Standard <code>-DTINYC_LOG_NAME=1</code>.</td>
+</tr>
+<tr>
+<td><code>TinyCTlsCert &lt;Zertifikatsdatei&gt; &lt;Schluesseldatei&gt;</code> / <code>0</code></td>
+<td>ESP32: ein TLS-<strong>Client-Zertifikat</strong> laden, das <code>tlsConnect()</code> zeigt, wenn der Server danach fragt (Smart-Meter-Gateways mit Anmeldung per Zertifikat). Zertifikatsdatei: das X.509-Zertifikat (DER) als Hex-Text; Schlüsseldatei: Zeile 1 <code>P-256</code> oder <code>P-384</code>, Zeile 2 der private EC-Skalar als Hex, optional Zeile 3 <code>RSA</code>, wenn eine RSA-CA es signiert hat. Beide Dateien dürfen <code>*.secret</code> sein (die Firmware liest sie selbst, die Antwort enthält nie Schlüsselmaterial). <code>0</code> = aus, ohne Argument = Zustand. <strong>Wirkt nur in einem Bau mit <code>USE_MQTT_CLIENT_CERT</code></strong> (rund +12 KB Code; die EEBUS-Bauten haben es, die Standard-TinyC-Images nicht). Ohne den Schalter lädt der Befehl nichts und antwortet <code>{"loaded":0,"error":"needs USE_MQTT_CLIENT_CERT"}</code>. Andreas, 08.11.2026</td>
+</tr>
+<tr>
+<td><code>TinyCTlsGueltig</code></td>
+<td>ESP32: das ERSTE Zertifikat, das die Gegenstelle beim LETZTEN TLS-Verbindungsaufbau ohne Prüfung geschickt hat (<code>tlsConnect()</code> / <code>setInsecure</code>), z. B. das selbstsignierte TLS-Zertifikat eines Smart-Meter-Gateways: <code>{"host","von","bis" (UTC),"zeit":"UTC","fuer" (Subject-CN, nur die letzten 4 Zeichen, der Rest</code>*<code>),"seriennr","seriennr_hex"}</code>. Bei einem Gateway ist <code>bis</code> das Datum, bis zu dem es getauscht werden muss (TRuDI zeigt es als "Zertifikat der TLS-Verbindung"). Vor der ersten Verbindung leer; die nächste Verbindung überschreibt es.</td>
+</tr>
+<tr>
+<td><code>TinyCIde [url]</code></td>
+<td>Browser-IDE aus dem Repo (oder einer URL) aktualisieren; ersetzt <code>/tinyc_ide.html.gz</code>, kein Dateimanager (benötigt <code>USE_UFILESYS</code>)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⚠️ <strong>Ein Firmware-Flash tauscht die IDE NICHT mit aus.</strong> Die Browser-IDE ist eine <em>Datei im Geräte-Dateisystem</em> (<code>/tinyc_ide.html.gz</code>) und nicht Teil des Firmware-Abbilds. Nach dem Flashen einer Version mit neuen Syscalls kennt die alte IDE diese nicht, und der Compiler meldet <code>Undefined function: &lt;name&gt;</code> — obwohl die Firmware es könnte. Nach jedem Firmware-Update, das neue Built-ins bringt, einmal <strong><code>TinyCIde</code></strong> in der Konsole aufrufen und die Browser-Seite hart neu laden.
+| <code>TinyC ?&lt;abfrage&gt;</code>            | Globale Variablen per Index abfragen (siehe unten)|
+| <code>TinyCChkpt</code>                  | Partitionstabelle anzeigen (nur ESP32). Es listet nur und packt (<code>p</code>); die Plugin-Partition <code>custom</code> legt der Treiber-Befehl <strong><code>chkpt a&lt;n&gt;</code></strong> an (z. B. <code>chkpt a2</code> = 128 KB), nicht <code>TinyCChkpt</code> |
+| <code>TinyCFlash [0\|1]</code>          | ESP32 mit Plugin-Partition (<code>custom</code>): wohin ein hochgeladenes <code>.tcb</code> geht. <code>0</code> (Vorgabe) = Dateisystem wie bisher. <code>1</code> = Plugin-Flash als Modultyp <code>xtcb</code>; der Lader führt es dann direkt aus dem Flash aus (keine RAM-Kopie, spart die Programmgröße im Heap; C3 etwa 5 % langsamer, S3 gleich). Gilt für <code>/tc_upload</code> (IDE, <code>tc_deploy</code>, curl) und die <code>/tc</code>-Seite; <code>/tc_upload?flash=0\|1</code> überstimmt es je Upload. Der Modulname ist der Dateiname ohne <code>.tcb</code>; der Kopf fasst 15 Zeichen, ein längerer Name wird zu den ersten 10 Zeichen + <code>~</code> + 4 Hexziffern des CRC32 des ganzen Namens (<code>tcb2plug.py</code> macht dasselbe). Der Lader sucht immer zuerst im Plugin-Flash und bevorzugt eine abweichende Datei im Dateisystem (Größe/CRC32). Gespeichert in <code>/tinyc.cfg</code> als <code>_toflash,1</code>. Die Partition entsteht jederzeit mit <code>chkpt a&lt;n&gt;</code> (n x 64 KB, höchstens 8) und verschwindet mit <code>chkpt r</code> (formatiert das Flash-Dateisystem) |
+| <code>TinyCToFlash [slot]</code> / <code>TinyCToFs [slot]</code> | Programm eines Slots zwischen Dateisystem und Plugin-Flash (<code>xtcb</code>) verschieben, direkt auf dem Gerät: <code>ToFlash</code> schreibt die Datei (oder die RAM-Kopie des Slots) als <code>xtcb</code> und löscht die Datei, <code>ToFs</code> schreibt die Datei zurück und entfernt das Modul. Der Slot wird vom neuen Ort geladen und wieder gestartet, wenn er gestartet war (auch ein Programm, dessen <code>main()</code> zurückgekehrt ist und das nur auf Callbacks, Webseiten und Befehle antwortet). Antwort <code>Done</code> oder der Grund (<code>no room in plugin flash</code>, <code>bad file name</code>, ...). Die Slot-Zeilen auf <code>/tc</code> haben dasselbe als Knopf. |
+| <code>TinyCHeap</code>                   | Fragmentierung des INTERNEN Heaps (ESP32): frei, größter Block, Zahl der Blöcke und Löcher und ein Größenhistogramm beider (<code>heap_caps_walk</code>), dazu PSRAM. Der freie Heap allein verbirgt Fragmentierung; ein kleiner <code>largest</code> mit vielen kleinen <code>holes</code> ist die Krankheit |
+| <code>TinyCPsram [grenze]</code>         | ESP32 mit PSRAM: ab welcher Bytezahl <code>malloc()</code> ins PSRAM geht. Jeder PSRAM-Bau startet mit <strong>512</strong> (<code>TC_PSRAM_DEFAULT</code>; die Framework-Vorgabe 4096 lässt alles Kleinere im internen DRAM landen und zerstückelt ihn). In <code>/tinyc.cfg</code> nur abgelegt, wenn es von der Bauvorgabe abweicht, beim Booten angewandt, bevor ein Slot lädt; <code>0</code> = Framework-Vorgabe 4096. DMA-Puffer und Task-Stapel bleiben ohnehin intern |</p>
+</blockquote>
+<p><strong>Beispiele:</strong>
+</p><div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>TinyCRun                    → Slot 0 starten
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>TinyCRun /weather.tcb       → Datei in Slot 0 laden und starten
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>TinyCRun 2 /logger.tcb      → Datei in Slot 2 laden und starten
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>TinyCStop 1                 → Slot 1 stoppen
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>TinyCReset 3                → Slot 3 zuruecksetzen
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>TinyCInfo 1                 → Debug-Info auf Hauptseite anzeigen
+</span></code></pre></div><p></p>
+<h3 id="web-konsole-tc">Web-Konsole (<code>/tc</code>)<a class="headerlink" href="#web-konsole-tc" title="Permanent link">¶</a></h3>
+<p>Die TinyC-Konsolenseite unter <code>/tc</code> zeigt eine kompakte Übersicht aller Slots:</p>
+<ul>
+<li><strong>Statusanzeige</strong>: grüner Punkt = aktiv (läuft oder Callback-bereit), orange = geladen aber nicht gestartet, grau = leer</li>
+<li><strong>Run / Stop Buttons</strong>: kontextabhängig — Run ausgegraut wenn aktiv, Stop ausgegraut wenn inaktiv</li>
+<li><strong>A-Button</strong>: schaltet Auto-Ausführung beim Booten um (grün = aktiviert). Wird sofort in <code>/tinyc.cfg</code> gespeichert</li>
+<li><strong>Programm laden</strong>: Dateiauswahl mit Slot-Dropdown um beliebige <code>.tcb</code>-Datei in beliebigen Slot zu laden</li>
+<li><strong>Repository</strong>: wenn <code>/tinyc_repo.cfg</code> auf dem Dateisystem existiert, wird ein entferntes Programm-Repository angezeigt (siehe unten)</li>
+<li><strong>Programm hochladen</strong>: Datei-Upload mit Slot-Dropdown um eine <code>.tcb</code>-Datei direkt hochzuladen. Das kleine Textfeld neben dem Slot ist der Ordner auf dem Gerät (z. B. <code>/module</code>); leer = Hauptordner</li>
+</ul>
+<h3 id="programm-repository">Programm-Repository<a class="headerlink" href="#programm-repository" title="Permanent link">¶</a></h3>
+<p>TinyC unterstützt das Herunterladen vorkompilierter <code>.tcb</code>-Programme aus einem entfernten Repository direkt auf dem Gerät.</p>
+<p><strong>Einrichtung:</strong>
+1. Erstelle eine Datei <code>/tinyc_repo.cfg</code> auf dem Geräte-Dateisystem mit der Basis-URL des Repositories (eine Zeile):
+   </p><div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>https://raw.githubusercontent.com/gemu2015/Sonoff-Tasmota/universal/tasmota/tinyc/bytecode
+</span></code></pre></div>
+2. Das Repository muss eine <code>index.txt</code>-Datei enthalten, die die verfügbaren <code>.tcb</code>-Dateien auflistet (ein Dateiname pro Zeile):
+   <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>blink.tcb
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>bme280.tcb
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>lcd_i2c.tcb
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>onewire.tcb
+</span></code></pre></div>
+3. Die <code>.tcb</code>-Dateien müssen unter <code>&lt;basis_url&gt;/&lt;dateiname&gt;</code> erreichbar sein<p></p>
+<p><strong>Verwendung:</strong>
+Wenn <code>/tinyc_repo.cfg</code> vorhanden ist, zeigt die TinyC-Konsolenseite ein zusätzliches <strong>Repository</strong>-Feld mit:
+- Einem Dropdown mit allen <code>.tcb</code>-Dateien aus der entfernten <code>index.txt</code>
+- Einem Slot-Wähler
+- Einem <strong>Download &amp; Load</strong>-Button, der die ausgewählte Datei auf das Geräte-Dateisystem herunterlädt und in den gewählten Slot lädt</p>
+<p>Das Standard-Repository unter <code>https://raw.githubusercontent.com/gemu2015/Sonoff-Tasmota/universal/tasmota/tinyc/bytecode</code> enthält Beispielprogramme für Sensoren, Displays, Charts und mehr. Lade die mitgelieferte <code>tinyc_repo.cfg</code> auf dein Gerät hoch um es zu aktivieren.</p>
+<h4 id="zwischen-mehreren-repositories-wählen">Zwischen mehreren Repositories wählen<a class="headerlink" href="#zwischen-mehreren-repositories-wählen" title="Permanent link">¶</a></h4>
+<p>Ein Image kann mehrere Quellen anbieten. Die Liste ist <strong>einkompiliert</strong>, ein
+frisch geflashtes Gerät hat sie also schon und es muss nichts hochgeladen
+werden. Seit 1.6.74 hat der Standard unser Repository <strong>und</strong> das von ottelo
+(<code>TINYC_REPO_LIST</code> in <code>xdrv_124_tinyc.ino</code>; seine Images tragen dieselben zwei
+Einträge, ein Wechsel zwischen den Images behält also die Auswahl). Ein Bau kann
+sie überschreiben:</p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1">// user_config_override.h — ein Eintrag je Zeile, "Klarname|Basis-URL"</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="cp">#define TINYC_REPO_LIST \</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="cp">  "TinyC Examples (gemu2015)|https:</span><span class="c1">//raw.githubusercontent.com/gemu2015/Sonoff-Tasmota/universal/tasmota/tinyc\n" \</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="s">"SmartMeter/PV/Emulator (ottelo)|https://raw.githubusercontent.com/ottelo9/tasmota-sml-script/main/tinyc"</span>
+</span></code></pre></div>
+<p>Mit <strong>einem</strong> Eintrag zeigt die Seite gar kein Quellen-Klappmenü. Bis 1.6.73 war das
+der Standard, und ein Gerät, das von Ottelos Image kam, verlor beim Update das
+Klappmenü (und seine Programme); eine Datei <code>/tinyc_repos.cfg</code> mit den zwei Zeilen
+oben bringt es ohne Flashen zurück.</p>
+<p>Liegt <code>/tinyc_repos.cfg</code> auf dem Dateisystem, <strong>ersetzt</strong> sie diese Liste --
+so lässt sich ein Gerät auch nach dem Flashen umstellen. Die <code>/tc</code>-Seite
+zeigt dann ein zweites Klappmenü über der Programmliste; die Wahl merkt sich
+der Browser.</p>
+<p><strong>⚠️ Je Eintrag eine BASIS-URL, keine Bytecode-URL.</strong> Alles, was ein
+Repository liefert, hängt unter derselben Basis und wird daraus abgeleitet:</p>
+<table>
+<thead>
+<tr>
+<th>abgeleiteter Pfad</th>
+<th>wofür</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;basis&gt;/bytecode</code></td>
+<td><code>.tcb</code> + <code>index.json</code> (Programmliste)</td>
+</tr>
+<tr>
+<td><code>&lt;basis&gt;/examples</code></td>
+<td><code>.tc</code> (Beispiele in der IDE)</td>
+</tr>
+<tr>
+<td><code>&lt;basis&gt;/tinyc_ide.html.gz</code></td>
+<td>IDE-Selbstupdate („Update IDE")</td>
+</tr>
+<tr>
+<td><code>&lt;basis&gt;</code></td>
+<td>die Seite <code>/tcrepo</code></td>
+</tr>
+</tbody>
+</table>
+<p>Das ist Absicht: Umschalten schaltet <strong>alles zusammen</strong> um, damit niemand die
+Beispiele des einen Forks gegen den Bytecode eines anderen laufen lässt.</p>
+<p><strong>⚠️ <code>/tinyc_repo.cfg</code> (Einzahl) ist eine ANDERE Datei</strong> und behält ihre alte
+Bedeutung -- eine einzelne Bytecode-URL, kein Auswahlmenü. Sie enthält
+<code>&lt;basis&gt;/bytecode</code>, die Liste enthält <code>&lt;basis&gt;</code>; genau deshalb sind es nicht
+dieselben Dateien. Ein Gerät mit der alten Datei verhält sich unverändert.</p>
+<p><strong>⚠️ Die Firmware auf dem Gerät wird NICHT mitgeschaltet.</strong> Eine <code>.tcb</code> für
+einen anderen Opcode-Satz stürzt nicht ab -- sie rechnet falsch. Die
+Versionsmarke, die das abfängt, gehört in die <code>index.json</code> des Repositories.</p>
+<h3 id="klarnamen-info-links-und-versionen--name---info---version">Klarnamen, Info-Links und Versionen (<code>// @name:</code> / <code>// @info:</code> / <code>// @version:</code>)<a class="headerlink" href="#klarnamen-info-links-und-versionen--name---info---version" title="Permanent link">¶</a></h3>
+<p>Beide Programmlisten auf der <code>/tc</code>-Seite zeigen nackte Dateinamen, solange ein
+Programm nichts anderes sagt. Zwei Kommentarzeilen am Anfang der <code>.tc</code> ändern
+das:</p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1">// @name: SML Chart + Marstek CT002</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="c1">// @info: https://ottelo9.github.io/tasmota-sml-script/ct002/</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="c1">// @version: 20261017_1430</span>
+</span></code></pre></div>
+<p>Der Compiler legt sie in den <code>.tcb</code>-Kopf, und die Seite zeigt dann
+<code>SML Chart + Marstek CT002</code> (nur der Name, dazu das Versionsdatum aus der <code>"version"</code> des Repositorys, wenn es eine gibt: <code>SML Chart · 14.10.26</code>; der Dateiname steht als Tooltip der Slot-Zeile) samt einem
+<strong>i</strong>-Knopf neben der Liste, der den Link öffnet. Der Knopf folgt der Auswahl und blendet ab,
+wenn das gewählte Programm keinen Link trägt.</p>
+<p><code>@version</code> ist optional: <code>YYYYMMDD_HHMM</code>, Datum <strong>und</strong> Uhrzeit, von Hand gesetzt, wenn sich das Programm
+ändert (nicht die Bauzeit, sonst würde jeder Neubau jedes Programm als geändert melden). Die Slot-Zeile
+zeigt sie hinter dem Namen als <code>17.10.26 14:30</code>. Führt der <code>index.json</code> des Repositorys dieselbe Datei mit
+einer <strong>neueren</strong> <code>"version"</code>, bekommt die Zeile einen <code>🔄</code>-Knopf, der nachfragt und dann
+„Download &amp; Load" in denselben Slot macht (die Einstellungen bleiben, die <code>.pvs</code> ist namensbasiert).
+„Neuer" ist ein reiner Textvergleich, ein Testbau, der neuer ist als das Repository, bekommt also nie ein
+Downgrade angeboten; steht eine der beiden Versionen nicht in dieser Form da (oder hat der Slot keine),
+heißt es „anders". Keine <code>"version"</code> im Repository: kein Knopf. <code>compile_examples.mjs</code> schreibt <code>"version"</code>
+in den <code>index.json</code> für Programme mit der Zeile.</p>
+<p>Alles daran ist optional. Ein Programm ohne diese Zeilen steht genau so in der
+Liste wie bisher, und <code>build.html</code> schreibt <code>index.json</code> <strong>neben</strong> <code>index.txt</code>
+-- die Repository-Box liest die JSON und fällt auf die Textdatei zurück.
+Alte Firmware gegen ein neues Repository und neue Firmware gegen ein altes
+Repository laufen damit beide weiter.</p>
+<p><code>index.json</code>:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span><span class="nt">"programs"</span><span class="p">:[{</span><span class="nt">"file"</span><span class="p">:</span><span class="s2">"blink.tcb"</span><span class="p">,</span><span class="nt">"name"</span><span class="p">:</span><span class="s2">"Blink"</span><span class="p">},</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">             </span><span class="p">{</span><span class="nt">"file"</span><span class="p">:</span><span class="s2">"sml_chart_ct002.tcb"</span><span class="p">,</span><span class="nt">"name"</span><span class="p">:</span><span class="s2">"SML Chart + Marstek CT002"</span><span class="p">,</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">              </span><span class="nt">"info"</span><span class="p">:</span><span class="s2">"https://ottelo9.github.io/tasmota-sml-script/ct002/"</span><span class="p">}]}</span>
+</span></code></pre></div>
+<p>Zwei optionale Merkmale für ein Repository mit EIGENER Reihenfolge (ottelo, 12.10.2026): <code>"ordered":true</code>
+auf oberster Ebene behält die Reihenfolge von <code>programs</code> bei, statt die Liste nach ihrem Etikett zu
+sortieren, und ein Eintrag <code>{"sep":1}</code> wird zu einer gesperrten Trennzeile. Ohne <code>"ordered"</code> wird wie
+bisher sortiert, Trennzeilen fallen dann weg.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span><span class="nt">"ordered"</span><span class="p">:</span><span class="kc">true</span><span class="p">,</span><span class="nt">"programs"</span><span class="p">:[{</span><span class="nt">"file"</span><span class="p">:</span><span class="s2">"sml_simple.tcb"</span><span class="p">,</span><span class="nt">"name"</span><span class="p">:</span><span class="s2">"SML Simple"</span><span class="p">},{</span><span class="nt">"sep"</span><span class="p">:</span><span class="mi">1</span><span class="p">},</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">                            </span><span class="p">{</span><span class="nt">"file"</span><span class="p">:</span><span class="s2">"sml_chart.tcb"</span><span class="p">,</span><span class="nt">"name"</span><span class="p">:</span><span class="s2">"SML Chart"</span><span class="p">}]}</span>
+</span></code></pre></div>
+<p>Anmerkungen:
+- ⚠️ Die zwei Zeilen gehören an den <strong>Anfang der Programmdatei, VOR die
+  <code>#include</code>s</strong>, und gelesen werden müssen sie aus der UNAUFGELOESTEN Quelle.
+  Bausteine in <code>examples/common/</code> tragen eigene Kopfkommentare; sind die
+  Includes erst eingesetzt, kann ein fremdes <code>// @name:</code> mitten in der Datei
+  stehen und gewinnen. Der Compiler nimmt den ERSTEN Treffer, und <code>build.html</code>
+  umgeht die Frage, indem es den Wert über <code>options.meta</code> aus der Datei
+  mitgibt, die es vor dem Auflösen gelesen hat. (Von Hans gemeldet,
+  2026-08-28, nachdem es sie gebissen hat.)
+- Der Name ist auf 48 Byte begrenzt, die URL auf 160, beide auf Zeichengrenze
+  gekürzt -- ein halb abgeschnittener Umlaut würde sonst die Anzeige
+  zerlegen.
+- Angeboten werden nur <code>http://</code>- und <code>https://</code>-Links. Ein <code>javascript:</code> in
+  einer <code>.tcb</code>, die jemand anderes übersetzt hat, liefe sonst in der Herkunft
+  des Geräts.
+- Diese Felder ändern den Bytecode <strong>nicht</strong>. Der V6-Kopf ist
+  selbstbeschreibend (<code>header_size</code> in B20-21), eine Firmware, die davon nichts
+  weiß, überliest sie -- kein ABI-Schritt, jedes Gerät im Feld lädt so eine
+  <code>.tcb</code>. Alles hinter dem Kopf ist bytegleich mit einem Bau ohne Annotation.</p>
+<h3 id="api-endpunkte">API-Endpunkte<a class="headerlink" href="#api-endpunkte" title="Permanent link">¶</a></h3>
+<p>Die JSON-API unter <code>/tc_api</code> unterstützt einen <code>slot</code>-Parameter:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>GET /tc_api?cmd=run&amp;slot=2     → Slot 2 starten
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>GET /tc_api?cmd=stop&amp;slot=1    → Slot 1 stoppen
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>GET /tc_api?cmd=status         → Status aller Slots
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>POST /tc_upload?slot=3&amp;api=1   → .tcb in Slot 3 hochladen (JSON-Antwort)
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>POST /tc_upload?slot=3&amp;api=1&amp;dir=/module   → dasselbe, abgelegt als /module/&lt;name&gt;.tcb (Ordner wird angelegt; .pvs folgt)
+</span></code></pre></div>
+<p><strong>Upload-Ordner (<code>dir</code>).</strong> <code>dir=/module</code> legt das Programm als <code>/module/&lt;name&gt;.tcb</code> ab und die Persist-Datei daneben; der Ordner wird bei Bedarf angelegt (mehrere Ebenen möglich). Ohne <code>dir</code> geht das Programm wie immer in den Hauptordner. Erlaubt ist nur ein einfacher absoluter Ordnername: Buchstaben, Ziffern, <code>_ - .</code> und <code>/</code>, höchstens 40 Zeichen, kein <code>..</code>, kein relativer Name, kein Leerzeichen, kein Teil, der mit <code>.</code> beginnt, kein leerer Teil, kein <code>/</code> am Ende. Alles andere antwortet mit HTTP 400 (<code>bad dir ...</code>), und der Slot behält sein Programm. Die Schutzliste und die Namensgrenze (64 Zeichen auf ESP32) gelten für den ganzen Pfad, <code>/module/</code> kostet davon 8. Die IDE hat dasselbe Feld neben der Slot-Auswahl, <code>tc_deploy.mjs</code> kennt <code>--dir /module</code>.</p>
+<h3 id="schnittstelle-für-andere-treiber">Schnittstelle für andere Treiber<a class="headerlink" href="#schnittstelle-für-andere-treiber" title="Permanent link">¶</a></h3>
+<p>Ein Tasmota-Treiber (z. B. der HEMS-Treiber), der TinyC-Slots lädt, startet und mit Werten versorgt, nimmt nur diese Funktionen. Signatur und Bedeutung bleiben gleich, auch wenn TinyC innen umgebaut wird; <code>TinyCLoadFile()</code>, <code>TinyCStartVM()</code>, <code>tc_slot_active()</code>, die Share-Tabelle und das Slot-Struct sind intern und können sich ändern. Alle geben bei falscher Slot-Nummer oder fehlendem Programm <code>false</code> zurück.</p>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Bedeutung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bool TinyCDrvLoad(uint8_t slot, const char *path)</code></td>
+<td>Programmdatei in den Slot laden (hält an, was dort lief, startet nicht)</td>
+</tr>
+<tr>
+<td><code>bool TinyCDrvStart(uint8_t slot)</code></td>
+<td>geladenen Slot starten (<code>main()</code> läuft auf der Task des Slots)</td>
+</tr>
+<tr>
+<td><code>bool TinyCDrvMainDone(uint8_t slot)</code></td>
+<td><code>main()</code> ist fertig (ein reiner Callback-Slot bleibt „halted, aber lebendig“)</td>
+</tr>
+<tr>
+<td><code>bool TinyCDrvActive(uint8_t slot)</code></td>
+<td>der Slot läuft, oder ist geladen und halted ohne Fehler (grüner Punkt auf <code>/tc</code>)</td>
+</tr>
+<tr>
+<td><code>void TinyCDrvSaveSettings(void)</code></td>
+<td><code>/tinyc.cfg</code> schreiben (Slot-Dateinamen, Autoexec-Flags)</td>
+</tr>
+<tr>
+<td><code>bool TinyCShareSetInt(const char *key, int32_t v)</code></td>
+<td>die Share-Tabelle, dieselben Schlüssel wie <code>shareSetInt()</code> in TinyC</td>
+</tr>
+<tr>
+<td><code>bool TinyCShareGetInt(const char *key, int32_t *v)</code></td>
+<td><code>false</code>: Schlüssel fehlt, kein Integer, oder die Tabelle war 50 ms belegt (dann bleibt <code>*v</code> unverändert)</td>
+</tr>
+<tr>
+<td><code>const char *TinyCDrvFile(uint8_t slot)</code></td>
+<td>Dateiname, für den der Slot eingestellt ist, <code>""</code> = keiner (auch bei falscher Slotnummer); Zeiger in die Einstellungen, bei längerem Gebrauch kopieren</td>
+</tr>
+<tr>
+<td><code>bool TinyCDrvAutoexec(uint8_t slot)</code></td>
+<td>das Autoexec-Flag des Slots</td>
+</tr>
+<tr>
+<td><code>void TinyCDrvSetAutoexec(uint8_t slot, bool on)</code></td>
+<td>setzt das Flag in den Einstellungen <strong>und</strong> im geladenen Slot; mit <code>TinyCDrvSaveSettings()</code> speichern</td>
+</tr>
+<tr>
+<td><code>const char *TinyCDrvError(uint8_t slot)</code></td>
+<td>Text des VM-Fehlers des Slots (z. B. <code>Bounds error</code>), <code>nullptr</code> = kein Fehler; gilt bis zum nächsten Aufruf</td>
+</tr>
+<tr>
+<td><code>int TinyCShareCount(void)</code></td>
+<td>Größe der Share-Tabelle (<code>TC_SHARE_MAX</code>)</td>
+</tr>
+<tr>
+<td><code>bool TinyCShareEntry(int i, char *key, size_t klen, uint8_t *type, int32_t *iv, float *fv, char *str, size_t slen)</code></td>
+<td>geht die Tabelle durch: <code>true</code> = Eintrag <code>i</code> ist belegt (<code>type</code> 1 = Ganzzahl, 2 = Float, 3 = String), <code>false</code> = leer oder die Tabelle war 20 ms belegt; jeder Ausgabezeiger darf <code>nullptr</code> sein</td>
+</tr>
+</tbody>
+</table>
+<p>Die Share-Funktionen gibt es nur, wenn die Share-Tabelle eingebaut ist (<code>TC_USE_SHARE</code>, auf ESP32 der Normalfall). <code>TinyCShareSetInt()</code> / <code>TinyCShareGetInt()</code> können nur Ganzzahlen; <code>TinyCShareEntry()</code> zeigt jeden Eintrag jedes Typs, nur lesend (<code>TinyCShareCount()</code> Einträge, leere liefern <code>false</code>).</p>
+<h3 id="variablen-abfrage--_q-makro-google-charts">Variablen-Abfrage — <code>_Q()</code> Makro (Google Charts)<a class="headerlink" href="#variablen-abfrage--_q-makro-google-charts" title="Permanent link">¶</a></h3>
+<p>Globale TinyC-Variablen können per HTTP als JSON abgefragt werden, um Live-Dashboards mit Google Charts oder anderen JavaScript-Charting-Bibliotheken zu erstellen.</p>
+<p>Das <code>_Q()</code> Makro wird zur <strong>Kompilierzeit</strong> in String-Literalen expandiert. Der Compiler ersetzt Variablennamen durch ihre Indizes und Typen — das Binary enthält keine Variablennamen, nur kompakte Index-basierte Abfragen.</p>
+<p><strong>Syntax:</strong> <code>_Q(var1, var2, ...)</code></p>
+<p>Der Compiler ersetzt <code>_Q(...)</code> durch einen index-kodierten Abfrage-String:
+- <code>&lt;index&gt;i</code> — int-Skalar
+- <code>&lt;index&gt;f</code> — float-Skalar
+- <code>&lt;index&gt;s&lt;n&gt;</code> — char[n] String
+- <code>&lt;index&gt;I&lt;n&gt;</code> — int-Array mit n Elementen
+- <code>&lt;index&gt;F&lt;n&gt;</code> — float-Array mit n Elementen</p>
+<p><strong>Beispiel:</strong> Bei den Globalen <code>float temperature; int counter;</code> wird der String:
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="s">"TinyC+%3F_Q(temperature,counter)"</span>
+</span></code></pre></div>
+zur Kompilierzeit expandiert zu:
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>"TinyC+%3F0f;1i"
+</span></code></pre></div><p></p>
+<p><strong>Antwortformat:</strong> JSON-Array in der Reihenfolge der Abfrage:
+</p><div class="language-json highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="p">{</span><span class="nt">"TinyC"</span><span class="p">:[</span><span class="mf">23.5</span><span class="p">,</span><span class="mi">42</span><span class="p">]}</span>
+</span></code></pre></div><p></p>
+<p><strong>Verwendung im WebPage-Callback:</strong>
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kt">float</span><span class="w"> </span><span class="n">temperature</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">23.5</span><span class="p">;</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="kt">int</span><span class="w"> </span><span class="n">counter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="kt">void</span><span class="w"> </span><span class="nf">WebPage</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">    </span><span class="n">webSend</span><span class="p">(</span><span class="s">"&lt;script&gt;fetch('/cm?cmnd=TinyC+%3F_Q(temperature,counter)')"</span><span class="p">);</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">    </span><span class="n">webSend</span><span class="p">(</span><span class="s">".then(r=&gt;r.json()).then(d=&gt;{var v=d.TinyC;"</span><span class="p">);</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="w">    </span><span class="n">webSend</span><span class="p">(</span><span class="s">"// v[0]=temperature, v[1]=counter"</span><span class="p">);</span>
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="w">    </span><span class="n">webSend</span><span class="p">(</span><span class="s">"});&lt;/script&gt;"</span><span class="p">);</span>
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="p">}</span>
+</span></code></pre></div><p></p>
+<p>Für einen bestimmten Slot wird die Slot-Nummer vorangestellt:
+</p><div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>TinyC ?2 0f;1i      → Abfrage aus Slot 2
+</span></code></pre></div><p></p>
+<h3 id="boot-ablauf">Boot-Ablauf<a class="headerlink" href="#boot-ablauf" title="Permanent link">¶</a></h3>
+<p>Beim Booten liest TinyC <code>/tinyc.cfg</code> und:
+1. Lädt jede konfigurierte <code>.tcb</code>-Datei in ihren Slot
+2. Startet automatisch Slots mit gesetztem Autoexec-Flag (<code>1</code>)</p>
+<p>Wenn keine <code>/tinyc.cfg</code> existiert (erster Start), werden keine Programme geladen.</p>
+<h3 id="ressourcenverbrauch">Ressourcenverbrauch<a class="headerlink" href="#ressourcenverbrauch" title="Permanent link">¶</a></h3>
+<p>Jeder VM-Slot verbraucht ca. <strong>3,2 KB RAM</strong> (nur Struct, ohne Programm-Bytecode). Slots werden dynamisch allokiert — nur aktive Slots verbrauchen Speicher. Das Slot-Pointer-Array selbst benötigt nur 24 Bytes. Nicht-autoexec Slots verwenden Lazy Loading: nur der Dateiname (~33 Bytes) wird gespeichert bis zum ersten Start.</p>
+<table>
+<thead>
+<tr>
+<th>Ressource</th>
+<th>Kosten</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pointer-Array</td>
+<td>24 Bytes (6 Zeiger)</td>
+</tr>
+<tr>
+<td>Pro-Slot Struct</td>
+<td>~3,2 KB</td>
+</tr>
+<tr>
+<td>Programm-Bytecode</td>
+<td>variabel (malloc)</td>
+</tr>
+<tr>
+<td>Heap (alle Arrays)</td>
+<td>max 64 KB <strong>je Slot</strong>, bei Bedarf allokiert</td>
+</tr>
+<tr>
+<td>Autoexec-Staffelung</td>
+<td>100 ms Verzögerung zwischen Starts</td>
+</tr>
+</tbody>
+</table>
+<p>⚠️ Die Heap-Obergrenze gilt <strong>je Slot</strong>: sechs geladene Slots könnten also
+im Prinzip 6 × 64 KB verlangen — ein Mehrfaches des internen RAMs jedes ESP32
+ohne PSRAM. Die Obergrenze ist nicht das Budget; was ein Slot tatsächlich
+belegt, ist die Summe seiner Arrays, und das Gerät ist lange vor der
+Obergrenze am Ende.</p>
+<h3 id="callbacks-mit-mehreren-slots">Callbacks mit mehreren Slots<a class="headerlink" href="#callbacks-mit-mehreren-slots" title="Permanent link">¶</a></h3>
+<p>Jeder Slot erhält seine eigenen Callbacks unabhängig:</p>
+<ul>
+<li><code>EverySecond()</code>, <code>Every100ms()</code>, <code>Every50ms()</code> — werden an alle aktiven Slots verteilt</li>
+<li><code>WebCall()</code> — jeder Slot kann eigene Sensorzeilen zur Hauptseite hinzufügen</li>
+<li><code>JsonCall()</code> — jeder Slot fügt eigene Telemetriedaten hinzu</li>
+<li><code>TaskLoop()</code> — läuft im eigenen FreeRTOS-Task des Slots (ESP32)</li>
+<li><code>CleanUp()</code> — wird auf allen Slots vor Geräte-Neustart aufgerufen</li>
+</ul>
+<p>Geteilte Ressourcen (UDP, SPI, Datei-Handles) sind global — nur ein Slot sollte diese gleichzeitig nutzen.</p>
+<h3 id="beispiel-zwei-programme-nebeneinander">Beispiel: Zwei Programme nebeneinander<a class="headerlink" href="#beispiel-zwei-programme-nebeneinander" title="Permanent link">¶</a></h3>
+<p>Slot 0 — Temperaturüberwachung:
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kt">int</span><span class="w"> </span><span class="n">temp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="kt">void</span><span class="w"> </span><span class="nf">EverySecond</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">temp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tasm_analog0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="kt">void</span><span class="w"> </span><span class="nf">WebCall</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">64</span><span class="p">];</span>
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="w">    </span><span class="n">sprintf</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"{s}Temperatur{m}%d{e}"</span><span class="p">,</span><span class="w"> </span><span class="n">temp</span><span class="p">);</span>
+</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="w">    </span><span class="n">webSend</span><span class="p">(</span><span class="n">buf</span><span class="p">);</span>
+</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="p">}</span>
+</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span></code></pre></div><p></p>
+<p>Slot 1 — Betriebszeitzähler:
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="kt">int</span><span class="w"> </span><span class="n">uptime</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="kt">void</span><span class="w"> </span><span class="nf">EverySecond</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">uptime</span><span class="o">++</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="kt">void</span><span class="w"> </span><span class="nf">WebCall</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">64</span><span class="p">];</span>
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="w">    </span><span class="n">sprintf</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"{s}Betriebszeit{m}%d s{e}"</span><span class="p">,</span><span class="w"> </span><span class="n">uptime</span><span class="p">);</span>
+</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="w">    </span><span class="n">webSend</span><span class="p">(</span><span class="n">buf</span><span class="p">);</span>
+</span><span id="__span-15-7"><a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="p">}</span>
+</span><span id="__span-15-8"><a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span></code></pre></div><p></p>
+<p>Beide zeigen ihre Sensorzeilen gleichzeitig auf der Tasmota-Hauptseite an.</p>
+<h2 id="vm-grenzen">VM-Grenzen<a class="headerlink" href="#vm-grenzen" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Ressource</th>
+<th>ESP8266</th>
+<th>ESP32</th>
+<th>Browser</th>
+<th>Anmerkungen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stack-Tiefe</td>
+<td>64</td>
+<td>256</td>
+<td>256</td>
+<td>Operandenstack-Einträge (<code>TC_STACK_SIZE</code>)</td>
+</tr>
+<tr>
+<td>Aufrufrahmen</td>
+<td>8</td>
+<td>32</td>
+<td>32</td>
+<td>Maximale Rekursions-/Aufruftiefe (<code>TC_MAX_FRAMES</code>)</td>
+</tr>
+<tr>
+<td>Lokale pro Rahmen</td>
+<td>256</td>
+<td>256</td>
+<td>256</td>
+<td>Skalare + kleine Arrays ≤16 inline (<code>TC_MAX_LOCALS</code>)</td>
+</tr>
+<tr>
+<td>Globale Variablen</td>
+<td>64</td>
+<td>512</td>
+<td>8192</td>
+<td>Skalare + kleine Arrays ≤16 inline (<code>TC_MAX_GLOBALS</code>; harte Obergrenze, nicht anhebbar)</td>
+</tr>
+<tr>
+<td>Codegröße</td>
+<td>4 KB</td>
+<td>128 KB</td>
+<td>unbegrenzt</td>
+<td><code>TC_MAX_PROGRAM</code>; ESP32 fällt bei DRAM-Mangel auf PSRAM zurück. Der Simulator prüft nichts — ein Programm, das dort läuft, kann das Gerät trotzdem ablehnen</td>
+</tr>
+<tr>
+<td>Heap-Speicher</td>
+<td>8 KB</td>
+<td>64 KB</td>
+<td>64 KB</td>
+<td>Für Arrays &gt;16 Elemente (autom. Allokation); Obergrenze, keine Reservierung — wächst nach Bedarf. Der ESP32-Wert ist <code>TC_MAX_HEAP</code> und in <code>user_config_override.h</code> anhebbar</td>
+</tr>
+<tr>
+<td>Heap-Handles</td>
+<td>8</td>
+<td>128</td>
+<td>32</td>
+<td>Max. gleichzeitige Heap-Allokationen (<code>TC_MAX_HEAP_HANDLES</code>)</td>
+</tr>
+<tr>
+<td>Konstantenpool</td>
+<td>64</td>
+<td>1024</td>
+<td>unbegrenzt</td>
+<td>Zeichenketten- &amp; Float-Konstanten (DRAM, ESP32 fällt auf PSRAM zurück). <code>TC_MAX_CONSTANTS</code>, in <code>user_config_override.h</code> anhebbar; der Lader meldet <code>constant pool truncated</code>, wenn ein Programm mehr mitbringt. Der Index im <code>.tcb</code> ist 16 Bit, das Format endet also bei 65536</td>
+</tr>
+<tr>
+<td>Instruktionen je Callback</td>
+<td>20.000</td>
+<td>200.000</td>
+<td>200.000</td>
+<td><code>TC_CALLBACK_MAX_INSTR</code> — Wachhund für EINEN Callback-Aufruf; wird er überschritten, meldet das Log <code>Instruction limit in '&lt;name&gt;'</code> und der Aufruf bricht ab. <code>main()</code> ist so <strong>nicht</strong> begrenzt (siehe nächste Zeile); der Simulator stoppt <code>main()</code> zusätzlich bei 50 Mio.</td>
+</tr>
+<tr>
+<td>Instruktionen je Tick</td>
+<td>500</td>
+<td>1.000</td>
+<td>n/a</td>
+<td><code>TC_INSTR_PER_TICK</code> — wie weit ein dauerhaft laufendes <code>main()</code> je 50-ms-Tick kommt, danach wird fortgesetzt. Zur Laufzeit mit <code>TinyCExec &lt;n&gt;</code> einstellbar</td>
+</tr>
+<tr>
+<td>GPIO-Pins</td>
+<td>18</td>
+<td>21–55</td>
+<td>keine Prüfung</td>
+<td><code>MAX_GPIO_PIN</code> aus Tasmotas eigenem Template — <strong>je Chip</strong>: klassischer ESP32 40, C2 21, C3 22, C5 29, C6 31, S2 47, S3 49, P4 55. Ein Pin außerhalb des Bereichs wird stillschweigend ignoriert, nicht gemeldet</td>
+</tr>
+<tr>
+<td>Datei-Handles</td>
+<td>4</td>
+<td>4</td>
+<td>8</td>
+<td>Gleichzeitig geöffnete Dateien (<code>TC_MAX_FILE_HANDLES</code>)</td>
+</tr>
+<tr>
+<td>VM-Slots</td>
+<td>1</td>
+<td>6</td>
+<td>1</td>
+<td>Gleichzeitige Programme (<code>TC_MAX_VMS</code>)</td>
+</tr>
+<tr>
+<td>Dateiname eines Programms</td>
+<td>32</td>
+<td>64</td>
+<td>n/a</td>
+<td>Längster Pfad eines Programms im Slot (<code>TC_FILENAME_MAX</code>, die NUL mitgezählt): <strong>31 / 63 Zeichen einschließlich führendem <code>/</code> und <code>.tcb</code></strong>, also ein Name von 26 / 58 Zeichen. Bis 1.6.73 waren es auch auf dem ESP32 32, ein längerer Name wurde gekürzt, verlor seine Endung, und die Persist-Datei überschrieb das Programm. Ein längerer Name wird jetzt beim Hochladen mit 400 abgelehnt</td>
+</tr>
+<tr>
+<td>Cross-VM-Share</td>
+<td>n/a</td>
+<td>32 Keys</td>
+<td>n/a</td>
+<td>Treiber-globale Share-Tabelle (<code>TC_SHARE_MAX</code>). Nur ESP32 — Tabelle und Syscalls werden bei <code>TC_MAX_VMS</code> = 1 komplett wegkompiliert</td>
+</tr>
+</tbody>
+</table>
+<p><strong>ESP32 PSRAM-Fallback (seit v1.3.19):</strong> <code>TC_MAX_PROGRAM</code> von 64 KB auf 128 KB angehoben. Bytecode-Puffer (<code>s-&gt;program</code>) und Konstantendaten-Pool (<code>vm-&gt;const_data</code>) werden zuerst aus dem internen DRAM allokiert; bei OOM fällt die Allokation automatisch auf <code>heap_caps_malloc(MALLOC_CAP_SPIRAM)</code> zurück. Kleine/normale Skripte bleiben im schnellen statischen RAM; nur sehr große Programme (100+ KB) landen im PSRAM. Ein <code>AddLog</code>-INFO-Eintrag wird ausgegeben, wenn der PSRAM-Pfad genutzt wird.</p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden="">
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"></path></svg>
+  Zurück zum Seitenanfang
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Fußzeile">
+        
+          
+          <a href="../functions/" class="md-footer__link md-footer__link--prev" aria-label="Zurück: Funktionsindex A–Z">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Zurück
+              </span>
+              <div class="md-ellipsis">
+                Funktionsindex A–Z
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../ide/" class="md-footer__link md-footer__link--next" aria-label="Weiter: Arbeiten mit der IDE">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Weiter
+              </span>
+              <div class="md-ellipsis">
+                Arbeiten mit der IDE
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"></path></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright © 2026 Gerhard Mutz
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/gemu2015/Sonoff-Tasmota" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "content.code.copy", "content.tabs.link", "search.suggest", "search.highlight"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "In Zwischenablage kopiert", "clipboard.copy": "In Zwischenablage kopieren", "search.result.more.one": "1 weiteres Suchergebnis auf dieser Seite", "search.result.more.other": "# weitere Suchergebnisse auf dieser Seite", "search.result.none": "Keine Suchergebnisse", "search.result.one": "1 Suchergebnis", "search.result.other": "# Suchergebnisse", "search.result.placeholder": "Suchbegriff eingeben", "search.result.term.missing": "Es fehlt", "select.version": "Version ausw\u00e4hlen"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  
+<script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(()=>{ lightbox.reload(); });
+</script></body></html>

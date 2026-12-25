@@ -1,0 +1,61 @@
+/* TinyC docs — look and feel on top of mkdocs-material */
+
+/* Colours: dark blue-green with an orange accent, readable in light and dark mode */
+:root {
+  --md-primary-fg-color: #14403d;
+  --md-primary-fg-color--light: #1d5a55;
+  --md-primary-fg-color--dark: #0d2c2a;
+  --md-primary-bg-color: #ffffff;
+  --md-primary-bg-color--light: #ffffffb3;
+}
+[data-md-color-scheme="default"] {
+  --md-accent-fg-color: #c2560c;
+  --md-typeset-a-color: #0f6b63;
+}
+[data-md-color-scheme="slate"] {
+  --md-hue: 185;
+  --md-accent-fg-color: #ff9a4d;
+  --md-typeset-a-color: #5fd0c3;
+}
+
+.md-typeset h1 { font-weight: 700; letter-spacing: -0.02em; color: var(--md-default-fg-color); }
+.md-typeset h2 { font-weight: 650; letter-spacing: -0.01em; margin-top: 2.2em; }
+.md-typeset h3 { font-weight: 600; }
+
+/* Landing page */
+.tc-hero { max-width: 40rem; margin: 1.2rem auto 1.6rem; text-align: center; }
+.md-typeset .tc-hero h1 { font-size: 2.1rem; line-height: 1.15; margin-bottom: 0.8rem; }
+.md-typeset .tc-lead { font-size: 0.95rem; line-height: 1.55; color: var(--md-default-fg-color--light); }
+.md-typeset .tc-hero .md-button { margin: 0.3rem 0.2rem; }
+.md-typeset .tc-shot { display: block; max-width: 48rem; width: 100%; margin: 0 auto 1rem; border-radius: 0.5rem; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25); }
+
+.md-typeset .tc-hero .headerlink { display: none; }
+
+/* Cards */
+.md-typeset .grid.cards > ul > li { border-radius: 0.4rem; }
+.md-typeset .grid.cards > ul > li:hover { border-color: var(--md-accent-fg-color); box-shadow: 0 3px 12px rgba(0, 0, 0, 0.1); }
+.md-typeset .grid.cards hr { margin: 0.7em 0; }
+
+/* Pictures */
+.md-typeset img[loading="lazy"] { border-radius: 0.3rem; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.2); margin: 0.4rem 0 1rem; }
+
+/* Tall screenshot beside its explanation */
+.md-typeset .tc-side { display: grid; grid-template-columns: 13rem 1fr; gap: 1.2rem; align-items: start; }
+.md-typeset .tc-side > p { margin: 0; }
+.md-typeset .tc-side img { border-radius: 0.4rem; }
+@media screen and (max-width: 48em) { .md-typeset .tc-side { grid-template-columns: 1fr; } .md-typeset .tc-side img { max-width: 16rem; } }
+
+/* Tables and code */
+.md-typeset table:not([class]) { font-size: 0.68rem; }
+.md-typeset table:not([class]) th { background: var(--md-code-bg-color); font-weight: 650; }
+.md-typeset pre > code { font-size: 0.72rem; line-height: 1.45; }
+.md-typeset table:not([class]) td:first-child { min-width: 10rem; }
+.md-typeset table:not([class]) td code { word-break: normal; overflow-wrap: break-word; }
+
+/* Function index A-Z: running list with room to tap */
+.md-typeset .fn-index a { display: inline-block; margin: 0 0.5rem 0.3rem 0; }
+@media screen and (max-width: 48em) { .md-typeset table:not([class]) td:first-child { min-width: 7rem; } }
+
+/* Dark mode: the outlined button needs a light colour on the dark page */
+[data-md-color-scheme="slate"] .md-typeset .md-button:not(.md-button--primary) { color: var(--md-typeset-a-color); border-color: currentcolor; }
+[data-md-color-scheme="slate"] .md-typeset .md-button:not(.md-button--primary):hover { color: var(--md-accent-bg-color); }

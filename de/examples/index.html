@@ -1,0 +1,3307 @@
+<!DOCTYPE html><html lang="de" class="no-js"><head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="C scripting for Tasmota — browser-compiled bytecode running on ESP32 and ESP8266">
+      
+      
+      
+        <link rel="canonical" href="https://gemu2015.github.io/Sonoff-Tasmota/de/examples/">
+      
+      
+        <link rel="prev" href="../custom-builds/">
+      
+      
+        <link rel="next" href="../gallery/">
+      
+      
+        
+          <link rel="alternate" href="../../examples/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="de">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Übersicht - TinyC for Tasmota</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <link href="../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: white; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#beispiele" class="md-skip">
+          Zum Inhalt
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Kopfzeile">
+    <a href="../" title="TinyC for Tasmota" class="md-header__button md-logo" aria-label="TinyC for Tasmota" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"></path></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            TinyC for Tasmota
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Übersicht
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to dark mode" type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sprache wechseln">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"></path></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../examples/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Suche" placeholder="Suche" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required="">
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Suche">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Zurücksetzen" aria-label="Zurücksetzen" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix="">
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Suche wird initialisiert
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/gemu2015/Sonoff-Tasmota" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    gemu2015/Sonoff-Tasmota
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Hauptnavigation" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Startseite
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Erste Schritte
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../guides/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Anleitungen
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Referenz
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Beispiele
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../gallery/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Galerie
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../releases/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Downloads
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../" title="TinyC for Tasmota" class="md-nav__button md-logo" aria-label="TinyC for Tasmota" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"></path></svg>
+
+    </a>
+    TinyC for Tasmota
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/gemu2015/Sonoff-Tasmota" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    gemu2015/Sonoff-Tasmota
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Startseite
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Erste Schritte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../guides/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anleitungen
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Anleitungen
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/matter-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matter-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/picotts-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sprachausgabe
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/usb-host/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    USB-Host
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/obd2-logger/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OBD2-Logger
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/wave-rover/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WAVE ROVER
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referenz
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Referenz
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2">
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Die Sprache
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Die Sprache
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/language/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sprachgrundlagen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arrays, Structs und Zeiger
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/strings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zeichenketten und Präprozessor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/callbacks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Callbacks und Systemvariablen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3">
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Eingebaute Funktionen
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Eingebaute Funktionen
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/general/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Text, Mathematik und Tasmota
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/hardware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pins, Busse und Zähler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/files-time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dateien, Zeit und Datenaustausch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Netzwerk und Nachrichten
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/web/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Webseiten und Diagramme
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Display und Touch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/camera-audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kamera und Audio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/bluetooth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bluetooth
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/smarthome/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matter und HomeKit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Funktionsindex A–Z
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4">
+        
+          
+          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ausführen und Werkzeuge
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Ausführen und Werkzeuge
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Slots und Grenzen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/ide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arbeiten mit der IDE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/snippets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kurzbeispiele und Unterschiede zu C
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../custom-builds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Eigene Builds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked="">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="./" class="md-nav__link md-nav__link--active">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Beispiele
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Beispiele
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../gallery/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Galerie
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Galerie
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gallery/solar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solar-Manager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gallery/energy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Energiemanagement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gallery/tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dateimanager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../releases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Downloads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Inhaltsverzeichnis">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Inhaltsverzeichnis
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ein Beispiel starten
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#getting-started-and-language-features" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Einstieg und Sprachfunktionen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#web-pages-and-buttons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Webseiten und Knöpfe
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sensors-and-measuring" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sensoren und Messen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#displays-charts-and-touch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Displays, Diagramme und Touch
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#camera" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kamera
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#audio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Audio
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bluetooth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bluetooth
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#matter-and-homekit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Matter und HomeKit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#smart-meters-solar-and-energy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stromzähler, Solar und Energie
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#radio-buses-and-adapters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Funk, Busse und Adapter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#network-mail-and-storage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Netzwerk, Mail und Speicher
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#other" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sonstiges
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#self-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Selbsttests
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="beispiele">Beispiele<a class="headerlink" href="#beispiele" title="Permanent link">¶</a></h1>
+<p>256 vollständige Programme, nach Themen sortiert. Jede Seite zeigt den ganzen Quelltext. Die Beschreibungen stehen so in den Programmen, meist auf Englisch.</p>
+<h2 id="run">Ein Beispiel starten<a class="headerlink" href="#run" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>In der IDE:</strong> das Programm unter <strong>Repo Examples…</strong> auswählen, die IP-Adresse des Geräts eintragen und <strong>Auf Gerät</strong> drücken.</li>
+<li><strong>Ohne IDE:</strong> <code>http://&lt;geraete-ip&gt;/tc</code> öffnen, das Programm unter <strong>Repository</strong> und einen Slot auswählen, dann <strong>Download &amp; Load</strong> drücken. Mit ▶ starten.</li>
+</ul>
+<div class="admonition warning">
+<p>Viele Programme haben oben Pin-Nummern oder Adressen. Prüfen Sie diese, bevor Sie das Programm auf Ihrem Board starten.</p>
+</div>
+<h2 id="getting-started-and-language-features">Einstieg und Sprachfunktionen<a class="headerlink" href="#getting-started-and-language-features" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Programm</th>
+<th>Zweck</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="blib_crc_demo/">CRC BinPlugin Demo</a><br><code>blib_crc_demo.tc</code></td>
+<td>Exercise xblib_01_crc via bcall().</td>
+</tr>
+<tr>
+<td><a href="blink/">Blink</a><br><code>blink.tc</code></td>
+<td>Blink LED on pin 8 (classic Arduino blink)</td>
+</tr>
+<tr>
+<td><a href="byte_chart/">byte[] Chart</a><br><code>byte_chart.tc</code></td>
+<td>A 24 h temperature/humidity chart whose ring buffers are packed byte[] instead of float[].</td>
+</tr>
+<tr>
+<td><a href="c_extensions_demo/">C Extensions</a><br><code>c_extensions_demo.tc</code></td>
+<td>Demonstrates all C compatibility extensions added to TinyC (2026-03)</td>
+</tr>
+<tr>
+<td><a href="callbacks/">Callbacks</a><br><code>callbacks.tc</code></td>
+<td>Callback functions — Tasmota integration EverySecond, JsonCall, WebCall are called automatically by Tasmota</td>
+</tr>
+<tr>
+<td><a href="editor/">Hello World</a><br><code>editor.tc</code></td>
+<td>TinyC - Hello World Compile (Ctrl+Enter) then Run (Ctrl+Shift+Enter)</td>
+</tr>
+<tr>
+<td><a href="fast_mux/">Fast GPIO Mux</a><br><code>fast_mux.tc</code></td>
+<td>HW-timer GPIO multiplexer (ported from Scripter's ESP32_FAST_MUX).</td>
+</tr>
+<tr>
+<td><a href="fibonacci/">Fibonacci</a><br><code>fibonacci.tc</code></td>
+<td>Fibonacci sequence calculator</td>
+</tr>
+<tr>
+<td><a href="file_io/">File I/O</a><br><code>file_io.tc</code></td>
+<td>File I/O demo — write and read back On ESP32: uses LittleFS, in browser: simulated virtual filesystem</td>
+</tr>
+<tr>
+<td><a href="gpio_sweep/">GPIO Sweep</a><br><code>gpio_sweep.tc</code></td>
+<td>GPIO sweep — togglt jeden freien ESP32-C3 GPIO der Reihe nach, 4 Sekunden pro Pin (zwei Toggles), und loggt vorher welcher Pin gerade aktiv ist. Tastkopf ans Mess-Objekt …</td>
+</tr>
+<tr>
+<td><a href="persist_array_file/">Array Persistence (File)</a><br><code>persist_array_file.tc</code></td>
+<td>Script-managed persistence for arrays that must NOT be lost.</td>
+</tr>
+<tr>
+<td><a href="share_reader/">Share Reader (Slot 1)</a><br><code>share_reader.tc</code></td>
+<td>Slot 1: reads cross-VM share keys written by slot 0 (share_writer.tc).</td>
+</tr>
+<tr>
+<td><a href="share_writer/">Share Writer (Slot 0)</a><br><code>share_writer.tc</code></td>
+<td>Slot 0: writes counter / kwh / name to the cross-VM share table every second.</td>
+</tr>
+<tr>
+<td><a href="sizeof_demo/">sizeof()</a><br><code>sizeof_demo.tc</code></td>
+<td>Compile-time sizeof for struct types</td>
+</tr>
+<tr>
+<td><a href="sort/">Bubble Sort</a><br><code>sort.tc</code></td>
+<td>Bubble sort an array of integers</td>
+</tr>
+<tr>
+<td><a href="spawn_tasks/">Spawn Tasks</a><br><code>spawn_tasks.tc</code></td>
+<td>Dynamic FreeRTOS task spawn demo (ESP32 only)</td>
+</tr>
+<tr>
+<td><a href="strings/">Strings</a><br><code>strings.tc</code></td>
+<td>String operations with char arrays</td>
+</tr>
+<tr>
+<td><a href="structs_demo/">Structs</a><br><code>structs_demo.tc</code></td>
+<td>Practical struct patterns (TinyC 1.4.0+)</td>
+</tr>
+<tr>
+<td><a href="udp/">UDP Globals</a><br><code>udp.tc</code></td>
+<td>UDP multicast — share float variables between devices Compatible with Tasmota Scripter protocol (239.255.255.250:1999)</td>
+</tr>
+<tr>
+<td><a href="watch_demo/">Watch Variables</a><br><code>watch_demo.tc</code></td>
+<td>Watch Variables Demo Demonstrates change detection for IOT monitoring watch keyword tracks variable changes automatically</td>
+</tr>
+</tbody>
+</table>
+<h2 id="web-pages-and-buttons">Webseiten und Knöpfe<a class="headerlink" href="#web-pages-and-buttons" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Programm</th>
+<th>Zweck</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="clock_header/">WebUI Clock Header</a><br><code>clock_header.tc</code></td>
+<td>Reusable WebUI clock header</td>
+</tr>
+<tr>
+<td><a href="filemanager/">File Manager (drag &amp; drop)</a><br><code>filemanager.tc</code></td>
+<td>Two-pane file manager for the device: flash (/ffs/), SD card (/sdfs/) and USB drives (/usb/, /usb2/, /usb3/).</td>
+</tr>
+<tr>
+<td><a href="multipage_demo/">Multi-Page WebUI</a><br><code>multipage_demo.tc</code></td>
+<td>Multi-Page WebUI Demo Demonstrates multiple button pages on the Tasmota main page Each button opens a different page with different widgets</td>
+</tr>
+<tr>
+<td><a href="web_buttons/">Custom Web Buttons</a><br><code>web_buttons.tc</code></td>
+<td>Custom Web Buttons Demo Replicates Scripter's &gt;w submenu with custom HTML buttons</td>
+</tr>
+<tr>
+<td><a href="web_handler/">Custom Web Handler</a><br><code>web_handler.tc</code></td>
+<td>Custom Web Handler Demo Registers HTTP endpoints on the Tasmota web server Access: http://<device>/api/hello and /api/status</device></td>
+</tr>
+<tr>
+<td><a href="webcall_demo/">WebCall Widgets</a><br><code>webcall_demo.tc</code></td>
+<td>WebCall Demo — Widgets on the Tasmota main page Demonstrates interactive widgets rendered in the sensor section</td>
+</tr>
+<tr>
+<td><a href="webui_demo/">WebUI Demo</a><br><code>webui_demo.tc</code></td>
+<td>WebUI Demo — Smart Relay Controller Demonstrates all 8 widget types on a /tc_ui dashboard</td>
+</tr>
+<tr>
+<td><a href="webui_dynamic/">Dynamic WebUI</a><br><code>webui_dynamic.tc</code></td>
+<td>Demo of the TinyC dynamic-HTML enablers (1.6.31).</td>
+</tr>
+<tr>
+<td><a href="webui_watchdog/">WebUI Watchdog</a><br><code>webui_watchdog.tc</code></td>
+<td>Auto-recover from the "Tasmota WebUI dies but the rest of the firmware keeps running" failure mode.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sensors-and-measuring">Sensoren und Messen<a class="headerlink" href="#sensors-and-measuring" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Programm</th>
+<th>Zweck</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="ads1115/">ADS1115 ADC</a><br><code>ads1115.tc</code></td>
+<td>ADS1115 16-bit 4-Channel ADC Driver I2C addresses: 0x48 (ADDR=GND), 0x49 (ADDR=VDD), 0x4A (ADDR=SDA), 0x4B (ADDR=SCL) Single-ended mode: reads AIN0..AIN3 vs GND …</td>
+</tr>
+<tr>
+<td><a href="bme280/">BME280</a><br><code>bme280.tc</code></td>
+<td>BME280 Temperature, Humidity &amp; Pressure Sensor Driver I2C addresses: 0x76 (SDO=GND) or 0x77 (SDO=VCC) Scans both I2C buses, claims via Tasmota I2C system Reads every …</td>
+</tr>
+<tr>
+<td><a href="bmp280/">BMP280</a><br><code>bmp280.tc</code></td>
+<td>BMP280 Temperature &amp; Pressure Sensor Driver I2C addresses: 0x76 (SDO=GND) or 0x77 (SDO=VCC) Chip ID: 0x58 (BMP280), vs 0x60 (BME280 with humidity) Scans both I2C buses …</td>
+</tr>
+<tr>
+<td><a href="bmx280/">BMx280 / BME68x</a><br><code>bmx280.tc</code></td>
+<td>BMx280 / BME68x Temperature, Pressure, Humidity &amp; Gas Sensor Driver Auto-detects: BMP280 (chip id 0x58) — temp + pressure BME280 (chip id 0x60) — temp + pressure + …</td>
+</tr>
+<tr>
+<td><a href="ccs811/">CCS811 Air Quality</a><br><code>ccs811.tc</code></td>
+<td>CCS811 Digital Air Quality Sensor (eCO2 + TVOC) I2C address: 0x5A (default) or 0x5B (ADDR pin high) HW_ID: 0x81</td>
+</tr>
+<tr>
+<td><a href="heating_ds2484/">Heating Control (1-Wire DS2484)</a><br><code>heating_ds2484.tc</code></td>
+<td>Heizungssteuerung über DS2484-1-Wire (Beispiel)</td>
+</tr>
+<tr>
+<td><a href="ld2410/">LD2410 Presence Sensor</a><br><code>ld2410.tc</code></td>
+<td>HLK-LD2410 24GHz mmWave Human Presence Sensor Serial: 256000 baud 8N1, continuous reporting every ~50ms Default wiring: ESP RX=GPIO8 ← LD2410 TX ESP TX=GPIO7 → LD2410 RX …</td>
+</tr>
+<tr>
+<td><a href="lidar_scope/">Lidar scope</a><br><code>lidar_scope.tc</code></td>
+<td>Standalone demo: a 360 degree distance display ("radar screen") for an LDROBOT LD19 / STL-19P / D500 lidar, as a web page of the ESP32 itself.</td>
+</tr>
+<tr>
+<td><a href="ltr308/">LTR-308 Light Sensor</a><br><code>ltr308.tc</code></td>
+<td>LTR-308ALS-01 Ambient Light Sensor Driver I2C address: 0x53, Part ID: 0xB1 Range: 0.01 to 157,000 lux (20-bit ADC) Lux = (0.6 * ALS_DATA) / (Gain * Integration_Time) …</td>
+</tr>
+<tr>
+<td><a href="max30102/">MAX30102 Pulse Oximeter</a><br><code>max30102.tc</code></td>
+<td>Pulsoximeter MAX30102: Puls, SpO2 und eine MITLAUFENDE Kurve im WebUI.</td>
+</tr>
+<tr>
+<td><a href="max31855/">MAX31855 Thermocouple</a><br><code>max31855.tc</code></td>
+<td>MAX31855 Thermocouple Sensor Driver (SPI) Reads 14-bit thermocouple temperature via SPI Demonstrates: spiInit, spiSetCS, spiTransfer, WebCall, JsonCall</td>
+</tr>
+<tr>
+<td><a href="mlx90614/">MLX90614 IR Thermometer</a><br><code>mlx90614.tc</code></td>
+<td>MLX90614 Infrared Non-Contact Thermometer Driver I2C address: 0x5A, no initialization needed Reads object temperature (0x07) and ambient temperature (0x06) SMBus …</td>
+</tr>
+<tr>
+<td><a href="onewire/">1-Wire</a><br><code>onewire.tc</code></td>
+<td>1-Wire Driver — Temperature Sensors + Output Switches</td>
+</tr>
+<tr>
+<td><a href="rover/">WAVE ROVER</a><br><code>rover.tc</code></td>
+<td>ONE program for the whole WAVE ROVER driver board (ESP32-WROOM-32UE, no PSRAM): motors, battery, IMU, compass, four floor sensors against a staircase, the touch joystick …</td>
+</tr>
+<tr>
+<td><a href="scd30/">SCD30 CO2</a><br><code>scd30.tc</code></td>
+<td>SCD30 CO2/Temperature/Humidity Sensor Driver I2C address: 0x61 Measures: CO2 (ppm), Temperature (C), Humidity (%RH) Data as IEEE754 floats, CRC8 poly 0x31, init 0xFF …</td>
+</tr>
+<tr>
+<td><a href="sensor_log87/">Sensor Log (CSV on flash, every 2 minutes)</a><br><code>sensor_log87.tc</code></td>
+<td>One CSV line every two minutes with every sensor of the "Umgebungssensoren" box (.87), kept on the device's own flash so a week without anybody reading it is covered.</td>
+</tr>
+<tr>
+<td><a href="sensor_read/">Analog Sensor Read</a><br><code>sensor_read.tc</code></td>
+<td>Read analog sensor and display via serial</td>
+</tr>
+<tr>
+<td><a href="sgp30/">SGP30 VOC</a><br><code>sgp30.tc</code></td>
+<td>SGP30 VOC/eCO2 Sensor Driver I2C address: 0x58 Measures: eCO2 (ppm), TVOC (ppb) CRC8: poly 0x31, init 0xFF (Sensirion) Must measure every second for IAQ baseline …</td>
+</tr>
+<tr>
+<td><a href="sht31/">SHT31</a><br><code>sht31.tc</code></td>
+<td>SHT31 Temperature &amp; Humidity Sensor Driver Scans both I2C buses (0 and 1) and both addresses (0x44, 0x45) Uses i2cSetDevice/i2cSetActiveFound to properly claim the …</td>
+</tr>
+<tr>
+<td><a href="sht31_publisher/">SHT31 UDP Publisher</a><br><code>sht31_publisher.tc</code></td>
+<td>SHT31 sensor that publishes to UDP globals</td>
+</tr>
+<tr>
+<td><a href="sht31_th/">SHT31 Temp &amp; Humidity (plugin test)</a><br><code>sht31_th.tc</code></td>
+<td>SHT31 Temp &amp; Humidity — tc2plugin PoC test variant (T+H only) Trimmed copy of sht31.tc: dewpoint/abshumi REMOVED because they use log()/exp() (jt-routed transcendentals).</td>
+</tr>
+<tr>
+<td><a href="sps30/">SPS30 Particulate Matter</a><br><code>sps30.tc</code></td>
+<td>SPS30 Particulate Matter Sensor Driver I2C address: 0x69 Measures: PM1.0, PM2.5, PM4.0, PM10.0 (ug/m3) NCPM0.5, NCPM1.0, NCPM2.5, NCPM4.0, NCPM10 (#/cm3) Typical …</td>
+</tr>
+<tr>
+<td><a href="tcs34725/">TCS34725 Color Sensor</a><br><code>tcs34725.tc</code></td>
+<td>TCS34725 RGB Color Sensor Driver I2C address: 0x29, requires initialization Reads RGBC (Red, Green, Blue, Clear) + calculates Lux and Color Temperature DN40 algorithm …</td>
+</tr>
+<tr>
+<td><a href="veml6075/">VEML6075 UV Sensor</a><br><code>veml6075.tc</code></td>
+<td>VEML6075 UV Light Sensor Driver I2C address: 0x10, 16-bit registers (LSB first) Reads UVA, UVB with compensation and calculates UV Index Compensation removes visible …</td>
+</tr>
+<tr>
+<td><a href="vl53l0x/">VL53L0X Distance</a><br><code>vl53l0x.tc</code></td>
+<td>VL53L0X Time-of-Flight distance sensor driver Pure TinyC — no native syscalls, uses i2cRead8/i2cWrite8/i2cRead/i2cWrite Based on working Pololu/ST plugin (VL53L0X_c.h) …</td>
+</tr>
+<tr>
+<td><a href="wave_lidar/">LD19 lidar</a><br><code>wave_lidar.tc</code></td>
+<td>Reads an LDROBOT LD19 / STL-19P 360 degree lidar on a serial pin and shows the nearest distance in four sectors on the Tasmota main page: front (330..30), left …</td>
+</tr>
+<tr>
+<td><a href="wave_rover/">WAVE ROVER drive</a><br><code>wave_rover.tc</code></td>
+<td>WAVE ROVER (Waveshare, ESP32 "General Driver for Robots") driven by TinyC instead of the Waveshare firmware: a touch joystick page with a dead-man watchdog, speed limit …</td>
+</tr>
+<tr>
+<td><a href="wave_rover_sensors/">WAVE ROVER sensors</a><br><code>wave_rover_sensors.tc</code></td>
+<td>Shows the three I2C sensors of the WAVE ROVER driver board on the Tasmota main page and in the MQTT telemetry: INA219 (battery voltage / current / power, 0x42), QMI8658C …</td>
+</tr>
+<tr>
+<td><a href="wd_logger/">Air Quality Logger</a><br><code>wd_logger.tc</code></td>
+<td>Indoor air-quality logger, TinyC port of the Tasmota Scripter "wd".</td>
+</tr>
+<tr>
+<td><a href="weather/">Weather Forecast (Open-Meteo)</a><br><code>weather.tc</code></td>
+<td>16-day weather + solar-yield + wind forecast from Open-Meteo (FREE, no key)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="displays-charts-and-touch">Displays, Diagramme und Touch<a class="headerlink" href="#displays-charts-and-touch" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Programm</th>
+<th>Zweck</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="analog_clock/">Analog Clock</a><br><code>analog_clock.tc</code></td>
+<td>Analog clock with watchface background and dirty-rect hand erase Requires: /watch_ren_back_240.jpg on filesystem Set DRAW_X/DRAW_Y to position clock on larger displays …</td>
+</tr>
+<tr>
+<td><a href="chart/">Google Line Chart</a><br><code>chart.tc</code></td>
+<td>Google Line Chart — 1000 data points stored in array Demonstrates: heap arrays, WebPage, WebCall, webSend, webFlush, random() WebPage draws the chart once, EverySecond …</td>
+</tr>
+<tr>
+<td><a href="chart_types/">Chart Types</a><br><code>chart_types.tc</code></td>
+<td>Chart Types Demo — shows all supported WebChart types Generates synthetic data and displays one of each chart type WebChart(type, title, unit, color, pos, count, array …</td>
+</tr>
+<tr>
+<td><a href="clock_7seg/">7-Segment Clock</a><br><code>clock_7seg.tc</code></td>
+<td>Big 7-segment HH:MM wall clock, multiplexed with fastMux(). Ported from a Tasmota Scripter script (the original drove the same display with mux()).</td>
+</tr>
+<tr>
+<td><a href="display_demo/">ILI9488 Sensor Dashboard</a><br><code>display_demo.tc</code></td>
+<td>Sensor Dashboard for ILI9488 (480x320) Static layout drawn once, only values update each second dspPad(n) pads text to n chars — overwrites old text cleanly</td>
+</tr>
+<tr>
+<td><a href="epaper29/">EPaper 2.9"</a><br><code>epaper29.tc</code></td>
+<td>EPaper 2.9" Display Controller &amp; Data Logger Sensors + EPaper display + 24h logging + WebChart + UDP globals</td>
+</tr>
+<tr>
+<td><a href="epaper42/">EPaper 4.2" Dashboard</a><br><code>epaper42.tc</code></td>
+<td>4.2" e-paper full-house dashboard.</td>
+</tr>
+<tr>
+<td><a href="gchart_demo/">LVGL Dual-Axis Chart</a><br><code>gchart_demo.tc</code></td>
+<td>Google-Charts-style dual-axis dashboard on LVGL (P4 playground)</td>
+</tr>
+<tr>
+<td><a href="guiton_display/">Guiton LCD Energy Monitor</a><br><code>guiton_display.tc</code></td>
+<td>LCD Energy Monitor Converted from Tasmota Scripter for Guiton LCD board Device IP: 192.168.188.75</td>
+</tr>
+<tr>
+<td><a href="jpg_on_canvas/">JPEG on Canvas</a><br><code>jpg_on_canvas.tc</code></td>
+<td>Compose a JPG + procedural overlay into one canvas, then flip the composite to the panel with imgFlush.</td>
+</tr>
+<tr>
+<td><a href="jpg_view_lvgl/">JPEG Viewer (LVGL)</a><br><code>jpg_view_lvgl.tc</code></td>
+<td>Show a JPEG FILE from the filesystem on the LVGL screen, rotatable + scalable.</td>
+</tr>
+<tr>
+<td><a href="lcd_chart/">LCD Line Chart</a><br><code>lcd_chart.tc</code></td>
+<td>3-Channel Line Chart Demo for TinyC Draws real-time scrolling line charts on any LCD/TFT display Simulates Temperature, Humidity, and Pressure waveforms One sample per …</td>
+</tr>
+<tr>
+<td><a href="lcd_i2c/">I2C LCD (HD44780)</a><br><code>lcd_i2c.tc</code></td>
+<td>I2C LCD Character Display Driver (HD44780 + PCF8574) For ESP8266/ESP32 with standard I2C LCD backpack (address 0x27 or 0x3F) Supports 16x2 and 20x2 displays (set …</td>
+</tr>
+<tr>
+<td><a href="ledbar/">WS2812 LED Bar</a><br><code>ledbar.tc</code></td>
+<td>LEDBAR — WS2812 position indicator with IR lamp control Translated from Scripter ws2812script.txt</td>
+</tr>
+<tr>
+<td><a href="live_chart/">Live Chart</a><br><code>live_chart.tc</code></td>
+<td>Live Moving Line Chart — demonstrates _Q() macro for Google Charts The chart polls the device every second via fetch() and shows a sliding 60-second window of simulated …</td>
+</tr>
+<tr>
+<td><a href="lvgl_chart/">LVGL Chart</a><br><code>lvgl_chart.tc</code></td>
+<td>LVGL Phase 3 demo (requires firmware with USE_TINYC_LVGL)</td>
+</tr>
+<tr>
+<td><a href="lvgl_demo/">LVGL Demo</a><br><code>lvgl_demo.tc</code></td>
+<td>LVGL Phase 1 demo (requires firmware built with USE_TINYC_LVGL)</td>
+</tr>
+<tr>
+<td><a href="lvgl_panel/">LVGL Multi-Screen Panel</a><br><code>lvgl_panel.tc</code></td>
+<td>A multi-screen LVGL app for TinyC (requires firmware with USE_TINYC_LVGL)</td>
+</tr>
+<tr>
+<td><a href="lvgl_smoke/">LVGL Smoke Test</a><br><code>lvgl_smoke.tc</code></td>
+<td>LVGL Phase 0 smoke test (requires firmware built with USE_TINYC_LVGL)</td>
+</tr>
+<tr>
+<td><a href="lvgl_widgets/">LVGL Widgets</a><br><code>lvgl_widgets.tc</code></td>
+<td>LVGL Phase 2 demo (requires firmware with USE_TINYC_LVGL)</td>
+</tr>
+<tr>
+<td><a href="m5_epd47/">M5Paper Dashboard</a><br><code>m5_epd47.tc</code></td>
+<td>M5Paper EPD-47 house dashboard (port of Scripter source)</td>
+</tr>
+<tr>
+<td><a href="rgb_led/">RGB LED (RMT)</a><br><code>rgb_led.tc</code></td>
+<td>Onboard RGB LED demo — WS2812/SK6812 driven directly off the RMT peripheral.</td>
+</tr>
+<tr>
+<td><a href="small_chart/">Small LVGL Chart</a><br><code>small_chart.tc</code></td>
+<td>A compact LVGL line chart for SMALL displays.</td>
+</tr>
+<tr>
+<td><a href="solar_dashboard/">Solar Dashboard (LVGL)</a><br><code>solar_dashboard.tc</code></td>
+<td>REAL energy dashboard on LVGL (P4), built on the gchart primitives.</td>
+</tr>
+<tr>
+<td><a href="sunton_display/">Sunton 800x480 Dashboard</a><br><code>sunton_display.tc</code></td>
+<td>Sunton 800x480 RGB Display — Home Energy Dashboard Converted from Tasmota Scripter: sunton2_script.txt Uses UDP global floats for live sensor data from other devices</td>
+</tr>
+<tr>
+<td><a href="text_on_image/">Text on Image</a><br><code>text_on_image.tc</code></td>
+<td>Flicker-free text overlay on JPEG background</td>
+</tr>
+<tr>
+<td><a href="tinyui_dashboard/">TinyUI Dashboard</a><br><code>tinyui_dashboard.tc</code></td>
+<td>Polished 3-screen dashboard, TinyUI aesthetics showcase</td>
+</tr>
+<tr>
+<td><a href="tinyui_demo/">TinyUI Demo</a><br><code>tinyui_demo.tc</code></td>
+<td>Demo of the TinyUI retained-mode widget layer</td>
+</tr>
+<tr>
+<td><a href="touch_buttons/">Touch Buttons &amp; Slider</a><br><code>touch_buttons.tc</code></td>
+<td>Touch Button &amp; Slider Demo Creates GFX touch buttons and a slider on the display Requires a touchscreen display (e.g. ILI9341 + FT5206)</td>
+</tr>
+<tr>
+<td><a href="touch_coords/">Touch Coordinates (LVGL)</a><br><code>touch_coords.tc</code></td>
+<td>Live touch coordinates on the LVGL screen.</td>
+</tr>
+<tr>
+<td><a href="touch_coords_legacy/">Touch Coordinates (Legacy)</a><br><code>touch_coords_legacy.tc</code></td>
+<td>Live touch coordinates using the LEGACY (non-LVGL) display API.</td>
+</tr>
+<tr>
+<td><a href="voltmeter/">Analog Voltmeter</a><br><code>voltmeter.tc</code></td>
+<td>Procedurally-drawn analog voltmeter with dirty-rect needle</td>
+</tr>
+<tr>
+<td><a href="voltmeter2/">Analog Voltmeter (Smooth Sweep)</a><br><code>voltmeter2.tc</code></td>
+<td>Smooth-sweep analog gauge using the TinyC canvas API.</td>
+</tr>
+<tr>
+<td><a href="voltmeter_multi/">Analog Voltmeter (Three Gauges)</a><br><code>voltmeter_multi.tc</code></td>
+<td>Three gauges on one screen, driven by struct + array</td>
+</tr>
+<tr>
+<td><a href="watch_renaissance/">Renaissance Watchface</a><br><code>watch_renaissance.tc</code></td>
+<td>Analog "Waldhoff Renaissance" watchface for a 240x240 screen.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="camera">Kamera<a class="headerlink" href="#camera" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Programm</th>
+<th>Zweck</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="cam_view/">Camera View (P4 DSI)</a><br><code>cam_view.tc</code></td>
+<td>Draw a small LIVE camera picture on the ESP32-P4 DSI screen.</td>
+</tr>
+<tr>
+<td><a href="cam_view_lvgl/">Camera View (LVGL)</a><br><code>cam_view_lvgl.tc</code></td>
+<td>Live ESP32-P4 camera on the LVGL screen, with ROTATION + sizing.</td>
+</tr>
+<tr>
+<td><a href="camera/">ESP32 Camera</a><br><code>camera.tc</code></td>
+<td>ESP32 Camera — TinyC direct esp_camera driver Supports multiple boards via compile-time #define Compile: node compile_cli.js camera.tc camera.tcb -DBOARD_DFROBOT or …</td>
+</tr>
+<tr>
+<td><a href="snap_with_timestamp/">Camera Snapshot + Timestamp</a><br><code>snap_with_timestamp.tc</code></td>
+<td>Capture a camera frame, burn a timestamp onto it, save the result to the filesystem as a fresh JPEG. Demonstrates the cam-slot &lt;-&gt; img-slot bridge:</td>
+</tr>
+<tr>
+<td><a href="webcam/">Webcam Security (USE_WEBCAM)</a><br><code>webcam.tc</code></td>
+<td>Webcam Security Camera Script ESP32-CAM with motion detection, PIR alarm, picture saving, email alerts Features: Hardware PIR, software motion detector, timelapse …</td>
+</tr>
+<tr>
+<td><a href="webcam_tinyc/">Webcam Security (TinyC Driver)</a><br><code>webcam_tinyc.tc</code></td>
+<td>Security Camera using TinyC integrated cam driver No Tasmota USE_WEBCAM dependency — uses cameraInit + camControl 8-20</td>
+</tr>
+</tbody>
+</table>
+<h2 id="audio">Audio<a class="headerlink" href="#audio" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Programm</th>
+<th>Zweck</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="audio_io/">Audio I/O (Full Duplex)</a><br><code>audio_io.tc</code></td>
+<td>Simultaneous WAV PLAYBACK + MIC READ from one TinyC app, full-duplex.</td>
+</tr>
+<tr>
+<td><a href="dysv17f/">DY-SV17F MP3 Player</a><br><code>dysv17f.tc</code></td>
+<td>DY-SV17F MP3 Player Driver (Serial TX) UART 9600 baud, TX only Packet: [0xAA] [CMD] [data_len] [data...] [checksum] Checksum = sum of all bytes (incl.</td>
+</tr>
+<tr>
+<td><a href="hourly_chime/">Hourly Chime</a><br><code>hourly_chime.tc</code></td>
+<td>Play a sound file at the top of every full hour</td>
+</tr>
+<tr>
+<td><a href="loudness/">Microphone Loudness</a><br><code>loudness.tc</code></td>
+<td>Microphone loudness / VU meter using the TinyC I2S mic (RX) syscalls.</td>
+</tr>
+<tr>
+<td><a href="loudness_gauge/">Loudness Gauge (ESP32-P4 10.1-inch)</a><br><code>loudness_gauge.tc</code></td>
+<td>Plugin-INDEPENDENT sound I/O demo for the Waveshare ESP32-P4 10.1".</td>
+</tr>
+<tr>
+<td><a href="loudness_p4/">Mic Loudness Meter (ESP32-P4)</a><br><code>loudness_p4.tc</code></td>
+<td>Mic loudness/VU meter for the Waveshare ESP32-P4 10.1" board.</td>
+</tr>
+<tr>
+<td><a href="mic_plugin_level/">Mic Level (BinPlugin)</a><br><code>mic_plugin_level.tc</code></td>
+<td>Read the microphone loudness from the audio BinPlugin (module 42) via pluginQuery, so it COEXISTS with the plugin's audio output.</td>
+</tr>
+<tr>
+<td><a href="music_fft/">Music FFT Visualizer</a><br><code>music_fft.tc</code></td>
+<td>"wrapped FFT" music player: a ring of spectrum bars radiating AROUND the album art, cover zooms with the beat. Inspired by lv_demo_music.</td>
+</tr>
+<tr>
+<td><a href="music_ui/">Music Player UI</a><br><code>music_ui.tc</code></td>
+<td>A TinyC-LVGL "music player" screen, inspired by LVGL's lv_demo_music.</td>
+</tr>
+<tr>
+<td><a href="wav_diag/">WAV DAC Diagnostic (P4)</a><br><code>wav_diag.tc</code></td>
+<td>Diagnose the ES8311 DAC playback path on the P4. Console: WDGO to play, WD to read the report. Reports each stage so we can see where the DAC path breaks.</td>
+</tr>
+<tr>
+<td><a href="wav_player/">WAV Player</a><br><code>wav_player.tc</code></td>
+<td>WAV Player — plugin-independent I2S audio output, selectable codec.</td>
+</tr>
+<tr>
+<td><a href="wav_ram/">WAV from RAM</a><br><code>wav_ram.tc</code></td>
+<td>Load doorbell16.wav into RAM, then play from RAM (no SD reads during playback). Splits "corrupt during repeated reads" from "corrupt during streaming".</td>
+</tr>
+<tr>
+<td><a href="wav_rd/">WAV Read Diagnostic</a><br><code>wav_rd.tc</code></td>
+<td>READ-ONLY WAV diagnostic (no audio). Console: RD Opens /doorbell16.wav, parses header, then reports BOTH the raw data bytes (via fileRead) AND fileReadPCM16's samples …</td>
+</tr>
+<tr>
+<td><a href="webradio/">Web Radio</a><br><code>webradio.tc</code></td>
+<td>Internet-radio player for an I2S audio board.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="bluetooth">Bluetooth<a class="headerlink" href="#bluetooth" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Programm</th>
+<th>Zweck</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="ble_gatt_explore/">BLE GATT Explorer</a><br><code>ble_gatt_explore.tc</code></td>
+<td>Herausfinden, WELCHE Dienste und Merkmale ein BLE-Geraet hat.</td>
+</tr>
+<tr>
+<td><a href="ble_lamp_replay/">ble_lamp_replay</a><br><code>ble_lamp_replay.tc</code></td>
+<td>Two HF1630E ("HFKJ") BLE ceiling-lamp remotes, replayed. bleAdvRaw, firmware ABI 36, USE_TINYC_BLE + SetOption115 1, BLEMode 1.</td>
+</tr>
+<tr>
+<td><a href="ble_scan/">BLE Scanner</a><br><code>ble_scan.tc</code></td>
+<td>BLE advertisement scanner for TinyC.</td>
+</tr>
+<tr>
+<td><a href="ble_server/">BLE GATT Server</a><br><code>ble_server.tc</code></td>
+<td>TinyC BLE GATT server (peripheral / "device-as-peripheral").</td>
+</tr>
+<tr>
+<td><a href="ble_spp_probe/">BLE SPP Probe</a><br><code>ble_spp_probe.tc</code></td>
+<td>Verbindungsprobe fuer eine DAUERHAFTE BLE-Verbindung ("BLE SPP").</td>
+</tr>
+<tr>
+<td><a href="esf37_probe/">Etekcity ESF37 GATT Probe</a><br><code>esf37_probe.tc</code></td>
+<td>GATT subscribe-notify probe for the Etekcity ESF37 scale</td>
+</tr>
+<tr>
+<td><a href="esf37_scale/">Etekcity ESF37 Scale</a><br><code>esf37_scale.tc</code></td>
+<td>Read the Etekcity ESF37 body-composition scale over BLE (plaintext) + estimate body composition + log every weigh-in to a file.</td>
+</tr>
+<tr>
+<td><a href="esf37_speak/">Etekcity ESF37 Scale (Spoken)</a><br><code>esf37_speak.tc</code></td>
+<td>Etekcity ESF37 BLE scale → SPEAK the weight in German (picotts).</td>
+</tr>
+<tr>
+<td><a href="sma_sunnyboy/">SMA Sunny Boy (Bluetooth)</a><br><code>sma_sunnyboy.tc</code></td>
+<td>SMA Sunny Boy ueber Bluetooth Classic auslesen (SMAdata2+ / SPP).</td>
+</tr>
+<tr>
+<td><a href="spp_connect/">Bluetooth SPP Connect</a><br><code>spp_connect.tc</code></td>
+<td>Verbindungsprobe fuer Bluetooth Classic (SPP).</td>
+</tr>
+<tr>
+<td><a href="spp_scan/">Bluetooth SPP Scan</a><br><code>spp_scan.tc</code></td>
+<td>Bluetooth-Classic-Geraete in der Umgebung suchen.</td>
+</tr>
+<tr>
+<td><a href="variograf_ekg/">Variograf EKG (BLE)</a><br><code>variograf_ekg.tc</code></td>
+<td>EKG eines Variograf-Rekorders ueber BLE, 256 Hz.</td>
+</tr>
+<tr>
+<td><a href="vesync_scale_sniff/">Etekcity ESF37 Advertisement Sniffer</a><br><code>vesync_scale_sniff.tc</code></td>
+<td>Does the Etekcity ESF37 broadcast weight in its advertisement?</td>
+</tr>
+</tbody>
+</table>
+<h2 id="matter-and-homekit">Matter und HomeKit<a class="headerlink" href="#matter-and-homekit" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Programm</th>
+<th>Zweck</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="homekit_demo/">HomeKit Demo</a><br><code>homekit_demo.tc</code></td>
+<td>HomeKit Demo — Temperature sensor + Humidity sensor + Switch Exposes 2 read-only sensor values and 1 controllable switch to Apple Home</td>
+</tr>
+<tr>
+<td><a href="homekit_office/">HomeKit Office</a><br><code>homekit_office.tc</code></td>
+<td>HomeKit Office — Color light + outlet + sensors via UDP TinyC equivalent of the Scripter config: &gt;h 111-11-111 Licht,5,0,mh_pwr,mh_hue,mh_sat,mh_bri Ecklicht,7,0,elamp …</td>
+</tr>
+<tr>
+<td><a href="matter_airquality/">Matter Air Quality</a><br><code>matter_airquality.tc</code></td>
+<td>Matter Air Quality sensor — CO2 / PM2.5 / TVOC (Matter 1.4).</td>
+</tr>
+<tr>
+<td><a href="matter_battery/">Matter Battery</a><br><code>matter_battery.tc</code></td>
+<td>Matter battery (Power Source cluster 0x002F, BAT feature) — real battery level.</td>
+</tr>
+<tr>
+<td><a href="matter_bridge/">Matter Bridge</a><br><code>matter_bridge.tc</code></td>
+<td>Matter Bridge — ONE Matter node exposing MANY devices (pure TinyC).</td>
+</tr>
+<tr>
+<td><a href="matter_bridge_ui/">Matter Bridge UI</a><br><code>matter_bridge_ui.tc</code></td>
+<td>Interactive remote-device bridge for matter_c (Berry-style). A web table on THIS device: type a remote ESP's IP, Discover probes its HTTP Status for sensors + actuators …</td>
+</tr>
+<tr>
+<td><a href="matter_button/">Matter Button</a><br><code>matter_button.tc</code></td>
+<td>Matter Generic Switch (stateless programmable button) — uses Matter EVENTS.</td>
+</tr>
+<tr>
+<td><a href="matter_fake_sensors/">Matter Fake Sensors</a><br><code>matter_fake_sensors.tc</code></td>
+<td>Matter "fake" sensors — surface UNSUPPORTED quantities through SUPPORTED tiles.</td>
+</tr>
+<tr>
+<td><a href="matter_fan/">Matter Fan</a><br><code>matter_fan.tc</code></td>
+<td>Matter Fan — Home controls the speed by WRITING the PercentSetting attribute.</td>
+</tr>
+<tr>
+<td><a href="matter_home_alexa/">Matter Home (Alexa)</a><br><code>matter_home_alexa.tc</code></td>
+<td>Matter Home — Alexa edition (slimmed bridge).</td>
+</tr>
+<tr>
+<td><a href="matter_home_bridge/">Matter Home Bridge</a><br><code>matter_home_bridge.tc</code></td>
+<td>Matter Home Bridge — TinyC port of the HomeKit "script-3" scripter.</td>
+</tr>
+<tr>
+<td><a href="matter_leak/">Matter Leak Sensor</a><br><code>matter_leak.tc</code></td>
+<td>Matter Water-Leak + Rain sensors (BooleanState).</td>
+</tr>
+<tr>
+<td><a href="matter_plug/">Matter Plug</a><br><code>matter_plug.tc</code></td>
+<td>Matter Smart Plug + live Power sensor — defined entirely in TinyC.</td>
+</tr>
+<tr>
+<td><a href="matter_powermeter/">Matter Power Meter</a><br><code>matter_powermeter.tc</code></td>
+<td>Matter 1.4 Power + Energy Meter — expose an SML meter over Matter.</td>
+</tr>
+<tr>
+<td><a href="matter_remote_bridge/">Matter Remote Bridge</a><br><code>matter_remote_bridge.tc</code></td>
+<td>Bridge ANOTHER Tasmota ESP's sensors + actuators into THIS device's matter_c node, the way Berry Matter's HTTP bridge does it, but in TinyC. Requires a USE_MATTER_C …</td>
+</tr>
+<tr>
+<td><a href="matter_rgb/">Matter RGB Light</a><br><code>matter_rgb.tc</code></td>
+<td>Matter Smart Plug + RGB Color Light — pure TinyC on an ESP32-C6.</td>
+</tr>
+<tr>
+<td><a href="matter_sensors/">Matter Sensors</a><br><code>matter_sensors.tc</code></td>
+<td>Matter environmental sensors — Temperature + Humidity + Pressure (pure TinyC).</td>
+</tr>
+<tr>
+<td><a href="matter_shutter/">Matter Shutter</a><br><code>matter_shutter.tc</code></td>
+<td>Matter Window Covering (roller shutter / blind).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="smart-meters-solar-and-energy">Stromzähler, Solar und Energie<a class="headerlink" href="#smart-meters-solar-and-energy" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Programm</th>
+<th>Zweck</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="core2_energy/">M5Stack Core2 Energy</a><br><code>core2_energy.tc</code></td>
+<td>Core2 Energy Monitoring System — PHASE 5: global keyword Converted from Tasmota Scripter: core2_script_dev.txt Uses 'global float' for automatic UDP variable updates (V5 …</td>
+</tr>
+<tr>
+<td><a href="daikin_control/">Daikin Air Conditioner</a><br><code>daikin_control.tc</code></td>
+<td>Dedicated controller for Daikin WiFi A/C units (BRP069/airbase local HTTP API — the same units the home bridge reads).</td>
+</tr>
+<tr>
+<td><a href="deye/">Deye Hybrid Inverter (Modbus) + go-e Wallbox</a><br><code>deye.tc</code></td>
+<td>Rolf's Deye hybrid-inverter Modbus reader (.198) + go-e wallbox</td>
+</tr>
+<tr>
+<td><a href="dyson_tp02/">Dyson Pure Cool Link</a><br><code>dyson_tp02.tc</code></td>
+<td>Local control of a Dyson Pure Cool Link (Tower TP02 / Desk DP01 …) over the purifier's OWN on-device MQTT broker (port 1883, plaintext on the LAN).</td>
+</tr>
+<tr>
+<td><a href="ebus_clock_write/">eBUS Active-Master Write Test</a><br><code>ebus_clock_write.tc</code></td>
+<td>.39 eBUS active-master WRITE test (Mac&lt;-&gt;.39 UART harness).</td>
+</tr>
+<tr>
+<td><a href="ecotracker/">EcoTracker Emulator</a><br><code>ecotracker.tc</code></td>
+<td>EcoTracker Emulator — Marstek, Hoymiles, Jackery, NOAH Drop-in replacement for ottelo's Scripter EcoTrackerEmuSimple, ported to TinyC.</td>
+</tr>
+<tr>
+<td><a href="ecotracker_shelly_emu/">EcoTracker / Shelly Emulation</a><br><code>ecotracker_shelly_emu.tc</code></td>
+<td>Unified PV-battery meter emulator — EcoTracker + Shelly Pro 3EM TinyC port of ottelo's *_EcoTrackerEmu / *_ShellyEmu Scripter scripts.</td>
+</tr>
+<tr>
+<td><a href="energy_alarm/">Energie-Alarme + Daikin (vom Core2)</a><br><code>energy_alarm.tc</code></td>
+<td>Die Ton-Alarme von core2_energy.tc (.76) auf dem P4 (.118). Ausgabe ueber die Befehle I2SSay / I2SPlay wie hourly_chime.tc.</td>
+</tr>
+<tr>
+<td><a href="energy_backup/">Energie-Backup (Scripter-Datenbank → FRITZ!NAS)</a><br><code>energy_backup.tc</code></td>
+<td>Sichert die beiden Datenbanken des Energy Managers (.61, laeuft als Scripter und bleibt so) auf die Fritzbox, per FTP.</td>
+</tr>
+<tr>
+<td><a href="energy_charts/">Energie-Grafiken (Seiten des Core2, Daten von der SD-Karte)</a><br><code>energy_charts.tc</code></td>
+<td>Die fuenf Webseiten von core2_energy.tc (.76) auf dem P4 (.118): Tages Verlauf, Letzte Woche, 52 Wochen, Andere Geraete, Heizung 31 Tage. Seiten, Auszuege und Diagramme …</td>
+</tr>
+<tr>
+<td><a href="energy_dashboard/">Energy Dashboard</a><br><code>energy_dashboard.tc</code></td>
+<td>House-wide energy / climate dashboard</td>
+</tr>
+<tr>
+<td><a href="energy_logger/">Energy Logger (stand-in SD logger for the Energy Manager)</a><br><code>energy_logger.tc</code></td>
+<td>Stand-in SD logger for the Energy_Manager (.61)</td>
+</tr>
+<tr>
+<td><a href="eqmax_alarm/">EqMAX Window Alarm</a><br><code>eqmax_alarm.tc</code></td>
+<td>House alarm derived from the EqMAX / Moritz (CC1101 MAX!) window contacts. Converted from the RA8867 Scripter on .117 (the &gt;S alarm logic + #getwc subroutine).</td>
+</tr>
+<tr>
+<td><a href="growatt/">Growatt Inverter (Modbus) + Feed-in Control</a><br><code>growatt.tc</code></td>
+<td>Gemu's Growatt-inverter Modbus reader + feed-in control (growatt_garten, .63)</td>
+</tr>
+<tr>
+<td><a href="growatt_shine/">Growatt Shine Cloud</a><br><code>growatt_shine.tc</code></td>
+<td>Per-tracker (PV1/PV2) monitor for Growatt inverters via the Growatt Shine cloud (server.growatt.com)</td>
+</tr>
+<tr>
+<td><a href="heatpump_map_full/">Heat Pump Modbus Map</a><br><code>heatpump_map_full.tc</code></td>
+<td>Modbus-RTU sniffer + control for chinese heat pumps</td>
+</tr>
+<tr>
+<td><a href="house_monitor/">House Monitor</a><br><code>house_monitor.tc</code></td>
+<td>Compact, table-driven house monitor with an LVGL dashboard + spoken (German TTS) alarms. Runs on the ILI9488 480x320 audio+display node (192.168.188.135), taking over …</td>
+</tr>
+<tr>
+<td><a href="hyundai_login/">Hyundai Bluelink Login</a><br><code>hyundai_login.tc</code></td>
+<td>Re-mint the Bluelink refresh token ON-DEVICE via the IDPConnect RSA login, when the stored one expires. Reads /hyundai.cfg (mail/pw/pin), runs authorize → certs → …</td>
+</tr>
+<tr>
+<td><a href="hyundai_soc/">Hyundai EV State of Charge</a><br><code>hyundai_soc.tc</code></td>
+<td>EV state-of-charge from myHyundai/Bluelink, ENTIRELY on the ESP.</td>
+</tr>
+<tr>
+<td><a href="marstek_venus/">Marstek Venus</a><br><code>marstek_venus.tc</code></td>
+<td>Marstek Venus E (5.12 kWh) surplus/reserve controller. Real control via -DMK_REAL (UDP-JSON to the Venus, live on .170); the default build simulates the battery so the …</td>
+</tr>
+<tr>
+<td><a href="meter_e320_inf/">Landis+Gyr E320: PIN + InF</a><br><code>meter_e320_inf.tc</code></td>
+<td>Enters the PIN of a Landis+Gyr E320 through the IR LED of the reading head, walks the meter's menu to "InF" and switches it on, until the meter's SML telegram contains …</td>
+</tr>
+<tr>
+<td><a href="meter_pin_unlock/">Smart Meter PIN Unlock</a><br><code>meter_pin_unlock.tc</code></td>
+<td>Smart-Meter Optical PIN Unlocker (eHZ / IEC 62056-21 InF)</td>
+</tr>
+<tr>
+<td><a href="moritz_dash/">MAX! Dashboard + Alarm</a><br><code>moritz_dash.tc</code></td>
+<td>LVGL dashboard + integrated house alarm for the MORITZ (CC1101 MAX!) system on the RA8876 panel (.102, 1024x600). Consolidates the old moritz_dash + eqmax_alarm slots.</td>
+</tr>
+<tr>
+<td><a href="pool_pump/">Pool Heat Pump (Tuya local)</a><br><code>pool_pump.tc</code></td>
+<td>Tuya local-protocol client for a "Swimming Pool Heat Pump" (Tuya category 'qn'). Reads &amp; controls without any cloud dependency once you've extracted the device's local …</td>
+</tr>
+<tr>
+<td><a href="power_meter/">Power Meter Plug</a><br><code>power_meter.tc</code></td>
+<td>Energy-metering smart plug power + consumption charts</td>
+</tr>
+<tr>
+<td><a href="powerwall/">Tesla Powerwall</a><br><code>powerwall.tc</code></td>
+<td>Powerwall — Tesla Powerwall API access Replicates the Scripter powerwall_script.tas — and, like it, runs SINGLE-TASK.</td>
+</tr>
+<tr>
+<td><a href="powerwall_fast/">Tesla Powerwall (Fast)</a><br><code>powerwall_fast.tc</code></td>
+<td>Powerwall (FAST variant) — experimental higher-throughput poll</td>
+</tr>
+<tr>
+<td><a href="sma_speedwire/">SMA Home Manager (Speedwire)</a><br><code>sma_speedwire.tc</code></td>
+<td>SMA Home Manager 2.0 Speedwire receiver Joins multicast 239.12.255.254:9522 and decodes selected OBIS values.</td>
+</tr>
+<tr>
+<td><a href="sml_card/">SML Slot Card</a><br><code>sml_card.tc</code></td>
+<td>Render ANY SML meter's values inside a TinyC slot card</td>
+</tr>
+<tr>
+<td><a href="sml_chart/">SML Chart</a><br><code>sml_chart.tc</code></td>
+<td>SML meter with charts and tables, no emulator. PV (feed-in) is a switch, not a separate build: the extra rings cost about 180 bytes, so they are always compiled in and …</td>
+</tr>
+<tr>
+<td><a href="sml_chart_ct002/">SML Chart + Marstek CT002</a><br><code>sml_chart_ct002.tc</code></td>
+<td>Sml_chart_pv + Marstek CT002/CT003 emulator. Charts, tables and PV tracking as in sml_chart_pv.tc, plus the CT emulator on UDP 12345. Without charts use sml_ct002.tc.</td>
+</tr>
+<tr>
+<td><a href="sml_chart_eco_shelly/">SML Chart + EcoTracker / Shelly</a><br><code>sml_chart_eco_shelly.tc</code></td>
+<td>Charts + EcoTracker / Shelly Pro 3EM emulator. Same charts and PV switch as sml_chart.tc, plus the meter emulation a PV battery polls. Without charts use …</td>
+</tr>
+<tr>
+<td><a href="sml_ct002/">SML + Marstek CT002</a><br><code>sml_ct002.tc</code></td>
+<td>SML meter + Marstek CT002/CT003 emulator, no charts. Meter setup and telemetry as in sml_simple.tc, plus the CT emulator on UDP 12345. For the charts variant use …</td>
+</tr>
+<tr>
+<td><a href="sml_custom_line/">SML Custom Web Line</a><br><code>sml_custom_line.tc</code></td>
+<td>Two SML web-table techniques.</td>
+</tr>
+<tr>
+<td><a href="sml_ebus/">SML eBus Solar Monitor</a><br><code>sml_ebus.tc</code></td>
+<td>SML eBus Solar Monitor with 24h and weekly charts Displays Außentemperatur, Solarspeicher, Kollektortemperatur with min/max tracking and Google Charts history</td>
+</tr>
+<tr>
+<td><a href="sml_eco_shelly/">SML + EcoTracker / Shelly</a><br><code>sml_eco_shelly.tc</code></td>
+<td>SML meter + EcoTracker / Shelly Pro 3EM emulator, no charts. Feeds a PV battery (Marstek, Jackery, NOAH, Hoymiles, ...) for zero feed-in. For the charts variant use …</td>
+</tr>
+<tr>
+<td><a href="sml_enable/">SML Enable</a><br><code>sml_enable.tc</code></td>
+<td>Minimal: turn on the SML descriptor gate (Rule1 / tasm_rule).</td>
+</tr>
+<tr>
+<td><a href="sml_pin_unlock/">Zähler-PIN</a><br><code>sml_pin_unlock.tc</code></td>
+<td>Enters the meter PIN through the IR LED of the reading head, so the meter sends all its values (power, phases).</td>
+</tr>
+<tr>
+<td><a href="sml_simple/">SML (no Charts)</a><br><code>sml_simple.tc</code></td>
+<td>SML meter readout, no charts, no emulator. Smallest program of the family: pick the meter, read it, hand the values on via MQTT and HTTP. Charts: sml_chart.tc. Emulator …</td>
+</tr>
+<tr>
+<td><a href="sml_water/">SML Water Meter (pulse counter)</a><br><code>sml_water.tc</code></td>
+<td>Water-meter (pulse counter, Reed contact / S0) with charts</td>
+</tr>
+<tr>
+<td><a href="steuve/">SteuVE Verbraucher</a><br><code>steuve.tc</code></td>
+<td>Schaltet Verbraucher (Shelly oder Tasmota im WLAN/LAN) nach der §14a-Grenze, die der Treiber xdrv_128 (steuerbare Verbrauchseinrichtung, Rolle 3) vom Energy Guard …</td>
+</tr>
+<tr>
+<td><a href="tuya_pool_heater/">Tuya Pool Heat Pump (v3.3)</a><br><code>tuya_pool_heater.tc</code></td>
+<td>Tuya v3.3 local-protocol client in TinyC</td>
+</tr>
+<tr>
+<td><a href="wallbox_charge/">Wallbox PV-Surplus Charging</a><br><code>wallbox_charge.tc</code></td>
+<td>PV-surplus charging control for an ON/OFF wallbox at .146.</td>
+</tr>
+<tr>
+<td><a href="zeitschaltuhr/">Zeitschaltuhr (Zustandsregler)</a><br><code>zeitschaltuhr.tc</code></td>
+<td>8 timers that switch relays by STATE, not by event (gemu 08.10.2026, port of the old Scripter "timer_web_gui_setup" script).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="radio-buses-and-adapters">Funk, Busse und Adapter<a class="headerlink" href="#radio-buses-and-adapters" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Programm</th>
+<th>Zweck</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="a7105_fsync/">A7105 FSYNC Scan</a><br><code>a7105_fsync.tc</code></td>
+<td>Channel scan using A7105's FSYNC hardware signal. FSYNC fires on GIO1 when the chip's demodulator confirms a valid preamble + ID-match. Loose ID + ETH=3 still accepts …</td>
+</tr>
+<tr>
+<td><a href="a7105_gm24g/">A7105 GM2.4G Lamp Remote (reverse engineering)</a><br><code>a7105_gm24g.tc</code></td>
+<td>A7105 receiver template with datasheet-correct calibration sequence, plus a documented failed reverse-engineering attempt of the GaoMei (高美) GM2.4G ceiling lamp remote …</td>
+</tr>
+<tr>
+<td><a href="a7105_listen/">A7105 Listen (FIFO RX)</a><br><code>a7105_listen.tc</code></td>
+<td>Background FIFO RX. EveryLoop drains FIFO when packets arrive, frames are addLog'd as they come. Commands are zero-work — they just toggle state, so no instruction-limit …</td>
+</tr>
+<tr>
+<td><a href="a7105_probe/">A7105 Probe</a><br><code>a7105_probe.tc</code></td>
+<td>AMICCOM A7105 alive-check (SPI register R/W round-trip) Use this as step 1 of A7105 bring-up: confirms wiring + SPI + chip alive.</td>
+</tr>
+<tr>
+<td><a href="a7105_scan/">A7105 RSSI Scan</a><br><code>a7105_scan.tc</code></td>
+<td>AMICCOM A7105 RSSI-scan + init for ceiling-lamp sniffer. Strategy: configure chip with datasheet-recommended defaults, then walk channels 0..127 (2.4 GHz band, 1 MHz …</td>
+</tr>
+<tr>
+<td><a href="bresser_chart/">Bresser Weather Station</a><br><code>bresser_chart.tc</code></td>
+<td>Bresser Weather Station + 24h Google Charts (CC1101 868 MHz) Full Bresser 5/6/7-in-1 receiver with 6 ring-buffer charts 288 points per chart (every 5 min, 24 hours) Uses …</td>
+</tr>
+<tr>
+<td><a href="can_sniffer/">CAN Sniffer</a><br><code>can_sniffer.tc</code></td>
+<td>CAN bus sniffer — empfängt alle Frames auf dem Bus und loggt sie</td>
+</tr>
+<tr>
+<td><a href="dmx_dimmer_panel/">DMX512 Dimmer Panel</a><br><code>dmx_dimmer_panel.tc</code></td>
+<td>Minimal DMX512 test panel.</td>
+</tr>
+<tr>
+<td><a href="gm24g_lamp/">GM2.4G Ceiling Lamp (nRF24)</a><br><code>gm24g_lamp.tc</code></td>
+<td>GM2.4G-Deckenlampe steuern (nRF24L01 als LT8900-Ersatz)</td>
+</tr>
+<tr>
+<td><a href="lt8900_lamp/">GM2.4G Ceiling Lamp (LT8900)</a><br><code>lt8900_lamp.tc</code></td>
+<td>GaoMei GM2.4G Deckenlampe fernsteuern (LT8900/LT8910)</td>
+</tr>
+<tr>
+<td><a href="slcan_bridge/">SLCAN Bridge (Serial)</a><br><code>slcan_bridge.tc</code></td>
+<td>USB-serial ↔ CAN-bus bridge using the SLCAN (Lawicel-CAN232) ASCII protocol.</td>
+</tr>
+<tr>
+<td><a href="slcan_bridge_tcp/">SLCAN Bridge (TCP)</a><br><code>slcan_bridge_tcp.tc</code></td>
+<td>SLCAN bridge over TCP (WiFi).</td>
+</tr>
+<tr>
+<td><a href="usb_variolab_tcp/">VarioLab over TCP</a><br><code>usb_variolab_tcp.tc</code></td>
+<td>Bridges a TCP port to a device, over USB host OR pins.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="network-mail-and-storage">Netzwerk, Mail und Speicher<a class="headerlink" href="#network-mail-and-storage" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Programm</th>
+<th>Zweck</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="device_scanner/">Tasmota Fleet Monitor</a><br><code>device_scanner.tc</code></td>
+<td>Home Tasmota fleet health monitor (v2: auto-discovery).</td>
+</tr>
+<tr>
+<td><a href="espnow_button_node/">ESP-NOW button node</a><br><code>espnow_button_node.tc</code></td>
+<td>A battery wall button: asleep almost all the time, a key press wakes it, it sends ONE ESP-NOW packet to the receiver and sleeps again.</td>
+</tr>
+<tr>
+<td><a href="espnow_receiver/">ESP-NOW receiver</a><br><code>espnow_receiver.tc</code></td>
+<td>Receives ESP-NOW packets (up to 250 bytes) and writes them to the log, and answers each one with "ACK<first byte="">" to the sender, so can measure the round trip.</first></td>
+</tr>
+<tr>
+<td><a href="espnow_switch_node/">ESP-NOW switch node</a><br><code>espnow_switch_node.tc</code></td>
+<td>A battery node for a TOGGLE SWITCH (the wall switch that stays in position): every flip wakes the node, which reads the switch, sends the POSITION (closed = on, open = …</td>
+</tr>
+<tr>
+<td><a href="ftp_backup/">FTP-Backup</a><br><code>ftp_backup.tc</code></td>
+<td>Copies the data of the SML programs to an FTP server (FRITZ!NAS, Synology, ...) every night at 00:10 and on the Backup button.</td>
+</tr>
+<tr>
+<td><a href="ftp_browse/">FTP-Browser (FRITZ!NAS)</a><br><code>ftp_browse.tc</code></td>
+<td>Dateien auf einem FTP-Server (FRITZ!NAS, Synology, …) von der Tasmota-Konsole aus ansehen, holen, ablegen und aufraeumen.</td>
+</tr>
+<tr>
+<td><a href="ftp_log/">FTP-Logger (FRITZ!NAS)</a><br><code>ftp_log.tc</code></td>
+<td>Messzeilen sammeln und alle paar Minuten an eine Datei auf einem FTP-Server ANHAENGEN (FRITZ!NAS, Synology, jeder Rechner mit FTP).</td>
+</tr>
+<tr>
+<td><a href="nas_log_upload/">Logdateien auf das NAS (FileLog -&gt; FRITZ!NAS)</a><br><code>nas_log_upload.tc</code></td>
+<td>Move the finished Tasmota log files to the NAS, so a long FileLog neither fills the device's small file system nor is lost when the device resets.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="other">Sonstiges<a class="headerlink" href="#other" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Programm</th>
+<th>Zweck</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="arm_servos/">ARM SERVOS</a><br><code>arm_servos.tc</code></td>
+<td>Six hobby servos (MG996R) of a 6-DOF robot arm on a PCA9685: one slider per joint, a slow ramp, "centre all" and a master switch.</td>
+</tr>
+<tr>
+<td><a href="es8389_reg/">es8389_reg</a><br><code>es8389_reg.tc</code></td>
+<td>Temporary I2C register poke for the ES8389 codec (bring-up of the ESP32-S31 board).</td>
+</tr>
+<tr>
+<td><a href="gm24g_lamp_lite/">gm24g_lamp_lite</a><br><code>gm24g_lamp_lite.tc</code></td>
+<td>GM2.4G ceiling lamp, six keys, TX via the ESP-SDR engine</td>
+</tr>
+<tr>
+<td><a href="mpu9250_probe/">mpu9250_probe</a><br><code>mpu9250_probe.tc</code></td>
+<td>First look at an MPU-9250 9-DOF board (19.11.2026): WHO_AM_I, magnetometer (AK8963 behind the bypass), 10 samples.</td>
+</tr>
+<tr>
+<td><a href="mqtt_push/">MQTT-Push</a><br><code>mqtt_push.tc</code></td>
+<td>Sends meter values as a JSON of your own to an MQTT topic of your own, e.g. the grid power to a go-e charger for PV surplus charging (tasmota-sml-images issue #67).</td>
+</tr>
+<tr>
+<td><a href="obd2_logger/">OBD2 Logger (ELM327)</a><br><code>obd2_logger.tc</code></td>
+<td>Live values and fault codes from an ELM327 OBD-II adapter, shown on the web page (phone browser, refreshed every second) and logged to the SD card.</td>
+</tr>
+<tr>
+<td><a href="pan_tilt/">PAN TILT</a><br><code>pan_tilt.tc</code></td>
+<td>Pan/tilt servo pair on GPIO 5 (PAN) and GPIO 6 (TILT) of an ESP32-S3 (run on an S3 mini): one slider per axis, slow ramp, "centre", an optional auto-sweep and a master …</td>
+</tr>
+<tr>
+<td><a href="rover_gateway/">Rover gateway (cam module)</a><br><code>rover_gateway.tc</code></td>
+<td>Runs on the cam module (ESP32-S3). The Mac Studio talks only to this device, this device passes the commands on to the rover (ROVER_LINK 1 in ) and passes the rover's …</td>
+</tr>
+<tr>
+<td><a href="s31_bt_probe/">s31_bt_probe</a><br><code>s31_bt_probe.tc</code></td>
+<td>Bring up Bluetooth Classic (SPP) on the ESP32-S31 and report what it costs in internal heap.</td>
+</tr>
+<tr>
+<td><a href="s31_rgb_led/">s31_rgb_led</a><br><code>s31_rgb_led.tc</code></td>
+<td>Onboard WS2812 of the ESP32-S31 CB V1.1 board. WS2812 on GPIO37 (LED_CTR). Tested 10.12.2026: plain rgbLed(37, ...) works, NO inversion needed (the FET stage on the …</td>
+</tr>
+<tr>
+<td><a href="sdr_plugin/">SDR plugin glue (ESP32-S3 radio: spectrum + GFSK transmit)</a><br><code>sdr_plugin.tc</code></td>
+<td>Drives the SDR BLIB plugin (xblib_07_sdr.cpp, SDR_32.bin) from TinyC, so the S3 radio needs no special firmware build: a normal S3 image with USE_ESP_SDR + …</td>
+</tr>
+<tr>
+<td><a href="sdr_spectrum/">SDR Spectrum (ESP32-S3 radio)</a><br><code>sdr_spectrum.tc</code></td>
+<td>Serves the spectrum / waterfall page of the experimental SdrSpec command.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="self-tests">Selbsttests<a class="headerlink" href="#self-tests" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Programm</th>
+<th>Zweck</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="bench_s31_s3/">VM + file system benchmark</a><br><code>bench_s31_s3.tc</code></td>
+<td>TinyC VM and file system benchmark (used to compare ESP32-S31 and ESP32-S3).</td>
+</tr>
+<tr>
+<td><a href="benchmark/">VM Benchmark</a><br><code>benchmark.tc</code></td>
+<td>TinyC VM Benchmark Measures execution speed of various operations Reports results via WebCall/JsonCall and serial output</td>
+</tr>
+<tr>
+<td><a href="byte_array_suite/">byte[] Test Suite</a><br><code>byte_array_suite.tc</code></td>
+<td>Umfassende Testsuite für den byte[]-Modus (TinyC 1.6.57).</td>
+</tr>
+<tr>
+<td><a href="byte_syscall_test/">byte[] Syscall Test (no hardware)</a><br><code>byte_syscall_test.tc</code></td>
+<td>Byte[] als Syscall-Argument prüfen (TinyC 1.6.57+). Beweist: byte[] funktioniert bei den byte-orientierten Syscalls und liefert dasselbe wie die bekannten Sollwerte …</td>
+</tr>
+<tr>
+<td><a href="byte_syscalls_selftest/">byte[] syscall self-test</a><br><code>byte_syscalls_selftest.tc</code></td>
+<td>Every syscall that takes a TEXT or BYTE buffer must work with a packed byte[] exactly as with a char[] (Andreas, 14.12.2026: responseCmnd printed every 4th char, several …</td>
+</tr>
+<tr>
+<td><a href="byte_test/">byte[] Arrays Test</a><br><code>byte_test.tc</code></td>
+<td>Gepackte byte[]-Arrays am Gerät prüfen (TinyC 1.6.56). Zeigt: Werte schreiben/lesen, Byte-Kappung, Speicherbedarf ein Viertel.</td>
+</tr>
+<tr>
+<td><a href="cfg_test/">cfg_test</a><br><code>cfg_test.tc</code></td>
+<td>Self test of common/cfg.tc (key=value files with checked types).</td>
+</tr>
+<tr>
+<td><a href="cliff_test/">CLIFF TEST</a><br><code>cliff_test.tc</code></td>
+<td>Bench test for the four floor sensors of the WAVE ROVER (VL53L0X behind a TCA9548A, channels 0..3 = front left, front right, rear left, rear right). No motors, no cliff …</td>
+</tr>
+<tr>
+<td><a href="const_ref_elem_test/">Const ref element test</a><br><code>const_ref_elem_test.tc</code></td>
+<td>A string literal (or a #define string) passed to a char[] parameter of your own function: reading an ELEMENT of it (pat[k]) returned 0 on the device for every k, while …</td>
+</tr>
+<tr>
+<td><a href="crypto_test/">AES + SHA Test</a><br><code>crypto_test.tc</code></td>
+<td>Sanity-check the AES + SHA syscalls (TinyC ≥ 1.3.20)</td>
+</tr>
+<tr>
+<td><a href="define_string_arg_test/">define_string_arg_test</a><br><code>define_string_arg_test.tc</code></td>
+<td>Regression test: a #define string passed to a char[] parameter of a user function.</td>
+</tr>
+<tr>
+<td><a href="epaper_clock_test/">E-Paper Clock Partial-Update Test</a><br><code>epaper_clock_test.tc</code></td>
+<td>Minimal partial-update repro for EPD 2.9"</td>
+</tr>
+<tr>
+<td><a href="epd_compare_test/">E-Paper A/B Comparison Test</a><br><code>epd_compare_test.tc</code></td>
+<td>E-Paper A/B Visual Comparison Test (PORTRAIT 128 x 296)</td>
+</tr>
+<tr>
+<td><a href="epd_ssd1680_test/">SSD1680 EPaper Driver</a><br><code>epd_ssd1680_test.tc</code></td>
+<td>SSD1680 3-wire SPI test driver (Waveshare 2.9" v2, 128x296)</td>
+</tr>
+<tr>
+<td><a href="espnow_sender_test/">ESP-NOW sender test</a><br><code>espnow_sender_test.tc</code></td>
+<td>Sends one packet per second to RECEIVER and measures how long the answer of espnow_receiver.tc takes (round trip in ms) and whether the radio delivered it (ACK). The …</td>
+</tr>
+<tr>
+<td><a href="gpio_toggle_test/">GPIO Toggle</a><br><code>gpio_toggle_test.tc</code></td>
+<td>GPIO toggle diagnostic — togglt einen Pin im 1-Hz-Takt (500ms HIGH / 500ms LOW) Damit kann man am Oszi prüfen ob der physische Pin den die Software meint auch wirklich …</td>
+</tr>
+<tr>
+<td><a href="heatpump_test/">Heat Pump Modbus Sniffer</a><br><code>heatpump_test.tc</code></td>
+<td>Bare-bones heatpump Modbus sniffer (2026-05-11, threaded)</td>
+</tr>
+<tr>
+<td><a href="int16_array_suite/">int16[] Test Suite</a><br><code>int16_array_suite.tc</code></td>
+<td>Testsuite für gepackte 16-Bit-Arrays (TinyC, ABI 27).</td>
+</tr>
+<tr>
+<td><a href="mail_test/">SMTP Mail Test</a><br><code>mail_test.tc</code></td>
+<td>Minimal SMTP test for debugging the mailSend crash.</td>
+</tr>
+<tr>
+<td><a href="persist_byte_test/">persist byte[] Test</a><br><code>persist_byte_test.tc</code></td>
+<td>Persist byte[] am Gerät prüfen (TinyC 1.6.57+). Ein <code>byte[]</code> belegt (n+3)/4 Slots; persist muss GENAU so viele Slots sichern, nicht die Elementzahl. Sonst liest die …</td>
+</tr>
+<tr>
+<td><a href="rgb_selftest/">RGB Self-Test</a><br><code>rgb_selftest.tc</code></td>
+<td>RGB self-test — drives the SAME pipeline a Matter ColorControl command would: matterSet(Level/Hue/Sat) -&gt; matterGet -&gt; hsv2rgb -&gt; rgbLed(GPIO8).</td>
+</tr>
+<tr>
+<td><a href="rover_link_test/">Rover link test (cam side)</a><br><code>rover_link_test.tc</code></td>
+<td>Counterpart of the UDP link in rover.tc (ROVER_LINK 1): sends "d=.. t=.. m=.." to the rover five times a second and shows the status datagrams it gets back on the …</td>
+</tr>
+<tr>
+<td><a href="rsa_test/">RSA Test</a><br><code>rsa_test.tc</code></td>
+<td>Verify the rsaEncrypt syscall (RSA PKCS#1 v1.5) end-to-end. Encrypts a known string with a throwaway pubkey; writes the hex to /rsa_out.txt.</td>
+</tr>
+<tr>
+<td><a href="slot0_test/">Slot 0 Test</a><br><code>slot0_test.tc</code></td>
+<td>Slot 0 test — Counter A (increments every second)</td>
+</tr>
+<tr>
+<td><a href="slot1_test/">Slot 1 Test</a><br><code>slot1_test.tc</code></td>
+<td>Slot 1 test — Counter B (increments by 10 every second)</td>
+</tr>
+<tr>
+<td><a href="slot2_test/">Slot 2 Test</a><br><code>slot2_test.tc</code></td>
+<td>Slot 2 test — Counter C (counts down from 1000)</td>
+</tr>
+<tr>
+<td><a href="slot3_test/">Slot 3 Test</a><br><code>slot3_test.tc</code></td>
+<td>Slot 3 test — Counter D (toggles 0/1 every second)</td>
+</tr>
+<tr>
+<td><a href="tls_test/">TLS Test</a><br><code>tls_test.tc</code></td>
+<td>Verify the raw TLS syscalls end-to-end: GET https://example.com/ over the new tlsConnect/tlsWrite/tlsReadLine/tlsRead. Console: <code>TLS</code> -&gt; fetch.</td>
+</tr>
+<tr>
+<td><a href="uart_tx_test/">UART TX Burst Test</a><br><code>uart_tx_test.tc</code></td>
+<td>UART TX continuous burst test for oscilloscope verification.</td>
+</tr>
+<tr>
+<td><a href="udp_slots_test_a/">UDP SLOT A</a><br><code>udp_slots_test_a.tc</code></td>
+<td>Slot 0 of the two-slot UDP test (gemu2015/Sonoff-Tasmota#142): opens the general-purpose UDP port 5005 ONCE (like sml_eco_shelly.tc, which binds once and never rebinds) …</td>
+</tr>
+<tr>
+<td><a href="udp_slots_test_b/">UDP SLOT B</a><br><code>udp_slots_test_b.tc</code></td>
+<td>Slot 1 of the two-slot UDP test: any second program. Loading / stopping it must NOT close the UDP port of slot 0.</td>
+</tr>
+<tr>
+<td><a href="wave_lidar_test/">wave_lidar_test</a><br><code>wave_lidar_test.tc</code></td>
+<td>Self test AND timing benchmark of common/ld19.tc (LD19 / STL-19P 360 degree lidar) WITHOUT a lidar.</td>
+</tr>
+<tr>
+<td><a href="wave_sensors_test/">wave_sensors_test</a><br><code>wave_sensors_test.tc</code></td>
+<td>Self test of the WAVE ROVER sensor drivers (common/ina219.tc, qmi8658.tc, ak09918.tc) WITHOUT hardware.</td>
+</tr>
+<tr>
+<td><a href="worker_arrays_test/">spawnTask worker with arrays (test)</a><br><code>worker_arrays_test.tc</code></td>
+<td>A spawnTask worker that uses arrays &gt; 16 elements, local and global.</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden="">
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"></path></svg>
+  Zurück zum Seitenanfang
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Fußzeile">
+        
+          
+          <a href="../custom-builds/" class="md-footer__link md-footer__link--prev" aria-label="Zurück: Eigene Builds">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Zurück
+              </span>
+              <div class="md-ellipsis">
+                Eigene Builds
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../gallery/" class="md-footer__link md-footer__link--next" aria-label="Weiter: Übersicht">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Weiter
+              </span>
+              <div class="md-ellipsis">
+                Übersicht
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"></path></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright © 2026 Gerhard Mutz
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/gemu2015/Sonoff-Tasmota" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "content.code.copy", "content.tabs.link", "search.suggest", "search.highlight"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "In Zwischenablage kopiert", "clipboard.copy": "In Zwischenablage kopieren", "search.result.more.one": "1 weiteres Suchergebnis auf dieser Seite", "search.result.more.other": "# weitere Suchergebnisse auf dieser Seite", "search.result.none": "Keine Suchergebnisse", "search.result.one": "1 Suchergebnis", "search.result.other": "# Suchergebnisse", "search.result.placeholder": "Suchbegriff eingeben", "search.result.term.missing": "Es fehlt", "select.version": "Version ausw\u00e4hlen"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  
+<script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(()=>{ lightbox.reload(); });
+</script></body></html>

@@ -1,0 +1,2605 @@
+<!DOCTYPE html><html lang="de" class="no-js"><head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="C scripting for Tasmota — browser-compiled bytecode running on ESP32 and ESP8266">
+      
+      
+      
+        <link rel="canonical" href="https://gemu2015.github.io/Sonoff-Tasmota/de/guides/wave-rover/">
+      
+      
+        <link rel="prev" href="../obd2-logger/">
+      
+      
+        <link rel="next" href="../../reference/">
+      
+      
+        
+          <link rel="alternate" href="../../../guides/wave-rover/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="de">
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>WAVE ROVER - TinyC for Tasmota</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <link href="../../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: white; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#wave-rover-mit-tinyc-waveshare-general-driver-for-robots" class="md-skip">
+          Zum Inhalt
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Kopfzeile">
+    <a href="../../" title="TinyC for Tasmota" class="md-header__button md-logo" aria-label="TinyC for Tasmota" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"></path></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            TinyC for Tasmota
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              WAVE ROVER
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to dark mode" type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sprache wechseln">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"></path></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../guides/wave-rover/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Suche" placeholder="Suche" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required="">
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Suche">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Zurücksetzen" aria-label="Zurücksetzen" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix="">
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Suche wird initialisiert
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/gemu2015/Sonoff-Tasmota" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    gemu2015/Sonoff-Tasmota
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Hauptnavigation" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Startseite
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Erste Schritte
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Anleitungen
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Referenz
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../examples/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Beispiele
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../gallery/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Galerie
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../releases/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Downloads
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="TinyC for Tasmota" class="md-nav__button md-logo" aria-label="TinyC for Tasmota" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"></path></svg>
+
+    </a>
+    TinyC for Tasmota
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/gemu2015/Sonoff-Tasmota" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    gemu2015/Sonoff-Tasmota
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Startseite
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Erste Schritte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked="">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anleitungen
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Anleitungen
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../matter-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matter-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../picotts-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sprachausgabe
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../usb-host/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    USB-Host
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../obd2-logger/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OBD2-Logger
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WAVE ROVER
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WAVE ROVER
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Inhaltsverzeichnis">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Inhaltsverzeichnis
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#die-hardware-waveshare-wiki-und-waveshareteamugv_base_general" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Die Hardware (Waveshare-Wiki und waveshareteam/ugv_base_general)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tasmota-einstellungen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tasmota-Einstellungen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vor-dem-flashen-das-original-sichern" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vor dem Flashen: das Original sichern
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tasmotatinyc-flashen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tasmota/TinyC flashen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#erste-fahrt-in-dieser-reihenfolge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Erste Fahrt (in dieser Reihenfolge)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sensor-treiber-tinyc-bibliotheken" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sensor-Treiber (TinyC-Bibliotheken)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lidar-treiber-und-die-frage-nach-der-zeitkritik-commonld19tc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lidar-Treiber und die Frage nach der Zeitkritik (common/ld19.tc)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#noch-nicht-gemacht" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Noch nicht gemacht
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ein-programm-für-alles-examplesrovertc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ein Programm für alles: examples/rover.tc
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#am-rover-gemessen-11112026" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Am Rover gemessen (11.11.2026)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#radgeber-11112026" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Radgeber (11.11.2026)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ram-11112026-am-rover-gemessen-kein-psram" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RAM (11.11.2026, am Rover gemessen, kein PSRAM)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bodensensoren-lidar-und-fahrtrichtung-17112026-am-rover-gemessen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bodensensoren, Lidar und Fahrtrichtung (17.11.2026, am Rover gemessen)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#esp-now-verbindung-lidar-seite-kamera-sensor-erholung-18112026" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ESP-NOW-Verbindung, Lidar-Seite, Kamera, Sensor-Erholung (18.11.2026)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vom-mac-studio-gesteuert-roverpilot-18112026" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vom Mac Studio gesteuert (RoverPilot, 18.11.2026)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referenz
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Referenz
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2">
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Die Sprache
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Die Sprache
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/language/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sprachgrundlagen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arrays, Structs und Zeiger
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/strings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zeichenketten und Präprozessor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/callbacks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Callbacks und Systemvariablen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3">
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Eingebaute Funktionen
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Eingebaute Funktionen
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/general/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Text, Mathematik und Tasmota
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/hardware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pins, Busse und Zähler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/files-time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dateien, Zeit und Datenaustausch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Netzwerk und Nachrichten
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/web/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Webseiten und Diagramme
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Display und Touch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/camera-audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kamera und Audio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/bluetooth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bluetooth
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/smarthome/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matter und HomeKit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Funktionsindex A–Z
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4">
+        
+          
+          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ausführen und Werkzeuge
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Ausführen und Werkzeuge
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Slots und Grenzen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/ide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arbeiten mit der IDE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/snippets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kurzbeispiele und Unterschiede zu C
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../custom-builds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Eigene Builds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../examples/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Beispiele
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Beispiele
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../gallery/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Galerie
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Galerie
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/solar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solar-Manager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/energy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Energiemanagement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dateimanager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../releases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Downloads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Inhaltsverzeichnis">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Inhaltsverzeichnis
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#die-hardware-waveshare-wiki-und-waveshareteamugv_base_general" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Die Hardware (Waveshare-Wiki und waveshareteam/ugv_base_general)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tasmota-einstellungen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tasmota-Einstellungen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vor-dem-flashen-das-original-sichern" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vor dem Flashen: das Original sichern
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tasmotatinyc-flashen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tasmota/TinyC flashen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#erste-fahrt-in-dieser-reihenfolge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Erste Fahrt (in dieser Reihenfolge)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sensor-treiber-tinyc-bibliotheken" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sensor-Treiber (TinyC-Bibliotheken)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lidar-treiber-und-die-frage-nach-der-zeitkritik-commonld19tc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lidar-Treiber und die Frage nach der Zeitkritik (common/ld19.tc)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#noch-nicht-gemacht" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Noch nicht gemacht
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ein-programm-für-alles-examplesrovertc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ein Programm für alles: examples/rover.tc
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#am-rover-gemessen-11112026" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Am Rover gemessen (11.11.2026)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#radgeber-11112026" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Radgeber (11.11.2026)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ram-11112026-am-rover-gemessen-kein-psram" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RAM (11.11.2026, am Rover gemessen, kein PSRAM)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bodensensoren-lidar-und-fahrtrichtung-17112026-am-rover-gemessen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bodensensoren, Lidar und Fahrtrichtung (17.11.2026, am Rover gemessen)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#esp-now-verbindung-lidar-seite-kamera-sensor-erholung-18112026" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ESP-NOW-Verbindung, Lidar-Seite, Kamera, Sensor-Erholung (18.11.2026)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vom-mac-studio-gesteuert-roverpilot-18112026" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vom Mac Studio gesteuert (RoverPilot, 18.11.2026)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="wave-rover-mit-tinyc-waveshare-general-driver-for-robots">WAVE ROVER mit TinyC (Waveshare General Driver for Robots)<a class="headerlink" href="#wave-rover-mit-tinyc-waveshare-general-driver-for-robots" title="Permanent link">¶</a></h1>
+<p>Wie man den Waveshare <strong>WAVE ROVER</strong> (4WD-Metallfahrgestell) mit Tasmota/TinyC auf seiner ESP32-Treiberplatine betreibt, statt mit der
+Waveshare-Firmware. Programm: <code>examples/wave_rover.tc</code>.</p>
+<blockquote>
+<p><strong>Stand:</strong> Der Rover fährt mit TinyC. Das vollständige Programm ist <code>examples/rover.tc</code> mit Joystick-Seite, Treppenschutz,
+Radgebern und Lidar, siehe <a href="#ein-programm-für-alles-examplesrovertc">unten</a>. Alle Messwerte in diesem Text stammen vom Rover, sofern nichts anderes dabeisteht.
+<code>examples/wave_rover.tc</code> ist das kleinere erste Programm nur zum Fahren.</p>
+</blockquote>
+<h2 id="die-hardware-waveshare-wiki-und-waveshareteamugv_base_general">Die Hardware (Waveshare-Wiki und <code>waveshareteam/ugv_base_general</code>)<a class="headerlink" href="#die-hardware-waveshare-wiki-und-waveshareteamugv_base_general" title="Permanent link">¶</a></h2>
+<ul>
+<li>Treiberplatine "General Driver for Robots": <strong>ESP32-WROOM-32UE</strong>, IPEX-Antennenbuchse (<strong>Antenne angeschlossen lassen</strong>), <strong>16 MB Flash</strong>
+  (mit esptool gemessen am 11.11.2026: Hersteller 0x46, Baustein 0x4018; die Werks-Firmware nutzt nur die ersten 4 MB), kein PSRAM. Zwei USB-C-Buchsen: <strong>"USB"</strong> (ESP32, CP2102, automatische Download-Schaltung,
+  kein Boot-Knopf nötig) und <strong>"LIDAR"</strong> (ein zweiter CP2102, der nur die Daten eines Lidars an einen Rechner weitergibt, das ist <strong>nicht</strong> der ESP32).</li>
+<li>Motoren: vier N20-Getriebemotoren <strong>ohne Encoder</strong>, je zwei pro Seite parallel, über <strong>einen TB6612FNG</strong>. Kanal <strong>A = links, B = rechts</strong>.
+  Keine Raddrehzahl, keine Wegmessung. Unter PWM 23 drehen die Motoren nicht an.</li>
+<li>Am I2C-Bus: <strong>QMI8658C</strong> (Beschleunigung + Gyro, + Temperatur), <strong>AK09918C</strong> (Kompass), <strong>INA219 bei 0x42</strong> (Akkuspannung/-strom),
+  <strong>SSD1306-OLED 128x32 bei 0x3C</strong>. Außerdem auf der Platine: SD-Kartenschacht, Anschluss für serielle Bus-Servos (ST3215), zwei 12-V-Schaltausgänge
+  (IO4, IO5, PWM) für Licht.</li>
+<li>Halter für 3 x 18650 mit Ladeelektronik (das 12,6-V-Netzteil liegt dabei, die Zellen nicht).</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>GPIO</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TB6612 PWM A / B</td>
+<td>25 / 26</td>
+</tr>
+<tr>
+<td>Richtung A: AIN1, AIN2</td>
+<td>21, 17</td>
+</tr>
+<tr>
+<td>Richtung B: BIN1, BIN2</td>
+<td>22, 23</td>
+</tr>
+<tr>
+<td>I2C SDA / SCL</td>
+<td>32 / 33</td>
+</tr>
+<tr>
+<td>Bus-Servos RX / TX (Halbduplex über die Schaltung der Platine)</td>
+<td>18 / 19</td>
+</tr>
+<tr>
+<td>IO4 / IO5 (12-V-Schaltausgänge)</td>
+<td>4 / 5</td>
+</tr>
+<tr>
+<td>Encoder (beim WAVE ROVER ungenutzt)</td>
+<td>35, 34, 27, 16</td>
+</tr>
+<tr>
+<td>SD-Kartenschacht (SPI) CS / MOSI / SCK / MISO</td>
+<td>15 / 13 / 14 / 12 (aus dem Schaltplan; <strong>IO12 ist ein Strapping-Pin</strong>: zieht eine Karte MISO beim Reset hoch, kann der Start scheitern)</td>
+</tr>
+<tr>
+<td>Lidar-Datenleitung (LD19 TX)</td>
+<td>Netz <code>CP_RX</code> an der Leiste <strong>P3</strong> (7 Pins, letzter Pin nach Schaltplanreihenfolge; mit dem Messgerät prüfen): eine Drahtbrücke von dort zum freien Encoder-Pin IO16 oder IO27 (P3-Pins 4 / 2) gibt dem ESP32 die Lidar-Daten (der 1-k-Vorwiderstand zum CP2102 bleibt)</td>
+</tr>
+</tbody>
+</table>
+<p>Vorwärts = IN1 high, IN2 low (WAVE ROVER, <code>SET_MOTOR_DIR = false</code> im Waveshare-Quellcode). Die Waveshare-Firmware fährt die PWM mit 100 kHz, 8 Bit.
+In TinyC nutzt <code>analogWrite()</code> die Arduino-Vorgabe (1 kHz): es geht, die Motoren pfeifen etwas.</p>
+<h2 id="tasmota-einstellungen">Tasmota-Einstellungen<a class="headerlink" href="#tasmota-einstellungen" title="Permanent link">¶</a></h2>
+<p>Bau <code>tinyc32-4M-plain</code> (klassischer ESP32, Partitionstabelle für 4 MB, ohne Matter und Kamera; etwa 238 KB Flash frei; er läuft auf dem 16-MB-Chip und nutzt die ersten 4 MB). In <em>Konfiguration Modul</em> das generische Modul und nur
+<strong>GPIO32 = I2C SDA, GPIO33 = I2C SCL</strong> setzen. <strong>Die Motorpins (17, 21, 22, 23, 25, 26) unbelegt lassen</strong>: TinyC lehnt Pins ab, die Tasmota für eine Funktion genommen hat.
+Tasmotas eigener INA219-Treiber kennt die Adresse 0x42 nicht (noch prüfen); <code>wave_rover.tc</code> liest das Register der Busspannung selbst.
+Lagesensor, Kompass: kein Tasmota-Treiber, die Register aus TinyC lesen (der Waveshare-Quellcode hat <code>QMI8658.cpp</code> / <code>AK09918.cpp</code> als Vorlage).</p>
+<h2 id="vor-dem-flashen-das-original-sichern">Vor dem Flashen: das Original sichern<a class="headerlink" href="#vor-dem-flashen-das-original-sichern" title="Permanent link">¶</a></h2>
+<ol>
+<li>Rover öffnen und ein USB-Kabel in die Buchse <strong>USB</strong> der Platine stecken (nicht LIDAR). Laut Waveshare-Wiki muss der Roboter dafür zerlegt werden.</li>
+<li>Chip und Flashgröße prüfen, dann den ganzen Flash auslesen (esptool aus PlatformIO; esptool 5 schreibt <code>read-flash</code>, ältere Versionen <code>read_flash</code>):</li>
+</ol>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python3<span class="w"> </span>~/.platformio/packages/tool-esptoolpy/esptool.py<span class="w"> </span>--chip<span class="w"> </span>esp32<span class="w"> </span>--port<span class="w"> </span>/dev/cu.usbserial-XXXX<span class="w"> </span>flash-id
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>python3<span class="w"> </span>~/.platformio/packages/tool-esptoolpy/esptool.py<span class="w"> </span>--chip<span class="w"> </span>esp32<span class="w"> </span>--port<span class="w"> </span>/dev/cu.usbserial-XXXX<span class="w"> </span>--baud<span class="w"> </span><span class="m">230400</span><span class="w"> </span>read-flash<span class="w"> </span><span class="m">0</span><span class="w"> </span>0x1000000<span class="w"> </span>wave_rover_werk_flash_16MB.bin
+</span></code></pre></div>
+<ol>
+<li><strong>Diese Datei aufheben</strong> (nicht ins Repository: sie enthält die WLAN-Daten des Rovers, sobald sie eingetragen sind). Zurück geht es mit
+   <code>... write-flash 0 wave_rover_werk_flash_16MB.bin</code>. Den Quellcode der Waveshare-Firmware und einen Bau gibt es in <code>waveshareteam/ugv_base_general</code>
+   (<code>General_Driver/build/...</code>), außerdem hat Waveshare ein "ESP32 Download Tool" für das Werksabbild.</li>
+</ol>
+<h2 id="tasmotatinyc-flashen">Tasmota/TinyC flashen<a class="headerlink" href="#tasmotatinyc-flashen" title="Permanent link">¶</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pio<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span>tinyc32-4M-plain<span class="w"> </span>--target<span class="w"> </span>upload<span class="w"> </span>--upload-port<span class="w"> </span>/dev/cu.usbserial-XXXX
+</span></code></pre></div>
+<p>Die Partitionsaufteilung ändert sich (das Original hat 3 MB App und keinen OTA-Platz). Nach dem ersten Start: den Hotspot <code>tasmota-xxxx</code> nehmen, das WLAN eintragen,
+die beiden I2C-Pins setzen, dann <code>wave_rover.tcb</code> laden (IDE oder <code>scripts/push_tcb.sh examples/wave_rover.tc &lt;ip&gt;</code>) und starten. Spätere Updates gehen per WLAN (OTA).</p>
+<h2 id="erste-fahrt-in-dieser-reihenfolge">Erste Fahrt (in dieser Reihenfolge)<a class="headerlink" href="#erste-fahrt-in-dieser-reihenfolge" title="Permanent link">¶</a></h2>
+<ol>
+<li><strong>Räder in der Luft</strong> (Rover auf einer Kiste), Akku drin. Leuchtet die LED der Stromplatine beim Einsetzen der Zellen, sind sie falsch herum: wieder herausnehmen.</li>
+<li><code>http://&lt;ip&gt;/rover</code> öffnen. Die Geschwindigkeitsgrenze startet bei <strong>40 %</strong>. Das Feld berühren: Beim Schieben des Punktes nach oben müssen beide Seiten vorwärts drehen,
+   nach rechts links schneller. Dreht eine Seite falsch herum oder sind links/rechts vertauscht, <code>DIR_L</code> / <code>DIR_R</code> im Programm ändern.</li>
+<li>Finger weg: die Motoren müssen anhalten. Tab schließen während der Fahrt: Halt nach etwa 0,3 s. WLAN am Handy aus: dasselbe.</li>
+<li>Die Hauptseite zeigt Akkuspannung (INA219) und die Zahl der Watchdog-Stopps. Unter 9,3 V werden die Motoren verweigert.</li>
+<li>Erst dann auf den Boden stellen.</li>
+</ol>
+<h2 id="sensor-treiber-tinyc-bibliotheken">Sensor-Treiber (TinyC-Bibliotheken)<a class="headerlink" href="#sensor-treiber-tinyc-bibliotheken" title="Permanent link">¶</a></h2>
+<p>Drei Bibliotheken in <code>examples/common/</code>, jeweils per <code>#include</code> einzubinden, ohne <code>main()</code> und ohne Rückrufe. Sie belegen ihre I2C-Adresse (<code>i2cSetActiveFound</code>), damit andere Treiber sie nicht anfassen.</p>
+<table>
+<thead>
+<tr>
+<th>Bibliothek</th>
+<th>Chip</th>
+<th>Aufrufe</th>
+<th>Ergebnisse</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ina219.tc</code></td>
+<td>INA219 bei 0x42</td>
+<td><code>ina_init(addr, bus)</code>, <code>ina_poll()</code>, <code>ina_release()</code></td>
+<td><code>ina_mv</code> mV, <code>ina_ma</code> mA, <code>ina_mw</code> mW, <code>ina_shunt_uv</code>, <code>ina_ovf</code></td>
+</tr>
+<tr>
+<td><code>qmi8658.tc</code></td>
+<td>QMI8658C bei 0x6B / 0x6A</td>
+<td><code>qmi_init(bus, acc_range, gyr_range, odr)</code>, <code>qmi_poll()</code>, <code>qmi_cal_gyro(n)</code>, <code>qmi_yaw_reset()</code></td>
+<td><code>qmi_ax..az</code> g, <code>qmi_gx..gz</code> dps, <code>qmi_temp</code> C, <code>qmi_yaw</code> Grad (integrierter Gyro)</td>
+</tr>
+<tr>
+<td><code>ak09918.tc</code></td>
+<td>AK09918C bei 0x0C</td>
+<td><code>ak_init(bus, mode)</code>, <code>ak_poll()</code>, <code>ak_heading()</code>, <code>ak_cal_begin()</code> / <code>ak_cal_end()</code></td>
+<td><code>ak_x/y/z</code> uT, <code>ak_heading()</code> Grad 0..360</td>
+</tr>
+</tbody>
+</table>
+<p><code>examples/wave_rover_sensors.tc</code> zeigt alle auf der Tasmota-Hauptseite und in der Telemetrie (mit den Befehlen <code>RoverCalGyro</code>, <code>RoverYaw0</code>, <code>RoverCalMag 1|0</code>).
+<code>examples/wave_sensors_test.tc</code> prüft das Dekodieren aller drei <strong>ohne Hardware</strong> (47 Prüfungen: Byte-Reihenfolge, Vorzeichen, Skalierung, Überlauf-Bit, Kalibrierung, Richtung);
+es läuft auf jedem TinyC-Gerät. Es kann nicht zeigen, dass der I2C-Zugriff selbst geht. Einheiten, Registeraufbau und Kalibrierung stehen im Kopf jeder Bibliothek.
+Nach den Datenblättern und dem Waveshare-Quellcode geschrieben (GPL, nur als Registervorlage benutzt), <strong>auf dem Rover noch nicht getestet</strong>. Offen: welche Chip-Achse auf der Platine "vorwärts" ist, und wie stark
+die Motoren den Kompass stören (er sitzt direkt daneben: bei ausgeschalteten Motoren kalibrieren und beim Fahren das Feld ansehen).</p>
+<h2 id="lidar-treiber-und-die-frage-nach-der-zeitkritik-commonld19tc">Lidar-Treiber und die Frage nach der Zeitkritik (<code>common/ld19.tc</code>)<a class="headerlink" href="#lidar-treiber-und-die-frage-nach-der-zeitkritik-commonld19tc" title="Permanent link">¶</a></h2>
+<p><code>examples/common/ld19.tc</code> liest ein <strong>LD19 / STL-19P / D500</strong> von LDROBOT (360 Grad, UART 230400 Baud, Pakete zu 47 Byte, etwa 375 Pakete = 4500 Punkte pro Sekunde,
+10 Umdrehungen pro Sekunde), prüft die CRC8 und sortiert jeden Punkt in ein Ein-Grad-Fach: <code>lid_min(330, 30)</code> ist das Nächste vor dem Fahrzeug. Demo: <code>examples/wave_lidar.tc</code>. Eine 360-Grad-Radaranzeige als Webseite (<code>/lidar</code>, mit Simulationsschalter zum Ausprobieren ohne Sensor): <code>examples/lidar_scope.tc</code>.
+Selbsttest mit synthetischen Paketen: <code>examples/wave_lidar_test.tc</code> (35 Prüfungen, neun absichtliche Änderungen am Treiber werden erkannt). Nach dem Datenblatt des LD19 geschrieben,
+Am 10.11.2026 mit echten Daten geprüft (STL-19P an einem Mac: 1262 Pakete, 0 CRC-Fehler, 9,92 Umdrehungen pro Sekunde, rund 416 Pakete = 5000 Punkte pro Sekunde); <strong>noch nicht auf einem ESP32 mit echtem Lidar gelaufen</strong>.</p>
+<p><strong>Ist das in TinyC zeitkritisch? Gemessen auf einem ESP32-S3 (.190), der Parser mit 400 Paketen = 1,07 s echter Lidar-Daten gefüttert:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Zeit</th>
+<th>Anteil am Echtzeit-Datenstrom</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Parsen mit CRC-Prüfung</td>
+<td>238 ms</td>
+<td><strong>22 %</strong></td>
+</tr>
+<tr>
+<td>Parsen ohne CRC-Prüfung (<code>lid_crc_on = 0</code>)</td>
+<td>206 ms</td>
+<td>19 %</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Nicht hart echtzeitkritisch.</strong> Die serielle Hardware puffert den Strom: Der Treiber öffnet den Port mit einem 2048-Byte-Ring, das sind <strong>116 ms</strong> Lidar-Daten. Das Programm
+  muss etwa alle 50 ms abholen, eine Lücke von 100 ms kostet noch nichts; eine längere verliert nur einige Pakete, der Parser findet den nächsten Paketanfang selbst (Kopf + CRC).</li>
+<li><strong>Aber es ist eine echte Last:</strong> etwa ein Fünftel der Zeit der VM (rund 2000 VM-Befehle je Paket, etwa 3 Millionen pro Sekunde auf dem S3). In <code>TaskLoop()</code> (eigene Aufgabe) machen,
+  nicht in einem Takt-Rückruf, der sich das Befehlsbudget mit dem Rest teilt. Der klassische ESP32 der WAVE-ROVER-Platine dürfte in derselben Größenordnung liegen (ebenfalls 240 MHz), nicht gemessen.</li>
+<li>Die CRC ist billig (13 % des Parsens); die Winkelschleife über 12 Punkte überwiegt. Wird die VM für mehr gebraucht, lässt sich die Last durch Auslassen von Punkten oder nur einen Teil des Scans senken.</li>
+<li>Kartierung (SLAM) oder Planung gehört nicht in diese VM: Der ESP32 liefert die nächsten Abstände je Sektor (Hindernisstopp, Wandfolgen), Karten würde ein Rechner (Mac Studio) aus dem Rohscan bauen.</li>
+<li><strong>Auf der WAVE-ROVER-Platine geht die Lidar-Buchse an eine CP2102-USB-Brücke, nicht an den ESP32.</strong> Um das Lidar mit TinyC zu lesen, muss seine TX-Leitung an einen freien GPIO eines ESP32
+  (zum Beispiel ein eigenes S3-Board); die Treiberplatine des Rovers hat keinen freien UART.</li>
+</ul>
+<h2 id="noch-nicht-gemacht">Noch nicht gemacht<a class="headerlink" href="#noch-nicht-gemacht" title="Permanent link">¶</a></h2>
+<ul>
+<li>SD-Karten-Pins, OLED-Text, die 12-V-Lichtausgänge (IO4/IO5).</li>
+<li>Ein schnellerer PWM-Takt (die Waveshare-Firmware nimmt 100 kHz).</li>
+<li>Die Waveshare-JSON-Befehle (<code>{"T":1,"L":0.2,"R":0.2}</code> usw.) sind <strong>nicht</strong> umgesetzt: Ein Raspberry Pi mit dem Waveshare-Programm <code>ugv_rpi</code> bräuchte sie über den UART
+  (die Befehle sind einfach, sie lassen sich bei Bedarf in TinyC ergänzen).</li>
+<li>Kamera, Lidar und Arm der Waveshare-Reihe gehören nicht dazu.</li>
+<li>Ein Abstandssensor: Ein VL53L0X/VL53L1X kommt an den I2C-Erweiterungsanschluss (Adresse 0x29, keine Kollision mit 0x3C, 0x42, 0x0C und dem IMU).</li>
+</ul>
+<h2 id="ein-programm-für-alles-examplesrovertc">Ein Programm für alles: <code>examples/rover.tc</code><a class="headerlink" href="#ein-programm-für-alles-examplesrovertc" title="Permanent link">¶</a></h2>
+<p><code>rover.tc</code> fasst alles in <strong>einem TinyC-Slot</strong> zusammen: Motoren mit Totmann-Watchdog, Batterieschutz, IMU und Kompass, <strong>vier VL53L0X-Bodensensoren hinter einem TCA9548A gegen die Treppe</strong>, die Joystick-Seite und das Display. Ein Slot, weil auf einem klassischen ESP32 mit WLAN (<code>tinyc32-4M-plain</code>, gemessen an einem Board ohne Rover) jeder Slot allein etwa <strong>9 KB RAM</strong> kostet, egal was er tut; das ganze Programm (13 KB Bytecode) kostet rund 49 KB (30 KB intern plus Bytecode und Konstanten, die ein PSRAM-Board verdeckt). Frei bleiben nach dem Laden auf dem Rover etwa 60 KB Heap.</p>
+<ul>
+<li><strong>Treppenschutz:</strong> Kanal 0..3 = vorn links, vorn rechts, hinten links, hinten rechts, schräg nach außen und unten (etwa 45 Grad). Ein Wert außerhalb des Bodenfensters <code>RoverCliff &lt;min&gt; &lt;max&gt;</code> (Standard 25..110 mm) oder ein stummer Sensor gilt als Kante. Kante vorn: nur gerade rückwärts. Kante hinten: nur gerade vorwärts. Beides oder ein Sensorfehler: gar keine Bewegung. <code>RoverCliff 0</code> schaltet den Schutz ab (wird protokolliert). Er läuft in diesem Programm, egal wer die Befehle schickt. Treiber: <code>common/vl53l0x_mux.tc</code> (vom Ein-Sensor-Treiber abgeleitet, Zustand je Kanal).</li>
+<li><strong>Display:</strong> die vier 21-Zeichen-Zeilen des Waveshare-OLED (Titel, IP, Zustand, Batterie), 128x32 Pixel oben links; <code>DSP_EXTRA 1</code> fügt auf einem TFT ein größeres Feld dazu.</li>
+<li><strong>Test ohne den Rover:</strong> <code>ROVER_SIM 1</code> lässt die Motorpins in Ruhe und nimmt Batterie und Bodenabstände aus <code>RoverVbat &lt;mV&gt;</code> / <code>RoverTof &lt;Kanal&gt; &lt;mm&gt;</code> (<code>-1</code> = stummer Sensor). So an einem ESP32 mit ILI9341 durchgespielt: vorwärts / rückwärts / drehen wurden bei jeder Kombination aus vorn / hinten / beides / zu nah / stumm / Batterie leer / Schutz aus wie oben erlaubt oder verweigert, der Watchdog stoppte die Motoren.</li>
+<li><strong>Parkmodus</strong> für einen stehenden Rover (laden oder nicht): <code>RoverPark 1</code> (oder <code>/rover_cmd?p=1</code>) verweigert die Motoren und bedient Bodensensoren, IMU, Kompass und Display nicht mehr (die Chips laufen weiter, nur ihr I2C-Verkehr und das Display stehen), die Schleife schläft, nur die Batterie wird alle 5 s gelesen. Ein Fahrbefehl oder <code>RoverPark 0</code> weckt den Rover; die Bodensensoren müssen erst wieder antworten, bevor er sich bewegen darf. <code>PARK_AUTO_S</code> &gt; 0 parkt ihn nach so vielen Sekunden ohne Befehl. Die großen Verbraucher sind nicht Teil des Programms: ein Lidar mit 230 mA braucht seinen eigenen 5-V-Schalter, der S3 schläft für sich. In der Simulation auf einem ESP32-S3 ausprobiert: parken, wecken per Fahrbefehl, wecken per <code>p=0</code>, automatisches Parken.</li>
+<li>Noch nicht am Rover selbst und nicht mit echten VL53L0X-Sensoren getestet.</li>
+</ul>
+<h2 id="am-rover-gemessen-11112026">Am Rover gemessen (11.11.2026)<a class="headerlink" href="#am-rover-gemessen-11112026" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>Flash mit 230400 Baud lesen</strong>: bei 921600 und 460800 kamen "Invalid head of packet" / "Corrupt data" am CP2102. 16 MB dauern bei 230400 rund 13 Minuten. <code>verify-flash</code> gegen den Chip stimmte.</li>
+<li>I2C-Scan (GPIO32 = SDA, GPIO33 = SCL, gesetzt mit <code>Gpio32 640</code>, <code>Gpio33 608</code>, dann <code>Restart 1</code>): <strong>0x0C</strong> AK09918C, <strong>0x3C</strong> SSD1306, <strong>0x42</strong> INA219, <strong>0x6B</strong> QMI8658C, <strong>0x7E</strong> nicht zugeordnet; BMP280 (0x77) ist nicht bestückt.</li>
+<li><strong>TinyC lehnte IO17 ab ("Forbidden pin")</strong>: Tasmota sperrt GPIO16/17 beim klassischen ESP32 (PSRAM/Flash bei WROVER/PICO). Der WROOM-32UE hat keinen PSRAM, und der Rover nutzt IO17 (AIN2) und IO16 (Geber B). <code>tc_pin_red()</code> in <code>xdrv_124_tinyc_vm.h</code> gibt GPIO16/17 frei, wenn <code>FoundPSRAM()</code> falsch ist. Braucht eine Firmware, die nach dem 11.11.2026 gebaut wurde.</li>
+<li>Nach frischem Flashen ist die HTTP-Befehlsschnittstelle aus: einmal in der Web-Konsole <code>SetOption128 1</code> eingeben.</li>
+<li>Fahrtest aufgebockt: beide Seiten drehen richtig; das Chassis ist symmetrisch, "vorn" ist also Festlegung (vor dem Anbau der Bodensensoren und der Kamera entscheiden).</li>
+</ul>
+<h2 id="radgeber-11112026">Radgeber (11.11.2026)<a class="headerlink" href="#radgeber-11112026" title="Permanent link">¶</a></h2>
+<p>Bibliothek <code>examples/common/wheel_enc.tc</code>, von <code>rover.tc</code> benutzt: Ticks, Strecke, Geschwindigkeit, Odometrie (x, y, Kurs) und ein <strong>Blockierschutz</strong> für die beiden Antriebsseiten. Gezählt wird mit dem <strong>Hardware-Impulszähler</strong> des ESP32 (<code>pcntBegin</code>, mit Glitchfilter; ABI 35); er fällt auf Tasmotas eigene Zähler (<code>Counter1</code> / <code>Counter2</code>, interruptgesteuert) zurück, wenn er nicht starten kann. <strong>Den Hardware-Zähler benutzen:</strong> Neben dem Motor-PWM liefen die Zähler von Tasmota auf voller Geschwindigkeit, obwohl das Rad festgehalten wurde (4826 / 8093 Ticks in 3 s, 13.11.2026), eine Entprellung in Millisekunden kann die 2000..5000 echten Impulse pro Sekunde nicht von einer Spitze unterscheiden. Mit <code>pcntBegin</code> und 10 us Filter zählt das gehaltene Rad 172 Ticks in 3 s statt rund 8000, und beide Seiten zählen bei gleichem Befehl gleich (4399 / 4391).</p>
+<ol>
+<li>Waveshare-Geber-Motoren an die Buchsen H3 / H4 stecken. Seite A (links) C1 = GPIO34, Seite B (rechts) C1 = GPIO27.</li>
+<li><strong>Pins in Tasmota freigeben:</strong> <code>Gpio34 0</code>, <code>Gpio27 0</code>, <code>Restart 1</code> (am Rover am 13.11.2026 gesetzt). Der Hardware-Zähler braucht die Pins FREI (im Log steht <code>PCNT unit 0 on GPIO34, filter 10000 ns</code>). Mit <code>Gpio34 352</code> / <code>Gpio27 353</code> (<code>Counter1</code> / <code>Counter2</code>) scheitert <code>pcntBegin</code>, und <code>wheel_enc.tc</code> fällt auf diese Zähler zurück, mit der Störung. Rad von Hand drehen: die Ticks in <code>RoverEnc</code> laufen. Verdrahtung prüfen: Jede Motorbuchse muss den GEBER-Motor ihrer eigenen Seite tragen; laufen zwei Motoren einer Seite auf einem Kanal, darf das Drehen eines Rades von Hand kein Rad auf der anderen Seite mitdrehen (13.11.2026: zwei Motoren mussten getauscht werden).</li>
+<li><code>RoverEnc</code> zeigt Ticks und Zustand; <code>RoverEncZero</code>, den Rover eine gemessene Strecke rollen, <code>RoverEncCal &lt;mm&gt;</code> setzt die mm je Tick (der Vorgabewert ist <strong>1078 Ticks je Radumdrehung</strong>, am 13.11.2026 gemessen, indem jedes Rad des Rovers mit den Getriebe-Gebermotoren von Hand eine Umdrehung gedreht wurde: 1031 und 1125, Mittel 1078; die frühere Schätzung 350 = 7 Impulse x 50 : 1 war dreimal zu klein. Für einen genaueren Wert ein Rad 5 Umdrehungen drehen).</li>
+<li><code>RoverEnc 1</code> schaltet den Blockierschutz ein: eine Seite, die Befehl bekommt, aber 800 ms keinen Tick liefert, hält den Rover an ("MOTOR STALL"), bis der Stick losgelassen wird. Er ist <strong>standardmäßig aus</strong>, weil ohne Geber jede Fahrt als Blockade zählen würde. Am Rover am 13.11.2026 mit festgehaltenem Rad und dem Hardware-Zähler geprüft: Der Rover hält rund 0,8 s nach dem letzten Tick der blockierten Seite an und bleibt aus, bis der Stick losgelassen wird. Der Schutz sieht nur die Räder MIT Geber; ein blockiertes Rad ohne Geber neben einem drehenden Geber-Rad wird nicht erkannt.</li>
+</ol>
+<p>Gezählt wird nur ein Kanal, die Richtung kommt also aus dem Motorbefehl (die letzte Richtung ungleich null). <code>ENC_BOTH 1</code> zählt auch Kanal B (<code>Gpio35 354</code>, <code>Gpio16 355</code>) und verdoppelt die Auflösung. Mit <code>ROVER_SIM 1</code> werden die Ticks aus dem Befehl erzeugt (<code>RoverEncSim &lt;Ticks je Sekunde&gt;</code>, 0 = blockiertes Rad). In der Simulation auf der Rover-Platine geprüft; <strong>noch nicht mit echten Gebern</strong>. GPIO34 / GPIO27 sind mit Gebern nicht mehr frei (eine Lidarleitung von <code>CP_RX</code> braucht dann einen anderen Pin).</p>
+<h2 id="ram-11112026-am-rover-gemessen-kein-psram">RAM (11.11.2026, am Rover gemessen, kein PSRAM)<a class="headerlink" href="#ram-11112026-am-rover-gemessen-kein-psram" title="Permanent link">¶</a></h2>
+<ul>
+<li><code>rover.tc</code> allein lässt etwa <strong>50 KB</strong> freien Heap (größter Block 45 KB). Ein <strong>zweiter Slot kostet weit mehr als sein Programm</strong>: ein Testprogramm mit 4,8 KB in Slot 1 senkte den freien Heap von 48 KB auf 14 KB. Der Rover bleibt in EINEM Slot; Bankprogramme (<code>examples/cliff_test.tc</code>) laufen anstelle davon, nicht daneben. Ziel: 30 KB frei oder mehr.</li>
+<li>Die Joystick-Seite ist die Datei <strong><code>/rover.html</code></strong> (<code>examples/rover.html</code>), ausgeliefert mit <code>webSendFile</code>; einmal zusammen mit dem Programm hochladen (<code>curl -X POST "http://&lt;ip&gt;/ufsu?fsz=&lt;Groesse&gt;" -F "ufsu=@rover.html;filename=rover.html"</code>). Ohne die Datei ist <code>/rover</code> leer. Das nahm 2 KB Konstanten aus dem Bytecode.</li>
+<li><code>ROVER_SIM</code> und <code>DSP_EXTRA</code> sind Übersetzungsschalter (<code>#if</code>), Simulation und TFT-Feld stecken also nicht im Bytecode des echten Rovers: 16,1 KB -&gt; 13,3 KB mit <code>DSP_EXTRA 0</code>.</li>
+<li>Weitere Einsparungen, noch nicht gemacht: Firmware ohne die Repo-IDE-Seite (<code>-DTINYC_NO_REPO_IDE</code>, etwa 4 KB statisch), weitere ungenutzte TinyC-Funktionsgruppen, MQTT/mDNS zur Laufzeit aus (nicht gemessen).</li>
+</ul>
+<p><strong>RAM, dritte Runde (13.11.2026): kein Bluetooth im SDK, +37 KB.</strong> Die Standard-Libs von Tasmota lassen Bluetooth eingeschaltet (<code>CONFIG_BT_ENABLED=y</code>). Das reserviert auf einem klassischen ESP32 rund 36 KB internen RAM, auch wenn es nie benutzt wird. Mit <code>custom_sdkconfig = CONFIG_BT_ENABLED=n</code> (und ohne die NimBLE-Bibliotheken) hat der Rover mit laufendem <code>rover.tc</code> <strong>100 KB</strong> frei statt 63 KB, der größte Block wächst von etwa 53 KB auf 98 304 B. Das Rover-Env erbt es von <code>tinyc32-4M-plain</code>. Gemessen mit <code>TinyCHeap</code> (interner Heap insgesamt 248 KB statt rund 207 KB).</p>
+<h2 id="bodensensoren-lidar-und-fahrtrichtung-17112026-am-rover-gemessen">Bodensensoren, Lidar und Fahrtrichtung (17.11.2026, am Rover gemessen)<a class="headerlink" href="#bodensensoren-lidar-und-fahrtrichtung-17112026-am-rover-gemessen" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>Multiplexer am Bus des Boards.</strong> Der TCA9548A hängt am normalen I2C-Bus (GPIO32 / 33, <code>TOF_BUS 0</code>), ein zweiter Bus ist nicht nötig. Kanäle wie hier verdrahtet: 0 = hinten links, 1 = hinten rechts, 2 = vorne rechts, 3 = vorne links (durch Abdecken der Sensoren geprüft). Auf dem Boden messen die vier VL53L0X 53..75 mm, das Fenster 25..110 mm passt. Ein Sensor, der 0x29 beantwortet, aber seine Modell-ID als 0x00 liest, hängt: den Rover einmal ganz ausschalten (es gibt keine XSHUT-Leitung).</li>
+<li><strong>Display.</strong> Nach frischem Flash bleibt das OLED dunkel: <code>DisplayModel</code> ist 0, solange keine Beschreibung <code>/display.ini</code> im Dateisystem liegt. <code>tasmota/displaydesc/SSD1306_128x32_display.ini</code> als <code>display.ini</code> hochladen (<code>/ufsu</code>), dann <code>Restart 1</code> (mit <code>WebLog 4</code> erscheint <code>DSP: SSD1306_128x32 initialized</code>).</li>
+<li><strong>Lidar (LD06).</strong> Die Datenleitung geht an <strong>IO4</strong> der 10-poligen Leiste (gemessen: 217 Paketköpfe pro Sekunde dort, auf IO5 nichts; mit TX an IO5 stoppte der Lidar, vermutlich eine 12-V-Schaltstufe, nicht gemessen). Die 5,2 V der Pi-Buchse genügen, PWM darf offen bleiben. <code>ROVER_LIDAR 1</code>, <code>LIDAR_RX 4</code>: 4245 Pakete ok, 3 CRC-Fehler, 109 ms je Umdrehung, 76 KB Heap frei mit den Bodensensoren.</li>
+<li><strong>⚠️ Die Lidar-UART nahm GPIO17.</strong> <code>serialBegin(rx, -1, ...)</code> lässt auf dem klassischen ESP32 die Hardware-UART ihren Standard-TX-Pin nehmen (UART2: GPIO17 = AIN2 des linken Motors); mit Lidar drehte das linke Rad nicht. <code>common/ld19.tc</code> hat deshalb <code>LID_TX_PIN</code> (Standard -1), <code>rover.tc</code> setzt 13 (SD-Slot MOSI, unbenutzt). Bei jedem neuen <code>serialBegin</code> auf diesem Chip prüfen, welchen Pin es belegt.</li>
+<li><strong>Lidar-Winkel.</strong> Mit einer Hand vor der Nase erscheint das Echo bei 240..299 Grad (Mitte 270): vorn = 240..300, hinten = 60..120. Links und rechts (vermutlich 180 / 0 Grad, im Uhrzeigersinn) sind angenommen, nicht geprüft. Das erste Bild zeigte Echos von 31..93 mm: lose Testkabel im Strahl.</li>
+<li><strong>Hindernisbremse (<code>RoverObst [0|1|&lt;mm&gt;]</code>).</strong> Vorwärtsfahrt wird gesperrt, wenn das nächste Lidar-Echo vorn näher als <code>OBST_MM</code> liegt (250 mm, Freigabe bei +50 mm), Rückwärtsfahrt entsprechend hinten; Drehen bleibt frei. Ein schweigender Lidar hält die Motoren an (<code>RoverObst 0</code> für einen Rover ohne Lidar). Status <code>why</code> 8 / 9 / 10, Feld <code>ob</code> in der Antwort von <code>/rover_cmd</code>, Text auf der Joystickseite und dem OLED. Test bei 40 % (etwa 0,17 m/s): Die Bremse sperrte bei 250 mm, der Rover stand bei 236 mm, etwa 3 cm Rollen nach dem Auslösen. Bei höherem Tempo nicht getestet.</li>
+<li><strong>Fahrtrichtung.</strong> <code>d &gt; 0</code> fährt zur <strong>Nase</strong>: dem Ende mit den Bodensensoren FL / FR und 270 Grad des Lidars. Die Motoren führten einen positiven Wert zum Heck (der erste Bremstest fuhr vom Hindernis weg), deshalb negiert <code>rover_apply()</code> das <code>d</code> bei der Berechnung der Radwerte; das Drehen ist unverändert (Joystick rechts = Uhrzeigersinn). Die Encoder zählen deshalb für „vorwärts" <em>negativ</em>, die Odometrie läuft im Bezugssystem des Hecks.</li>
+<li><strong>Klippenschutz an einer echten Kante</strong> (Rover auf dem Tisch, Helfer an der Kante, Schritte von 0,3 s bei 40 %): vorn lasen FL / FR 220 / 253 mm über der Kante, <code>CLIFF AHEAD</code>, weitere Vorwärtsbefehle mit 0 / 0 beantwortet, etwa 7 cm Rollen im Schritt, der die Kante fand. Hinten lasen RL / RR 933 / 981 mm, <code>CLIFF BEHIND</code>, weitere Rückwärtsbefehle gesperrt, etwa 3 cm Rollen nach dem ersten Wert über der Kante. Wie nah die Räder dann an der Kante standen, wurde nur nach Augenmaß beurteilt. Eine kurze Fehlmeldung (zum Beispiel eine Hand nahe am Sensor) kann in <code>cl</code> für einen Messwert auftauchen; sie sperrt nur diese Richtung für diesen Moment.</li>
+<li><strong>Zufallsfahrt (<code>RoverWander &lt;Sekunden&gt;</code>, <code>RoverWander 0</code> stoppt; bis 600 s).</strong> Der Rover fährt mit 40 % geradeaus und fährt, wenn Lidar-Bremse oder Klippenschutz ihn anhalten, bei einer Klippe 0,9 s zurück oder dreht auf der Stelle zufällig 0,5..1,5 s, bis der Weg vorn wieder frei ist (<code>WAN_FREE_MM</code>, 400 mm). Sie endet von selbst, wenn die Zeit abgelaufen ist, wenn Hindernisbremse oder Klippenschutz abgeschaltet werden, wenn ein Sensor- oder Lidar-Fehler länger als 1,5 s dauert (ein einzelner schlechter Messwert beendet sie nicht), wenn irgendein Echo näher als 110 mm liegt (die Drehung würde anstoßen), wenn eine Drehung 8 s lang keinen freien Weg findet, oder wenn ein Fahrbefehl kommt (Joystick); ein Statusabruf mit <code>d=0 t=0</code> stört sie nicht. Ohne Lidar startet sie nicht. Es sehen nur die Lidar-Ebene und die vier Bodensensoren: nichts Niedriges am Boden, nichts über dem Lidar, kein Glas. Erste Läufe von 20 s in einem möblierten Raum am 17.11.2026: fünf Drehungen, eine Geradeausstrecke, im Log kein Anstoß; mit der Schwelle 600 mm für „Weg frei" hat er nur gedreht. Die Schwellen sind Schätzungen. Bleib in der Nähe und halte sie kurz.</li>
+<li><strong>Niedrige Hindernisse und Stillstand (17.11.2026).</strong> Der Lidar sieht nichts unterhalb seiner Ebene, und eine Stillstandwache, die aus bleibt, nützt nichts: <code>ENC_ON 1</code> ist jetzt in <code>rover.tc</code> Standard (eine Seite, die einen Fahrbefehl hat, aber 800 ms lang keinen Tick liefert, stoppt den Rover, <code>RoverEnc 0</code> schaltet sie aus; sie löst sich, wenn der Stick wieder in der Mitte ist). Das Bodenfenster beginnt bei 40 mm (<code>CLIFF_MIN</code>, vorher 25): Auf diesem Rover liest der Boden 51..73 mm, ein Buch von 2..3 cm vor der Nase ergab FL 38 / FR 32 mm, und der Schutz stoppte den Rover etwa 4 cm später, mit ausgeschalteter Lidar-Bremse für den Test. Hält man den Rover gekippt, sinken die Werte ebenfalls (RR 33..37 mm) und es erscheint eine Klippe: Rad bei flachem Rover festhalten. Nicht geprüft: Hindernisse unter etwa 1,5 cm, Teppich.</li>
+<li><strong>Joystickseite (<code>rover.html</code>).</strong> Die Seite schickte per Timer alle 100 ms einen Fahrbefehl, der Rover braucht aber etwa 180 ms je Antwort: Die Anfragen stauten sich im Browser, und alte Befehle liefen nach, als der Stick schon losgelassen war. Jetzt ist immer nur EINE Anfrage unterwegs (die nächste startet, wenn die Antwort da ist), und beim Loslassen oder bei STOP bricht die Seite die laufende Anfrage ab und sendet sofort <code>d=0</code> und nach 250 ms noch einmal. Im Browser geprüft (17 Anfragen in 3 s, nie mehr als eine offen außer beim Stopp), nicht mit dem Finger auf einem Gerät.</li>
+</ul>
+<h2 id="esp-now-verbindung-lidar-seite-kamera-sensor-erholung-18112026">ESP-NOW-Verbindung, Lidar-Seite, Kamera, Sensor-Erholung (18.11.2026)<a class="headerlink" href="#esp-now-verbindung-lidar-seite-kamera-sensor-erholung-18112026" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>ESP-NOW-Verbindung (<code>ROVER_ESPNOW 1</code> in <code>rover.tc</code>).</strong> Ein Kameramodul (die DFRobot-S3-Kamera am Rover) schickt dieselben Textbefehle wie die UDP-Verbindung, <code>d=40 t=0 m=40 p=0</code>, per MAC-Adresse und ohne Router. Der Rover antwortet auf jeden Befehl mit <code>v=&lt;mV&gt; l=&lt;Motor L&gt; r=&lt;Motor R&gt; w=&lt;Grund&gt; c=&lt;Klippenmaske&gt; a=&lt;ms seit dem letzten Befehl&gt;</code>. ESP-NOW braucht ABI 34 oder neuer (TinyC 1.6.80 hat 35; ein Gerät mit 1.6.76 / ABI 32 hat keine <code>espnow*</code>-Aufrufe). Es läuft auf dem WLAN-Kanal des Zugangspunkts (beide Seiten auf demselben Kanal, hier 11). Die Seite des Rovers zeigt <code>ESP-NOW commands / last RSSI / age</code>.</li>
+<li>⚠️ <strong>Standardmäßig offen.</strong> Ohne <code>ESPNOW_ENC</code> kann jeder in Funkreichweite den Rover fahren (das Log sagt <code>ESP-NOW link is OPEN</code>). Mit <code>ESPNOW_ENC 1</code>, einem <code>ESPNOW_KEY</code> aus 16 Zeichen und der MAC des Senders in <code>ESPNOW_PEER</code> wird nur dieser Partner angenommen (CCMP; der Sender setzt denselben Schlüssel und führt den Rover als Partner). <strong>Der verschlüsselte Betrieb ist nicht getestet.</strong></li>
+<li><strong>Sendertest:</strong> <code>ENTEST 1</code> in einem kleinen TinyC-Programm auf der Kamera (<code>d=0 t=0</code> mit 5 Hz, die Motoren bleiben aus), am 18.11.2026 gegen den Rover gemessen, Kamera 1 m entfernt, RSSI etwa −30 dBm: <strong>250 von 250 Paketen vom Funk bestätigt und vom Rover verarbeitet, keines verloren</strong> (mit Folgenummern <code>s=</code> geprüft, die der Rover bei einer Lücke als <code>ENR gap</code> meldet).</li>
+<li>⚠️ <strong>Die „verlorenen Antworten" waren verspätete Antworten.</strong> Der erste Test zeigte nur 75 % Antworten. Die Antworten waren alle da, 100..200 ms zu spät: <code>en_poll()</code> lief in <code>Every50ms()</code>, und ein Rückruf bekommt die VM nur, solange <code>TaskLoop()</code> in <code>delay()</code> schläft, der TaskLoop liest aber dauernd die I2C-Sensoren. Jetzt läuft <code>en_poll()</code> im <code>TaskLoop()</code> zwischen den langsamen I2C-Schritten (wie <code>lid_poll()</code>); steht der Rover geparkt, pollt weiter der Rückruf. Ergebnis: 227 von 250 Antworten innerhalb 150 ms (91 %), mittlere Laufzeit 59 ms, keine verloren. Der Rest ist der langsame Sensorzyklus (bei der Messung schwiegen zwei Bodensensoren, jeder ein Bus-Timeout); mit allen Sensoren sollte es schneller sein. Den Dead-Man (<code>WD_MS</code> 300 ms) auf 10 Hz Befehle auslegen, nicht auf 5 Hz.</li>
+<li><code>espnowSend</code> wartet bis zu 100 ms auf das Funk-ACK; der Rover antwortet aus dem TaskLoop, ein verlorenes ACK kostet also einen Durchlauf. Der Empfangsring fasst 8 Pakete.</li>
+<li><strong>Lidar-Seite <code>/lidar</code>.</strong> Das Bild dessen, was das Lidar sieht, als Webseite des Rovers selbst: <code>http://&lt;ip&gt;/lidar</code> (auch von der Hauptseite des Rovers verlinkt). Die Seite ist die Datei <strong><code>/lidar.html</code></strong> (<code>examples/lidar.html</code>, hochladen wie <code>rover.html</code>: <code>curl -X POST "http://&lt;ip&gt;/ufsu?fsz=&lt;Groesse&gt;" -F "ufsu=@lidar.html;filename=lidar.html"</code>); die Daten kommen von <code>/lidar_data</code> (JSON, 360 Abstände in Lidar-Grad plus der Zustand der Bremse), alle 150 ms neu. Die <strong>Nase</strong> des Rovers ist <strong>oben</strong> (die Seite dreht die 270 Grad des Lidars nach oben); die orangen Keile sind die Bremssektoren vorn und hinten mit dem Haltepunkt, der rote Ring ist das nächste Echo. Bedienung: Reichweite (automatisch bis 4 m, 0,5 … 12 m), Punkte oder gefüllte Fläche, Spiegeln (die Richtung links / rechts des Lidars ist weiter nur angenommen, nicht geprüft), Einfrieren; über das Bild fahren oder tippen zeigt Winkel und Abstand. Im Browser gegen den laufenden Rover angesehen; die Richtung (Spiegeln) mit einem Gegenstand an der Seite nicht geprüft.</li>
+<li><strong>Kamera steht auf dem Kopf (<code>CAM_ROTATE180</code> in <code>webcam_tinyc.tc</code>).</strong> Die DFRobot-Kamera sitzt umgekehrt am Rover. <code>#define CAM_ROTATE180 1</code> dreht das Bild am OV3660 um 180 Grad (vertikal spiegeln und seitlich spiegeln); der Standard 0 ändert nichts. Geprüft: Das Bild steht aufrecht.</li>
+<li><strong>Bodensensoren, die schweigen (VL53L0X).</strong> Ein Sensor, der mitten in der Initialisierung oder einer Messung angehalten wird (ein Programm-Neuladen im falschen Moment), behielt die Registerseite 1 und antwortete nicht mehr mit seiner Kennung; das sah aus wie „floor sensor N not found", bis die Spannung weg war. <code>vl_start()</code> (<code>common/vl53l0x_mux.tc</code>) schreibt jetzt zuerst Register <code>0xFF = 0</code> und macht, wenn die Kennung noch falsch ist, einen Soft-Reset (<code>0xBF</code>) und liest erneut (Log <code>recovered by soft reset</code>). Mit fünf Neuladen / Abbrüchen hintereinander geprüft: Alle vier Sensoren lasen jedes Mal wieder. Die Logzeile <code>recovered by soft reset</code> kam nie, das Schreiben der Registerseite scheint also zu reichen; den ungültigen Zustand selbst konnte ich nicht absichtlich erzeugen, der Soft-Reset ist deshalb ungetestet.</li>
+</ul>
+<h2 id="vom-mac-studio-gesteuert-roverpilot-18112026">Vom Mac Studio gesteuert (RoverPilot, 18.11.2026)<a class="headerlink" href="#vom-mac-studio-gesteuert-roverpilot-18112026" title="Permanent link">¶</a></h2>
+<p>Ein Programm auf dem Mac Studio (<code>/Volumes/vp_dev/RoverPilot</code>, README dort) fährt den Rover mit einem Lidar-Planer und einem lokalen Bildmodell. Was es von <code>rover.tc</code> brauchte:</p>
+<ul>
+<li><strong><code>ROVER_LINK 1</code> ist jetzt Standard.</strong> Die UDP-Verbindung (Port 5006, Befehle <code>d= t= m= s=</code>, Antwort = JSON-Status) antwortet an die IP des Senders auf DIESELBE Portnummer. Neu: <code>s=&lt;mm/s&gt;</code> = RoverSpeed in jedem Befehl (ein neu gestarteter Rover ist sofort wieder in der Geschwindigkeitsregelung); der Status hat <code>ob</code> (Hindernismaske), <code>sp</code> (Geschwindigkeit), <code>ox</code>, <code>oy</code> (Odometrie). Solange jemand steuert, schickt der Rover das Lidarbild viermal pro Sekunde als drei Datagramme <code>S&lt;Folge&gt;,&lt;erstes Grad&gt;,&lt;2 Zeichen je Grad&gt;</code> (16-mm-Stufen), statt dass die Steuerung <code>/lidar_data</code> abfragt: Dieser Handler hält die VM etwa 300 ms je Aufruf und hat die Bodensensoren ausgehungert (der Klippenschutz sah sie als veraltet und verweigerte das Fahren).</li>
+<li><strong>TaskLoop gegen Rückrufe (gemessen):</strong> Mit laufendem Lidar ist der TaskLoop zu etwa 97 % belegt, und ein Rückruf bekommt die VM nur in den Lücken: <code>Every50ms</code> lief 2..3 mal pro Sekunde statt 20 mal. Dead-Man, Radgeber / Blockierschutz und Geschwindigkeitsregler laufen jetzt in <code>fast_tasks()</code>, das der TaskLoop zwischen seinen Schritten aufruft (etwa 12 mal pro Sekunde); die Verbindungsabfragen (UDP, ESP-NOW) werden dort auch aufgerufen. Die Hauptseite des Rovers zeigt „Loop rates“.</li>
+<li><strong>Bodensensoren parallel:</strong> <code>vl_service(ch)</code> in <code>common/vl53l0x_mux.tc</code> startet / holt eine Messung ohne Warten. <code>tof_step()</code> bedient alle vier Sensoren je Durchlauf (37 ms für alle vier; vorher 43 ms für EINEN, jeder Sensor wurde nur alle 600..800 ms aufgefrischt, der Klippenschutz reagierte nach etwa 12 cm). <code>CLIFF_STALE_MS</code> ist 1000 (vorher 600).</li>
+<li><strong>Anlauf des Geschwindigkeitsreglers:</strong> Ein stehendes Rad begann mit dem kleinsten PWM (23) und brauchte länger als die 800 ms des Blockierschutzes bis zum Losreißen (etwa 45..60 PWM für eine Drehung auf Fliesen). Der PI-Regler steigert jetzt +12 PWM je Fenster, bis das Rad läuft, und <code>ENC_STALL_MS</code> ist 1500. Befehle unter 24 mm/s lassen ein Rad stoßweise ohne Ticks laufen: Die Steuerungsseite hält jedes Rad entweder still oder bei mindestens 26 mm/s.</li>
+<li>WLAN-Modemschlaf (<code>Sleep 50</code>) gab 50 ms Ping und ARP-Ärger: <code>Sleep 0</code> am Rover und an der Kamera.</li>
+<li>Getestet: UDP-Umlauf etwa 0..55 ms (100 von 100 beantwortet), Drehung und Geradeausfahrt im Geschwindigkeitsmodus mit der neuen Rampe (kein Blockieren), Erkundungsfahrten von 45 s in einem vollgestellten Raum. Das Lidar sah einen Laufbandrahmen und einen Bürostuhlfuß (unter dem Strahl) nicht: Die Fortschrittswache und die Kameraprüfung des Piloten haben das erkannt, die eigenen Wachen des Rovers nicht.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden="">
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"></path></svg>
+  Zurück zum Seitenanfang
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Fußzeile">
+        
+          
+          <a href="../obd2-logger/" class="md-footer__link md-footer__link--prev" aria-label="Zurück: OBD2-Logger">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Zurück
+              </span>
+              <div class="md-ellipsis">
+                OBD2-Logger
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../../reference/" class="md-footer__link md-footer__link--next" aria-label="Weiter: Übersicht">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Weiter
+              </span>
+              <div class="md-ellipsis">
+                Übersicht
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"></path></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright © 2026 Gerhard Mutz
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/gemu2015/Sonoff-Tasmota" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "content.code.copy", "content.tabs.link", "search.suggest", "search.highlight"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "In Zwischenablage kopiert", "clipboard.copy": "In Zwischenablage kopieren", "search.result.more.one": "1 weiteres Suchergebnis auf dieser Seite", "search.result.more.other": "# weitere Suchergebnisse auf dieser Seite", "search.result.none": "Keine Suchergebnisse", "search.result.one": "1 Suchergebnis", "search.result.other": "# Suchergebnisse", "search.result.placeholder": "Suchbegriff eingeben", "search.result.term.missing": "Es fehlt", "select.version": "Version ausw\u00e4hlen"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  
+<script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(()=>{ lightbox.reload(); });
+</script></body></html>
