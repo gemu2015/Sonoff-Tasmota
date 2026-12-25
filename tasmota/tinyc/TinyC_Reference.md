@@ -5786,6 +5786,12 @@ for (int i = 0; i < 32; i = i + 1) {
 
 ### Bluetooth LE (ESP32)
 
+> **Note:** BLE works on the original ESP32, S3, C3, C5 and C6, and on the P4 through its
+> companion C6. It is not available on the ESP8266, the S2 (no Bluetooth radio) and, so far, the
+> S31. BLE cannot talk to Bluetooth **Classic** devices (serial/SPP, e.g. many OBD adapters and
+> SMA inverters); those need [Bluetooth Classic](#bluetooth-classic--spp-original-esp32-only-requires-use_tinyc_spp)
+> and therefore an original ESP32.
+
 Scan BLE advertisements, act as a GATT **client** — either one transaction at a time
 (`bleTarget` …, for devices that wake, report and sleep) or over a **persistent connection**
 (`bleSpp*`, for devices that stream) — or run a GATT **server** (advertise as a peripheral so a
@@ -6037,6 +6043,10 @@ void TaskLoop() {
 
 ### Bluetooth Classic — SPP (original ESP32 only, requires USE_TINYC_SPP)
 
+> **Note:** Bluetooth Classic needs an **original ESP32**. S3, C3, C5, C6 and P4 are BLE-only, the
+> S2 has no Bluetooth at all. The new ESP32-S31 has a Classic radio too, but there the driver has
+> only been started in a test build, not yet connected to a device.
+
 A **serial link to any Bluetooth Classic device**. The protocol on top lives in the
 script, not in the firmware, so the same primitive serves SMA inverters, OBD adapters,
 scales and receipt printers — and it can be changed without reflashing.
@@ -6087,8 +6097,7 @@ No `ACL_CONN_CMPL` at all means the peer never answered: out of range, switched 
 holding its single connection slot for someone else. GAP status values above 0x100 are HCI
 errors and are also printed in words (`stat=260` = HCI 0x04 = PAGE TIMEOUT).
 
-**Build requirements.** Bluetooth Classic exists only on the *original* ESP32 — S3, C3, C6
-and P4 are BLE-only. Tasmota ships a framework precompiled with NimBLE and has no Classic
+**Build requirements.** Tasmota ships a framework precompiled with NimBLE and has no Classic
 headers at all, so the environment must rebuild it with Bluedroid and add three `-I` paths
 by hand. Details in the header of `tasmota/include/xdrv_124_tinyc_spp.h`.
 

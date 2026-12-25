@@ -5651,6 +5651,13 @@ for (int i = 0; i < 32; i = i + 1) {
 
 ### Bluetooth LE (ESP32)
 
+> **Hinweis:** BLE läuft auf dem ursprünglichen ESP32, S3, C3, C5 und C6 sowie auf dem P4 über
+> dessen Begleitchip C6. Nicht verfügbar ist es auf dem ESP8266, dem S2 (kein Bluetooth-Funkteil)
+> und bisher dem S31. Mit Bluetooth-**Classic**-Geräten (seriell/SPP, z. B. viele OBD-Adapter und
+> SMA-Wechselrichter) kann BLE nicht sprechen; dafür braucht es
+> [Bluetooth Classic](#bluetooth-classic--spp-nur-ursprünglicher-esp32-benötigt-use_tinyc_spp)
+> und damit einen ursprünglichen ESP32.
+
 BLE-Advertisements scannen, als GATT-**Client** agieren (verbinden / lesen / schreiben / Notifications
 abonnieren) oder einen GATT-**Server** betreiben (als Peripheral werben, sodass sich ein Handy mit dem
 Gerät verbindet). Baut auf Tasmotas Common-BLE-Treiber (`xdrv_79`) auf und teilt sich daher ein
@@ -5909,6 +5916,11 @@ void TaskLoop() {
 
 ### Bluetooth Classic — SPP (nur ursprünglicher ESP32, benötigt USE_TINYC_SPP)
 
+> **Hinweis:** Bluetooth Classic braucht einen **ursprünglichen ESP32**. S3, C3, C5, C6 und P4
+> können ausschließlich BLE, der S2 hat gar kein Bluetooth. Der neue ESP32-S31 hat ebenfalls ein
+> Classic-Funkteil, dort wurde der Treiber aber erst in einem Testbau gestartet und noch nicht mit
+> einem Gerät verbunden.
+
 Eine **serielle Verbindung zu jedem Bluetooth-Classic-Gerät**. Das Protokoll darüber
 steht im Skript, nicht in der Firmware — dasselbe Grundwerkzeug bedient SMA-Wechselrichter,
 OBD-Adapter, Waagen und Bondrucker, und es lässt sich ohne Flashen ändern.
@@ -5958,8 +5970,7 @@ Gar kein `ACL_CONN_CMPL` heißt: die Gegenstelle hat nicht geantwortet — zu we
 oder ihr einziger Verbindungsplatz ist belegt. GAP-Statuswerte über 0x100 sind HCI-Fehler
 und werden zusätzlich im Klartext ausgegeben (`stat=260` = HCI 0x04 = PAGE TIMEOUT).
 
-**Voraussetzungen.** Bluetooth Classic gibt es nur auf dem *ursprünglichen* ESP32 — S3, C3,
-C6 und P4 können ausschließlich BLE. Tasmota liefert ein mit NimBLE vorkompiliertes
+**Voraussetzungen.** Tasmota liefert ein mit NimBLE vorkompiliertes
 Framework ohne jeden Classic-Header; die Umgebung muss es mit Bluedroid neu bauen und drei
 `-I`-Pfade von Hand ergänzen. Einzelheiten im Kopf von
 `tasmota/include/xdrv_124_tinyc_spp.h`.
