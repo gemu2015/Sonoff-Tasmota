@@ -81,6 +81,7 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 - **I2S audio plugin on the M5Stack Core2** (right slot, amplifier switched on), and `obd2_logger.tc` shows values on its display, speaks alerts (only with `OBD_AUDIO`) and drops the oldest log files when the file system fills up.
 - **`device_scanner.tc`: columns for the access point and for devices that send UDP**; it learns how long each device is usually silent before it reports one.
 - **SMGW reader 1.3.0** (Andreas): slot 3 reads the utility meter, slot 4 is the Home Manager 2.0.
+- **SML family from ottelo (21.12.2026): the SML programs keep updating when `tasm_uptime` restarts at 0 after 49.7 days on firmware from before 21.12.2026 (issue #79).** Taken over unchanged (`eco_shelly_common.tc` and five SML programs); the six SML `.tcb` are 15 bytes smaller than his, which carry an extra version stamp.
 
 ## 1.6.90 — 2026-12-21
 
