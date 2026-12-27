@@ -105,7 +105,7 @@ one your devices should send to.
 - For Serial: pick the port, baud, offset (auto-detected from the bin);
   optional **erase** before flashing.
 - The scan table is colour-coded by CPU family. Each device row shows
-  IP · Name · Hostname · CPU · Tasmota build · Scripter/TinyC/Berry ·
+  IP · Name · Hostname · **AP** · **UDP** · CPU · Tasmota build · Scripter/TinyC/Berry ·
   **TC-Ver** (the TinyC firmware release, from `/tc_api` — to see whether
   heap fragmentation follows the TinyC version; it does not, it follows the
   workload) · Flash · Free heap · Frag · MaxBlk · Slots · PSRAM · Uptime ·
@@ -127,6 +127,16 @@ one your devices should send to.
     splits cleanly.
   - Hover any cell for the full list with live values
     (`BME280#Temperature = 22.4 °C`, `POWER1 = ON`, …).
+- **AP** — the access point / repeater the device is connected to: the last
+  three BSSID bytes, or the name you give it with ✎ (stored in
+  `~/.tasmota_workbench.json`). Hover for the full BSSID and the signal.
+- **UDP** — does the device still send its Scripter/TinyC variables
+  (multicast 239.255.255.250:1999)? The Workbench listens as long as it runs
+  and updates the column without a rescan: `ok` = heard · `stumm` = used to
+  send, now silent (10 min, longer for devices known to send rarely) · `–` =
+  does not send · `?` = not listening long enough. If nothing arrives from
+  *any* device, the line above the table says so: then this computer does not
+  get the multicast, and the column shows `?` instead of blaming the devices.
 - Inline rename via the ✎ icon on Name (`DeviceName`) or Hostname
   (Hostname + Restart).
 

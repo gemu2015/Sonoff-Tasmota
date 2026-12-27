@@ -32,6 +32,9 @@ from http.server import (HTTPServer, ThreadingHTTPServer,
 from urllib.parse import urlparse, parse_qs
 
 HTTP_PORT  = 8124
+# Set by the native launcher of the standalone macOS app (macapp/), which
+# carries its own Python runtime with pyserial + esptool inside the bundle.
+BUNDLED    = os.environ.get('TASMOTA_WORKBENCH_BUNDLED') == '1'
 # Big ring so events do NOT scroll away. ~200k lines ≈ tens of MB RAM;
 # override with TASMOTA_WORKBENCH_HISTORY=<lines>.
 HISTORY    = int(os.environ.get('TASMOTA_WORKBENCH_HISTORY',
@@ -660,6 +663,201 @@ def _share_csv():
     return ('\n'.join(out) + '\n').encode('utf-8')
 
 
+# ----------------- who still sends UDP variables? ------------------
+# Same rules as examples/device_scanner.tc: a listener on the share multicast
+# group notes when each device was last heard, so a device that has gone MUTE
+# (its access point swallows multicast, although HTTP still works) can be told
+# from one that never sends. It runs as long as the Workbench runs. "Has sent
+# before" and the learned pauses survive a restart (UDP_FILE), otherwise a
+# device that fell silent while the app was closed would look like a non-sender.
+UDP_FILE   = os.path.expanduser('~/.tasmota_workbench_udp.json')
+UDP_QUIET  = 600               # s without a packet until "mute" (shortest limit)
+UDP_FORGET = 30 * 86400        # drop senders not heard for this long
+UDP_REJOIN = 60                # s of total silence before the group is re-joined
+                               # and this computer, not the devices, is called deaf
+udp_lock   = threading.Lock()
+udp_seen   = {}                # ip -> {'last': epoch, 'gaps': [longest, second] s}
+udp_t0     = None              # epoch when uninterrupted listening began
+udp_heard  = 0                 # epoch of the last packet from anybody
+udp_error  = ''
+
+
+def _udp_load():
+    try:
+        with open(UDP_FILE) as f:
+            d = json.load(f)
+        now = time.time()
+        with udp_lock:
+            for ip, e in d.items():
+                last = min(float(e['last']), now)
+                if now - last < UDP_FORGET:
+                    g = [float(x) for x in e.get('gaps', [])][:2]
+                    udp_seen[ip] = {'last': last, 'gaps': (g + [0, 0])[:2]}
+    except Exception:
+        pass
+
+
+def _udp_save():
+    with udp_lock:
+        d = {ip: {'last': round(e['last']), 'gaps': [round(g) for g in e['gaps']]}
+             for ip, e in udp_seen.items()
+             if time.time() - e['last'] < UDP_FORGET}
+    try:
+        tmp = UDP_FILE + '.tmp'
+        with open(tmp, 'w') as f:
+            json.dump(d, f)
+        os.replace(tmp, UDP_FILE)
+    except Exception:
+        pass
+
+
+def _udp_note(ip, now):
+    """One share packet from `ip`. A pause only counts when we listened through
+    all of it; the SECOND longest sets the limit, so one outage does not."""
+    with udp_lock:
+        e = udp_seen.setdefault(ip, {'last': 0, 'gaps': [0, 0]})
+        gap = now - e['last']
+        if udp_t0 is not None and e['last'] >= udp_t0 and gap >= UDP_QUIET:
+            e['gaps'] = sorted(e['gaps'] + [gap], reverse=True)[:2]
+        e['last'] = now
+
+
+def _udp_deaf(now):
+    """Nobody at all heard for UDP_REJOIN s: multicast does not reach THIS
+    computer (seen 26.12.2026: the Mac heard nothing while the scanner on an
+    ESP32 heard 17 senders). That says nothing about any single device."""
+    return udp_t0 is not None and now - max(udp_heard, udp_t0) > UDP_REJOIN
+
+
+def _udp_state(ip, now=None):
+    """{'s': 'ok' | 'mute' | 'wait' | 'none' | 'deaf', 'age': s since last
+    packet, 'limit': s}. 'wait' = not listening long enough to tell."""
+    now = now or time.time()
+    if _udp_deaf(now):
+        with udp_lock:
+            e = udp_seen.get(ip)
+        return {'s': 'deaf', 'age': round(max(0, now - e['last'])) if e else None,
+                'limit': UDP_QUIET}
+    with udp_lock:
+        e = udp_seen.get(ip)
+        lim = max(UDP_QUIET, 3 * e['gaps'][1]) if e else UDP_QUIET
+        early = udp_t0 is None or now - udp_t0 < lim
+        if e is None:
+            return {'s': 'wait' if early else 'none', 'age': None, 'limit': lim}
+        age = max(0, now - e['last'])
+        s = 'ok' if age < lim else ('wait' if early else 'mute')
+        return {'s': s, 'age': round(age), 'limit': round(lim)}
+
+
+def _udp_open():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+    try:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        if hasattr(socket, 'SO_REUSEPORT'):
+            try:
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
+            except OSError:
+                pass
+        s.bind(('', SHARE_MCAST_PORT))
+        s.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP,
+                     struct.pack('4s4s', socket.inet_aton(SHARE_MCAST_GRP),
+                                 socket.inet_aton('0.0.0.0')))
+        s.settimeout(1.0)
+        return s
+    except Exception:
+        s.close()
+        raise
+
+
+def _udp_listener():
+    global udp_t0, udp_error, udp_heard
+    _udp_load()
+    sock, opened, saved = None, 0, time.time()
+    tick = time.time()
+    while True:
+        now = time.time()
+        if now - tick > 30 or now < tick - 5:   # computer slept / clock was set:
+            with udp_lock:                      # we heard nothing meanwhile
+                udp_t0 = None
+            if sock:
+                sock.close()
+                sock = None
+        tick = now
+        if sock and now - max(udp_heard, opened) > UDP_REJOIN:
+            sock.close()                        # network changed? join again
+            sock = None
+        if sock is None:
+            try:
+                sock = _udp_open()
+                opened, udp_error = now, ''
+                with udp_lock:
+                    if udp_t0 is None:
+                        udp_t0 = now
+            except Exception as e:
+                udp_error = str(e)
+                with udp_lock:
+                    udp_t0 = None
+                time.sleep(10)
+                continue
+        if now - saved > 60:
+            saved = now
+            _udp_save()
+        try:
+            data, addr = sock.recvfrom(2048)
+        except socket.timeout:
+            continue
+        except OSError:
+            sock.close()
+            sock = None
+            time.sleep(1)
+            continue
+        if data[:2] == b'=>':
+            now = time.time()
+            if _udp_deaf(now):                  # hearing again: the silence was
+                with udp_lock:                  # ours, so start the clock anew
+                    udp_t0 = now
+            udp_heard = now
+            _udp_note(addr[0], now)
+
+
+# ------------------------ access point names -----------------------
+# Key = last three BSSID bytes ("248CEF"), as in /aps.txt of device_scanner.tc.
+def _ap_key(bssid):
+    k = _re.sub(r'[^0-9A-F]', '', str(bssid or '').upper())
+    return k[-6:] if len(k) == 12 and k != '0' * 12 else ''
+
+
+def _ap_names():
+    d = _load_settings().get('aps')
+    return d if isinstance(d, dict) else {}
+
+
+def _ap_rename(key, name):
+    key = str(key or '').upper()
+    if not _re.match(r'^[0-9A-F]{6}$', key):
+        return False
+    d = dict(_ap_names())
+    name = str(name or '').strip()[:30]
+    if name:
+        d[key] = name
+    else:
+        d.pop(key, None)                        # empty = show the bytes again
+    _save_settings(aps=d)
+    return True
+
+
+def _scan_live():
+    """The parts of the grid that change without a rescan: AP names, UDP state."""
+    with scan_lock:
+        ips = [d['ip'] for d in scan_state['devices'] if d.get('ip')]
+    now = time.time()
+    with udp_lock:
+        t0 = udp_t0
+    return {'aps': _ap_names(), 'udp': {ip: _udp_state(ip, now) for ip in ips},
+            'listening': round(now - t0) if t0 else None,
+            'deaf': _udp_deaf(now), 'error': udp_error}
+
+
 def _xlsx_bytes(headers, rows, sheet='Sheet1'):
     """Minimal single-sheet .xlsx (utf-8) using only the stdlib (zipfile) — no
     openpyxl/xlsxwriter to bundle into the .app. int/float -> numeric cells,
@@ -721,10 +919,13 @@ def _scan_xlsx():
     grid shows, with the sensor/output/partition cells flattened to text."""
     with scan_lock:
         devs = list(scan_state['devices'])
-    headers = ['IP', 'Name', 'Hostname', 'CPU', 'MHz', 'Tasmota', 'Core',
+    headers = ['IP', 'Name', 'Hostname', 'AP', 'UDP', 'CPU', 'MHz', 'Tasmota', 'Core',
                'Scripter', 'TinyC', 'TinyC Ver', 'Berry', 'Flash', 'Free', 'Heap KB',
                'Frag %', 'MaxBlk KB', 'Slots', 'PSRAM KB', 'PSRAM free KB', 'Uptime',
-               'Sensors', 'Outputs', 'Partitions', 'MAC']
+               'Sensors', 'Outputs', 'Partitions', 'MAC',
+               'BSSID', 'RSSI %']
+    aps = _ap_names()
+    udp_txt = {'ok': 'ok', 'mute': 'stumm', 'wait': '?', 'deaf': '?', 'none': '-'}
     def _cap(v):
         return 'yes' if v is True else ('no' if v is False else '?')
     def _sens(d):
@@ -751,6 +952,8 @@ def _scan_xlsx():
     for d in devs:
         rows.append([
             d.get('ip', ''), d.get('name', ''), d.get('host', ''),
+            aps.get(d.get('ap'), d.get('ap') or ''),
+            udp_txt[_udp_state(d.get('ip', ''))['s']],
             d.get('hardware', ''), _n(d.get('cpufreq')), d.get('version', ''),
             d.get('core', ''),
             _cap(d.get('scripter')), _cap(d.get('tinyc')), d.get('tcver') or '', _cap(d.get('berry')),
@@ -761,6 +964,7 @@ def _scan_xlsx():
             _n(d.get('slots')),
             _n(d.get('psrmax')), _n(d.get('psrfree')), d.get('uptime', ''),
             _sens(d), _acts(d), _parts(d), d.get('mac', ''),
+            d.get('bssid') or '', _n(d.get('rssi')),
         ])
     return _xlsx_bytes(headers, rows, 'Tasmota Devices')
 
@@ -795,6 +999,14 @@ def _have_esptool(refresh=False):
     global _esptool_cache
     if refresh:
         _esptool_cache = None
+    if _esptool_cache is None and BUNDLED:
+        # Standalone macOS app: esptool ships inside the bundle, next to the
+        # interpreter running this file -- never reach for a venv or PATH.
+        try:
+            import esptool           # noqa: F401
+            _esptool_cache = sys.executable
+        except Exception:
+            _esptool_cache = False
     if _esptool_cache is None:
         vp = _venv_py()
         if vp:
@@ -2230,6 +2442,9 @@ def _dev_info(host, user='admin', password=''):
             'mac': N.get('Mac', ''),
             'uptime': T.get('Uptime', ''),
             'rssi': (T.get('Wifi') or {}).get('RSSI', ''),
+            'signal': (T.get('Wifi') or {}).get('Signal', ''),   # dBm
+            'bssid': (T.get('Wifi') or {}).get('BSSId', ''),
+            'ap': _ap_key((T.get('Wifi') or {}).get('BSSId')),
             'sensors': _parse_sensors(j.get('StatusSNS', {})),
             'actuators': _parse_actuators(T),
             'parts': _dev_partitions(host, user, password),
@@ -2638,9 +2853,11 @@ HTML = r"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
       <button id="backupAll" title="Konfigurations-Dump (.dmp) ALLER gefundenen Geräte in einen Backup-Ordner sichern">💾 Backup all (.dmp)</button>
       <button id="scanxlsx" title="Die komplette Geräte-Scan-Matrix als Tabellendatei (.xlsx) speichern — öffnet in Excel/Numbers">📊 Export XLSX</button>
       <span id="backupAllStat" style="color:var(--mut);font-size:12px"></span>
+      <span id="udpStat" style="color:var(--mut);font-size:12px"></span>
     </div>
     <table id="scantbl">
-    <thead><tr><th>IP</th><th>Name</th><th>Hostname</th><th>CPU</th>
+    <thead><tr><th>IP</th><th>Name</th><th>Hostname</th>
+      <th title="Access Point / Repeater, an dem das Gerät hängt (letzte drei BSSID-Bytes; Namen mit ✎ vergeben)">AP</th><th title="Sendet das Gerät seine UDP-Variablen (239.255.255.250:1999)? ok = gehört · stumm = hat früher gesendet, jetzt nichts mehr · ? = noch zu kurz gelauscht · – = sendet nicht">UDP</th><th>CPU</th>
       <th>Tasmota</th><th title="Scripter (USE_SCRIPT) verfügbar">Scripter</th><th title="TinyC (xdrv_124) verfügbar">TinyC</th><th title="TinyC-Firmwareversion (release aus /tc_api) — um zu sehen, ob die Fragmentierung an der Version hängt">TC-Ver</th><th title="Berry (USE_BERRY) verfügbar">Berry</th>
       <th>Flash</th><th title="Freier Programm-Flash (OTA-Platz)">Free</th>
       <th title="Freier Heap (RAM)">Heap</th><th title="Heap-Fragmentierung — nur TinyC-Geräte melden sie">Frag</th><th title="Größter zusammenhängender freier Block (aus Heap+Frag berechnet) — die relevante Kennzahl, nicht Frag%">MaxBlk</th><th title="Geladene/laufende TinyC-Slots — für die Multislot-vs-Fragmentierung-Analyse">Slots</th><th title="PSRAM gesamt / frei">PSRAM</th><th title="Uptime seit letztem Reboot — kurz = kürzlich neu gestartet/abgestürzt">Uptime</th>
@@ -3243,6 +3460,70 @@ function _uptimeCell(d){               // uptime since last reboot (StatusSTS.Up
   const w = tot<5?';font-weight:700':'';
   return '<span style="color:'+c+w+'" title="'+_esc(String(u))+'">'+s+'</span>';
 }
+// ---- access point + UDP columns: refreshed live, no rescan needed ----
+let scanLive={aps:{},udp:{},listening:null,error:''};
+function _ago(s){return s<90?(s+' s'):(s<5400?(Math.round(s/60)+' min')
+  :(s<172800?(Math.round(s/3600)+' h'):(Math.round(s/86400)+' Tagen')));}
+function _apCell(d){
+  if(!d.ap) return '<span style="color:var(--mut)" title="kein WLAN gemeldet (Kabel?)">–</span>';
+  const nm=scanLive.aps[d.ap];
+  const tip=d.bssid+(d.rssi!==''&&d.rssi!=null?(' · RSSI '+d.rssi+' %'):'')
+    +(d.signal!==''&&d.signal!=null?(' · '+d.signal+' dBm'):'');
+  return '<span title="'+_esc(tip)+'"'+(nm?'':' style="color:var(--mut)"')+'>'
+    +_esc(nm||d.ap)+'</span> <span class="rn" data-f="ap" '
+    +'title="Access Point benennen">✎</span>';
+}
+function _udpCell(d){
+  const u=scanLive.udp[d.ip];
+  if(scanLive.error) return '<span style="color:var(--mut)" title="Lauscher: '
+    +_esc(scanLive.error)+'">?</span>';
+  if(!u) return '<span style="color:var(--mut)">?</span>';
+  const ago=u.age==null?'':('letztes Paket vor '+_ago(u.age));
+  if(u.s==='ok')   return '<span style="color:#3fb950" title="'+ago+'">ok</span>';
+  if(u.s==='mute') return '<span style="color:var(--err);font-weight:700" title="'
+    +ago+' (Grenze '+_ago(u.limit)+')">stumm</span>';
+  if(u.s==='deaf') return '<span style="color:var(--mut)" title="nicht feststellbar: '
+    +'dieser Computer empfängt zurzeit von keinem Gerät UDP-Variablen'
+    +(ago?(' · '+ago):'')+'">?</span>';
+  if(u.s==='wait') return '<span style="color:var(--mut)" title="lausche erst seit '
+    +_ago(scanLive.listening||0)+(ago?(' · '+ago):' · noch nichts gehört')+'">?</span>';
+  return '<span style="color:var(--mut)" title="sendet keine UDP-Variablen">–</span>';
+}
+function _paintLive(){
+  const by={}; (window.lastScanDevs||[]).forEach(d=>{by[d.ip]=d;});
+  scanbodyEl.querySelectorAll('td[data-live]').forEach(td=>{
+    const d=by[td.dataset.ip]; if(!d) return;
+    const h=td.dataset.live==='ap'?_apCell(d):_udpCell(d);
+    if(td._h!==h){ td._h=h; td.innerHTML=h; }
+  });
+  const us=(window.lastScanDevs||[]).map(d=>[d.ip,(scanLive.udp[d.ip]||{}).s]);
+  const ok=us.filter(u=>u[1]==='ok').length, mute=us.filter(u=>u[1]==='mute');
+  $('#udpStat').innerHTML=scanLive.error
+    ?('UDP-Lauscher: '+_esc(scanLive.error))
+    :scanLive.deaf
+    ?'<span style="color:#e0a84e" title="Multicast 239.255.255.250:1999 kommt hier nicht an — '
+      +'liegt am Netz (Router/Repeater) oder an der fehlenden Erlaubnis „Lokales Netzwerk“, '
+      +'nicht an den einzelnen Geräten">⚠ UDP: dieser Computer empfängt zurzeit von keinem Gerät etwas</span>'
+    :('UDP-Sender: '+ok+' ok'+(mute.length?(' · <b style="color:var(--err)">'
+      +mute.length+' stumm: '+mute.map(u=>'.'+_esc(u[0].split('.').pop())).join(' ')
+      +'</b>'):''));
+}
+async function refreshLive(){
+  if(!(window.lastScanDevs||[]).length) return;
+  try{ scanLive=await(await fetch('/api/scan/live')).json(); _paintLive(); }
+  catch(e){}
+}
+setInterval(()=>{ if(scanwrapEl.offsetParent) refreshLive(); },5000);
+async function renameAp(d){
+  const nv=prompt('Name für Access Point '+d.bssid+' (leer = löschen):',
+    scanLive.aps[d.ap]||'');
+  if(nv===null) return;
+  const r=await(await fetch('/api/ap/name',{method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({key:d.ap,name:nv})})).json();
+  if(!r.ok){ alert('Access Point konnte nicht benannt werden'); return; }
+  refreshLive();
+}
 function _nameCell(d){return '<b>'+_esc(d.name)+'</b> <span class="rn" '
   +'data-f="devicename" title="rename device name (instant)">✎</span>';}
 function _hostCell(d){return _esc(d.host)+' <span class="rn" '
@@ -3318,7 +3599,7 @@ function renderScanTable(devs){
   window.lastScanDevs = devs || [];     // remembered for fleet actions (Backup all)
   scanbodyEl.innerHTML='';
   if(!devs||!devs.length){
-    scanbodyEl.innerHTML='<tr><td colspan="18" style="color:var(--mut);'
+    scanbodyEl.innerHTML='<tr><td colspan="23" style="color:var(--mut);'
       +'padding:9px;white-space:normal">No Tasmota devices answered on '
       +'this subnet.<br>• Check the <b>LogHost</b> IP (top bar) is on the '
       +'same LAN as your devices.<br>• If you opened <b>Tasmota Workbench.app</b> '
@@ -3336,7 +3617,7 @@ function renderScanTable(devs){
       const why=d.locked?'🔒 locked — type WebPassword below + rescan'
         :('✗ '+(d.error||'no Status'));
       tr.innerHTML='<td>'+_ipCell(d)+'</td><td><b>'+(d.name||'')+'</b></td>'
-        +'<td class="lk" colspan="17">'+why+'</td>';
+        +'<td class="lk" colspan="21">'+why+'</td>';
     }else{
       const parts=(d.parts||[]).map(p=>{
         let u='';
@@ -3347,6 +3628,8 @@ function renderScanTable(devs){
       tr.innerHTML='<td>'+_ipCell(d)+'</td>'
         +'<td>'+_nameCell(d)+'</td>'
         +'<td>'+_hostCell(d)+'</td>'
+        +'<td data-live="ap" data-ip="'+_esc(d.ip)+'">'+_apCell(d)+'</td>'
+        +'<td data-live="udp" data-ip="'+_esc(d.ip)+'" style="text-align:center">'+_udpCell(d)+'</td>'
         +'<td>'+_cpuCell(d)+'</td>'
         +'<td>'+_esc(d.version)+(d.core?' <span style="color:var(--mut)">('+_esc(d.core)+')</span>':'')+'</td>'
         +'<td style="text-align:center">'+_capCell(d.scripter)+'</td>'
@@ -3368,6 +3651,7 @@ function renderScanTable(devs){
     }
     tr.onclick=(e)=>{
       const cl=(e.target&&e.target.classList)||{contains:()=>false};
+      if(cl.contains('rn')&&e.target.dataset.f==='ap'){ renameAp(d); return; }
       if(cl.contains('rn')){ startRename(d, e.target.dataset.f, tr); return; }  // ✎ pencil
       if(cl.contains('tdev')){ openDevTools(d); return; } // 🔧 device tools panel
       selectDevice(d.ip,tr);
@@ -3725,10 +4009,10 @@ function renderScanProgress(st){
   if(devs.length){
     renderScanTable(devs);                 // incremental: rows so far
     const tr=document.createElement('tr');
-    tr.innerHTML='<td colspan="18" style="color:var(--mut)">⟳ '+line+'</td>';
+    tr.innerHTML='<td colspan="23" style="color:var(--mut)">⟳ '+line+'</td>';
     scanbodyEl.appendChild(tr);            // …then the live status line
   }else{
-    scanbodyEl.innerHTML='<tr><td colspan="17" style="color:var(--mut)">⟳ '
+    scanbodyEl.innerHTML='<tr><td colspan="23" style="color:var(--mut)">⟳ '
       +line+'</td></tr>';
     scanwrapEl.classList.remove('hide');
   }
@@ -3738,14 +4022,14 @@ hostscanEl.onclick=async()=>{
   const net=ip.split('.').slice(0,3).join('.');
   hostscanEl.disabled=true;
   const ot=hostscanEl.textContent; hostscanEl.textContent='scanning…';
-  scanbodyEl.innerHTML='<tr><td colspan="17" style="color:var(--mut)">⟳ '
+  scanbodyEl.innerHTML='<tr><td colspan="23" style="color:var(--mut)">⟳ '
     +'starting scan of '+(net||'LAN')+'.x …</td></tr>';
   scanwrapEl.classList.remove('hide');
   const pw=encodeURIComponent($('#fwpass').value||'');
   try{
     await fetch('/api/scan/start?full=1'+(net?'&net='+net:'')+'&pw='+pw);
   }catch(e){
-    scanbodyEl.innerHTML='<tr><td colspan="17" class="lk">scan start failed: '
+    scanbodyEl.innerHTML='<tr><td colspan="23" class="lk">scan start failed: '
       +e+'</td></tr>';
     hostscanEl.textContent=ot; hostscanEl.disabled=false; return;
   }
@@ -3757,7 +4041,7 @@ hostscanEl.onclick=async()=>{
     catch(e){ continue; }                  // transient — keep polling
     hostscanEl.textContent='⟳ '+(st.found||0)+' found';
     if(st.done){
-      renderScanTable(st.devices);
+      renderScanTable(st.devices); refreshLive();
       // keep the compact dropdown in sync as a fallback picker
       hostselEl.innerHTML='';
       const o0=document.createElement('option');
@@ -3912,6 +4196,8 @@ class H(BaseHTTPRequestHandler):
         elif path == '/api/scan/progress':
             with scan_lock:
                 self._json(dict(scan_state))
+        elif path == '/api/scan/live':
+            self._json(_scan_live())
         elif path == '/api/devinfo':
             qs = parse_qs(urlparse(self.path).query)
             host = (qs.get('host') or [''])[0]
@@ -4326,6 +4612,8 @@ class H(BaseHTTPRequestHandler):
             with state_lock:
                 log_buf.clear()
             self._json({'ok': True})
+        elif path == '/api/ap/name':
+            self._json({'ok': _ap_rename(body.get('key'), body.get('name'))})
         elif path == '/api/share/start':
             ok, err = _share_start(body.get('duration', 30))
             self._json({'ok': ok, 'error': err})
@@ -4336,6 +4624,7 @@ class H(BaseHTTPRequestHandler):
             self._json({'ok': True})
             _close_serial(quiet=True)
             _stop_syslog(quiet=True)
+            _udp_save()
             # let the response flush, then hard-exit the process
             threading.Timer(0.2, lambda: os._exit(0)).start()
         else:
@@ -4344,6 +4633,7 @@ class H(BaseHTTPRequestHandler):
 
 def main():
     threading.Thread(target=_serial_reader, daemon=True).start()
+    threading.Thread(target=_udp_listener, daemon=True).start()
     # Safari resolves "localhost" to IPv6 ::1; bind all interfaces and
     # open via 127.0.0.1 so the page AND its fetch()s reach the server.
     url = f'http://127.0.0.1:{HTTP_PORT}/'
