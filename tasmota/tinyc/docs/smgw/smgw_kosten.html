@@ -597,6 +597,8 @@ html.rahmenIn .wrap{padding-top:0;margin-top:0}
 // 1.3.0 Nachtrag: Hauptreiter erst zeigen, wenn alle Reiter-Abfragen beantwortet sind (sonst kam einer spaeter) - spaetestens nach 2,5 s
 const SWZ = { n: 2, f(){ if (--this.n === 0) this.a(); }, a(){ const s = document.querySelector('.seitenwahl'); if (s) s.style.visibility = ''; } };
 setTimeout(() => SWZ.a(), 2500);
+// SMGW-Leser smgw_kosten.html Version 1.4.0 (27.12.2026, meierchen006): Tarife -> Knopf "XML": Tarifdatei nach VDE-AR 2418-6 fuer TRuDI ausgeben und einlesen, nur angemeldet.
+// SMGW-Leser smgw_kosten.html Version 1.3.1 (27.12.2026, meierchen006): Gateway ohne Bezug (nur 2.8.0 freigeschaltet) - die Einspeiseverguetung wird gerechnet (vorher "Noch keine Zaehlerstaende"). Mit beiden Werten unveraendert.
 // SMGW-Leser smgw_kosten.html Version 1.3.0 (24.12.2026, meierchen006): Hauptreiter EVU-Zaehler; Hauptreiter oben ohne Neuladen (Rahmen-Baustein wie smgw.html).
 // SMGW-Leser smgw_kosten.html Version 1.2.8 (13.12.2026, meierchen006): § 14a Modul 3 mit Zeitfenstern JE QUARTAL. Tarifblatt (3) zeigt
 //   Q1 bis Q4 untereinander: je Quartal Spalten Niedriglast | Standardlast | Hochlast (Standardlast = alle uebrigen Zeiten, ergibt sich
@@ -1356,6 +1358,108 @@ function m3Quartal(R, j, k) {
     `<div class="m3bal"><div class="ql">Q${k + 1}<small>${QMON[k]}</small></div><div class="tag24">${bal}</div></div>` +
     `<div class="achse24"><span>0</span><span>3</span><span>6</span><span>9</span><span>12</span><span>15</span><span>18</span><span>21</span><span>24</span></div></div>`;
 }
+// ---------- 1.4.0 (27.12.2026, meierchen006): Tarif-XML nach VDE-AR 2418-6 (Tarifdatei des Lieferanten fuer TRuDI) ----------
+// Die Datei beschreibt NUR Zeiten und Tarifstufen, keine Preise. Unser Tarifblatt bleibt, wie es ist; das XML wird daraus erzeugt.
+// Stufen = Modul 3 (Niedrig-/Standard-/Hochlast) und Zeitzonen des Lieferanten (nur Modus "zeit", gleiche Preise zusammengefasst).
+// Ausgeben und Einlesen nur nach der Anmeldung; Zaehlpunkt, Rechnungssteller und Profilname kommen vom Gateway (/smgwlb?n=kn),
+// die Gateway-Kennung gibt der Leser nie heraus, sie wird von Hand eingetragen. Nichts davon wird gespeichert.
+const XML_NS = 'http://vde.de/AR_2418-6.xsd', XML_MAX = 19;   // TRuDI: hoechstens 20 Stufen, eine davon ist das Fehlerregister
+const xmlTagPlus = (t, n) => new Date(Date.parse(t + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+function xmlTagStufen(t) {   // 96 Schluessel "Stufe|Zonenpreis" eines Tages
+  const L = abschnittAm(LIEF, t), R = abschnittAm(REG, t), ab_ = d => d === '' ? false : !d ? true : t >= d;   // wie planAbschnitt
+  const m3 = !!L.m1 && ab_(R.m1ab) && !!L.m3 && ab_(R.m3ab) && Array.isArray(R.ne3), zeit = L.modus === 'zeit';
+  return Array.from({ length: 96 }, (_, q) => {
+    const z = zeit ? zoneQ(L, q) : -1;
+    return (m3 ? stufeQ(R, t, q) : 1) + '|' + (z >= 0 ? L.zonen[z][2] : '');
+  });
+}
+function xmlTarif(von, bisAus, k) {   // von .. bisAus (ausschliesslich); k = {zp, rs, gw, name}. Rueckgabe {xml, stufen} oder {fehler}
+  const tage = []; for (let t = von; t < bisAus; t = xmlTagPlus(t, 1)) tage.push(t);
+  if (!tage.length) return { fehler: 'Zeitraum ist leer' };
+  const prof = new Map(), tp = tage.map(t => { const s = xmlTagStufen(t), x = s.join(); if (!prof.has(x)) prof.set(x, { id: prof.size + 1, s }); return prof.get(x).id; });
+  const stufen = [...new Set([...prof.values()].flatMap(p => p.s))].sort((a, b) => { const [x, y] = [a.split('|'), b.split('|')]; return x[0] - y[0] || (+y[1] || 1e9) - (+x[1] || 1e9); });
+  if (stufen.length > XML_MAX) return { fehler: `${stufen.length} Tarifstufen – das Format erlaubt höchstens ${XML_MAX}` };
+  const m3 = stufen.some(s => s[0] !== '1'), preisZ = [...new Set(stufen.map(s => s.split('|')[1]).filter(z => z !== ''))], zonen = preisZ.length > 0;   // Zonen nur nummeriert, kein Preis in der Datei
+  const text = s => { const [a, z] = s.split('|'), w = []; if (m3) w.push(['Niedriglast', 'Standardlast', 'Hochlast'][a]); if (zonen) w.push(z === '' ? 'Normalzeit' : 'Zeitzone ' + (preisZ.indexOf(z) + 1)); return w.join(', ') || 'Einheitstarif'; };
+  const nr = new Map(stufen.map((s, i) => [s, i + 1])), obis = n => '01000108' + n.toString(16).padStart(2, '0') + 'ff';
+  const zahl = new Map(); tp.forEach(id => { const p = [...prof.values()][id - 1]; p.s.forEach(s => zahl.set(s, (zahl.get(s) || 0) + 1)); });
+  const std = m3 ? nr.get('1|') || nr.get([...zahl].filter(x => x[0][0] === '1').sort((a, b) => b[1] - a[1])[0]?.[0]) || 1 : nr.get('1|') || 1;
+  const d0 = new Date(von + 'T00:00:00'), d1 = new Date(bisAus + 'T00:00:00'), o = -d0.getTimezoneOffset();
+  const start = von + 'T00:00:00' + (o < 0 ? '-' : '+') + pad(Math.floor(Math.abs(o) / 60)) + ':' + pad(Math.abs(o) % 60);
+  const x = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const r = ['<?xml version="1.0" encoding="UTF-8"?>',
+    `<UsagePoints xmlns="${XML_NS}" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="${XML_NS} AR_2418-6.xsd" xmlns:espi="http://naesb.org/espi" xmlns:atom="http://www.w3.org/2005/Atom">`,
+    '<UsagePoint>', '<espi:ServiceCategory><espi:kind>0</espi:kind></espi:ServiceCategory>', `<usagePointId>${x(k.zp)}</usagePointId>`,
+    `<InvoicingParty><invoicingPartyId>${x(k.rs)}</invoicingPartyId></InvoicingParty>`, `<SMGW><smgwId>${x(k.gw)}</smgwId></SMGW>`, `<tariffName>${x(k.name)}</tariffName>`,
+    '<AnalysisProfile>', `<tariffUseCase>${stufen.length > 1 ? 2 : 1}</tariffUseCase>`, `<tariffId>${x(k.name)}</tariffId>`,
+    `<billingPeriod><duration>${Math.round((d1 - d0) / 1000)}</duration><start>${start}</start></billingPeriod>`];
+  stufen.forEach((s, i) => r.push(`<TariffStage><tariffNumber>${i + 1}</tariffNumber><description>${x(text(s))}</description><obisCode>${obis(i + 1)}</obisCode></TariffStage>`));
+  r.push(`<TariffStage><tariffNumber>${stufen.length + 1}</tariffNumber><description>Fehlerregister</description><obisCode>010001083fff</obisCode></TariffStage>`);
+  r.push(`<defaultTariffNumber>${std}</defaultTariffNumber>`, '<TariffChangeTrigger><TimeTrigger>');
+  for (const p of prof.values()) r.push(`<DayProfile><dayId>${p.id}</dayId>` + p.s.map((s, q) => `<DayTimeProfile><startTime><hour>${Math.floor(q / 4)}</hour><minute>${q % 4 * 15}</minute></startTime><tariffNumber>${nr.get(s)}</tariffNumber></DayTimeProfile>`).join('') + '</DayProfile>');
+  tage.forEach((t, i) => r.push(`<SpecialDayProfile><specialDayDate><year>${+t.slice(0, 4)}</year><month>${+t.slice(5, 7)}</month><day_of_month>${+t.slice(8)}</day_of_month></specialDayDate><dayId>${tp[i]}</dayId></SpecialDayProfile>`));
+  r.push('</TimeTrigger></TariffChangeTrigger>', '</AnalysisProfile>', '</UsagePoint>', '</UsagePoints>');
+  return { xml: r.join('\n') + '\n', stufen: stufen.map(text), dyn: tage.some(t => abschnittAm(LIEF, t).modus === 'dyn') };
+}
+// Einlesen: Zeitstufen einer Lieferantendatei -> Zeitzonen des Tarifblatts. Rueckgabe {fehler} oder {name, von, std, zonen: [[von, bis, Stufentext]]}
+function xmlLesen(txt) {
+  const d = new DOMParser().parseFromString(txt, 'text/xml'), alle = (e, n) => [...e.getElementsByTagNameNS('*', n)], w = (e, n) => { const x = alle(e, n)[0]; return x ? x.textContent.trim() : ''; };
+  if (alle(d, 'parsererror').length) return { fehler: 'keine lesbare XML-Datei' };
+  const A = alle(d, 'AnalysisProfile')[0]; if (!A) return { fehler: 'keine Tarifdatei (AnalysisProfile fehlt)' };
+  const st = {}; alle(A, 'TariffStage').forEach(s => { st[w(s, 'tariffNumber')] = w(s, 'description') || 'Stufe ' + w(s, 'tariffNumber'); });
+  const dp = {}; alle(A, 'DayProfile').forEach(p => {
+    const s = new Array(96).fill(null);
+    alle(p, 'DayTimeProfile').forEach(z => { const q = +w(z, 'hour') * 4 + Math.floor((+w(z, 'minute') || 0) / 15); if (q >= 0 && q < 96) s[q] = w(z, 'tariffNumber'); });
+    const std = w(A, 'defaultTariffNumber'); for (let q = 0; q < 96; q++) if (s[q] === null) s[q] = q ? s[q - 1] : std;
+    dp[w(p, 'dayId')] = s.join();
+  });
+  const tage = alle(A, 'SpecialDayProfile').map(x => dp[w(x, 'dayId')]).filter(Boolean), arten = new Set(tage.length ? tage : Object.values(dp));
+  if (!arten.size) return { fehler: 'keine Zeitstufen in der Datei' };
+  if (arten.size > 1) return { fehler: `die Datei hat ${arten.size} verschiedene Tagesabläufe (z. B. Wochenende oder Quartale) – das kann das Tarifblatt nicht aufnehmen` };
+  const s = [...arten][0].split(','), std = s.includes(w(A, 'defaultTariffNumber')) ? w(A, 'defaultTariffNumber') : s[0];
+  return { name: w(d, 'tariffName') || w(A, 'tariffId'), von: w(A, 'start').slice(0, 10), std: st[std] || std, zonen: laeufe(s).filter(l => l[2] !== std).map(l => [hmQ(l[0]), hmQ(l[1]), st[l[2]] || 'Stufe ' + l[2]]) };
+}
+async function xmlFenster() {
+  let D = document.getElementById('xmlDlg');
+  if (!D) { D = document.createElement('dialog'); D.id = 'xmlDlg'; D.className = 'card'; D.style.cssText = 'max-width:46em;width:92vw;color:inherit'; document.body.appendChild(D); }
+  const zu = '<div style="text-align:right;margin-top:12px"><button class="btn" data-xzu>Schließen</button></div>';
+  const auf = h => { D.innerHTML = '<h2>Tarif-XML für TRuDI (VDE-AR 2418-6)</h2>' + h + zu; D.querySelector('[data-xzu]').onclick = () => { D.innerHTML = ''; D.close(); }; if (!D.open) D.showModal(); };
+  D.oncancel = () => { D.innerHTML = ''; };
+  if (await anmeldungPruefen() !== true) { auf('<p>Nur nach der Anmeldung am Leser – in der Datei stehen Zählpunkt und Gateway-Kennung.</p>'); return; }
+  let zp = '', rs = '', name = '';
+  try { const r = await fetch('/smgwlb?n=kn', { cache: 'no-store' }); if (r.ok) { const z = (await r.text()).split('\n').map(l => l.trim().split('\t')).filter(f => f.length >= 5), f = z.find(f => f[0] === '7' && /1\.8\.0/.test(f[1])) || z.find(f => /1\.8\.0/.test(f[1])); if (f) [, , name, rs, zp] = f; } } catch (e) {}
+  const sm = abrJ(TBJ).sm, mo = i => { const j = TBJ + Math.floor((sm + i) / 12), m = (sm + i) % 12; return j + '-' + pad(m + 1) + '-01'; };
+  const f = (id, t, v, ph) => `<div style="display:flex;gap:8px;align-items:center;margin:5px 0;flex-wrap:wrap"><label for="${id}" style="flex:0 0 12em">${t}</label><input id="${id}" value="${escH(v)}" placeholder="${ph}" autocomplete="off" spellcheck="false" style="flex:1;min-width:15em"></div>`;
+  auf(`<p class="note">Die Datei enthält nur <b>Zeiten und Tarifstufen</b>, keine Preise. TRuDI rechnet damit aus den Viertelstundenwerten die kWh je Stufe nach. Unsere eigene Kostenrechnung braucht sie nicht.</p>
+    <h3>Ausgeben</h3><div style="display:flex;gap:8px;align-items:center;margin:5px 0"><label for="xZeit" style="flex:0 0 12em">Zeitraum</label><select id="xZeit"><option value="${mo(0)}|${mo(12)}">ganzes Abrechnungsjahr ab ${fmtDJ(mo(0))}</option>${Array.from({ length: 12 }, (_, i) => `<option value="${mo(i)}|${mo(i + 1)}">${mo(i).slice(5, 7)}/${mo(i).slice(0, 4)}</option>`).join('')}</select></div>` +
+    f('xZp', 'Zählpunkt', zp, 'DE… (33 Stellen)') + f('xRs', 'Rechnungssteller', rs, 'Kennung laut Gateway') + f('xName', 'Tarifname', name, 'Name laut Gateway') + f('xGw', 'Gateway-Kennung', '', 'steht auf dem Gateway, z. B. EABC0112345678') +
+    `<p class="note">Vorbelegt mit den Angaben aus dem Gateway. TRuDI vergleicht alle vier Angaben genau; passt eine nicht, nennt die Fehlermeldung den erwarteten Wert – dann hier eintragen und neu ausgeben.</p>
+    <button class="btn tas" id="xAus">XML-Datei speichern</button> <span class="note" id="xMsg"></span>
+    <h3 style="margin-top:22px">Einlesen</h3><p class="note">Hat dir dein Lieferant eine Tarifdatei gegeben: Die Zeitzonen kommen in das gewählte Tarifblatt <b>${fmtDJ(TBAB)}</b>. Die Preise trägst du danach selbst ein, gespeichert wird erst mit „Speichern“.</p>
+    <input type="file" id="xEin" accept=".xml,text/xml"> <span class="note" id="xMsg2"></span>`);
+  const $x = i => document.getElementById(i);
+  $x('xAus').onclick = async () => {
+    const m = $x('xMsg'), k = { zp: $x('xZp').value.trim(), rs: $x('xRs').value.trim(), name: $x('xName').value.trim(), gw: $x('xGw').value.trim() }; m.style.color = 'var(--warn)';
+    if (Object.values(k).some(v => !v)) { m.textContent = 'Bitte alle vier Angaben ausfüllen.'; return; }
+    if (await anmeldungPruefen() !== true) { m.textContent = 'Nicht mehr angemeldet.'; return; }
+    const [von, bis] = $x('xZeit').value.split('|'), r = xmlTarif(von, bis, k);
+    if (r.fehler) { m.textContent = r.fehler; return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([r.xml], { type: 'application/xml' })); a.download = 'Tarif_' + von + '_bis_' + xmlTagPlus(bis, -1) + '.xml'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    m.style.color = ''; m.textContent = `gespeichert – ${r.stufen.length} Stufe(n): ${r.stufen.join(' · ')}` + (r.dyn ? '. Hinweis: Börsenpreise passen nicht in dieses Format.' : '');
+  };
+  $x('xEin').onchange = async ev => {
+    const m = $x('xMsg2'), F = ev.target.files[0]; if (!F) return; m.style.color = 'var(--warn)';
+    const r = xmlLesen(await F.text()); ev.target.value = '';
+    if (r.fehler) { m.textContent = 'Nicht übernommen: ' + r.fehler + '.'; return; }
+    const L = TBV >= 0 ? null : LIEF.find(x => x.ab === TBAB);
+    if (!L) { m.textContent = 'Bitte zuerst ein eigenes Tarifblatt wählen (keine Variante).'; return; }
+    if (!r.zonen.length) { m.textContent = 'Die Datei hat nur eine Stufe – im Tarifblatt ist nichts zu ändern.'; return; }
+    if (!confirm(`Zeitzonen in das Tarifblatt „${L.name}“ übernehmen?\n\nNormalzeit: ${r.std}\n` + r.zonen.map(z => `${z[0]}–${z[1]}: ${z[2]}`).join('\n') + '\n\nBisherige Zeitzonen dieses Blatts werden ersetzt.' + (L.m1 && L.m3 ? '\n\nACHTUNG: In diesem Blatt ist Modul 3 (zeitvariables Netzentgelt) an. Sind das dieselben Zeiten, dann „Abbrechen“ – sonst zählt der Unterschied doppelt.' : ''))) { m.textContent = 'Nichts geändert.'; return; }
+    const alt = L.modus === 'zeit' ? L.zonen || [] : []; L.modus = 'zeit'; L.zonen = r.zonen.map(z => [z[0], z[1], (alt.find(a => a[0] === z[0] && a[1] === z[1]) || [0, 0, L.ap])[2]]);
+    zeigeBlatt(); ruehrt(); m.style.color = ''; m.textContent = `${r.zonen.length} Zeitzone(n) übernommen – jetzt die Preise prüfen und „Speichern“ drücken.`;
+  };
+}
+
 function zeigeBlatt() {
   const jahre = tbJahre();
   if (!jahre.includes(TBJ)) TBJ = JETZT_J;
@@ -1363,9 +1467,10 @@ function zeigeBlatt() {
   const kn = jahre.map(j => { const R = REG.find(x => x.ab === ersterTag(j)); return `<button data-tbj="${j}" class="${j === TBJ ? 'on' : ''}">${j}<span class="tag">${jahrStatus(j)}${R && R.fehlt ? ' · <b style="color:var(--warn)">● fehlt</b>' : ''}</span></button>`; }).join('');
   const naechst = jahre[jahre.length - 1] + 1;
   document.getElementById('tbJahre').innerHTML = kn + (naechst <= JETZT_J + 1 ? `<button data-tbneu="${naechst}" class="plus">+ ${naechst}<span class="tag">neues Tarifblatt</span></button>` : '') +
-    `<span style="flex:1"></span><button class="btn druckBtn" data-druck="tarif" title="Druckdialog öffnen – auf Papier oder als PDF, je nach gewähltem Drucker; passt auf eine A4-Seite">Drucken</button><button class="btn tas spBtn2" style="background:#2e7d32;font-size:13px;padding:6px 16px">Speichern</button>` +
+    `<span style="flex:1"></span><button class="btn druckBtn" data-druck="tarif" title="Druckdialog öffnen – auf Papier oder als PDF, je nach gewähltem Drucker; passt auf eine A4-Seite">Drucken</button>${RN === 1 ? '<button class="btn" id="xmlBtn" title="Tarifdatei für TRuDI ausgeben oder einlesen (nur angemeldet)">XML</button>' : ''}<button class="btn tas spBtn2" style="background:#2e7d32;font-size:13px;padding:6px 16px">Speichern</button>` +
     `<div style="flex-basis:100%;text-align:right"><span class="note">gespeichert auf der SD-Karte (<code class="tarifDatei">${TARIF_DATEI}</code>)</span> <span class="note spMsg2"></span></div>`;   // v066: Druckknopf; v072: Status in eigener Zeile darunter (Knoepfe springen nicht)
   document.querySelectorAll('#tbJahre .druckBtn').forEach(k => k.onclick = () => druck('tarif'));   // v066
+  { const x = document.getElementById('xmlBtn'); if (x) x.onclick = xmlFenster; }   // 1.4.0
   document.querySelectorAll('[data-tbj]').forEach(b => b.onclick = () => { TBJ = +b.dataset.tbj; TBAB = ersterTag(TBJ); TBV = -1; zeigeBlatt(); });
   document.querySelectorAll('[data-tbneu]').forEach(b => b.onclick = () => { const j = +b.dataset.tbneu; sichereAb(ersterTag(j), true); TBJ = j; TBAB = ersterTag(j); TBV = -1; zeigeBlatt(); ruehrt(); });
   document.querySelectorAll('#tbJahre .spBtn2').forEach(b => b.onclick = speichern);
@@ -2135,7 +2240,7 @@ let MW_J = null, MW_DIRTY = false, MW_NEU = null;   // gewaehltes Jahr; Tabelle 
 const mwT = k => (k === 12 ? (MW_J + 1) + '-01' : MW_J + '-' + pad(k + 1)) + '-01 00:00';   // Zeile k (0..12) -> Zeitpunkt
 function mwStandBei(t) {   // Zaehlerstand genau zu diesem Zeitpunkt aus 15-Minuten-Werten (eigene oder Gateway) - nur zum Vorbelegen
   for (const j of Object.keys(EIG_ROWS)) { const r = EIG_ROWS[j].find(x => x[0] === t); if (r) return [+r[1], +r[2]]; }
-  const g = ROWS_SMGW.find(x => x[0].slice(0, 16) === t); if (g) return [parseFloat(g[1]), parseFloat(g[2])];
+  const g = ROWS_SMGW.find(x => x[0].slice(0, 16) === t); if (g) return [g[1], g[2]].map(v => { const x = parseFloat(v); return isNaN(x) ? null : x; });   // 1.3.1: fehlender Wert bleibt leer
   return null;
 }
 function mwKarte() {
@@ -2393,11 +2498,14 @@ function tageAus(rows) {
     const a = rows[i], b = rows[i + 1], t = a[0].slice(0, 10), q = +a[0].slice(11, 13) * 4 + Math.floor(+a[0].slice(14, 16) / 15);
     // 1.2.6: Gateway ohne Einspeisung (nur 1.8.0) - leeres Feld zaehlt als 0 statt die ganze Viertelstunde zu verwerfen
     const eL = v => v == null || v === '' ? 0 : parseFloat(v);
-    const b0r = parseFloat(a[1]), b1r = parseFloat(b[1]), e0r = eL(a[2]), e1r = eL(b[2]);
+    // 1.3.1: Gateway ohne Bezug (nur 2.8.0) - fehlt der Bezug in BEIDEN Zeilen, zaehlt er 0; fehlt er nur in einer, bleibt es eine Luecke
+    const lr = v => v == null || v === '', ohneB = lr(a[1]) && lr(b[1]) && !lr(a[2]) && !lr(b[2]);
+    const b0r = ohneB ? 0 : parseFloat(a[1]), b1r = ohneB ? 0 : parseFloat(b[1]), e0r = eL(a[2]), e1r = eL(b[2]);
     if (!(q >= 0 && q < 96) || [b0r, b1r, e0r, e1r].some(isNaN)) continue;
-    const b0 = rB === null ? b0r : rB, e0 = rE === null ? e0r : rE;
+    const b0 = ohneB || rB === null ? b0r : rB, e0 = rE === null ? e0r : rE;
     const b1 = b1r < b0 && b0 - b1r <= 25 ? b0 : b1r, e1 = e1r < e0 && e0 - e1r <= 25 ? e0 : e1r;   // faellt der Stand (bis 25 kWh): vorherigen Stand behalten
-    rB = b1; rE = e1;
+    if (!ohneB) rB = b1;
+    rE = e1;
     // Abstand pruefen: nur direkt folgende Viertelstunde (<= 75 min wegen Zeitumstellung), sonst Luecke
     const ta = Date.parse(a[0].replace(' ', 'T') + ':00'), tb = Date.parse(b[0].replace(' ', 'T') + ':00');
     if (!(tb - ta <= 75 * 60000) && !(tb === ta)) continue;

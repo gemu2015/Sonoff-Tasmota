@@ -1,7 +1,13 @@
 // @name: SMGW-Web (Slot 1)
-// @version: 1.3.0
+// @version: 1.4.0
 // ============================================================================
-// slot1-smgwweb_1.3.0.tc - Weboberflaeche des SMGW-Lesers
+// slot1-smgwweb_1.4.0.tc - Weboberflaeche des SMGW-Lesers
+// Version 1.4.0 (27.12.2026): /smgwlb liefert das UNGEKUERZTE Logbuch (/smgw_logbuch.secret, mit n=heute der laufende
+//       Tag) - mit Kennungen, deshalb nur mit Anmeldung: webOn(5, .., 1) laesst die Firmware (ab 1.6.91) das Web-Passwort pruefen.
+//       Ist kein Web-Passwort gesetzt, ist die Adresse offen wie die uebrige Tasmota-Oberflaeche.
+//       /smgwzugang art=emt (mit Schluessel): Klarnamen zu den Kennungen der Marktteilnehmer, von Hand eingetragen - das Gateway
+//       kennt nur die Kennung. Datei /smgw_emt.secret, Inhalt von der Seite prozentkodiert (keine Anfuehrungszeichen).
+// Version 1.3.1 (27.12.2026): gemeinsame Nummer, Programm wie 1.3.0.
 // Version 1.3.0 (24.12.2026): einheitliche Nummer fuer Slots, Seiten und Anleitung, Programm wie 1.1.1 (unveroeffentlichter Zwischenstand).
 // Version 1.1.1 (23.12.2026, meierchen006): /smgwzugang nur noch mit Schluessel. webOn-Seiten pruefen das Web-Passwort
 //       nicht (Hinweis gemu2015), bisher konnte jeder im Heimnetz - oder eine fremde Webseite ueber den Browser - die
@@ -343,6 +349,46 @@ int zkPruef() {
     return 0;
 }
 
+// Datei aus der SD an den Browser durchreichen
+void sendeDatei(char fn[]) {
+    int h = fileOpen(fn, 0);
+    if (h < 0) { return; }
+    int n = fileRead(h, W, 1000);
+    while (n > 0) {
+        W[n] = 0;
+        webSend(W);
+        n = fileRead(h, W, 1000);
+    }
+    fileClose(h);
+}
+
+// 1.4.0: Klarnamen der Marktteilnehmer lesen / setzen (W gehoert den Webseiten, hier frei)
+void zugangEmt() {
+    zg_s[0] = 0;
+    webArg("setz", zg_s);
+    if (zg_s[0] == '1') {
+        W[0] = 0;
+        webArg("txt", W);
+        int n = strlen(W);
+        int gut = 1;
+        if (n > 1000) { gut = 0; }
+        for (int i = 0; i < n; i++) { if (W[i] <= ' ' || W[i] == '"' || W[i] == '\\' || W[i] > '~') { gut = 0; } }
+        if (gut == 0) { W[0] = 0; webSend("{\"ok\":0,\"err\":\"Namen zu lang oder ungueltig\"}"); return; }
+        if (n == 0) { fileDelete("/smgw_emt.secret"); }
+        else {
+            int w = fileOpen("/smgw_emt.secret", 1);
+            if (w < 0) { W[0] = 0; webSend("{\"ok\":0,\"err\":\"Datei nicht schreibbar\"}"); return; }
+            fileWrite(w, W, n);
+            fileClose(w);
+        }
+        W[0] = 0;
+    }
+    webSend("{\"ok\":1,\"art\":\"emt\",\"txt\":\"");
+    if (fileExists("/smgw_emt.secret") != 0) { sendeDatei("/smgw_emt.secret"); }
+    webSend("\"}");
+    W[0] = 0;
+}
+
 void zugang() {
     if (zkPruef() == 0) { return; }   // 1.1.1
     zg_art[0] = 0;
@@ -350,6 +396,7 @@ void zugang() {
     if (strcmp(zg_art, "han") == 0) { zugangHan(); return; }   // v005
     if (strcmp(zg_art, "han2") == 0) { zugangHan2(); return; }   // v010
     if (strcmp(zg_art, "cert") == 0) { zugangCert(); return; }   // v007
+    if (strcmp(zg_art, "emt") == 0) { zugangEmt(); return; }     // 1.4.0
     zg_s[0] = 0; zg_a1[0] = 0; zg_a2[0] = 0; zg_a3[0] = 0; zg_a4[0] = 0;
     webArg("setz", zg_s);
     if (zg_s[0] == '1') {
@@ -391,19 +438,6 @@ void zugang() {
     webSend(zg_o);
 }
 
-// Datei aus der SD an den Browser durchreichen
-void sendeDatei(char fn[]) {
-    int h = fileOpen(fn, 0);
-    if (h < 0) { return; }
-    int n = fileRead(h, W, 1000);
-    while (n > 0) {
-        W[n] = 0;
-        webSend(W);
-        n = fileRead(h, W, 1000);
-    }
-    fileClose(h);
-}
-
 void WebOn() {
     int h = webHandler();
     if (h == 1) { webSendFile("/smgw.html"); return; }
@@ -424,6 +458,16 @@ void WebOn() {
         return;
     }
     if (h == 4) { zugang(); return; }     // v004
+    if (h == 5) {                         // 1.4.0: ungekuerztes Logbuch, Anmeldung hat die Firmware schon geprueft
+        char lt[8];
+        lt[0] = 0;
+        webArg("n", lt);
+        if (strcmp(lt, "nr") == 0) { sendeDatei("/smgw_zaehler.secret"); W[0] = 0; return; }   // Zaehlernummer laut Gateway (Slot 0)
+        if (strcmp(lt, "kn") == 0) { sendeDatei("/smgw_kennung.secret"); W[0] = 0; return; }   // Profilname, Empfaenger, Zaehlpunkt
+        if (strcmp(lt, "heute") == 0) { sendeDatei("/smgw_logbuch_heute.secret"); } else { sendeDatei("/smgw_logbuch.secret"); }
+        W[0] = 0;
+        return;
+    }
     if (h == 3) {
         char na[16];
         char fn[24];
@@ -468,6 +512,7 @@ int main() {
     webOn(2, "/smgwj");
     webOn(3, "/smgwf");
     webOn(4, "/smgwzugang");   // v004
-    addLog("SMG-Web: 1.3.0 bereit (/smgw, /smgwj, /smgwf, /smgwzugang ftp+han+cert+han2 nur mit Schluessel)");
+    webOn(5, "/smgwlb", 1);    // 1.4.0: ungekuerztes Logbuch, verlangt das Web-Passwort
+    addLog("SMG-Web: 1.4.0 bereit (/smgw, /smgwj, /smgwf, /smgwlb, /smgwzugang ftp+han+cert+han2 nur mit Schluessel)");
     return 0;
 }
