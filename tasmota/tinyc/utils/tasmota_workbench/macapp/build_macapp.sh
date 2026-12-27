@@ -33,6 +33,7 @@ PBS_TAG=20260901
 ESPTOOL_VER=5.4.0
 CRYPTO_VER=48.0.1          # last cryptography with an Intel (universal2) macOS wheel
 PYSERIAL_VER=3.5
+BITSTRING_VER=4.4.0         # 5.x dropped BitStream, which espefuse 5.4.0 imports
 APP_VERSION="$(date +%Y.%m.%d)"
 MIN_MACOS=11.0
 
@@ -81,7 +82,7 @@ PYX="$WORK/x86/python/bin/python3"
 say "install pyserial + esptool"
 "$PYX" -m pip install --disable-pip-version-check --no-warn-script-location -q \
     --no-compile \
-    "pyserial==$PYSERIAL_VER" "esptool==$ESPTOOL_VER" "cryptography==$CRYPTO_VER"
+    "pyserial==$PYSERIAL_VER" "esptool==$ESPTOOL_VER" "bitstring==$BITSTRING_VER" "cryptography==$CRYPTO_VER"
 SITE_X="$("$PYX" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
 REL_SITE="${SITE_X#$WORK/x86/python/}"
 
