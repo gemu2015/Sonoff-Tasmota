@@ -1,14 +1,43 @@
-# SMGW reader 1.3.0: smart meter gateway over the HAN interface with TinyC
+# SMGW reader 1.4.0: smart meter gateway over the HAN interface with TinyC
 
 By meierchen006 (forum name), taken over into the repository with his consent. Reads the official 15-minute meter
-readings (consumption 1.8.0, feed-in 2.8.0) from a PPC smart meter gateway over its HAN interface, keeps them as text on the SD card, shows day / month / year
+readings (consumption 1.8.0, feed-in 2.8.0) from a PPC smart meter gateway (test version: Theben CONEXA 3.0) over its HAN interface, keeps them as text on the SD card, shows day / month / year
 and offers CSV and an Excel query. Optional daily FTP backup. Optional electricity cost calculation from the same readings (slot 2 and `smgw_kosten.html`).
 
-**Version 1.3.0 (24.12.2026)** – replaces 1.2.12. **From now on one number for everything**: the scripts (slots 0–4), the four pages and the guide all carry 1.3.0. Before, every part had its own number (last: slot 0 1.1.11, slot 1 1.1.0, slot 2 1.1.1, pages and guide 1.2.12). When updating, load all parts you use, then everything fits together.
+**Version 1.4.0 (27.12.2026)** – replaces 1.3.1. **One number for everything** (since 1.3.0): the scripts (slots 0–4), the four pages and the guide all carry 1.4.0. When updating, load all parts you use, then everything fits together.
 The scripts and the guide have the version in their file names, the pages keep their names (the firmware serves them as `/smgw.html.gz`, `/smgw_kosten.html.gz`, `/smgw_evu.html.gz` and `/smgw_hm.html.gz`) and show it inside.
-`VERSION-1.3.0.txt` lists what goes where on the device and the md5 sums of all files.
+`VERSION-1.4.0.txt` lists what goes where on the device and the md5 sums of all files.
 
-New in 1.3.0 (details in `VERSION-1.3.0.txt`) – EVU meter with a TTL reading head, Home Manager 2.0, slots 0 to 2, the pages and the guide:
+New in 1.4.0 – monthly readings, quality of the readings, recipients, tariff XML, Theben test version:
+- **Update the firmware first: slot 1 (and slot 3) need TinyC 1.6.91 or later** (`webOn` with web password). Older firmware rejects them with a message.
+  Load slot 0 and slot 1 together, plus `smgw.html.gz` and, with the cost calculation, `smgw_kosten.html.gz`.
+- **Monthly readings of the gateway (TAF 1)**, tab TAF: the end-of-month readings the gateway forms for billing, fetched once a day, stored in `/smgw_taf1.txt` and
+  compared with the stored 15-minute values (TAF 7). The table names the day of each reading and shows at most the last 25 months; all months stay stored.
+- **Quality of the readings**, tab Status: the reader now evaluates the status the gateway delivers with each reading and lists values that are invalid or missing
+  (`/smgw_wertstatus.txt`), starting with the first complete day after the update. Also new there: meter number, clock and last time sync of the gateway, how long it keeps the readings.
+  Tab TAF: details of every evaluation profile.
+- **"An wen gingen meine Daten?"** (who received my data), tab Logbuch: per billing period the market participant the gateway sent the readings to. The gateway only knows an ID; the name can be typed in.
+  For this slot 0 also keeps the logbook unabridged (`/smgw_logbuch.secret`); without a login the page still shows `***`. FTP backup of the unabridged logbook: switch, **off by default** (`SMGWFtpLog`).
+- **Meter number, metering point, billing party and participant IDs** are shown only to a user logged in at the reader; they are not in MQTT, log or status.
+- **Tariff XML (VDE-AR 2418-6)** on the cost page, button "XML": write the time zones of a tariff sheet as a file for TRuDI (PTB) or read them from a supplier's file.
+  Times and tariff stages only, the format has no prices. Checked against the schema and recalculated for every quarter hour; not yet tried in TRuDI itself.
+- **Theben CONEXA 3.0 – test version, testers wanted**: built from the manufacturer's interface description and tested only against a simulated gateway. The same slot 0 handles both manufacturers
+  (field "Hersteller des Gateways"). 15-minute values, meter number and firmware version; no logbook, TAF 1 or quality yet. PPC works as before.
+- Slot 0 repeats writing `/smgw_status.txt` when no file could be opened – before, the page could show "fetch running" until the next fetch.
+- **Guide 1.4.0** (`ANLEITUNG-SMGW-Leser_1.4.0.pdf`, 79 pages): new sections 3.2 (Theben), 9.8 (monthly readings, quality, meter number) and 11.11 (tariff XML), 9.6 extended.
+- Slots 2, 3 and 4, `smgw_evu.html` and `smgw_hm.html` work as in 1.3.1, they only carry the common number.
+
+New in 1.3.1 – meter number, gateways that deliver only feed-in, guide:
+- **`slot3-smgw_evu_1.3.1.tc`** and **`smgw_evu.html` 1.3.1**: slot 3 can read the **number of the EVU meter**. The switch "Zählernummer lesen" is off by default.
+  The number identifies the connection, so only a user logged in at the reader gets it (own route `/smgwnr` behind the web password); without a login the page says so.
+  **Needs TinyC 1.6.91 or later** – older firmware rejects slot 3 with a message: update the firmware first, then load the slot.
+- **`smgw.html` 1.3.1** and **`smgw_kosten.html` 1.3.1**: a gateway that delivers **only feed-in (2.8.0)**, no consumption (1.8.0), is now shown correctly.
+  Before, month, year, all years and best values stayed empty and the cost page said "Noch keine Zählerstände". Consumption shows "–"; the cost page counts it as 0 kWh.
+  Tested with simulated data only (own readings without 1.8.0). With both values, or with consumption only, the pages show the same as 1.3.0.
+- **Guide 1.3.1** (`ANLEITUNG-SMGW-Leser_1.3.1.pdf`, 77 pages): meter number (12.6), feed-in only (section 1), two gateways in one house (section 3: one reader per gateway).
+- Slots 0, 1, 2 and 4 and `smgw_hm.html` work as in 1.3.0, they only carry the common number.
+
+New in 1.3.0 – EVU meter with a TTL reading head, Home Manager 2.0, slots 0 to 2, the pages and the guide:
 - **EVU meter with a TTL reading head** (optional extension, guide section 12): a TTL reading head on the optical interface of the meter is connected
   directly to the reader (GPIO 16 RX / 17 TX). New **`slot3-smgw_evu_1.3.0.tc`** and page **`smgw_evu.html` 1.3.0** (red tab "EVU-Zähler", only when slot 3 runs):
   power every second, meter readings 1.8.0 / 2.8.0, curve of the last 15 minutes, history from minute values on the SD card (`/evu/YYYY-MM-DD.txt`),
@@ -190,21 +219,21 @@ New in 1.2.0:
 - **Tariff variants** for the tariff comparison, **monthly advance payment per tariff sheet**, charts with a **scale** (kW per quarter hour, kWh or EUR per month / billing year).
 - `SMGWTestTag` stores the raw answer as `/smgw_testtag.secret` (it contains the meter number; port 82 blocks `.secret` files).
 
-- `slot0-smgw_1.3.0.tc`: the reader (TLS, digest login or client certificate, evaluation in 1 KB pieces, files, clock-driven schedule, FTP backup incl. logbook and EVU files, console `SMGW...`, MQTT block "SMGW").
+- `slot0-smgw_1.4.0.tc`: the reader (TLS, digest login or client certificate, evaluation in 1 KB pieces, files, clock-driven schedule, FTP backup incl. logbook and EVU files, console `SMGW...`, MQTT block "SMGW").
   The first fetch starts at 01.01.2024 (§14a EnWG) and takes everything the gateway has: days for which the gateway answers "Keine Zählerdaten vorhanden"
   before the first reading are skipped and not stored; any other answer without values stops the fetch with an error instead of skipping silently.
   Once a day it stores the validity of the gateway's TLS certificate in `/smgw_gateway.json` (needs the firmware command `TinyCTlsGueltig`, see below).
   `SMGWTestTag YYYY-MM-DD` queries one day without storing anything (log line + raw answer in `/smgw_testtag.secret`), only after a successful login.
-- `slot1-smgwweb_1.3.0.tc`: button on the main page, `/smgw`, `/smgwj`, `/smgwf`, `/smgwzugang`. Own slot because slot 0 is busy during a fetch.
-- `slot2-smgwkosten_1.3.0.tc` (optional, needs TinyC 1.6.78 or later): fetches the day-ahead exchange prices DE-LU (15 min) from api.energy-charts.info, one request per month file
+- `slot1-smgwweb_1.4.0.tc`: button on the main page, `/smgw`, `/smgwj`, `/smgwf`, `/smgwzugang`, `/smgwlb` (logged in only, needs TinyC 1.6.91). Own slot because slot 0 is busy during a fetch.
+- `slot2-smgwkosten_1.4.0.tc` (optional, needs TinyC 1.6.78 or later): fetches the day-ahead exchange prices DE-LU (15 min) from api.energy-charts.info, one request per month file
   (`/smgw_boerse_JJJJ-MM.txt`), from the first year with readings (at most six years back, seven calendar years kept), the next day from 14:00;
   never while slot 0 talks to the gateway. Serves `/smgwkosten` and `/smgwb`.
-- `slot3-smgw_evu_1.3.0.tc` (optional, only with a TTL reading head, needs the SML driver `USE_SML_M`): reads the EVU meter, serves `/smgwevu`
+- `slot3-smgw_evu_1.4.0.tc` (optional, only with a TTL reading head, needs the SML driver `USE_SML_M`): reads the EVU meter, serves `/smgwevu`
   (JSON; `?r=1` last 15 minutes per second, `?r=2` per phase in 10-second steps) and the page `/smgwevu?seite=1`, console `EVU`, optional UDP.
   Meter selection and settings from ottelo's `sml_descriptor.tc` + `ui_common.tc` (see above).
-- `slot4-smgw_hm_1.3.0.tc` (optional, only with a Sunny Home Manager 2.0 in the same network): receives its Speedwire multicast, serves `/smgwhm`
+- `slot4-smgw_hm_1.4.0.tc` (optional, only with a Sunny Home Manager 2.0 in the same network): receives its Speedwire multicast, serves `/smgwhm`
   (JSON; `?r=1` power of the last 15 minutes per second, `?r=2` per phase in 10-second steps) and the page `/smgwhm?seite=1`, console `HMZ`.
-- `smgw.html` (+ `.gz`, version 1.3.0 inside): the reader page. Only `smgw.html.gz` belongs on the SD card (the device always serves the `.gz` and falls back to the
+- `smgw.html` (+ `.gz`, version 1.4.0 inside): the reader page. Only `smgw.html.gz` belongs on the SD card (the device always serves the `.gz` and falls back to the
   plain `.html` only when no `.gz` exists); `smgw.html` is the readable source (repack with `gzip -9 -k -n`). The switch "SMGW-Leser | Stromkosten" appears only when slot 2 answers.
   Day chart: the tooltip shows the whole quarter hour ("16:45 – 17:00 Uhr"); on the October DST day the stored quarter 02:45 covers 75 minutes
   (the gateway sends 02:00–02:45 twice, the first one is kept) and is shown as such. Button "Drucken" (one A4 page, paper or PDF) in day, month, year and all years.
@@ -214,10 +243,10 @@ New in 1.2.0:
   (22:00–06:00 = 22:00:00 to 05:59:59). Tariffs are stored in `/smgw_tarif.json` (written over port 83, read back and compared); before every save the previous
   version is kept as `/smgw_tarif.bak`, and saving is blocked if an existing sheet could not be read (so it is never overwritten with the example values).
   A recalculation without warranty; only the supplier's bill counts.
-- `smgw_evu.html` (+ `.gz`, optional, version 1.3.0 inside, only the `.gz` on the SD card): page of the EVU meter (slot 3).
+- `smgw_evu.html` (+ `.gz`, optional, version 1.4.0 inside, only the `.gz` on the SD card): page of the EVU meter (slot 3).
 - `smgw_hm.html` (+ `.gz`, optional, only the `.gz` on the SD card): page of the Home Manager 2.0 (slot 4).
 - `Muster-15min-Werte_1.0.1.xlsx`: example workbook for the Excel import of 15-minute values (guide, picture 11).
-- `ANLEITUNG-SMGW-Leser_1.3.0.pdf` (+ `quellen/Anleitung-SMGW-Leser-quelle.html` and `quellen/bilder/`): where to get the files and where each one goes (section 5.1), hardware,
+- `ANLEITUNG-SMGW-Leser_1.4.0.pdf` (+ `quellen/Anleitung-SMGW-Leser-quelle.html` and `quellen/bilder/`): where to get the files and where each one goes (section 5.1), hardware,
   network, finding the reader again, ready-made firmware or build variant, commissioning, credentials, files, operation, FTP backup, certificate, FAQ, and in section 11 the optional cost
   calculation (slot 2) including "so wird gerechnet" (all formulas), in section 12 the optional EVU meter with a TTL reading head (slot 3).
 

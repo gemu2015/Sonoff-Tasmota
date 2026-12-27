@@ -1,6 +1,6 @@
 // @name: SMGW-EVU (Slot 3)
-// @version: 1.3.0
-// slot3-smgw_evu_1.3.0.tc  -  24.12.2026
+// @version: 1.4.0
+// slot3-smgw_evu_1.4.0.tc  -  27.12.2026
 // SMGW-Leser, Slot 3 (OPTIONAL): TTL-Lesekopf am EVU-Zaehler (SML ueber die optische Schnittstelle).
 // Nur laden, wer einen TTL-Lesekopf (ohne eigenen ESP) am SMGW-Leser hat. Slot 0/1/2 bleiben unveraendert.
 //
@@ -9,6 +9,17 @@
 //   Fester Stand: die beiden Dateien im Tasmota-Repository, Commit e84cc39a09 vom 26.11.2026. Die Dateien sind
 //   keine feste Schnittstelle (ottelo aendert sie, auch Funktionsnamen) - neue Staende bewusst nachziehen und testen.
 //
+// 1.4.0 (27.12.2026): gemeinsame Nummer, Programm wie 1.3.1.
+// 1.3.1 (26.12.2026): Zaehlernummer (Wunsch von gemu2015). Schalter "Zaehlernummer lesen", ab Werk AUS. Sie kennzeichnet den
+//        Anschluss, deshalb: ohne Anmeldung keine Nummer. /smgwnr (webOn mit Web-Passwort, Firmware ab 1.6.90) liefert sie als
+//        "nr" (ohne Leerzeichen, DIN 43863-5) und "nrRoh" (wie vom SML-Treiber); /smgwevu nur "nrAn" und "nrSt" (0 aus, 1 da,
+//        2 wartet, 3 Zaehler sendet keine, 4 kein SML-Zaehler, 5 Datei nicht schreibbar). Ist kein Web-Passwort gesetzt, ist
+//        /smgwnr offen wie die uebrige Tasmota-Oberflaeche.
+//        So wird gelesen: Fehlt die Nummer in /sml_meter.def, haengt Slot 3 bei SML-Zaehlern vor dem # eine Zeile an (OBIS
+//        96.1.0; kommt 90 s nichts, 0.0.9), startet den SML-Treiber neu, liest die Nummer und nimmt die Zeile gleich wieder
+//        heraus. Sie steht dann nur im Arbeitsspeicher, nicht auf der SD-Karte. Solange die Zeile drin ist, sind die
+//        Zaehlerwerte des Treibers per MQTT stumm - sonst ginge die Nummer dort mit. Nach jedem Start einmal.
+//        Liest ottelos Beschreibung die Nummer selbst, bleibt sie unveraendert (dann steht sie auch in MQTT).
 // 1.3.0 (24.12.2026): einheitliche Nummer fuer Slots, Seiten und Anleitung, Programm wie 1.0.11 (1.0.0 bis 1.0.11: unveroeffentlichte Zwischenstaende).
 // 1.0.11 (24.12.2026): keine Minute geht mehr verloren, wenn die SD-Karte gerade nicht schreibbar ist. Bis 1.0.10 wurde eine
 //        Minute verworfen, wenn die Tagesdatei sich nicht oeffnen liess, und das Ergebnis des Schreibens nicht geprueft
@@ -83,12 +94,12 @@
 //  - Die Einstellungen stehen in /tc_options.cfg (Datei aller Programme von ottelos SML-Familie).
 //  - "Zaehler aktiv" schaltet Rule1 (tasm_rule) - ohne Rule1 startet der SML-Treiber nicht.
 //
-// Web-Adressen: /smgwevu (webOn 1, mit ?seite=1 die Seite - keine zweite Adresse noetig).
+// Web-Adressen: /smgwevu (webOn 1, mit ?seite=1 die Seite), /smgwnr (webOn 2, Zaehlernummer, nur mit Anmeldung).
 
 #include "ui_common.tc"
 #include "sml_descriptor.tc"
 
-#define EVU_VERSION "1.3.0"
+#define EVU_VERSION "1.4.0"
 #define SENDE_MAX_S 10          // UDP: jeder angehakte Wert spaetestens alle 10 s (Lebenszeichen)
 #define FRISCH_S 20             // 1.0.9: UDP nur, wenn der Zaehler in den letzten 20 s etwas Neues geliefert hat
 #define NW 24                   // Anzahl der Werte (Reihenfolge = Bit in evu_mask)
@@ -98,6 +109,10 @@ persist int evu_udp;            // Hauptschalter: 1 = angehakte Werte per UDP se
 persist int evu_erst;           // 0 = erster Start (Sprache auf Deutsch stellen)
 persist int evu_mask;           // 1.0.2: Bit i = Wert i senden (Reihenfolge siehe evuSetze)
 persist int evu_mset;           // 1.0.2: 0 = evu_mask noch nie gesetzt -> Vorgabe Tis/Tos/Po (wie bis 1.0.1)
+
+persist int evu_nr;             // 1.3.1: 1 = Zaehlernummer lesen (ab Werk 0)
+persist int evu_nrset;          // 1.3.1: 0 = erster Start mit 1.3.1 (steht unsere Zeile schon da? -> Schalter an)
+persist int evu_nrv;            // 1.3.1: 0 = Zeile mit 96.1.0, 1 = mit 0.0.9, 2 = Zaehler sendet keine Nummer
 
 // ---------- UDP: globale Variablen (Namen wie im alten bitShake-Skript, Scripter-kompatibel) ----------
 global float Tis;
@@ -127,6 +142,7 @@ global float bl3;
 
 // ---------- Bearbeitungspuffer, "Speichern" uebernimmt ----------
 int evu_e_udp;
+int evu_e_nr;                   // 1.3.1
 int evu_w00; int evu_w01; int evu_w02; int evu_w03; int evu_w04; int evu_w05; int evu_w06; int evu_w07; int evu_w08; int evu_w09; int evu_w10; int evu_w11; int evu_w12; int evu_w13; int evu_w14; int evu_w15; int evu_w16; int evu_w17; int evu_w18; int evu_w19; int evu_w20; int evu_w21; int evu_w22; int evu_w23;
 
 // ---------- Laufzeit ----------
@@ -141,7 +157,7 @@ float wAlt[NW];                 // zuletzt gesendeter Wert
 int   wZ[NW];                   // Sekunden seit dem letzten Senden je Wert
 int   defZ;                     // Sekunden bis zum naechsten Lesen von /sml_meter.def
 int   defWerte;                 // Wertzeilen in /sml_meter.def (wie der Treiber zaehlt), -1 = Datei fehlt
-byte  evuBuf[1100];
+byte  evuBuf[1250];
 
 // ---------- 1.0.5: Verlauf ----------
 #define R_N 900                 // 15 min je Sekunde
@@ -181,6 +197,23 @@ int   pC;                       // Sekunden mit Werten im laufenden Schritt
 int   pT;                       // Sekunden im laufenden Schritt
 int   wErst[NW];                // 1.0.7: Wert war seit dem Start (bzw. Speichern) einmal ungleich 0
 int   gvOk;                     // 1.0.7: 1 = smlGetV (dvalid des Treibers) liefert, 0 = nicht in der Firmware
+
+// ---------- 1.3.1: Zaehlernummer ----------
+#define NR_Z1 "1,77070100600100ff@#,Zaehlernummer,,Meter_number,0"
+#define NR_Z2 "1,77070100000009ff@#,Zaehlernummer,,Meter_number,0"
+#define NR_WARTE 90             // s mit Zaehlerwerten, aber ohne Nummer -> andere Kennzahl
+int   nrSml;                    // Zaehler 1 ist ein SML-Zaehler (Zeilen 1,7707...)
+int   nrEig;                    // unsere Zeile steht in der Datei: 1 = NR_Z1, 2 = NR_Z2
+int   nrFremd;                  // eine andere Zeile (ottelos Liste) liest die Nummer
+int   nrF;                      // Fehlversuche beim Umschreiben
+int   nrW;                      // Sekunden mit Zaehlerwerten ohne Nummer
+int   nrTakt;
+byte  nrRoh[44];                // wie vom SML-Treiber
+byte  nrAlt[44];                // vorige Lesung (gilt erst, wenn zwei gleich sind)
+byte  nrK[44];                  // ohne Leerzeichen (JSON)
+byte  nrV[44];                  // lesbar mit Leerzeichen (Tasmota-Hauptseite, Einstellseite)
+byte  zl[404];                  // eine Zeile beim Umschreiben
+int   zn; int zLang; int zM; int zFertig; int zSum; int zFehl; int zH; int zZiel;
 
 // ---------- /sml_meter.def lesen: Wertnummer je OBIS-Kennzahl ----------
 char  dl[160];                  // eine Zeile
@@ -233,7 +266,16 @@ int evuZeile() {
     if (strStartsWith(dt, ",=so")) return 0;
     dix = dix + 1;
     if (!(c0 == '1' && k == 1)) return 0;   // nur Zaehler 1
+    // 1.3.1: liest eine Zeile die Zaehlernummer?
+    int eig = 0;
+    if (strcmp(dl, NR_Z1) == 0) eig = 1;
+    if (strcmp(dl, NR_Z2) == 0) eig = 2;
     strToLower(dl);
+    if (strStartsWith(dl, "1,7707")) nrSml = 1;
+    if (eig > 0) nrEig = eig;
+    else if (strContains(dl, "@#")) {
+        if (strContains(dl, "0100600100ff") || strContains(dl, "0100000009ff") || strContains(dl, "96.1.0") || strContains(dl, "0.0.0*") || strContains(dl, "0.0.9*")) nrFremd = 1;
+    }
     evuObis(dix);
     return 0;
 }
@@ -242,6 +284,7 @@ void evuDefLesen() {
     for (int i = 0; i < NW; i++) widx[i] = 0;
     widx[0] = 2; widx[1] = 3; widx[2] = 1;   // Tis/Tos/Po wie ottelos Liste
     defWerte = -1;
+    nrSml = 0; nrEig = 0; nrFremd = 0;
     int h = fileOpen("/sml_meter.def", 0);
     if (h < 0) return;
     dn = 0; dix = 0; inM = 1;
@@ -565,6 +608,203 @@ void evuSetze(int i, float v) {
     if (i == 23) { bl3 = v; return; }
 }
 
+// ---------- 1.3.1: Zaehlernummer ----------
+// solange unsere Zeile in der Datei steht: Zaehlerwerte des Treibers nicht per MQTT (Bit 0 = JSON aus)
+void nrStumm() {
+    if (sml_drvrows > 0) smlSetOptions(0x100);
+    else smlSetOptions(0x104);
+}
+
+void nrSchreib(byte s[], int n) {
+    if (n <= 0) return;
+    if (fileWrite(zH, s, n) != n) zFehl = 1;
+    zSum = zSum + n;
+}
+
+// eine Zeile (oder ein Stueck einer ueberlangen) uebernehmen; unsere Zeile faellt dabei immer weg
+void nrZeile(int ende) {
+    zl[zn] = 0;
+    int l = zn;
+    if (zLang == 0 && ende) {
+        while (l > 0 && (zl[l - 1] == 10 || zl[l - 1] == 13)) l = l - 1;
+        int weg = 0;
+        if (l == strlen(NR_Z1)) {
+            int m = zl[l];
+            zl[l] = 0;
+            if (strcmp(zl, NR_Z1) == 0 || strcmp(zl, NR_Z2) == 0) weg = 1;
+            zl[l] = m;
+        }
+        if (weg) { zn = 0; return; }
+    }
+    if (zLang == 0) {
+        if (zl[0] == '>') {
+            zM = 0;
+            if (zl[1] == 'M') zM = 1;
+        }
+        if (zl[0] == '#' && zM && zFertig == 0) {
+            if (zZiel == 1) { sprintf(rhdr, "%s\n", NR_Z1); nrSchreib(rhdr, strlen(rhdr)); }
+            if (zZiel == 2) { sprintf(rhdr, "%s\n", NR_Z2); nrSchreib(rhdr, strlen(rhdr)); }
+            zFertig = 1;
+        }
+    }
+    nrSchreib(zl, zn);
+    zn = 0;
+    zLang = 0;
+    if (ende == 0) zLang = 1;
+}
+
+// /sml_meter.def neu schreiben: ziel 0 = ohne unsere Zeile, 1/2 = mit NR_Z1/NR_Z2 vor dem #. Erst eine zweite Datei,
+// pruefen, dann tauschen - geht etwas schief, bleibt die alte.
+void nrUmbau(int ziel) {
+    int soll = fileSize("/sml_meter.def");
+    int h = fileOpen("/sml_meter.def", 0);
+    if (h < 0) { nrF = nrF + 1; return; }
+    fileDelete("/sml_meter.nr");
+    zH = fileOpen("/sml_meter.nr", 1);
+    if (zH < 0) { fileClose(h); nrF = nrF + 1; return; }
+    zn = 0; zLang = 0; zM = 1; zFertig = 0; zSum = 0; zFehl = 0; zZiel = ziel;
+    int ges = 0;
+    while (1) {
+        int n = fileRead(h, rb, 128);
+        if (n <= 0) break;
+        ges = ges + n;
+        for (int k = 0; k < n; k++) {
+            zl[zn] = rb[k];
+            zn = zn + 1;
+            if (rb[k] == 10) nrZeile(1);
+            else if (zn >= 400) nrZeile(0);
+        }
+    }
+    if (zn > 0) nrZeile(1);
+    fileClose(h);
+    fileClose(zH);
+    if (ges != soll || zFehl || zFertig == 0 || fileSize("/sml_meter.nr") != zSum) {
+        fileDelete("/sml_meter.nr");
+        nrF = nrF + 1;
+        addLog("SMG-EVU: Zaehlernummer - /sml_meter.def nicht geaendert (%d/%d Byte, Schreibfehler %d, Ende %d)", ges, soll, zFehl, zFertig);
+        return;
+    }
+    fileDelete("/sml_meter.def");
+    if (fileRename("/sml_meter.nr", "/sml_meter.def") != 0) {
+        nrF = nrF + 1;
+        addLog("SMG-EVU: Zaehlernummer - Umbenennen fehlgeschlagen, neuer Versuch");
+        return;                         // nrPruefen holt /sml_meter.nr beim naechsten Mal zurueck
+    }
+    nrF = 0; nrW = 0;
+    nrAlt[0] = 0;
+    nrEig = ziel;
+    tasmCmd("Sensor53 r", sml_buf);     // Treiber liest die Datei neu
+    if (ziel > 0) nrStumm();
+    else sml_apply_drvrows();
+    addLog("SMG-EVU: Zaehlernummer - Zeile %d in /sml_meter.def, SML-Treiber neu gestartet", ziel);
+    defZ = 2;
+}
+
+// nach jedem Lesen der Beschreibung: passt die Datei zum Schalter?
+void nrPruefen() {
+    if (defWerte < 0) {                 // Stromausfall mitten im Tausch: die fertige zweite Datei uebernehmen
+        if (fileExists("/sml_meter.def") == 0 && fileExists("/sml_meter.nr") == 1) {
+            fileRename("/sml_meter.nr", "/sml_meter.def");
+            tasmCmd("Sensor53 r", sml_buf);
+            sml_apply_drvrows();
+            defZ = 2;
+        }
+        return;
+    }
+    if (evu_nrset == 0) {
+        evu_nrset = 1;
+        if (nrEig > 0) { evu_nr = 1; evu_e_nr = 1; evu_nrv = nrEig - 1; nrStumm(); }
+        saveVars();
+    }
+    if (nrF >= 3) return;               // erst nach Speichern oder Neustart wieder
+    if (evu_nr == 0 || nrFremd || nrK[0] != 0 || evu_nrv >= 2) {   // aus, gelesen oder nichts zu holen: Zeile wieder weg
+        if (nrEig > 0) nrUmbau(0);
+        return;
+    }
+    if (sml_activ == 0 || nrSml == 0) return;
+    if (nrEig != evu_nrv + 1) nrUmbau(evu_nrv + 1);
+}
+
+int nrHex(int c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+int nrByte(int p) { return nrHex(nrAlt[p]) * 16 + nrHex(nrAlt[p + 1]); }
+
+// neue Nummer in nrAlt pruefen und aufbereiten; 1 = brauchbar
+int nrBauen() {
+    int l = strlen(nrAlt);
+    int hex = 1; int strich = 0;
+    for (int i = 0; i < l; i++) {
+        int c = nrAlt[i];
+        if (nrHex(c) < 0) hex = 0;
+        if (c == '-') strich = 1;
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '-' || c == '.' || c == '/' || c == ' ')) return 0;
+    }
+    if (l < 6) return 0;
+    if (nrSml && l < 14 && strich == 0) return 0;      // z. B. nur der Herstellername (96.50.1)
+    int nur0 = 1;
+    for (int i = 0; i < l; i++) { if (nrAlt[i] != '0') nur0 = 0; }
+    if (nur0) return 0;
+    if (hex && l == 20) {                               // DIN 43863-5: 0a 01 L G Z 00 + 4 Byte Nummer
+        int a = nrByte(0); int s = nrByte(2);
+        int c1 = nrByte(4); int c2 = nrByte(6); int c3 = nrByte(8);
+        int zahl = 0;
+        for (int i = 12; i < 20; i++) zahl = zahl * 16 + nrHex(nrAlt[i]);
+        if ((a == 9 || a == 10) && s >= 1 && s <= 9 && c1 >= 'A' && c1 <= 'Z' && c2 >= 'A' && c2 <= 'Z' && c3 >= 'A' && c3 <= 'Z' && zahl >= 0 && zahl <= 99999999) {
+            sprintf(nrK, "%d%c%c%c%02X%08d", s, c1, c2, c3, nrByte(10), zahl);
+            sprintf(nrV, "%d %c%c%c %02X %04d %04d", s, c1, c2, c3, nrByte(10), zahl / 10000, zahl % 10000);
+            strcpy(nrRoh, nrAlt);
+            return 1;
+        }
+    }
+    strcpy(nrK, nrAlt);
+    strcpy(nrRoh, nrAlt);
+    strcpy(nrV, nrAlt);
+    return 1;
+}
+
+int nrStand() {
+    if (evu_nr == 0) return 0;
+    if (nrK[0] != 0) return 1;
+    if (nrF >= 3) return 5;
+    if (nrSml == 0 && nrFremd == 0) return 4;
+    if (evu_nrv >= 2) return 3;
+    return 2;
+}
+
+// jede Sekunde: Nummer holen (bis sie da ist jede Sekunde, danach alle 30 s)
+void nrHolen() {
+    if (evu_nr == 0) { nrK[0] = 0; nrRoh[0] = 0; nrV[0] = 0; nrAlt[0] = 0; return; }
+    if (nrEig == 0 && nrFremd == 0) return;             // gelesen (oder noch keine Zeile)
+    nrTakt = nrTakt + 1;
+    if (nrK[0] != 0 && nrTakt < 30) return;
+    nrTakt = 0;
+    char neu[44];
+    neu[0] = 0;
+    int n = smlGetStr(1, neu);
+    if (n > 0) {
+        if (strcmp(neu, nrAlt) == 0) {
+            if (strcmp(neu, nrRoh) == 0) return;        // unveraendert
+            if (nrBauen()) { nrW = 0; if (nrEig > 0) defZ = 1; return; }   // defZ: Zeile gleich wieder heraus
+        } else {
+            strcpy(nrAlt, neu);
+            if (nrK[0] != 0) nrTakt = 29;               // geaendert: gleich noch einmal lesen
+            return;
+        }
+    }
+    if (nrK[0] != 0) return;
+    if (letzteOk < 0 || tasm_uptime - letzteOk > 5) return;
+    nrW = nrW + 1;
+    if (nrW < NR_WARTE || nrFremd) return;
+    nrW = 0;
+    evu_nrv = evu_nrv + 1;                              // andere Kennzahl versuchen, danach aufgeben
+    saveVars();
+    defZ = 1;
+}
+
 // Status als JSON in evuBuf (fuer /smgwevu und die Konsole); mitW = 1: auch die weiteren Werte
 void evuJson(int mitW) {
     int alter = -1;
@@ -582,6 +822,7 @@ void evuJson(int mitW) {
     sprintfAppend(evuBuf, ",\"smlN\":%.0f", smlGet(0));   // 1.0.8: Anzahl Werte im SML-Treiber
     sprintfAppend(evuBuf, ",\"udp\":%d,\"mask\":%d,\"da\":%d,\"def\":%d,\"gesendet\":%d,\"up\":%d",
             evu_udp, evu_mask, daM, defWerte, gesendet, tasm_uptime);
+    sprintfAppend(evuBuf, ",\"nrAn\":%d,\"nrSt\":%d", evu_nr, nrStand());     // 1.3.1
     if (mitW) {
         strcat(evuBuf, ",\"w\":[");
         for (int i = 0; i < NW; i++) {
@@ -598,6 +839,7 @@ void EverySecond() {
     uiApplyBegin();
     if (ui_reloading) {
         evu_e_udp = evu_udp;
+        evu_e_nr = evu_nr;
         evu_w00 = (evu_mask >> 0) & 1;
         evu_w01 = (evu_mask >> 1) & 1;
         evu_w02 = (evu_mask >> 2) & 1;
@@ -625,6 +867,11 @@ void EverySecond() {
     }
     if (ui_applying) {
         evu_udp = evu_e_udp;
+        if (evu_nr != evu_e_nr || sml_e_meter_sel != sml_meter_sel || nrStand() > 2) {   // 1.3.1: Nummer neu suchen
+            nrF = 0; nrW = 0; evu_nrv = 0;
+            nrAlt[0] = 0; nrRoh[0] = 0; nrK[0] = 0; nrV[0] = 0;
+        }
+        evu_nr = evu_e_nr;
         int m = 0;
         if (evu_w00) m = m | (1 << 0);
         if (evu_w01) m = m | (1 << 1);
@@ -656,6 +903,7 @@ void EverySecond() {
         for (int i = 0; i < NW; i++) wErst[i] = 0;   // 1.0.7: "kommt" neu feststellen
     }
     sml_descriptor_apply();
+    if (nrEig > 0 && evu_nr) nrStumm();     // 1.3.1: Speichern schaltet die Ausgabe des Treibers wieder ein
 
     if (do_reset) {
         tasmCmd("Sensor53 r", sml_buf);
@@ -666,6 +914,7 @@ void EverySecond() {
     if (defZ <= 0) {                    // /sml_meter.def alle 60 s neu lesen (Zaehlerwechsel in ottelos Liste)
         evuDefLesen();
         defZ = 60;
+        nrPruefen();                    // 1.3.1 (setzt defZ nach einer Aenderung auf 2)
     }
 
     // Takt des Zaehlers je volle Minute (wie Lesekopf .99 v003)
@@ -691,6 +940,8 @@ void EverySecond() {
         aBez = bez; aEin = ein; aPw = pw;
     }
 
+    nrHolen();                          // 1.3.1
+
     if (evu_udp == 0) return;           // Hauptschalter
     if (letzteOk < 0 || tasm_uptime - letzteOk > FRISCH_S) return;   // 1.0.9: Zaehler liefert nicht -> nichts senden
     for (int i = 0; i < NW; i++) {
@@ -708,6 +959,12 @@ void EverySecond() {
 }
 
 void WebOn() {
+    if (webHandler() == 2) {            // 1.3.1: /smgwnr - nur mit Anmeldung (prueft die Firmware vorher)
+        sprintf(evuBuf, "{\"nrSt\":%d,\"nr\":\"%s\",\"nrRoh\":\"%s\"}", nrStand(), nrK, nrRoh);
+        smlSendJson(evuBuf);
+        evuBuf[0] = 0;
+        return;
+    }
     if (webHandler() != 1) return;      // /smgwevu
     char sa[8];
     if (webArg("seite", sa) > 0) { webSendFile("/smgw_evu.html"); return; }   // 1.0.1: Seite
@@ -731,6 +988,7 @@ void WebCall() {
     sprintf(sml_buf, "{s}EVU Leistung{m}%.0f W{e}", smlGet(1));          webSend(sml_buf);
     sprintf(sml_buf, "{s}EVU Bezug{m}%.3f kWh{e}", smlGet(2));           webSend(sml_buf);
     sprintf(sml_buf, "{s}EVU Einspeisung{m}%.3f kWh{e}", sml_export());  webSend(sml_buf);
+    if (nrStand() == 1) { sprintf(sml_buf, "{s}Zählernummer{m}%s{e}", nrV); webSend(sml_buf); }   // 1.3.1
     if (evuKommt(3) && evuKommt(4) && evuKommt(5)) {
         sprintf(sml_buf, "{s}Leistung L1 / L2 / L3{m}%.0f / %.0f / %.0f W{e}", evuWert(3), evuWert(4), evuWert(5)); webSend(sml_buf);
     }
@@ -825,6 +1083,18 @@ void WebUI() {
     webCheckbox(evu_w22, "bl2 – Blindleistung L2 43.7.0 (var)"); evuHinweis(22);
     webCheckbox(evu_w23, "bl3 – Blindleistung L3 63.7.0 (var)"); evuHinweis(23);
     webSend("</details></div><script>if(window.evuOff)document.getElementById('evuUdpD').open=true;</script>");
+    // 1.3.1
+    uiHead("&#x1F522;", "Meter number", "Zählernummer", "sml/");
+    webSend("<div class='evuW'>");
+    webCheckbox(evu_e_nr, "Zählernummer lesen");
+    webSend("<div class='hint'>Ab Werk aus. Die Nummer kennzeichnet deinen Anschluss. Auf der Seite EVU-Zähler sieht sie nur, wer angemeldet ist (dafür muss in Tasmota ein Web-Passwort gesetzt sein). Vor Bildschirmfotos abmelden.</div>");
+    int ns = nrStand();
+    if (ns == 1) { sprintf(sml_buf, "<div class='hint'>Gelesen: %s</div>", nrV); webSend(sml_buf); }
+    if (ns == 2) webSend("<div class='hint'>Warte auf die Nummer vom Zähler …</div>");
+    if (ns == 3) webSend("<div class='hint'>Dieser Zähler sendet keine Nummer.</div>");
+    if (ns == 4) webSend("<div class='hint'>Nur bei SML-Zählern möglich. In der Beschreibung dieses Zählers steht keine Zeile dafür.</div>");
+    if (ns == 5) webSend("<div class='hint'>/sml_meter.def ließ sich nicht ändern. Details stehen in der Konsole.</div>");
+    webSend("</div>");
     webSend("<div class='n' style='margin-top:8px'>Seite: <a href='/smgwevu?seite=1'>EVU-Zähler</a> &nbsp; JSON: <a href='/smgwevu' target='_blank'>/smgwevu</a></div>");
 
     webSend("<hr>");
@@ -864,6 +1134,7 @@ int main() {
         tasm_rule = sml_activ;
     }
     evu_e_udp = evu_udp;
+    evu_e_nr = evu_nr;
     evu_w00 = (evu_mask >> 0) & 1;
     evu_w01 = (evu_mask >> 1) & 1;
     evu_w02 = (evu_mask >> 2) & 1;
@@ -898,9 +1169,10 @@ int main() {
     qA = 0; qC = 0; qV = 0; qT = 0; qWeg = 0; eP = 0; eC = 0; mGut = 0;   // 1.0.11
     fileMkdir("/evu");
     evuDefLesen();
-    defZ = 60;
+    defZ = 10;                          // 1.3.1: erste Pruefung der Zaehlernummer 10 s nach dem Start
     webPageLabel(0, "&#x26A1; EVU-Zähler");
     webOn(1, "/smgwevu");
+    webOn(2, "/smgwnr", 1);             // 1.3.1: Zaehlernummer, verlangt das Web-Passwort
     smlScripterLoad("/sml_meter.def");
     addCommand("EVU");
     addLog("SMG-EVU: Slot 3 %s startet (Zaehler aktiv %d, RX %d, UDP %d, Maske %d, Wertzeilen %d)", EVU_VERSION, sml_activ, sml_rx_pin, evu_udp, evu_mask, defWerte);

@@ -7,7 +7,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SMGW-Leser · EVU-Zähler</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2234%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%2337c871%22%20stroke-width%3D%226%22%2F%3E%3Cg%20transform%3D%22translate(32%2034)%20scale(1.5)%22%3E%3Cpath%20d%3D%22M2-9L-5%201H0L-2%209L6-2H1Z%22%20fill%3D%22%2337c871%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2213%22%20r%3D%2212%22%20fill%3D%22%23f5c518%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2249%22%20r%3D%2212%22%20fill%3D%22%2342a5f5%22%2F%3E%3Ccircle%20cx%3D%2252%22%20cy%3D%2249%22%20r%3D%2212%22%20fill%3D%22%23ff9800%22%2F%3E%3C%2Fsvg%3E">
-<!-- SMGW-Leser smgw_evu.html Version 1.3.0 (24.12.2026, meierchen006): einheitliche Nummer, Seite wie 1.0.9.
+<!-- SMGW-Leser smgw_evu.html Version 1.4.0 (27.12.2026): gemeinsame Nummer, Seite wie 1.3.1. -->
+<!-- SMGW-Leser smgw_evu.html Version 1.3.1 (26.12.2026, meierchen006): Zaehlernummer rechts im Band oben (Slot 3 ab 1.3.1, dort Schalter,
+     ab Werk aus) - nur nach der Anmeldung am Leser (/smgwnr verlangt das Web-Passwort).
+     Version 1.3.0 (24.12.2026, meierchen006): einheitliche Nummer, Seite wie 1.0.9.
      Version 1.0.9 (22.12.2026, meierchen006): 15-Minuten-Kurve ohne Luecken - war die Seite verdeckt
      (anderer Tab oder Reiter) oder kam keine Antwort, laedt sie beim naechsten Erfolg die verpassten Sekunden aus Slot 3 nach
      (/smgwevu?r=1, Phasen /smgwevu?r=2).
@@ -149,6 +152,9 @@ details.beschr{position:relative}
 .empf{position:absolute;left:190px;right:0;top:5px;line-height:18px;text-align:center;font-weight:700;font-size:calc(13px + 2px);color:var(--ink-2);pointer-events:none;white-space:normal}
 @media (min-width:761px){details.beschr:has(.empf){min-height:44px}details.beschr[open]:has(.empf)>summary.btn{margin-bottom:22px}}
 @media (max-width:760px){.empf{position:static;display:block;margin-top:6px;white-space:normal}}
+.evuNr{margin-left:auto;padding:4px 14px;font-size:13px;color:var(--ink-2);align-self:center;font-variant-numeric:tabular-nums}
+.evuNr:empty{display:none}
+.evuNr b{color:var(--ink);letter-spacing:.3px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:13px}
 .kv span:nth-child(odd){color:var(--ink-2)}
 .kv span:nth-child(even){font-variant-numeric:tabular-nums}
@@ -214,7 +220,7 @@ html.rahmenIn .wrap{padding-top:0;margin-top:0}
 <div class="seitenzeile">
   <div class="seitenwahl" style="visibility:hidden"><a class="sg" id="swZ1" href="/smgw" style="display:none"><span>📈</span><span>SMGW-Leser</span></a><a class="sk" id="swK" href="/smgwkosten" title="Stromkosten aus den Viertelstunden (Slot 2)" style="display:none"><span>💶</span>Stromkosten</a><a class="se on" href="/smgwevu?seite=1"><span>⚡</span>EVU-Zähler</a><a class="sh" id="swH" href="/smgwhm?seite=1" title="Live-Werte vom Home Manager (Slot 4)" style="display:none"><span>🏠</span>SMA-HM2</a></div>
 </div>
-<nav class="tabs"><span class="evuTitel">⚡ Live-Werte vom Lesekopf am EVU-Zähler (Slot 3)</span></nav>
+<nav class="tabs"><span class="evuTitel">⚡ Live-Werte vom Lesekopf am EVU-Zähler (Slot 3)</span><span class="evuNr" id="evuNr"></span></nav>
 <div style="height:12px"></div>
 
 <div class="pane on" data-p="evu">
@@ -271,7 +277,7 @@ html.rahmenIn .wrap{padding-top:0;margin-top:0}
   </section>
 </div>
 
-<footer><span id="ftVer">smgw_evu.html 1.3.0</span><span>·</span><span>Werte vom Lesekopf, nicht amtlich – abgerechnet wird nach den Viertelstunden des Gateways</span><span class="design" style="margin-left:auto">Design by meierchen006</span></footer>
+<footer><span id="ftVer">smgw_evu.html 1.4.0</span><span>·</span><span>Werte vom Lesekopf, nicht amtlich – abgerechnet wird nach den Viertelstunden des Gateways</span><span class="design" style="margin-left:auto">Design by meierchen006</span></footer>
 </div>
 <script>
 'use strict';
@@ -349,6 +355,7 @@ async function evuSchleife(){
     while (EVU.pkt.length && EVU.pkt[0][0] < t - EVU_FENSTER * 1000) EVU.pkt.shift();
     if (j && Array.isArray(j.w) && j.aktiv && j.alter >= 0 && j.alter <= 30) { const v = PH_IDX.map(i => j.w[i] == null ? null : +j.w[i]); if (v.some(x => x != null)) PH.pkt.push([t, v]); }
     while (PH.pkt.length && PH.pkt[0][0] < t - EVU_FENSTER * 1000) PH.pkt.shift();
+    await nrHole(j);                             // 1.3.1
     zeigeEvu();
   }
   setTimeout(evuSchleife, 2000);
@@ -392,12 +399,41 @@ function zeigeEvu(){
     ['UDP (globale Variablen)', evuUdpText(j)],
     ['Slot 3', 'slot3-smgw_evu ' + j.v]
   ];
+  const nt = nrText(j);                                          // 1.3.1
+  if (nt && j.nrSt !== 1) kv.splice(2, 0, ['Zählernummer', nt]);   // hier nur, warum keine da ist
   $('evuKv').innerHTML = kv.map(([k, v]) => `<span>${esc(k)}</span><span>${esc(v)}</span>`).join('');
+  const nb = $('evuNr');                                         // die Nummer selbst: rechts im Band
+  nb.innerHTML = j.nrSt === 1 && NR.nr ? `Zählernummer <b>${esc(nt)}</b>` : '';
   evuPhasen(j);
   evuNetz(j);
   evuAbgleich(j, werte);
   evuZeichne();
   phZeichne();
+}
+// 1.3.1: Zaehlernummer nur fuer Angemeldete. /smgwnr verlangt das Web-Passwort; ohne Anmeldung wuerde der Browser dort nach dem
+// Passwort fragen, deshalb vorher /cm (antwortet ohne Anmeldung mit WARNING statt mit einer Abfrage). "1LGZ0012345678" -> "1 LGZ 00 1234 5678"
+const NR = { nr:'', t:0, lauf:false, ab:false };
+function nrAbgemeldet(){                                         // Knopf "Anmelden" der Hauptseite sichtbar = nicht angemeldet
+  try { const k = window.top.document.getElementById('anmelden'); return !!k && k.style.display !== 'none'; } catch(e){ return false; }
+}
+async function nrHole(j){
+  if (!j || j.nrSt !== 1 || nrAbgemeldet()){ NR.nr = ''; NR.ab = true; return; }
+  const t = Date.now();
+  if (NR.lauf || (!NR.ab && t - NR.t < 30000)) return;           // sonst alle 30 s, nach dem Anmelden sofort
+  NR.lauf = true; NR.ab = false; NR.t = t;
+  let nr = '';
+  try {
+    const c = await holeText('/cm?cmnd=Time');
+    if (!/WARNING|user=/i.test(c)) nr = String(JSON.parse(await holeText('/smgwnr')).nr || '');
+  } catch(e){}
+  NR.nr = nrAbgemeldet() ? '' : nr;
+  NR.lauf = false;
+}
+function nrText(j){
+  if (j.nrSt == null) return '';                                 // Slot 3 vor 1.3.1
+  if (j.nrSt !== 1) return ['nicht eingeschaltet (Zähler einstellen)', '', 'warte auf den Zähler …', 'sendet dieser Zähler nicht', 'nur bei SML-Zählern', '/sml_meter.def nicht schreibbar'][j.nrSt] || '–';
+  const m = NR.nr.match(/^(\d)([A-Z]{3})([0-9A-F]{2})(\d{4})(\d{4})$/);
+  return m ? `${m[1]} ${m[2]} ${m[3]} ${m[4]} ${m[5]}` : NR.nr;
 }
 // 1.0.1: Reihenfolge wie in Slot 3 (Bit in "mask"/"da", Index in "w")
 const EVU_NAMEN = ['Tis','Tos','Po','po1','po2','po3','sp1','sp2','sp3','sp','st1','st2','st3','st0','fr','cosp','sl','sl1','sl2','sl3','bl','bl1','bl2','bl3'];

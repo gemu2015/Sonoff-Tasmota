@@ -1,7 +1,21 @@
 // @name: SMGW-Leser (Slot 0)
-// @version: 1.3.0
+// @version: 1.4.0
 // ============================================================================
-// slot0-smgw_1.3.0.tc - Smart Meter Gateway ueber die HAN-Schnittstelle auslesen
+// slot0-smgw_1.4.0.tc - Smart Meter Gateway ueber die HAN-Schnittstelle auslesen
+// Version 1.4.0 (27.12.2026): Einzelheiten der Auswertungsprofile. Einmal am Tag (mit der Gateway-Firmware) oeffnet der
+//                             Leser zusaetzlich jede Seite "Auswertungsprofil" und schreibt /smgw_taf_info.json: je Profil TAF-Typ,
+//                             OBIS, Registrierperiode, Abrechnungsperiode, Vorhaltezeit (Tage, so lange sind die Messwerte am
+//                             Gateway abrufbar), Beginn/Ende, Tarifstufen; dazu Uhrzeit und letzte Synchronisation des Gateways
+//                             (Fusszeile) und die Uhrzeit des Lesers. NICHT gespeichert werden Zaehlpunkt, Zaehlernummer,
+//                             Empfaenger, Alias und Profilname. Ein Fehler hier stoert den Abruf der Messwerte nicht.
+//                             Logbuch UNGEKUERZT (an welchen Marktteilnehmer gingen die Daten?): zusaetzlich zur Fassung mit ***
+//                             schreibt SMGWLogbuch /smgw_logbuch.secret (+ _heute.secret) mit den Kennungen. Port 82 gibt .secret
+//                             nicht heraus, Slot 1 nur nach Anmeldung (/smgwlb). Eigener Stand /smgw_logbuch_vbis.txt: das erste
+//                             Herunterladen holt die Vergangenheit ab dem ersten Tag mit Messwerten nach, ohne die Fassung mit
+//                             *** anzufassen; nach einem Abbruch geht es am selben Tag weiter. "SMGWLogbuch neu" laedt nur die
+//                             Fassung mit *** neu, die ungekuerzte wird nie geloescht (das Gateway verwirft alte Eintraege).
+//                             FTP-Sicherung nimmt sie nur mit, wenn eingeschaltet: SMGWFtpLog 1 (Vorgabe 0 = aus).
+// Version 1.3.1 (27.12.2026): gemeinsame Nummer, Programm wie 1.3.0.
 // Version 1.3.0 (24.12.2026): einheitliche Nummer fuer Slots, Seiten und Anleitung, Programm wie 1.1.14 (1.1.12 bis 1.1.14: unveroeffentlichte Zwischenstaende).
 // Version 1.1.14 (22.12.2026): SMGWFtp restore holt auch die Dateien des EVU-Zaehlers (Slot 3) zurueck: je Tag der letzten
 //                             370 Tage <Zielordner>/evu/JJJJ-MM-TT.txt, wenn die Datei auf dem Server groesser ist als auf der
@@ -131,6 +145,7 @@
 //          SMGWFrei       Fehler-Wartezeit aufheben (nur bewusst benutzen)
 //          SMGWStart <JJJJ-MM-TT> erste Daten erst ab diesem Tag suchen (0 = leer, ab 2024-01-01) - 1.1.12
 //          SMGWFtpZeit <HH:MM> Uhrzeit der taeglichen FTP-Sicherung (Vorgabe 02:00) - v010
+//          SMGWFtpLog <0|1> ungekuerztes Logbuch (mit Kennungen) mitsichern (Vorgabe 0 = aus) - 1.4.0
 //          SMGWLogbuch    Logbuch des Gateways herunterladen (Tag fuer Tag ab dem letzten Stand, nur bei Bedarf) - 1.1.5
 //          SMGWLogbuch neu   alles neu ab dem ersten Tag mit Messwerten
 //          (1.1.11: zusaetzlich automatisch ab 01:00, wenn der Stand 7 Tage oder mehr zurueckliegt)
@@ -164,7 +179,7 @@ char line[640];        // Kopfzeile
 char req[900];         // Anfrage
 char post[480];        // POST-Inhalt
 char L[200];           // Dateizeile
-char SB[1200];         // Status-JSON fuer /smgw_status.txt (v027: 700 -> 1200 wegen "z2")
+char SB[1280];         // Status-JSON fuer /smgw_status.txt (v027: 700 -> 1200 wegen "z2"; 1.4.0: 1280, Slot 1 liest bis 1290)
 char md_in[480];
 char md_bin[20];
 char md_hex[40];
@@ -199,6 +214,7 @@ int  takt = 0;         // Minuten, 0 = aus
 int  versatz = 2;      // v007: Minuten nach dem Viertelstundenende (0..14)
 int  slotMin = -1;     // v007: zuletzt geholter Takt-Zeitpunkt (Minuten ab Mitternacht), -1 = noch keiner
 char slotTag[12];      // v007: Datum dazu (global wegen TinyC-Falle lokales char[])
+int  stNeu = 0;       // 1.4.0: 1 = /smgw_status.txt liess sich nicht schreiben, TaskLoop versucht es erneut
 int  busy = 0;
 int  nextTry = 0;      // tasm_uptime, ab dem wieder versucht werden darf
 int  backoff = 3600;
@@ -212,6 +228,8 @@ int  tageHeute = 0;    // in der letzten Sitzung gespeicherte Tage
 int st = 0;            // HTTP-Status
 int clen = -1;         // Content-Length
 int connClose = 0;
+int thMd5 = 0;           // 1.4.0: 1 = Nonce dieser Antwort gehoert zu MD5, 0 = zu SHA-256, -1 = keine
+int stueck = 0;          // 1.4.0: 1 = Antwort kommt in Stuecken (chunked)
 int verbunden = 0;
 int dStufe = 0;       // v015 Diagnose: 0 ok, 1 tlsConnect, 2 Senden, 3 keine Statuszeile, 4 Antwort unvollstaendig
 int dTlsRc = 0;       // v015: Rueckgabe des letzten tlsConnect
@@ -233,6 +251,39 @@ char fwBoot[24];       // v008: smgw-bootstream Version
 char fwSvc[24];        // v008: smgw-services Version
 char fwVL[64];         // 1.1.5: letzte Version im Firmware-Verlauf "boot<TAB>svc" ("" = noch nicht gelesen)
 char fwTag[12];        // v008: Datum, an dem sie gelesen wurden (einmal je Tag)
+int  wantProf = 0;     // 1.4.0: Seite "Auswertungsprofil" auswerten
+int  wantTid = -1;     // 1.4.0: Nummer (ab 0) des Eintrags der Profilauswahl, dessen Kennung gemerkt wird; -1 = keine
+int  nTid = 0;         // 1.4.0: Eintraege der Profilauswahl in der letzten Antwort
+int  nTidG = 0;        // 1.4.0: Eintraege der Profilliste
+// 1.4.0: Monatswerte (TAF 1) aus den "Abgeleiteten Registern" -> /smgw_taf1.txt
+int  wantFtid = 0;     // 1 = Kennung aus dem Formular "von/bis" uebernehmen (eine andere als in der Auswahlliste)
+int  wantReg = 0;      // 1 = Tabelle der abgeleiteten Register auswerten
+int  rgCol = 0;        // Spalte, zu der der naechste Knopftext gehoert (3 Sollzeitpunkt .. 7 Qualitaet)
+int  rgGut = 0;        // 1 = Monatswert gefunden
+char rgZiel[24];       // gesuchtes Ende der Abrechnungsperiode
+char rgEnde[24]; char rgStat[24]; char rgS[24]; char rgW[24]; char rgE[24]; char rgO[24]; char rgQ[24];
+char rgObis[24];       // gesuchte OBIS
+int  t1N = 0;          // TAF-1-Profile in der Liste (hoechstens 4)
+int  t1Idx[4]; int t1Ob[4]; int t1Ab[4];   // Platz in der Liste, 1 = 1.8.0 / 2 = 2.8.0, erster Monat (Jahr * 12 + Monat - 1)
+int  t1Hat[480];       // 1 = Monat schon gespeichert; Platz = (Monate seit Januar 2020) * 2 + OBIS - 1
+int  vst[194];         // 1.4.0: "ist valide" je Viertelstunde (0..96 Bezug, 97..193 Einspeisung): 0/1 gut, 2 nicht valide, 3 nicht vorhanden
+char pfEmp[64]; char pfName[64]; char pfZp[64];   // 1.4.0: Empfaenger, Profilname, Zaehlpunkt (nur fuer /smgw_kennung.secret)
+int  viCur = 1;        // 1.4.0: Angabe zum Wert in vCur
+char zNr[48];          // 1.4.0: Zaehlernummer laut Gateway (nur fuer /smgw_zaehler.secret, nie ins Log, nie in den Status)
+int  profOffen = 0;    // 1.4.0: 1 = Profilliste gelesen, Einzelseiten stehen noch aus
+char tid[80];          // 1.4.0: Kennung dieses Eintrags (gilt nur fuer die naechste Anfrage)
+int  pfTaf = 0;        // 1.4.0: Felder des Profils
+int  pfReg = -1;
+int  pfAbr = -1;
+int  pfTage = -1;
+int  pfStuf = -1;
+char pfObis[24];
+char pfVon[24];
+char pfBis[24];
+char gwUhr[24];        // 1.4.0: Uhrzeit des Gateways aus der Fusszeile (Ortszeit)
+char gwSync[24];       // 1.4.0: dort "Letzte Synchronisation"
+char lsUhr[24];        // 1.4.0: Uhrzeit des Lesers dazu
+char pfK[48];          // 1.4.0: Suchtext fuer ein Profilfeld
 int  rohH = -1;        // v008: offene Datei fuer Rohseite, -1 = keine
 int  rohN = 0;         // v008: geschriebene Bytes (Grenze rohMax)
 int  rohMax = 150000;  // v026: SMGWTestTag setzt 400000
@@ -259,6 +310,14 @@ char lbLev[16];
 char lbId[16];
 char lbSt[24];
 char lbTxt[480];      // 1.1.6: 240 -> 480
+int  lbVollM = 0;     // 1.4.0: lbParse schreibt 0 = mit ***, 1 = ungekuerzt
+char lbVonM[12];      // 1.4.0: ab diesem Tag fehlt die Fassung mit ***
+char lbVonV[12];      // 1.4.0: ab diesem Tag fehlt die ungekuerzte Fassung
+int  lbSdF = 0;       // 1.4.0: 1 = ein Schreibvorgang auf die SD-Karte ist beim Logbuch gescheitert
+char lbFn[32];        // 1.4.0: Zieldatei fuer lbSchreibe
+char lvBis[16];       // 1.4.0: letzter Tag in /smgw_logbuch.secret (/smgw_logbuch_vbis.txt)
+int  ftpLog = 0;      // 1.4.0: 1 = ungekuerztes Logbuch in die FTP-Sicherung (Vorgabe aus)
+int  fVsz = -1;       // 1.4.0: Groesse von /smgw_logbuch.secret bei der letzten Sicherung (Zeile 7 von /smgw_ftp.pos)
 char lbZ[620];        // 1.1.5: eine Ausgabezeile (1.1.6: 420 -> 620)
 char errAlt[120];     // v023: Fehlertext vor dem Test
 char errZAlt[24];
@@ -421,14 +480,17 @@ void schreibeStatus() {
     if (gwId[0] != 0) { strcat(SB, "\"smgwid\":1,"); } else { strcat(SB, "\"smgwid\":0,"); }   // v012: nie den Wert
     sprintfAppend(SB, "\"cert\":%d,", certSt);   // v013
     sprintfAppend(SB, "\"lbbis\":\"%s\",\"lbzeit\":\"%s\",\"lbn\":%d,\"lbaktiv\":%d,\"lbfehler\":\"%s\",", lbBis, lbZeitL, lbN, lbAktiv, lbFehler);   // 1.1.5
+    sprintfAppend(SB, "\"lvbis\":\"%s\",\"ftplog\":%d,", lvBis, ftpLog);   // 1.4.0
     sprintfAppend(SB, "\"certbis\":\"%s\",", gCertBis);   // v021
     sprintfAppend(SB, "\"ftpok\":\"%s\",", ftpOkTag);   // 1.1.11
     sprintfAppend(SB, "\"suchab\":\"%s\",", suchAb);    // 1.1.12
     sprintfAppend(SB, "\"ftp\":%d,\"ftpzeit\":\"%s\",\"ftptext\":\"%s\"}\n", ftpRes, ftpZeit, ftpText);   // v009
+    stNeu = 0;
     int h = fileOpen("/smgw_status.txt", 1);
-    if (h < 0) { return; }
-    fileWrite(h, SB, strlen(SB));
+    if (h < 0) { stNeu = 1; return; }            // 1.4.0: gerade keine Datei frei - sonst bliebe "Abruf laeuft" bis zum naechsten Abruf stehen
+    int gw = fileWrite(h, SB, strlen(SB));
     fileClose(h);
+    if (gw != strlen(SB)) { stNeu = 1; }
 }
 
 void setErr(char t[]) {
@@ -605,6 +667,9 @@ void leseCfg() {
         int z = zeitWert(line);
         if (z >= 0) { ftpUm = z; }
     }
+    p = strFind(X, "ftplog ");                   // 1.4.0: nur genau "1" schaltet ein
+    ftpLog = 0;
+    if (p >= 0) { cfgWert(p + 7); if (strcmp(cfgV, "1") == 0) { ftpLog = 1; } }
     p = strFind(X, "start ");                    // 1.1.12: erste Daten suchen ab
     if (p >= 0) { cfgWert(p + 6); if (datumOk(cfgV) == 1) { scopy(suchAb, cfgV); } }
 }
@@ -615,6 +680,7 @@ void schreibeCfg() {
     sprintf(cfgL, "takt %d\nversatz %d\nftpzeit %02d:%02d\n", takt, versatz, ftpUm / 60, ftpUm % 60);   // v007, v010
     sprintfAppend(cfgL, "host %s\nport %d\npfad %s\n", gwHost, gwPort, gwPfad);   // v011
     if (suchAb[0] != 0) { sprintfAppend(cfgL, "start %s\n", suchAb); }   // 1.1.12
+    if (ftpLog == 1) { strcat(cfgL, "ftplog 1\n"); }   // 1.4.0
     fileWrite(h, cfgL, strlen(cfgL));
     fileClose(h);
 }
@@ -705,7 +771,7 @@ void trenne() {
 
 // Statuszeile + Kopfzeilen lesen
 int leseKopf() {
-    st = 0; clen = -1;
+    st = 0; clen = -1; stueck = 0; thMd5 = -1;
     int n = tlsReadLine(line);
     if (n <= 0) { return 0; }
     strSub(X, line, 9, 3);
@@ -714,6 +780,14 @@ int leseKopf() {
     while (n > 0) {
         n = tlsReadLine(line);
         if (n > 0) {
+            int gr = 1; int kz = 0;              // 1.4.0: Schreibweise der Kopfzeilen vereinheitlichen (Aaa-Bbb:)
+            while (line[kz] != 0 && line[kz] != ':') {
+                int c = line[kz];
+                if (gr == 1 && c >= 'a' && c <= 'z') { line[kz] = c - 32; }
+                if (gr == 0 && c >= 'A' && c <= 'Z') { line[kz] = c + 32; }
+                gr = 0; if (c == '-') { gr = 1; }
+                kz = kz + 1;
+            }
             if (strFind(line, "Content-Length:") == 0) {
                 strSub(X, line, 15, 0); strTrim(X); clen = atoi(X);
             }
@@ -723,11 +797,17 @@ int leseKopf() {
                 if (q > 0) { X[q] = 0; }
                 scopy(cookie, X);
             }
-            if (strFind(line, "WWW-Authenticate:") == 0) {
-                hval("realm", realm);
-                hval("nonce", nonce);
-                hval("opaque", opaque);
+            if (strFind(line, "Www-Authenticate:") == 0) {
+                int sha = 0;                     // 1.4.0: Theben bietet SHA-256 und MD5 an, gerechnet wird immer MD5
+                if (strFind(line, "SHA") >= 0) { sha = 1; }
+                if (sha == 0 || thMd5 < 1) {
+                    hval("realm", realm);
+                    hval("nonce", nonce);
+                    hval("opaque", opaque);
+                    thMd5 = 1 - sha;
+                }
             }
+            if (strFind(line, "Transfer-Encoding: chunked") == 0) { stueck = 1; }
             if (strFind(line, "Connection: close") == 0) { connClose = 1; }
         }
     }
@@ -737,6 +817,8 @@ int leseKopf() {
 // Wert in die Tagesfelder eintragen
 void merkeWert(int welcher) {
     if (qCur < 0 || qCur > 96) { return; }
+    vst[(welcher - 1) * 97 + qCur] = viCur;      // 1.4.0
+    if (viCur == 3 || vCur[0] == 0) { return; }  // 1.4.0: "nicht vorhanden" ist kein Zaehlerstand -> bleibt Luecke
     int b = qCur * 16;
     int i = 0;
     while (i < 15 && vCur[i] != 0) {
@@ -759,6 +841,140 @@ void setzeQ() {
     if (strcmp(d, tagB) == 0 && hh == 0 && mm < 15) { qCur = 96; }
 }
 
+// 1.4.0: Suchtext des Profilfelds k (0..11) nach pfK. Nur diese Felder werden gelesen.
+void profKey(int k) {
+    pfK[0] = 0;
+    if (k == 0) { strcpy(pfK, "TAF-Typ</td><td>"); }
+    if (k == 1) { strcpy(pfK, "Registerperiode (sek.)</td><td>"); }
+    if (k == 2) { strcpy(pfK, "Abrechnungsperiode (sek.)</td><td>"); }
+    if (k == 3) { strcpy(pfK, "Vorhaltezeit (Tage)</td><td>"); }
+    if (k == 4) { strcpy(pfK, "Beginn Validierungsperiode</td><td>"); }
+    if (k == 5) { strcpy(pfK, "Ende Validierungsperiode</td><td>"); }
+    if (k == 6) { strcpy(pfK, "Tarifstufen</td><td>"); }
+    if (k == 7) { strcpy(pfK, "table_tafvalues_col_obis'>"); }
+    if (k == 8) { strcpy(pfK, "id='div_timestamp'>"); }
+    if (k == 9) { strcpy(pfK, "Profilname Empf&auml;nger</td><td>"); }
+    if (k == 10) { strcpy(pfK, ">Profilname</td><td>"); }
+    if (k == 11) { strcpy(pfK, "hlpunktbezeichnung</td><td>"); }
+}
+
+// 1.4.0: Suchtext k (0..8) der Registertabelle nach pfK; die Werte stehen als Beschriftung von Knoepfen (k = 8)
+void regKey(int k) {
+    pfK[0] = 0;
+    if (k == 0) { strcpy(pfK, "tarification_col_periodbegin'>"); }
+    if (k == 1) { strcpy(pfK, "tarification_col_periodend'>"); }
+    if (k == 2) { strcpy(pfK, "tarification_col_status'>"); }
+    if (k == 3) { strcpy(pfK, "tafregister_col_sollzeitpunkt'"); }
+    if (k == 4) { strcpy(pfK, "tafregister_col_wert'"); }
+    if (k == 5) { strcpy(pfK, "tafregister_col_einheit'"); }
+    if (k == 6) { strcpy(pfK, "tafregister_col_obis'"); }
+    if (k == 7) { strcpy(pfK, "tafregister_col_qualitaet'"); }
+    if (k == 8) { strcpy(pfK, "class='buttonaslink' value='"); }
+}
+
+// 1.4.0: nur Ziffern, Buchstaben, Punkt, Doppelpunkt, Minus und Leerzeichen, hoechstens 20 Zeichen (der Text geht in ein JSON)
+void profText(char dst[], int a) {
+    int i = 0; int k = a; int ok = 1;
+    while (ok == 1 && i < 20) {
+        int c = X[k]; ok = 0;
+        if (c >= '0' && c <= '9') { ok = 1; }
+        if (c >= 'a' && c <= 'z') { ok = 1; }
+        if (c >= 'A' && c <= 'Z') { ok = 1; }
+        if (c == '.' || c == ':' || c == '-' || c == ' ') { ok = 1; }
+        if (ok == 1) { dst[i] = c; i = i + 1; k = k + 1; }
+    }
+    dst[i] = 0;
+}
+
+// 1.4.0: Kennung aus X (Buchstaben, Ziffern, Punkt, Minus, Unterstrich, hoechstens 60 Zeichen)
+void profKennung(char dst[]) {
+    int n = 0;
+    for (int i = 0; X[i] != 0 && n < 60; i++) {
+        int c = X[i]; int ok = 0;
+        if (c >= '0' && c <= '9') { ok = 1; }
+        if (c >= 'a' && c <= 'z') { ok = 1; }
+        if (c >= 'A' && c <= 'Z') { ok = 1; }
+        if (c == '.' || c == '-' || c == '_') { ok = 1; }
+        if (ok == 1) { dst[n] = c; n = n + 1; }
+    }
+    dst[n] = 0;
+}
+
+// 1.4.0: Feld k mit dem Text in X uebernehmen
+void profFeld(int k) {
+    if (k == 0) { if (strFind(X, "TAF") == 0) { strSub(V9, X, 3, 3); if (V9[0] == '-') { strSub(V9, X, 4, 3); } pfTaf = atoi(V9); } }
+    if (k == 1) { pfReg = atoi(X); }
+    if (k == 2) { pfAbr = atoi(X); }
+    if (k == 3) { pfTage = atoi(X); }
+    if (k == 4) { profText(pfVon, 0); }
+    if (k == 5) { profText(pfBis, 0); }
+    if (k == 6) { pfStuf = atoi(X); }
+    if (k == 7) { if (pfObis[0] == 0) { profText(pfObis, 0); } }
+    if (k == 8) {
+        X[19] = 0; profText(gwUhr, 0); timeStamp(lsUhr);
+    }
+    if (k == 9) { profKennung(pfEmp); }
+    if (k == 10) { profKennung(pfName); }
+    if (k == 11) { profKennung(pfZp); }
+}
+
+// 1.4.0: Text in X gehoert zu Schluessel k der Registertabelle
+void regFeld(int k) {
+    if (k == 0) { rgCol = 0; rgEnde[0] = 0; rgStat[0] = 0; }
+    if (k == 1) { profText(rgEnde, 0); }
+    if (k == 2) { rgStat[0] = 0; if (strcmp(X, "abgeschlossen") == 0) { strcpy(rgStat, "ok"); } }   // "abgeschlossen<br/>TAF06" = Tageswert, nicht die Abrechnung
+    if (k == 8) {
+        if (rgCol == 3) { profText(rgS, 0); rgW[0] = 0; rgE[0] = 0; rgO[0] = 0; rgQ[0] = 0; }
+        if (rgCol == 4) { profText(rgW, 0); }
+        if (rgCol == 5) { profText(rgE, 0); }
+        if (rgCol == 6) { profText(rgO, 0); }
+        if (rgCol == 7) {
+            profText(rgQ, 0);
+            if (rgStat[0] != 0 && strcmp(rgEnde, rgZiel) == 0 && strcmp(rgO, rgObis) == 0 && rgW[0] != 0) { rgGut = 1; wantReg = 0; }
+        }
+        rgCol = 0;
+    }
+}
+
+// 1.4.0: Zaehlernummer aus "<Kennung>' selected>01005e010800.1abc0012345678.sm</option>" (X, e = Beginn von "</option>") nach zNr:
+// der Teil nach dem ersten Punkt, ohne ".sm", in Grossbuchstaben
+void nummerAus(int e) {
+    zNr[0] = 0;
+    int a = strFind(X, ">");
+    if (a < 0 || a >= e) { return; }
+    int i = a + 1; int p = -1;
+    while (i < e) { if (X[i] == '.' && p < 0) { p = i; } i = i + 1; }
+    int bis = e;
+    if (e >= 3) { if (X[e - 3] == '.' && X[e - 2] == 's' && X[e - 1] == 'm') { bis = e - 3; } }
+    if (p < 0 || p >= bis) { p = a; }
+    int n = 0;
+    for (int k = p + 1; k < bis && n < 40; k++) {
+        int c = X[k]; int ok = 0;
+        if (c >= 'a' && c <= 'z') { c = c - 32; }
+        if (c >= '0' && c <= '9') { ok = 1; }
+        if (c >= 'A' && c <= 'Z') { ok = 1; }
+        if (ok == 1) { zNr[n] = c; n = n + 1; }
+    }
+    zNr[n] = 0;
+}
+
+// 1.4.0: Nummer in /smgw_zaehler.secret ablegen, nur wenn sie neu ist (Port 82 sperrt .secret, Slot 1 gibt sie nur mit Anmeldung heraus)
+void nummerSichern() {
+    if (zNr[0] == 0) { return; }
+    int h = fileOpen("/smgw_zaehler.secret", 0);
+    if (h >= 0) {
+        int n = fileRead(h, X, 60);
+        fileClose(h);
+        if (n < 0) { n = 0; }
+        X[n] = 0;
+        int g = strcmp(X, zNr); X[0] = 0;
+        if (g == 0) { zNr[0] = 0; return; }
+    }
+    h = fileOpen("/smgw_zaehler.secret", 1);
+    if (h >= 0) { fileWrite(h, zNr, strlen(zNr)); fileClose(h); }
+    zNr[0] = 0;
+}
+
 // Lesefenster B[] auswerten: Token, Zaehler-Kennung, Messwerte, Fehlerseiten
 void werteAus() {
     int weiter = 1;
@@ -779,10 +995,35 @@ void werteAus() {
             if (p >= 0 && (best < 0 || p < best)) { best = p; typ = 4; }
             p = strFind(B, "col_obis'>");
             if (p >= 0 && (best < 0 || p < best)) { best = p; typ = 5; }
+            p = strFind(B, "col_istvalide'>");   // 1.4.0
+            if (p >= 0 && (best < 0 || p < best)) { best = p; typ = 15; }
         }
         if (wantFw == 1) {                       // v008: Zeile der Firmware-Tabelle
             p = strFind(B, "<tr><td>smgw-");
             if (p >= 0 && (best < 0 || p < best)) { best = p; typ = 9; }
+        }
+        int pk = -1;
+        if (wantTid >= 0) {                      // 1.4.0: Profilauswahl
+            p = strFind(B, "<option value='");
+            if (p >= 0 && (best < 0 || p < best)) { best = p; typ = 11; }
+        }
+        if (wantProf == 1) {                     // 1.4.0: Felder der Profilseite
+            for (int k9 = 0; k9 < 12; k9++) {
+                profKey(k9);
+                p = strFind(B, pfK);
+                if (p >= 0 && (best < 0 || p < best)) { best = p; typ = 12; pk = k9; }
+            }
+        }
+        if (wantFtid == 1) {                     // 1.4.0
+            p = strFind(B, "name='tid' value='");
+            if (p >= 0 && (best < 0 || p < best)) { best = p; typ = 14; }
+        }
+        if (wantReg == 1) {                      // 1.4.0: Monatswerte
+            for (int k8 = 0; k8 < 9; k8++) {
+                regKey(k8);
+                p = strFind(B, pfK);
+                if (p >= 0 && (best < 0 || p < best)) { best = p; typ = 13; pk = k8; }
+            }
         }
         p = strFind(B, "gesperrt");
         if (p >= 0 && (best < 0 || p < best)) { best = p; typ = 6; }
@@ -809,11 +1050,27 @@ void werteAus() {
             if (typ == 8) { kl = 19; }
             if (typ == 9) { kl = 8; }
             if (typ == 10) { kl = 22; }
+            if (typ == 11) { kl = 15; }
+            if (typ == 12) { profKey(pk); kl = strlen(pfK); }
+            if (typ == 13) { regKey(pk); kl = strlen(pfK); }
+            if (typ == 14) { kl = 18; }
+            if (typ == 15) { kl = 15; }
             cut = best + kl;
+            if (typ == 15) {                         // 1.4.0
+                strSub(X, B, best + kl, 12);
+                int q15 = strFind(X, "<");
+                if (q15 < 0) { if (strlen(X) < 11) { weiter = 0; } }
+                else { X[q15] = 0; strTrim(X); if (X[0] != 0) { viCur = atoi(X); } }
+            }
             if (typ == 1 || typ == 2 || typ == 4 || typ == 5) {
                 strSub(X, B, best + kl, 220);
                 int q = -1;
-                if (typ == 1 || typ == 2) { q = strFind(X, "'"); } else { q = strFind(X, "<"); }
+                if (typ == 2 && gotMid == 0) {       // 1.4.0: Beschriftung des Eintrags = Kennzahl und Zaehlernummer
+                    int e2 = strFind(X, "</option>");
+                    if (e2 < 0) { if (strlen(X) < 215) { q = -2; } }
+                    else { nummerAus(e2); }
+                }
+                if (q == -1) { if (typ == 1 || typ == 2) { q = strFind(X, "'"); } else { q = strFind(X, "<"); } }
                 if (q < 0) {
                     weiter = 0;          // Ende des Werts noch nicht da -> naechsten Block abwarten
                 } else {
@@ -821,7 +1078,7 @@ void werteAus() {
                     cut = best + kl + q;
                     if (typ == 1) { scopy(tkn, X); gotTkn = 1; }
                     if (typ == 2) { if (gotMid == 0) { scopy(mid, X); gotMid = 1; } nMid = nMid + 1; }   // v027
-                    if (typ == 4) { strTrim(X); scopy(vCur, X); }
+                    if (typ == 4) { strTrim(X); scopy(vCur, X); viCur = 1; }
                     if (typ == 5) {
                         if (strcmp(X, "1-0:1.8.0") == 0) { merkeWert(1); }
                         if (strcmp(X, "1-0:2.8.0") == 0) { merkeWert(2); }
@@ -849,6 +1106,47 @@ void werteAus() {
                     }
                 }
             }
+            if (typ == 11) {
+                strSub(X, B, best + kl, 90);
+                int q11 = strFind(X, "'");
+                if (q11 < 0) { if (strlen(X) < 85) { weiter = 0; } }       // Ende noch nicht da
+                else {
+                    X[q11] = 0; cut = best + kl + q11;
+                    if (nTid == wantTid && q11 < 80) { scopy(tid, X); }
+                    nTid = nTid + 1;
+                }
+            }
+            if (typ == 12) {
+                strSub(X, B, best + kl, 120);
+                int q12 = strFind(X, "<");
+                if (q12 < 0) { if (strlen(X) < 115) { weiter = 0; } }
+                else {
+                    X[q12] = 0; cut = best + kl + q12;
+                    if (pk == 8) {
+                        int s8 = strFind(X, "Synchronisation: ");
+                        if (s8 >= 0) { profText(gwSync, s8 + 17); }
+                    }
+                    profFeld(pk);
+                }
+            }
+            if (typ == 13) {
+                if (pk >= 3 && pk <= 7) { rgCol = pk; }
+                else {
+                    if (pk != 8 || rgCol > 0) {      // Knoepfe anderer Spalten (Signatur) uebergehen
+                        strSub(X, B, best + kl, 60);
+                        int q13 = -1;
+                        if (pk == 8) { q13 = strFind(X, "'"); } else { q13 = strFind(X, "</td>"); }
+                        if (q13 < 0) { if (strlen(X) < 58) { weiter = 0; } else { rgCol = 0; } }
+                        else { X[q13] = 0; cut = best + kl + q13; regFeld(pk); }
+                    }
+                }
+            }
+            if (typ == 14) {
+                strSub(X, B, best + kl, 90);
+                int q14 = strFind(X, "'");
+                if (q14 < 0) { if (strlen(X) < 85) { weiter = 0; } }
+                else { X[q14] = 0; cut = best + kl + q14; if (q14 < 80) { scopy(tid, X); wantFtid = 0; } }
+            }
             if (typ == 6) { fLock = 1; }
             if (typ == 7) { fParam = 1; }
             if (typ == 8) { fUnerl = 1; }
@@ -859,8 +1157,259 @@ void werteAus() {
 }
 
 // Rumpf lesen (Content-Length) und laufend auswerten
+// ── Theben CONEXA 3.0 (1.4.0) ───────────────────────────────────────────────
+// Andere Schnittstelle als beim PPC: jede Anfrage ist ein POST mit JSON an /smgw/m2m/<Benutzer>.sm/json (Beschreibung IF_GW_CON,
+// Anhang A-2), Digest-Anmeldung je Anfrage. Erkannt am Pfad: beginnt er mit "/smgw/", spricht Slot 0 Theben. Ablauf: user-info
+// (laufende TAF-7-Profile), usage-point-info (Zehnerpotenz und Einheit), readings je Tag (Datenbank origin). Zeiten sind UTC.
+// Das Gateway bietet SHA-256 und MD5 an, nimmt aber nur MD5 richtig an. Die Antwort wird Zeichen fuer Zeichen gelesen, nie ganz gespeichert.
+// Mitbenutzt (bei Theben sonst frei): mid = gelesener Text, tid = Schluessel, tkn = Pfad, pfEmp = Zaehler, pfObis = Rohwert, pfVon = Zeit.
+// NICHT mit echtem Gateway getestet. Logbuch, TAF-1-Monatswerte und Messwertstatus gibt es hier noch nicht.
+int thAn = 0;            // 1 = Gateway ist ein Theben
+char thId[400];          // bis zu 4 Profile, je 100 Zeichen
+int thN = 0;             // Anzahl Profile
+int thIx = 0;            // gerade abgefragtes Profil
+int thSc[8]; int thSd[8];   // Zehnerpotenz je Profil und OBIS (Profil * 2 + OBIS - 1), 1 = bekannt
+int thTs[2]; int thTd[2];   // dasselbe, solange die Datenbank noch nicht feststeht
+int thNc = 0;            // Zaehler der Digest-Anfragen mit derselben Nonce
+int thDa = 0;            // 1 = Antwort enthielt eine Messwertliste
+int thOhne = 0;          // Werte ohne bekannte Einheit
+int jModus = 0;          // 1 user-info, 2 usage-point-info, 3 readings, 4 smgw-info
+int jTief = 0; int jIn = 0; int jEsc = 0; int jN = 0; int jFertig = 0; int jZahl = 0;
+int pTaf = 0; int pLauf = 1; int pId = 0; int pOb = 0; int pSc = 0; int pScD = 0; int pUn = 0; int pDb = 1; int pZiel = 0;
+
+void thPruefen() {
+    thAn = 0;
+    if (strFind(gwPfad, "/smgw/") == 0) { thAn = 1; }
+}
+
+// 1 = Sommerzeit in Mitteleuropa zum UTC-Zeitpunkt u (Umstellung am letzten Sonntag im Maerz/Oktober um 1 Uhr UTC)
+int thSommer(int u) {
+    secsToTime(dTmp, u);
+    int m = (dTmp[5] - '0') * 10 + dTmp[6] - '0';
+    if (m < 3 || m > 10) { return 0; }
+    if (m > 3 && m < 10) { return 1; }
+    dTmp[8] = '3'; dTmp[9] = '1'; dTmp[11] = '0'; dTmp[12] = '0'; dTmp[14] = '0'; dTmp[15] = '0'; dTmp[17] = '0'; dTmp[18] = '0';
+    int t = timeToSecs(dTmp);                    // 31. des Monats 0 Uhr
+    strcpy(dTmp, "2024-03-31T00:00:00");         // ein Sonntag
+    int d = ((t - timeToSecs(dTmp)) / 86400) % 7;
+    int w = t - d * 86400 + 3600;
+    if (m == 3) { if (u >= w) { return 1; } return 0; }
+    if (u < w) { return 1; }
+    return 0;
+}
+
+// Ortszeit -> UTC (Sekunden)
+int thUtc(int s) {
+    int u = s - 7200;
+    if (thSommer(u) == 1) { return u; }
+    return s - 3600;
+}
+
+// 1.8.0 -> 1, 2.8.0 -> 2, sonst 0; mid = "0100010800ff" oder "0100010800ff.<Zaehler>.sm"
+int thObis() {
+    if (strFind(mid, "0100010800") == 0) { return 1; }
+    if (strFind(mid, "0100020800") == 0) { return 2; }
+    return 0;
+}
+
+// Rohwert (Ziffern in pfObis) * 10^sc Wh -> vCur in kWh mit 4 Nachkommastellen, ohne Gleitkomma. 0 = kein gueltiger Wert
+int thWert(int sc) {
+    int n = strlen(pfObis);
+    int dez = 3 - sc;
+    vCur[0] = 0;
+    if (n == 0 || dez < 0 || dez > 12) { return 0; }
+    for (int i = 0; i < n; i++) { if (pfObis[i] < '0' || pfObis[i] > '9') { return 0; } }
+    int k = n - dez;                             // Stellen vor dem Komma
+    int a = 0; int p = 0;
+    while (a < k - 1 && pfObis[a] == '0') { a = a + 1; }
+    if (k - a > 10) { return 0; }
+    if (k <= 0) { vCur[0] = '0'; p = 1; }
+    while (a < k) { vCur[p] = pfObis[a]; p = p + 1; a = a + 1; }
+    vCur[p] = '.'; p = p + 1;
+    for (int i = 0; i < 4; i++) {
+        int j = k + i;
+        if (j >= 0 && j < n) { vCur[p] = pfObis[j]; } else { vCur[p] = '0'; }
+        p = p + 1;
+    }
+    vCur[p] = 0;
+    return 1;
+}
+
+// Zeit "JJJJ-MM-TThh:mm:ssZ" (oder mit +hh:mm) aus pfVon -> tsCur in Ortszeit, auf die Viertelstunde (hoechstens 2 min daneben). 0 = unbrauchbar
+int thZeit() {
+    int n = strlen(pfVon);
+    if (n < 19) { return 0; }
+    int off = 0;
+    int c = pfVon[19];
+    if (n >= 23 && (c == '+' || c == '-')) {
+        off = ((pfVon[20] - '0') * 10 + pfVon[21] - '0') * 3600;
+        if (pfVon[22] == ':' && n > 24) { off = off + ((pfVon[23] - '0') * 10 + pfVon[24] - '0') * 60; }
+        if (c == '-') { off = 0 - off; }
+    }
+    pfVon[19] = 0;
+    int u = timeToSecs(pfVon) - off;
+    int r = u % 900;
+    if (r <= 120) { u = u - r; } else { if (r >= 780) { u = u + 900 - r; } else { return 0; } }
+    int l = u + 3600;
+    if (thSommer(u) == 1) { l = u + 7200; }
+    secsToTime(tsCur, l);
+    return 1;
+}
+
+// ein Wert (Text oder Zahl) mit Schluessel tid und Inhalt mid
+void jWert() {
+    if (jModus == 1) {
+        if (jTief == 3) {
+            if (strcmp(tid, "taf-number") == 0) { pTaf = atoi(mid); }
+            if (strcmp(tid, "taf-state") == 0) { pLauf = 0; if (strcmp(mid, "running") == 0) { pLauf = 1; } }
+            if (strcmp(tid, "usage-point-id") == 0 && thN < 4) {
+                int n = strlen(mid); pId = 0;
+                if (n > 0 && n < 100 && strFind(mid, "\"") < 0 && strFind(mid, "\\") < 0) {
+                    for (int i = 0; i <= n; i++) { thId[thN * 100 + i] = mid[i]; }
+                    pId = 1;
+                }
+            }
+        }
+        if (jTief == 4 && strcmp(tid, "meter-id") == 0 && strlen(mid) < 48) { scopy(pfEmp, mid); }
+    }
+    if (jModus == 2) {
+        if (jTief == 3 && strcmp(tid, "database") == 0) { pDb = 0; if (strcmp(mid, "origin") == 0) { pDb = 1; } }
+        if (jTief == 4) {
+            if (strcmp(tid, "obis") == 0) { pOb = thObis(); }
+            if (strcmp(tid, "scaler") == 0) { pSc = atoi(mid); pScD = 1; }
+            if (strcmp(tid, "unit") == 0) { pUn = atoi(mid); }
+        }
+    }
+    if (jModus == 3) {
+        if (jTief == 3 && strcmp(tid, "obis") == 0) { pOb = thObis(); }
+        if (jTief == 4) {
+            if (strcmp(tid, "value") == 0) { if (strlen(mid) < 24) { scopy(pfObis, mid); } }
+            if (strcmp(tid, "target-time") == 0 && strlen(mid) >= 19 && strlen(mid) < 30) { mid[23] = 0; scopy(pfVon, mid); pZiel = 1; }
+            if (strcmp(tid, "capture-time") == 0 && pZiel == 0 && strlen(mid) < 30) { mid[23] = 0; scopy(pfVon, mid); }
+        }
+    }
+    if (jModus == 4 && jTief == 3 && strcmp(tid, "version") == 0 && strlen(mid) < 24) { scopy(fwBoot, mid); }
+}
+
+// Ende eines Objekts (jTief = seine Tiefe)
+void jEnde() {
+    if (jModus == 1 && jTief == 3) {
+        if (pTaf == 7 && pLauf == 1 && pId == 1) {
+            if (zNr[0] == 0) { scopy(zNr, pfEmp); }
+            thN = thN + 1;
+        }
+        pTaf = 0; pLauf = 1; pId = 0; pfEmp[0] = 0;
+    }
+    if (jModus == 2) {
+        if (jTief == 4) {
+            if (pOb > 0 && pScD == 1 && pUn == 30) { thTs[pOb - 1] = pSc; thTd[pOb - 1] = 1; }
+            pOb = 0; pSc = 0; pScD = 0; pUn = 0;
+        }
+        if (jTief == 3) {
+            for (int i = 0; i < 2; i++) {
+                if (pDb == 1 && thTd[i] == 1) { thSc[thIx * 2 + i] = thTs[i]; thSd[thIx * 2 + i] = 1; }
+                thTd[i] = 0;
+            }
+            pDb = 1;
+        }
+    }
+    if (jModus == 3) {
+        if (jTief == 4) {
+            if (pOb > 0) {
+                int p = thIx * 2 + pOb - 1;
+                if (thSd[p] == 0) { thOhne = thOhne + 1; }
+                else {
+                    if (thWert(thSc[p]) == 1 && thZeit() == 1) { setzeQ(); viCur = 1; merkeWert(pOb); }
+                }
+            }
+            pfObis[0] = 0; pfVon[0] = 0; pZiel = 0;
+        }
+        if (jTief == 3) { pOb = 0; }
+    }
+}
+
+void jStart(int m) {
+    jModus = m; jTief = 0; jIn = 0; jEsc = 0; jN = 0; jFertig = 0; jZahl = 0;
+    pTaf = 0; pLauf = 1; pId = 0; pOb = 0; pSc = 0; pScD = 0; pUn = 0; pDb = 1; pZiel = 0;
+    thTd[0] = 0; thTd[1] = 0;
+    mid[0] = 0; tid[0] = 0; pfEmp[0] = 0; pfObis[0] = 0; pfVon[0] = 0;
+}
+
+// n Zeichen aus T auswerten
+void jBlock(int n) {
+    for (int i = 0; i < n; i++) {
+        int c = T[i];
+        if (jIn == 1) {
+            if (jEsc == 1) { jEsc = 0; if (jN < 190) { mid[jN] = c; jN = jN + 1; } }
+            else {
+                if (c == 34) { mid[jN] = 0; jIn = 0; jFertig = 1; }
+                else {
+                    if (c == 92) { jEsc = 1; }
+                    else { if (jN < 190) { mid[jN] = c; jN = jN + 1; } }
+                }
+            }
+        } else {
+            if (c > 32) {
+                if (c == 34) { jIn = 1; jN = 0; jZahl = 0; }
+                else {
+                    if (c == ':') {
+                        mid[70] = 0; scopy(tid, mid); jFertig = 0; jZahl = 0;
+                        if (jModus == 3 && strcmp(tid, "channels") == 0) { thDa = 1; }
+                    } else {
+                        if (c == ',' || c == '}' || c == ']') {
+                            if (jFertig == 1) { jWert(); }
+                            jFertig = 0; jZahl = 0;
+                            if (c == '}') { jEnde(); jTief = jTief - 1; }
+                        } else {
+                            if (c == '{') { jTief = jTief + 1; }
+                            else {
+                                if (c != '[') {              // Zahl, true, false, null
+                                    if (jZahl == 0) { jN = 0; jZahl = 1; }
+                                    if (jN < 190) { mid[jN] = c; jN = jN + 1; }
+                                    mid[jN] = 0; jFertig = 1;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Antwort in Stuecken ("Transfer-Encoding: chunked")
+int leseStuecke() {
+    int g = 1;
+    while (g > 0) {
+        int n = tlsReadLine(line);
+        if (n <= 0) { connClose = 1; return 0; }
+        g = 0; int i = 0; int z = 0;
+        while (z == 0) {
+            int c = line[i]; int v = -1;
+            if (c >= '0' && c <= '9') { v = c - '0'; }
+            if (c >= 'a' && c <= 'f') { v = c - 'a' + 10; }
+            if (c >= 'A' && c <= 'F') { v = c - 'A' + 10; }
+            if (v < 0 || i > 6) { z = 1; } else { g = g * 16 + v; i = i + 1; }
+        }
+        if (i == 0) { connClose = 1; return 0; }
+        int rest = g;
+        while (rest > 0) {
+            int want = 1000;
+            if (rest < want) { want = rest; }
+            n = tlsRead(T, want);
+            if (n <= 0) { connClose = 1; return 0; }
+            dGel = dGel + n; rest = rest - n;
+            if (rohH >= 0 && rohN < rohMax) { if (fileWrite(rohH, T, n) != n) { lbSdF = 1; } rohN = rohN + n; }
+            if (st == 200) { jBlock(n); }
+        }
+        tlsReadLine(line);                       // Zeilenende hinter dem Stueck, zuletzt die Leerzeile
+    }
+    return 1;
+}
+
 int leseRumpf() {
     B[0] = 0;
+    if (clen < 0 && stueck == 1) { return leseStuecke(); }   // 1.4.0
     int rest = clen;
     if (rest < 0) { rest = 400000; }
     while (rest > 0) {
@@ -870,9 +1419,9 @@ int leseRumpf() {
         if (n <= 0) { break; }
         dGel = dGel + n;              // v015
         rest = rest - n;
-        if (rohH >= 0 && rohN < rohMax) { fileWrite(rohH, T, n); rohN = rohN + n; }   // v008
-        strcat(B, T);
-        werteAus();
+        if (rohH >= 0 && rohN < rohMax) { if (fileWrite(rohH, T, n) != n) { lbSdF = 1; } rohN = rohN + n; }   // v008, 1.4.0: Fehler merken
+        if (thAn == 1) { if (st == 200) { jBlock(n); } }   // 1.4.0
+        else { strcat(B, T); werteAus(); }
     }
     if (clen < 0) { connClose = 1; return 1; }
     if (rest == 0) { return 1; }
@@ -881,7 +1430,7 @@ int leseRumpf() {
 }
 
 void flagsAus() {
-    gotTkn = 0; wantOpt = 0; wantRows = 0; wantFw = 0;
+    gotTkn = 0; wantOpt = 0; wantRows = 0; wantFw = 0; wantProf = 0; wantTid = -1; nTid = 0; wantFtid = 0; wantReg = 0;
     fLock = 0; fParam = 0; fUnerl = 0; fKeine = 0;
 }
 
@@ -948,7 +1497,140 @@ int sendePost() {
 
 // ── Sitzungsschritte ────────────────────────────────────────────────────────
 
+// eine Anfrage: JSON aus post[], mitAuth = 1 mit Digest (Nonce der letzten 401-Antwort)
+int thSende(int mitAuth) {
+    if (verbinde() == 0) { return 0; }
+    sprintf(req, "POST %s HTTP/1.1\r\nHost: %s", tkn, gwHost);
+    if (gwPort != 443) { sprintfAppend(req, ":%d", gwPort); }
+    strcat(req, "\r\nContent-Type: application/json\r\nAccept: application/json\r\n");
+    sprintfAppend(req, "Content-Length: %d\r\n", strlen(post));
+    if (tlsWrite(req) <= 0) { dStufe = 2; return 0; }
+    req[0] = 0;
+    if (mitAuth == 1) {
+        thNc = thNc + 1;
+        int z = thNc;                            // Zaehler als 8 Hexziffern
+        for (int i = 7; i >= 0; i--) { int c = z % 16; if (c < 10) { V9[i] = '0' + c; } else { V9[i] = 'a' + c - 10; } z = z / 16; }
+        V9[8] = 0;
+        sprintf(md_in, "%s:%s:%s", user, realm, pass);
+        md5hex(); scopy(ha1, md_hex);
+        sprintf(md_in, "POST:%s", tkn);
+        md5hex(); scopy(ha2, md_hex);
+        sprintf(cnon, "%d%d", random(100000, 999999), millis());
+        sprintf(md_in, "%s:%s:%s:", ha1, nonce, V9);
+        sprintfAppend(md_in, "%s:auth:%s", cnon, ha2);
+        md5hex(); scopy(rsp, md_hex);
+        sprintf(req, "Authorization: Digest username=\"%s\", realm=\"%s\", ", user, realm);
+        sprintfAppend(req, "nonce=\"%s\", uri=\"%s\", algorithm=MD5, response=\"%s\", ", nonce, tkn, rsp);
+        if (opaque[0] != 0) { sprintfAppend(req, "opaque=\"%s\", ", opaque); }
+        sprintfAppend(req, "qop=auth, nc=%s, cnonce=\"%s\"\r\n", V9, cnon);
+        md_in[0] = 0; ha1[0] = 0; V9[0] = 0;
+    }
+    strcat(req, "Connection: keep-alive\r\n\r\n");
+    int w = tlsWrite(req);
+    req[0] = 0;
+    if (w <= 0) { dStufe = 2; return 0; }
+    if (tlsWrite(post) <= 0) { dStufe = 2; return 0; }
+    if (warteAntwort() == 0) { dStufe = 3; return 0; }
+    if (leseKopf() == 0) { dStufe = 3; return 0; }
+    if (leseRumpf() == 0) { dStufe = 4; return 0; }
+    return 1;
+}
+
+// Anfrage stellen und auswerten. Beim ersten Mal und bei abgelaufener Nonce antwortet das Gateway mit 401 -> genau einmal wiederholen
+int thFrage(int m) {
+    int v = 0; int auth = 0;
+    fParam = 0;
+    while (v < 2) {
+        auth = 0; if (nonce[0] != 0) { auth = 1; }
+        jStart(m);
+        if (thSende(auth) == 0) { logDiag("Theben"); setErr("keine Verbindung zum Gateway"); return 0; }
+        if (st != 401) { v = 2; }
+        else {
+            if (thMd5 < 0) { setErr("Anmeldung: Antwort 401 ohne Nonce"); fParam = 1; return 0; }
+            thNc = 0; v = v + 1;
+        }
+    }
+    if (st == 200) {
+        if (jTief == 0 && jIn == 0) { return 1; }
+        setErr("Antwort des Gateways unvollstaendig (JSON)"); return 0;
+    }
+    if (st == 401) { nonce[0] = 0; fParam = 1; setErr("Anmeldung abgelehnt - Zugangsdaten pruefen"); backoff = 43200; return 0; }
+    if (st < 500) { fParam = 1; }                // Wiederholen hilft nicht
+    if (st == 404 || (st >= 300 && st < 400)) { sprintf(X, "Gateway antwortet %d - Pfad pruefen (Vorgabe /smgw/m2m/)", st); }
+    else { sprintf(X, "Gateway antwortet %d (Abfrage %d)", st, m); }
+    setErr(X);
+    return 0;
+}
+
+// Kennung des Profils thIx an post[] haengen
+void thPostId() {
+    int n = strlen(post); int i = 0;
+    while (thId[thIx * 100 + i] != 0) { post[n] = thId[thIx * 100 + i]; n = n + 1; i = i + 1; }
+    post[n] = 0;
+}
+
+int thAnmelden() {
+    nonce[0] = 0; opaque[0] = 0; realm[0] = 0; thNc = 0; thN = 0; zNr[0] = 0;
+    int n = strlen(user);
+    for (int i = 0; i < n; i++) {
+        int c = user[i];
+        if (c <= 32 || c == '/' || c == '"' || c == '%' || c == '?' || c == '#') { setErr("Benutzername hat ein unzulaessiges Zeichen"); fParam = 1; return 0; }
+    }
+    scopy(tkn, gwPfad);
+    if (strcmp(gwPfad, "/smgw/m2m/") == 0) {     // Vorgabe: Pfad aus dem Benutzernamen bilden
+        strcat(tkn, user);
+        V9[0] = 0;
+        if (n > 3) { strSub(V9, user, n - 3, 3); }
+        if (strcmp(V9, ".sm") != 0) { strcat(tkn, ".sm"); }
+        strcat(tkn, "/json");
+    }
+    strcpy(post, "{\"method\":\"user-info\"}");
+    if (thFrage(1) == 0) { return 0; }
+    if (thN == 0) { setErr("Gateway: kein laufendes TAF-7-Profil gefunden"); return 0; }
+    int gut = 0;
+    for (int i = 0; i < 8; i++) { thSd[i] = 0; }
+    for (int i = 0; i < thN; i++) {
+        thIx = i;
+        strcpy(post, "{\"method\":\"usage-point-info\",\"database\":\"origin\",\"usage-point-id\":\"");
+        thPostId(); strcat(post, "\"}");
+        if (thFrage(2) == 0) { return 0; }
+        if (thSd[i * 2] == 1 || thSd[i * 2 + 1] == 1) { gut = gut + 1; }
+    }
+    if (gut == 0) { setErr("Gateway: Einheit der Zaehlerstaende nicht erkannt (erwartet Wh)"); return 0; }
+    addLog("SMG: Theben angemeldet, %d TAF-7-Profil(e)", thN);
+    return 1;
+}
+
+// Tag tagA holen (tagB = Folgetag), wie holeTag
+int thTag() {
+    sprintf(dTmp, "%sT00:00:00", tagA);
+    int von = thUtc(timeToSecs(dTmp)) - 120;     // "fromtime" selbst zaehlt nicht mit
+    sprintf(dTmp, "%sT00:00:00", tagB);
+    int bis = thUtc(timeToSecs(dTmp)) + 120;
+    timeStamp(dTmp);
+    int jetzt = thUtc(timeToSecs(dTmp));
+    if (bis > jetzt) { bis = jetzt; }
+    thDa = 0; thOhne = 0;
+    for (int i = 0; i < thN; i++) {
+        thIx = i;
+        if (thSd[i * 2] == 1 || thSd[i * 2 + 1] == 1) {
+            strcpy(post, "{\"method\":\"readings\",\"database\":\"origin\",\"usage-point-id\":\"");
+            thPostId();
+            secsToTime(dTmp, von);
+            sprintfAppend(post, "\",\"last-reading\":false,\"fromtime\":\"%sZ\"", dTmp);
+            secsToTime(dTmp, bis);
+            sprintfAppend(post, ",\"totime\":\"%sZ\"}", dTmp);
+            if (thFrage(3) == 0) { return 0; }
+        }
+    }
+    if (nWerte == 0 && thOhne > 0) { setErr("Gateway: Messwerte ohne bekannte Einheit"); fParam = 1; return 0; }
+    if (nWerte == 0 && thDa == 1) { fKeine = 1; }
+    return 1;
+}
+
 int anmelden() {
+    thPruefen();
+    if (thAn == 1) { return thAnmelden(); }
     cookie[0] = 0; tkn[0] = 0; nonce[0] = 0;
     flagsAus();
     if (sendeGet(0) == 0) { logDiag("1. Anfrage"); setErr("keine Verbindung zum Gateway (1. Anfrage)"); return 0; }
@@ -967,12 +1649,15 @@ int anmelden() {
 }
 
 int holeZaehler() {
+    if (thAn == 1) { nMid = 1; if (zn == 1) { nummerSichern(); } zNr[0] = 0; return 1; }   // 1.4.0
     flagsAus();
     wantOpt = 1; gotMid = 0; mid[0] = 0; nMid = 0;
     sprintf(post, "tkn=%s&action=meterform", tkn);
     if (sendePost() == 0) { logDiag("Zaehlerseite"); setErr("Zaehlerseite: keine Antwort"); return 0; }
     if (fLock == 1 || fUnerl == 1) { setErr("Zaehlerseite: Zugriff verweigert"); return 0; }
     if (gotMid == 0 || gotTkn == 0) { setErr("Zaehlerseite: Zaehler-Kennung fehlt"); return 0; }
+    if (zn == 1) { nummerSichern(); }            // 1.4.0
+    zNr[0] = 0;
     if (nMid > 1) {                              // v027: nur melden (nie die Kennungen)
         sprintf(X, "SMG%s: Zaehlerseite bietet %d Zaehler an - gelesen wird der erste", zTag, nMid);
         addLog(X);
@@ -981,7 +1666,8 @@ int holeZaehler() {
 }
 
 void leereTag() {
-    for (int i = 0; i < 97; i++) { hv18[i] = 0; hv28[i] = 0; }
+    for (int i = 0; i < 97; i++) { hv18[i] = 0; hv28[i] = 0; vst[i] = 0; vst[i + 97] = 0; }   // 1.4.0: vst
+    viCur = 1;
     vb18[0] = 0; vb28[0] = 0;
     qCur = -1; vCur[0] = 0; nWerte = 0;
 }
@@ -992,6 +1678,7 @@ int holeTag(char tag[]) {
     tagPlus(tagB, tagA, 1);
     leereTag();
     flagsAus();
+    if (thAn == 1) { return thTag(); }           // 1.4.0
     wantRows = 1;
     sprintf(post, "tkn=%s&action=showMeterValues&mid=%s", tkn, mid);
     sprintfAppend(post, "&from=%s&to=%s", tagA, tagA);
@@ -1071,8 +1758,188 @@ void fwVerlauf() {
     addLog(X);
 }
 
+// Firmware-Version (einmal am Tag)
+void thInfo() {
+    fwBoot[0] = 0;
+    strcpy(post, "{\"method\":\"smgw-info\"}");
+    if (thFrage(4) == 0) { errText[0] = 0; errZeit[0] = 0; addLog("SMG: Firmware-Version des Gateways nicht gelesen"); return; }
+    if (fwBoot[0] == 0) { return; }
+    strcpy(fwSvc, "-");
+    scopy(fwTag, heute);
+    addLog("SMG: Gateway-Firmware %s", fwBoot);
+    fwVerlauf();
+}
+
+// 1.4.0: Einzelheiten der Auswertungsprofile. Vorher muss die Profilliste geholt sein (tid = Kennung des ersten Eintrags,
+// nTid = Anzahl). Die Kennungen wechseln mit jeder Seite: aus jeder Antwort wird die des naechsten Eintrags genommen.
+void holeProfile() {
+    int n = nTid; int i = 0; int gut = 0;
+    t1N = 0;
+    if (n <= 0) { return; }
+    if (n > 16) { n = 16; }
+    int h = fileOpen("/smgw_taf_info.tmp", 1);
+    if (h < 0) { return; }
+    int hk = fileOpen("/smgw_kennung_neu.secret", 1);     // Zeile: TAF <TAB> OBIS <TAB> Profilname <TAB> Empfaenger <TAB> Zaehlpunkt
+    sprintf(lbZ, "{\"gelesen\":\"%s\",\"uhr\":\"%s\",", heute, gwUhr);
+    sprintfAppend(lbZ, "\"sync\":\"%s\",\"leser\":\"%s\",\"profile\":[", gwSync, lsUhr);
+    fileWrite(h, lbZ, strlen(lbZ));
+    while (i < n && tid[0] != 0) {
+        sprintf(post, "tkn=%s&action=showTariffProfile&tid=%s", tkn, tid);
+        flagsAus();
+        tid[0] = 0; wantTid = i + 1; wantProf = 1;
+        pfTaf = 0; pfReg = -1; pfAbr = -1; pfTage = -1; pfStuf = -1; pfObis[0] = 0; pfVon[0] = 0; pfBis[0] = 0;
+        pfEmp[0] = 0; pfName[0] = 0; pfZp[0] = 0;
+        int ok = sendePost();
+        wantProf = 0; wantTid = -1;
+        if (ok == 0 || gotTkn == 0 || fLock == 1 || fUnerl == 1) { i = n; }
+        else {
+            if (fParam == 0 && pfTaf > 0) {
+                lbZ[0] = 0;
+                if (gut > 0) { strcpy(lbZ, ","); }
+                sprintfAppend(lbZ, "\n{\"taf\":%d,\"obis\":\"%s\",\"reg\":%d,", pfTaf, pfObis, pfReg);
+                sprintfAppend(lbZ, "\"abr\":%d,\"tage\":%d,\"stufen\":%d,", pfAbr, pfTage, pfStuf);
+                sprintfAppend(lbZ, "\"von\":\"%s\",\"bis\":\"%s\"}", pfVon, pfBis);
+                fileWrite(h, lbZ, strlen(lbZ));
+                gut = gut + 1;
+                if (hk >= 0) {
+                    sprintf(lbZ, "%d\t%s\t%s\t", pfTaf, pfObis, pfName);
+                    sprintfAppend(lbZ, "%s\t%s\n", pfEmp, pfZp);
+                    fileWrite(hk, lbZ, strlen(lbZ));
+                }
+                int o1 = 0;
+                if (strcmp(pfObis, "1-0:1.8.0") == 0) { o1 = 1; }
+                if (strcmp(pfObis, "1-0:2.8.0") == 0) { o1 = 2; }
+                if (pfTaf == 1 && o1 > 0 && t1N < 4 && pfVon[0] == '2') {   // 1.4.0: Monatswerte holt holeMonate()
+                    strSub(V9, pfVon, 0, 4); int j1 = atoi(V9);
+                    strSub(V9, pfVon, 5, 2); int m1 = atoi(V9);
+                    t1Idx[t1N] = i; t1Ob[t1N] = o1; t1Ab[t1N] = j1 * 12 + m1 - 1;
+                    t1N = t1N + 1;
+                }
+            }
+            i = i + 1;
+            delay(200);
+        }
+    }
+    sprintf(lbZ, "],\"anzahl\":%d}\n", nTidG);
+    fileWrite(h, lbZ, strlen(lbZ));
+    fileClose(h);
+    if (hk >= 0) { fileClose(hk); }
+    pfEmp[0] = 0; pfName[0] = 0; pfZp[0] = 0;
+    if (gut == nTidG && hk >= 0) { fileDelete("/smgw_kennung.secret"); fileRename("/smgw_kennung_neu.secret", "/smgw_kennung.secret"); }
+    else { fileDelete("/smgw_kennung_neu.secret"); }
+    lbZ[0] = 0; tid[0] = 0;
+    if (gut > 0) {                               // nichts gelesen -> die Angaben von gestern bleiben stehen
+        fileDelete("/smgw_taf_info.json");
+        fileRename("/smgw_taf_info.tmp", "/smgw_taf_info.json");
+    } else { fileDelete("/smgw_taf_info.tmp"); }
+    sprintf(X, "SMG: Auswertungsprofile: %d von %d Seiten gelesen", gut, nTidG);
+    addLog(X);
+}
+
+// 1.4.0: Monat m (Jahr * 12 + Monat - 1) als "JJJJ-MM" nach d, ziffernweise (immer zweistellig)
+void monText(char d[], int m) {
+    int j = m / 12; int k = m % 12 + 1;
+    d[0] = '0' + j / 1000; d[1] = '0' + (j / 100) % 10; d[2] = '0' + (j / 10) % 10; d[3] = '0' + j % 10;
+    d[4] = '-'; d[5] = '0' + k / 10; d[6] = '0' + k % 10; d[7] = 0;
+}
+
+// 1.4.0: welche Monate stehen schon in /smgw_taf1.txt? Rueckgabe 0 = Datei da, aber nicht lesbar
+int t1Lesen() {
+    for (int i = 0; i < 480; i++) { t1Hat[i] = 0; }
+    if (fileExists("/smgw_taf1.txt") == 0) { return 1; }
+    int h = fileOpen("/smgw_taf1.txt", 0);
+    if (h < 0) { return 0; }
+    int z = 0; int n = fileRead(h, T, 1000);
+    while (n > 0) {
+        for (int i = 0; i < n; i++) {
+            int c = T[i];
+            if (c == 10) {
+                if (z >= 9) {                    // "JJJJ-MM<TAB>1<TAB>..."
+                    L[z] = 0;
+                    strSub(V9, L, 0, 4); int j = atoi(V9);
+                    strSub(V9, L, 5, 2); int m = atoi(V9);
+                    int o = L[8] - '0';
+                    int p = (j * 12 + m - 1 - 24240) * 2 + o - 1;
+                    if (o >= 1 && o <= 2 && p >= 0 && p < 480) { t1Hat[p] = 1; }
+                }
+                z = 0;
+            } else { if (z < 20) { L[z] = c; z = z + 1; } }
+        }
+        n = fileRead(h, T, 1000);
+    }
+    fileClose(h);
+    L[0] = 0; T[0] = 0;
+    return 1;
+}
+
+// Eine Abfrage: Profilliste -> Formular -> Registertabelle fuer genau einen Tag (rgZiel, der Erste des Folgemonats).
+// Nur EIN Tag: ein ganzes Jahr waeren rund 1,6 MB und 2 Minuten, ein Tag sind 19 KB. Rueckgabe 0 = Sitzung nicht weiter verwenden.
+int holeMonat(int idx) {
+    flagsAus(); tid[0] = 0; wantTid = idx;
+    sprintf(post, "tkn=%s&action=tariffform", tkn);
+    if (sendePost() == 0 || gotTkn == 0 || fLock == 1 || fUnerl == 1 || tid[0] == 0) { return 0; }
+    sprintf(post, "tkn=%s&action=showTarificationForm&tid=%s", tkn, tid);
+    flagsAus(); tid[0] = 0; wantFtid = 1;
+    if (sendePost() == 0 || gotTkn == 0 || fLock == 1 || fUnerl == 1 || fParam == 1 || tid[0] == 0) { return 0; }
+    strSub(V9, rgZiel, 0, 10);
+    sprintf(post, "tkn=%s&tid=%s", tkn, tid);
+    sprintfAppend(post, "&action=showTarification&from=%s&to=%s", V9, V9);
+    flagsAus(); wantReg = 1; rgCol = 0; rgGut = 0; rgStat[0] = 0; rgEnde[0] = 0;
+    int ok = sendePost();
+    wantReg = 0; tid[0] = 0;
+    if (ok == 0 || gotTkn == 0 || fLock == 1 || fUnerl == 1 || fParam == 1) { return 0; }
+    return 1;
+}
+
+// Fehlende Monatswerte nachholen. Zeile: JJJJ-MM <TAB> 1|2 (1.8.0|2.8.0) <TAB> Sollzeitpunkt <TAB> Wert <TAB> Einheit <TAB> Qualitaet.
+// Hat das Gateway fuer einen Monat nichts (angebrochener erster Monat), steht "-" da, damit nicht jeden Tag neu gefragt wird.
+void holeMonate() {
+    if (t1N == 0) { return; }
+    if (t1Lesen() == 0) { addLog("SMG: Monatswerte: /smgw_taf1.txt nicht lesbar - morgen wieder"); return; }
+    strSub(V9, heute, 0, 4); int jetzt = atoi(V9) * 12;
+    strSub(V9, heute, 5, 2); jetzt = jetzt + atoi(V9) - 1;      // laufender Monat
+    strSub(V9, heute, 8, 2); int tagM = atoi(V9);
+    int neu = 0; int ohne = 0; int ok = 1;
+    for (int k = 0; k < t1N; k++) {
+        int m = t1Ab[k];
+        if (m < 24240) { m = 24240; }
+        while (ok == 1 && m < jetzt && neu + ohne < 40) {
+            int p = (m - 24240) * 2 + t1Ob[k] - 1;
+            if (p < 480 && t1Hat[p] == 0) {
+                monText(rgZiel, m + 1); strcat(rgZiel, "-01 00:00:00");
+                if (t1Ob[k] == 1) { strcpy(rgObis, "1-0:1.8.0"); } else { strcpy(rgObis, "1-0:2.8.0"); }
+                ok = holeMonat(t1Idx[k]);
+                if (ok == 1) {
+                    monText(V9, m);
+                    sprintf(lbZ, "%s\t%d\t", V9, t1Ob[k]);
+                    if (rgGut == 1) { sprintfAppend(lbZ, "%s\t%s\t%s\t%s\n", rgS, rgW, rgE, rgQ); }
+                    else { strcat(lbZ, "-\t-\t-\t0\n"); }
+                    if (rgGut == 1 || m < jetzt - 1 || tagM > 3) {     // Vormonat ohne Wert: erst nach dem 3. aufgeben
+                        int h = fileOpen("/smgw_taf1.txt", 2);
+                        if (h < 0) { ok = 0; }
+                        else {
+                            if (fileWrite(h, lbZ, strlen(lbZ)) != strlen(lbZ)) { ok = 0; }
+                            fileClose(h);
+                            t1Hat[p] = 1;
+                        }
+                    }
+                    if (rgGut == 1) { neu = neu + 1; } else { ohne = ohne + 1; }
+                    delay(200);
+                }
+            }
+            m = m + 1;
+        }
+    }
+    lbZ[0] = 0;
+    if (neu + ohne > 0 || ok == 0) {
+        addLog("SMG: Monatswerte (TAF 1): %d neu, %d ohne Wert", neu, ohne);
+        if (ok == 0) { addLog("SMG: Monatswerte: Abbruch, Rest beim naechsten Tagesabruf"); }
+    }
+}
+
 int holeFw() {
     flagsAus();
+    profOffen = 0;
     wantFw = 1;
     sprintf(post, "tkn=%s&action=swversions", tkn);
     rohH = fileOpen("/smgw_gw_fw.html", 1); rohN = 0;
@@ -1082,13 +1949,14 @@ int holeFw() {
     wantFw = 0;
     if (r == 1 && gotTkn == 1 && fLock == 0 && fUnerl == 0) {       // Auswertungsprofile (TAF), nur lesen
         flagsAus();
+        tid[0] = 0; wantTid = 0; wantProf = 1; gwUhr[0] = 0; gwSync[0] = 0; lsUhr[0] = 0;   // 1.4.0
         sprintf(post, "tkn=%s&action=tariffform", tkn);
         rohH = fileOpen("/smgw_gw_taf.html", 1); rohN = 0;
         int r2 = sendePost();
         if (rohH >= 0) { fileClose(rohH); }
         rohH = -1;
         if (r2 == 0 || gotTkn == 0) { addLog("SMG: Auswertungsprofile des Gateways nicht gelesen"); }
-        else { sprintf(X, "SMG: Auswertungsprofile des Gateways gelesen (%d Byte)", rohN); addLog(X); }
+        else { sprintf(X, "SMG: Auswertungsprofile des Gateways gelesen (%d Byte)", rohN); addLog(X); nTidG = nTid; profOffen = 1; }
     }
     if (r == 0 || fLock == 1 || fUnerl == 1 || gotTkn == 0) { addLog("SMG: Firmware-Versionen des Gateways nicht gelesen"); return 0; }
     if (fwBoot[0] == 0 && fwSvc[0] == 0) { addLog("SMG: Firmware-Tabelle des Gateways leer"); return 0; }
@@ -1096,10 +1964,12 @@ int holeFw() {
     sprintf(X, "SMG: Gateway-Firmware bootstream %s, services %s", fwBoot, fwSvc);
     addLog(X);
     fwVerlauf();                                 // 1.1.5
+    if (profOffen == 1) { profOffen = 0; holeProfile(); holeMonate(); }   // 1.4.0: zuletzt, ein Fehler stoert die Firmware-Angaben nicht
     return 1;
 }
 
 void abmelden() {
+    if (thAn == 1) { nonce[0] = 0; return; }     // 1.4.0: Theben kennt keine Abmeldung
     if (cookie[0] == 0 || tkn[0] == 0) { return; }
     flagsAus();
     sprintf(post, "tkn=%s&action=logout", tkn);
@@ -1204,6 +2074,46 @@ int tageszeile(int n) {
     return n;
 }
 
+// 1.4.0: Werte, die das Gateway nicht als gut meldet, als Zeilen "JJJJ-MM-TT hh:mm<TAB>1|2<TAB>2|3" in Datei h; Rueckgabe Anzahl
+int statusZeilen(int h) {
+    int n = 0;
+    for (int o = 0; o < 2; o++) {
+        for (int q = 0; q < 96; q++) {
+            int v = vst[o * 97 + q];
+            if (v > 1) {
+                n = n + 1;
+                if (h >= 0) { sprintf(L, "%s %02d:%02d\t", tagA, q / 4, (q % 4) * 15); sprintfAppend(L, "%d\t%d\n", o + 1, v); fileWrite(h, L, strlen(L)); }
+            }
+        }
+    }
+    return n;
+}
+
+// 1.4.0: Messwertstatus eines gespeicherten Tags nach /smgw_wertstatus.txt. Erste Zeile "ab<TAB>JJJJ-MM-TT" = seit wann geprueft wird.
+void statusTag() {
+    if (zn != 1 || thAn == 1) { return; }
+    int n = statusZeilen(-1);
+    int neu = 0;
+    if (fileExists("/smgw_wertstatus.txt") == 0) { neu = 1; }
+    if (n == 0 && neu == 0) { return; }
+    int h = fileOpen("/smgw_wertstatus.txt", 2);
+    if (h < 0) { addLog("SMG: Messwertstatus nicht gespeichert (SD)"); return; }
+    if (neu == 1) { sprintf(L, "ab\t%s\n", tagA); fileWrite(h, L, strlen(L)); }
+    statusZeilen(h);
+    fileClose(h);
+    if (n > 0) { addLog("SMG: %s: %d Wert(e) vom Gateway als nicht valide oder nicht vorhanden gemeldet", tagA, n); }
+}
+
+// 1.4.0: dasselbe fuer den laufenden Tag, jedes Mal neu; ohne Auffaelligkeit gibt es die Datei nicht
+void statusHeute() {
+    if (zn != 1 || thAn == 1) { return; }
+    if (statusZeilen(-1) == 0) { if (fileExists("/smgw_wertstatus_heute.txt") == 1) { fileDelete("/smgw_wertstatus_heute.txt"); } return; }
+    int h = fileOpen("/smgw_wertstatus_heute.txt", 1);
+    if (h < 0) { return; }
+    statusZeilen(h);
+    fileClose(h);
+}
+
 // ganzen Tag speichern: Monatsdatei + Tageszeile
 int speichereTag() {
     char ym[8];
@@ -1227,15 +2137,18 @@ int speichereTag() {
     if (h < 0) { setErr("SD: Monatsdatei nicht beschreibbar"); return -1; }
     int n = schreibeZeilen(h);
     fileClose(h);
+    statusTag();                                 // 1.4.0
     return tageszeile(n);
 }
 
 void speichereHeute() {
     sprintf(fnZ, "/%s_heute.txt", pre);          // v027
     int h = fileOpen(fnZ, 1);
-    if (h < 0) { return; }
+    for (int v = 0; v < 5 && h < 0; v++) { delay(300); h = fileOpen(fnZ, 1); }   // 1.4.0: kurz warten, bis eine Datei frei ist
+    if (h < 0) { addLog("SMG: laufender Tag nicht gespeichert (Datei nicht zu oeffnen)"); return; }
     schreibeZeilen(h);
     fileClose(h);
+    statusHeute();                               // 1.4.0
     if (zn == 1) { merkeJson(); }                // 1.1.9
 }
 
@@ -1509,7 +2422,7 @@ int sitzung(int mitTagen, int mitHeute) {
             if (rh == 1) { speichereHeute(); } else { ok = 0; }
         }
     }
-    if (ok == 1 && zn == 1 && strcmp(fwTag, heute) != 0) { holeFw(); holeCert(); }   // v008/v021 (v027: nur Zugang 1)
+    if (ok == 1 && zn == 1 && strcmp(fwTag, heute) != 0) { if (thAn == 1) { thInfo(); } else { holeFw(); } holeCert(); }   // v008/v021 (v027: nur Zugang 1)
     abmelden();
     trenne();
     busy = 0;
@@ -1589,7 +2502,7 @@ int fGroesse() {
 }
 
 void fPosLesen() {
-    fMon[0] = 0; fMsz = -1; fTsz = -1; fLsz = -1; evuFtp[0] = 0;
+    fMon[0] = 0; fMsz = -1; fTsz = -1; fLsz = -1; evuFtp[0] = 0; fVsz = -1;
     int h = fileOpen("/smgw_ftp.pos", 0);
     if (h < 0) { return; }
     int n = fileRead(h, fBuf, 120);
@@ -1608,13 +2521,14 @@ void fPosLesen() {
         fTrim();
         if (strlen(V9) == 10 && V9[4] == '-' && V9[7] == '-') { scopy(evuFtp, V9); }
     }
+    if (webParse(fBuf, "\n", 7, V9) > 0) { fTrim(); if (V9[0] != 0) { fVsz = atoi(V9); } }   // 1.4.0
     if (strlen(fMon) != 7 || fMon[4] != '-') { fMon[0] = 0; fMsz = -1; }
 }
 
 void fPosSchreiben() {
     int h = fileOpen("/smgw_ftp.pos", 1);
     if (h < 0) { return; }
-    sprintf(fBuf, "%s\n%d\n%d\n%d\n%s\n%s\n", fMon, fMsz, fTsz, fLsz, ftpOkTag, evuFtp);   // 1.1.11: Zeilen 4 + 5, 1.1.13: 6
+    sprintf(fBuf, "%s\n%d\n%d\n%d\n%s\n%s\n%d\n", fMon, fMsz, fTsz, fLsz, ftpOkTag, evuFtp, fVsz);   // 1.1.11: Zeilen 4 + 5, 1.1.13: 6
     fileWrite(h, fBuf, strlen(fBuf));
     fileClose(h);
 }
@@ -1669,17 +2583,17 @@ int fHole() {
     if (rs <= 0) { return 0; }
     int g = fGroesse();
     if (g >= rs) { return 0; }
-    fileDelete("/smgw_rest.tmp");
-    int r = ftpGet(fRem, "/smgw_rest.tmp");       // erst in eine Hilfsdatei: bei Fehler bleibt die alte Datei
-    if (r != rs) { fileDelete("/smgw_rest.tmp"); return -20; }
-    int hi = fileOpen("/smgw_rest.tmp", 0);
+    fileDelete("/smgw_rest.secret");
+    int r = ftpGet(fRem, "/smgw_rest.secret");       // erst in eine Hilfsdatei: bei Fehler bleibt die alte Datei (1.4.0: .secret, sie kann das ungekuerzte Logbuch enthalten)
+    if (r != rs) { fileDelete("/smgw_rest.secret"); return -20; }
+    int hi = fileOpen("/smgw_rest.secret", 0);
     if (hi < 0) { return -21; }
     int ho = fileOpen(fLok, 1);
     if (ho < 0) { fileClose(hi); return -22; }
     int n = fileRead(hi, fBuf, 400);
     while (n > 0) { fileWrite(ho, fBuf, n); n = fileRead(hi, fBuf, 400); }
     fileClose(ho); fileClose(hi);
-    fileDelete("/smgw_rest.tmp");
+    fileDelete("/smgw_rest.secret");
     fBuf[0] = 0;
     return 1;
 }
@@ -1692,7 +2606,7 @@ void ftpRestore() {
     if (r != 0) { ftpRes = 2; sprintf(ftpText, "Restore: Server nicht erreichbar oder Anmeldung abgelehnt (%d)", r); schreibeStatus(); return; }
     int anz = 0;
     int k = 0;
-    scopy(fLok, "/smgw_cfg.txt"); k = fHole(); if (k > 0) { anz = anz + 1; }
+    scopy(fLok, "/smgw_cfg.txt"); k = fHole(); if (k > 0) { anz = anz + 1; leseCfg(); }   // 1.4.0: Schalter ftplog gilt gleich
     if (k >= 0) { scopy(fLok, "/smgw_tage.txt"); k = fHole(); if (k > 0) { anz = anz + 1; } }
     leseErsterTag();                             // v024: Monate ab dem ersten Tag mit Werten
     if (ersterTag[0] != 0) { strSub(fMon, ersterTag, 0, 7); } else { strSub(fMon, startTag, 0, 7); }
@@ -1720,6 +2634,22 @@ void ftpRestore() {
             }
             lbLeseBis();
         }
+    }
+    if (k >= 0) { scopy(fLok, "/smgw_taf1.txt"); k = fHole(); if (k > 0) { anz = anz + 1; } }   // 1.4.0: Monatswerte
+    if (k >= 0) { scopy(fLok, "/smgw_wertstatus.txt"); k = fHole(); if (k > 0) { anz = anz + 1; } }
+    if (k >= 0 && ftpLog == 1) {                 // 1.4.0: ungekuerztes Logbuch genauso
+        scopy(fLok, "/smgw_logbuch.secret"); k = fHole();
+        if (k > 0) {
+            anz = anz + 1;
+            scopy(fLok, "/smgw_logbuch_vbis.txt");
+            if (fD[0] != 0) { sprintf(fRem, "%s%s", fD, fLok); } else { scopy(fRem, fLok); }
+            if (ftpSize(fRem) > 0) {
+                fileDelete("/smgw_logbuch_vbis.txt");
+                k = fHole(); if (k > 0) { anz = anz + 1; }
+            }
+            lvLeseBis();
+        }
+        if (k >= 0) { scopy(fLok, "/smgw_emt.secret"); if (fGroesse() < 0) { k = fHole(); if (k > 0) { anz = anz + 1; } } }   // Namen nur, wenn sie hier fehlen
     }
     // 1.1.14: EVU-Zaehler (Slot 3) - Tagesdateien der letzten 370 Tage, Zaehlerbeschreibung nur wenn sie hier fehlt
     if (k >= 0) {
@@ -1760,7 +2690,7 @@ void ftpSichern() {
         if (ersterTag[0] != 0) { strSub(fMon, ersterTag, 0, 7); } else { strSub(fMon, heute, 0, 7); }
         fMsz = -1; fTsz = -1;
     }
-    if (ftpForce == 2) { fLsz = -1; }            // 1.1.11: Sync sendet auch das Logbuch
+    if (ftpForce == 2) { fLsz = -1; fVsz = -1; }   // 1.1.11: Sync sendet auch das Logbuch
     strSub(fCur, heute, 0, 7);
     int r = ftpOpen(fH, fU, fP);
     fP[0] = 0;
@@ -1802,6 +2732,20 @@ void ftpSichern() {
         }
     }
     if (r == 0) { scopy(fLok, "/smgw_logbuch_bis.txt"); if (fGroesse() > 0) { r = fSende(); } }
+    if (r == 0) { scopy(fLok, "/smgw_taf1.txt"); if (fGroesse() > 0) { r = fSende(); } }   // 1.4.0: Monatswerte (klein), immer mit
+    if (r == 0) { scopy(fLok, "/smgw_wertstatus.txt"); if (fGroesse() > 0) { r = fSende(); } }
+    // 1.4.0: ungekuerztes Logbuch nur, wenn eingeschaltet (SMGWFtpLog 1)
+    if (ftpLog == 0) { fVsz = -1; }              // wieder eingeschaltet -> einmal ganz senden
+    if (r == 0 && ftpLog == 1) {
+        scopy(fLok, "/smgw_logbuch.secret");
+        g = fGroesse();
+        if (g > 0 && g != fVsz) {
+            r = fSende();
+            if (r == 0) { anz = anz + 1; fVsz = g; fPosSchreiben(); }
+        }
+        if (r == 0) { scopy(fLok, "/smgw_logbuch_vbis.txt"); if (fGroesse() > 0) { r = fSende(); } }
+        if (r == 0) { scopy(fLok, "/smgw_emt.secret"); if (fGroesse() > 0) { r = fSende(); } }   // eingetragene Namen der Marktteilnehmer
+    }
     // 1.1.13: EVU-Zaehler (Slot 3) - Tagesdateien /evu/JJJJ-MM-TT.txt ab dem Tag nach dem letzten vollstaendig gesicherten
     // bis heute (heute waechst noch -> jedes Mal), dazu die Zaehlerbeschreibung. Ohne Merker oder bei Sync: 370 Tage zurueck.
     if (r == 0) {
@@ -1957,6 +2901,8 @@ void lbFelder() {
 // 1.1.5: Rohabfrage (SMGWLogbuch action=..): Logbuch-Seite und optional eine zweite Anfrage roh nach /smgw_lbroh.secret,
 // nur Feldnamen ins Log (zum Erkunden; das Herunterladen fuer die Seite macht logbuchLauf)
 void logbuchSitzung() {
+    thPruefen();
+    if (thAn == 1) { return; }                   // 1.4.0
     busy = 1;
     scopy(errAlt, errText); scopy(errZAlt, errZeit); backoffAlt = backoff;
     certLaden();
@@ -2025,6 +2971,31 @@ void lbMaske() {
     lbZ[o] = 0;
 }
 
+// 1.4.0: Datei lbFn oeffnen; klappt es nicht, bis 90 s warten. Anlass 27.12.: die SD-Karte liess zweimal rund 30 s lang gar keine
+// Datei oeffnen (auch /smgw.html nicht) und ging dann von selbst wieder. -1 = auch danach nicht
+int lbOeffne(int modus) {
+    int h = fileOpen(lbFn, modus);
+    int v = 0;
+    while (h < 0 && v < 30) { delay(3000); v = v + 1; h = fileOpen(lbFn, modus); }
+    if (h < 0) { addLog("SMG: Logbuch: %s auch nach 90 s nicht zu oeffnen", lbFn); }
+    else { if (v > 0) { addLog("SMG: Logbuch: SD-Karte antwortete nicht, %d s gewartet", v * 3); } }
+    return h;
+}
+// Stand lbTmp in lbFn schreiben, mit Kontrolle (eine leere Standdatei wuerde das naechste Herunterladen durcheinanderbringen)
+void lbStandSchreiben() {
+    int v = 0;
+    while (v < 3) {
+        int h = lbOeffne(1);
+        if (h < 0) { return; }
+        int n = fileWrite(h, lbTmp, strlen(lbTmp));
+        fileClose(h);
+        if (n == strlen(lbTmp)) { return; }
+        delay(3000);
+        v = v + 1;
+    }
+    addLog("SMG: Logbuch: %s nicht vollstaendig geschrieben", lbFn);
+}
+
 void lbLeseBis() {
     lbBis[0] = 0;
     if (fileExists("/smgw_logbuch_bis.txt") == 0) { return; }
@@ -2035,11 +3006,29 @@ void lbLeseBis() {
     if (n >= 10) { lbTmp[10] = 0; if (lbTmp[4] == '-' && lbTmp[7] == '-') { scopy(lbBis, lbTmp); } }
 }
 void lbSchreibeBis() {
-    int h = fileOpen("/smgw_logbuch_bis.txt", 1);
-    if (h < 0) { return; }
+    scopy(lbFn, "/smgw_logbuch_bis.txt");
     sprintf(lbTmp, "%s\n", lbBis);
-    fileWrite(h, lbTmp, strlen(lbTmp));
+    lbStandSchreiben();
+}
+
+// 1.4.0: Stand der ungekuerzten Fassung. Rueckgabe 0 = Datei da, aber nicht lesbar (dann nichts anfassen)
+int lvLeseBis() {
+    lvBis[0] = 0;
+    if (fileExists("/smgw_logbuch_vbis.txt") == 0) { return 1; }
+    int h = fileOpen("/smgw_logbuch_vbis.txt", 0);
+    if (h < 0) { return 0; }
+    int n = fileRead(h, lbTmp, 20);
     fileClose(h);
+    if (n < 10) { return 0; }
+    lbTmp[10] = 0;
+    if (lbTmp[4] != '-' || lbTmp[7] != '-') { return 0; }
+    scopy(lvBis, lbTmp);
+    return 1;
+}
+void lvSchreibeBis() {
+    scopy(lbFn, "/smgw_logbuch_vbis.txt");
+    sprintf(lbTmp, "%s\n", lvBis);
+    lbStandSchreiben();
 }
 
 // Wert einer Spalte aus X (X beginnt hinter "table_logs_col_"): a = Position von '>', e = von '<'
@@ -2100,9 +3089,10 @@ int lbParse(int ho) {
                             int k = 0;
                             while (lbTxt[k] != 0) { if (lbTxt[k] == 9 || lbTxt[k] == 10 || lbTxt[k] == 13) { lbTxt[k] = ' '; } k = k + 1; }
                             sprintf(lbZ, "%s\t%s\t%s\t%s\t", lbZeit, lbLev, lbId, lbSt);
-                            lbMaske();                       // Kennungen -> ***
+                            if (lbVollM == 1) { strcat(lbZ, lbTxt); }   // 1.4.0: ungekuerzt, nur fuer .secret
+                            else { lbMaske(); }              // Kennungen -> ***
                             strcat(lbZ, "\n");
-                            fileWrite(ho, lbZ, strlen(lbZ));
+                            if (fileWrite(ho, lbZ, strlen(lbZ)) != strlen(lbZ)) { lbSdF = 1; }   // 1.4.0
                             nz = nz + 1;
                         }
                         lbZeit[0] = 0; lbLev[0] = 0; lbId[0] = 0; lbSt[0] = 0; lbTxt[0] = 0;
@@ -2130,35 +3120,72 @@ int lbForm() {
 int lbHole(char d[]) {
     flagsAus();
     sprintf(post, "tkn=%s&action=log&from=%s&to=%s", tkn, d, d);
-    rohH = fileOpen("/smgw_lbroh.secret", 1); rohN = 0; rohMax = 400000;
+    scopy(lbFn, "/smgw_lbroh.secret");
+    rohH = lbOeffne(1); rohN = 0; rohMax = 400000;   // 1.4.0: erst wenn die SD-Karte bereit ist, das Gateway fragen
+    if (rohH < 0) { rohMax = 150000; return -2; }
+    lbSdF = 0;
     int r = sendePost();
     if (rohH >= 0) { fileClose(rohH); }
     rohH = -1; rohMax = 150000;
     // Woerter wie "gesperrt" / "Unerlaubter Zugriff" koennen im Logbuch als normale Eintraege stehen (03.02.2026: Fehlalarm)
     // -> hier zaehlen nur Antwort + neuer Token; ob die Logbuch-Tabelle da ist, prueft lbParse (lbTab)
     if (r == 0 || gotTkn == 0) { return 0; }
+    if (lbSdF == 1) { return -2; }
     return 1;
 }
 
-// Tag d holen (bei Abriss einmal neu verbinden und anmelden) und als Zeilen nach ho. Rueckgabe Eintraege, -1 = Fehler
-int lbTag(char d[], int ho) {
+// 1.4.0: geholten Tag an Datei lbFn anhaengen (modus 2) oder sie neu schreiben (1); voll 1 = ungekuerzt.
+// Immer nur kurz offen: zusammen mit der Rohantwort 2 Dateien wie bisher (alle Slots teilen sich 4). -2 = Datei nicht beschreibbar
+int lbSchreibe(int modus, int voll) {
+    int ho = lbOeffne(modus);
+    if (ho < 0) { return -2; }
+    lbSdF = 0;
+    lbVollM = voll; lbTab = 0; lbLeer = 0;       // fehlt die Rohantwort, darf kein alter Befund gelten
+    int n = lbParse(ho);
+    lbVollM = 0;
+    fileClose(ho);
+    if (lbSdF == 1) { addLog("SMG: Logbuch: Schreibfehler SD-Karte in %s - Tag wird wiederholt, einzelne Zeilen evtl. doppelt", lbFn); return -2; }
+    return n;
+}
+
+// Tag d holen (bei Abriss einmal neu verbinden und anmelden) und schreiben. Rueckgabe Eintraege, -1 = Fehler, -2 = SD, -3 = Sperre
+// 1.4.0: mitM = Fassung mit ***, mitV = ungekuerzte; heuteD 1 = in die Dateien _heute
+int lbTag(char d[], int mitM, int mitV, int heuteD) {
     int r = lbHole(d);
-    if (r == 0 && fLock == 1 && gotTkn == 0) { addLog("SMG: Logbuch %s: Gateway meldet Sperre - Abbruch", d); return -1; }   // echte Sperre: nicht neu anmelden
+    if (r == 0 && fLock == 1 && gotTkn == 0) { addLog("SMG: Logbuch %s: Gateway meldet Sperre - Abbruch", d); return -3; }   // echte Sperre: nicht neu anmelden
     if (r == 0) {
         addLog("SMG: Logbuch %s erneut mit neuer Anmeldung", d);
         trenne();
         delay(3000);
         if (anmeldenSicher() == 1 && lbForm() == 1) { r = lbHole(d); }
     }
+    if (r == -2) { return -2; }
     if (r == 0) { return -1; }
-    int n = lbParse(ho);
-    if (lbTab == 0 && lbLeer == 1) { addLog("SMG: Logbuch %s: keine Eintraege (Gateway: Keine Daten vorhanden)", d); return 0; }   // 1.1.10
+    int n = 0; int nv = 0;
+    if (mitM == 1) {
+        if (heuteD == 1) { scopy(lbFn, "/smgw_logbuch_heute.txt"); n = lbSchreibe(1, 0); } else { scopy(lbFn, "/smgw_logbuch.txt"); n = lbSchreibe(2, 0); }
+        if (n == -2) { return -2; }
+        if (lbTab == 1 && heuteD == 0) { scopy(lbBis, d); lbSchreibeBis(); }   // gleich abhaken: scheitert danach die 2. Fassung, kommt nichts doppelt
+    }
+    if (mitV == 1 && (mitM == 0 || lbTab == 1)) {
+        if (heuteD == 1) { scopy(lbFn, "/smgw_logbuch_heute.secret"); nv = lbSchreibe(1, 1); } else { scopy(lbFn, "/smgw_logbuch.secret"); nv = lbSchreibe(2, 1); }
+        if (nv == -2) { return -2; }
+        if (mitM == 0) { n = nv; }
+        if (lbTab == 1 && heuteD == 0) { scopy(lvBis, d); lvSchreibeBis(); }
+    }
+    if (lbTab == 0 && lbLeer == 1) {             // 1.1.10
+        addLog("SMG: Logbuch %s: keine Eintraege (Gateway: Keine Daten vorhanden)", d);
+        if (heuteD == 0) { if (mitM == 1) { scopy(lbBis, d); lbSchreibeBis(); } if (mitV == 1) { scopy(lvBis, d); lvSchreibeBis(); } }
+        return 0;
+    }
     if (lbTab == 0) { addLog("SMG: Logbuch %s: Antwort ohne Logbuch-Tabelle", d); return -1; }
     if (lbRows >= 100) { addLog("SMG: Logbuch %s: %d Zeilen - Gateway liefert hoechstens 100, evtl. unvollstaendig", d, lbRows); }
     return n;
 }
 
 void logbuchLauf() {
+    thPruefen();
+    if (thAn == 1) { strcpy(lbFehler, "Logbuch gibt es bei Theben noch nicht"); schreibeStatus(); return; }   // 1.4.0
     busy = 1; lbAktiv = 1; lbFehler[0] = 0;
     scopy(errAlt, errText); scopy(errZAlt, errZeit); backoffAlt = backoff;
     certLaden();
@@ -2167,11 +3194,21 @@ void logbuchLauf() {
     lbLeseBis();
     if (lbBis[0] == 0) {                         // erstes Mal (oder neu): ab dem ersten Tag mit Messwerten
         fileDelete("/smgw_logbuch.txt");
-        fileDelete("/smgw_logbuch.secret");      // Rohfassung aus dem ersten Test (21.11.) nicht liegen lassen
         leseErsterTag();
         if (ersterTag[0] != 0) { scopy(tagLauf, ersterTag); } else { scopy(tagLauf, gestern); }
     } else {
         tagPlus(tagLauf, lbBis, 1);
+    }
+    scopy(lbVonM, tagLauf);
+    int mitV = lvLeseBis();                      // 1.4.0: ungekuerzte Fassung, eigener Stand
+    if (mitV == 0) { addLog("SMG: Logbuch: /smgw_logbuch_vbis.txt nicht lesbar - ungekuerzte Fassung diesmal nicht"); }
+    if (mitV == 1) {
+        if (lvBis[0] == 0) {                     // noch nie: Vergangenheit ab dem ersten Tag mit Messwerten nachholen
+            fileDelete("/smgw_logbuch.secret");  // Rest ohne Stand (Rohfassung vom 21.11. oder abgebrochener erster Tag)
+            leseErsterTag();
+            if (ersterTag[0] != 0) { scopy(lbVonV, ersterTag); } else { scopy(lbVonV, gestern); }
+        } else { tagPlus(lbVonV, lvBis, 1); }
+        if (strcmp(lbVonV, tagLauf) < 0) { scopy(tagLauf, lbVonV); }
     }
     schreibeStatus();
     sprintf(X, "SMG: Logbuch herunterladen ab %s", tagLauf);
@@ -2179,25 +3216,34 @@ void logbuchLauf() {
     int neu = 0; int tage = 0;
     if (anmeldenSicher() == 1 && lbForm() == 1) {
         int ok = 1;
-        int ho = fileOpen("/smgw_logbuch.txt", 2);
-        if (ho < 0) { ok = 0; scopy(lbFehler, "SD: Logbuch-Datei nicht beschreibbar"); }
         while (ok == 1 && strcmp(tagLauf, gestern) <= 0) {
             if (datumOk(tagLauf) == 0) { ok = 0; scopy(lbFehler, "Datum ungueltig"); break; }
-            int n = lbTag(tagLauf, ho);
-            if (n < 0) { ok = 0; sprintf(lbFehler, "Tag %s nicht gelesen", tagLauf); break; }
-            neu = neu + n; tage = tage + 1;
-            scopy(lbBis, tagLauf); lbSchreibeBis();
-            tagPlus(tagLauf, tagLauf, 1);
-            if (tage % 20 == 0) { schreibeStatus(); }
-        }
-        if (ho >= 0) { fileClose(ho); }
-        if (ok == 1) {                               // heute immer neu
-            int hh = fileOpen("/smgw_logbuch_heute.txt", 1);
-            if (hh >= 0) {
-                int nh = lbTag(heute, hh);
-                fileClose(hh);
-                if (nh < 0) { scopy(lbFehler, "heute nicht gelesen"); } else { neu = neu + nh; }
+            int dM = 0; int dV = 0;              // 1.4.0: welche Fassung braucht diesen Tag
+            if (strcmp(tagLauf, lbVonM) >= 0) { dM = 1; }
+            if (mitV == 1 && strcmp(tagLauf, lbVonV) >= 0) { dV = 1; }
+            if (dM == 1 || dV == 1) {
+                int n = lbTag(tagLauf, dM, dV, 0);
+                int nv = 0;                      // Tag bis zu 3x holen; was schon abgehakt ist, nicht noch einmal schreiben
+                while ((n == -1 || n == -2) && nv < 2) {
+                    nv = nv + 1;
+                    addLog("SMG: Logbuch %s: Versuch %d in 10 s", tagLauf, nv + 1);
+                    delay(10000);
+                    if (dM == 1 && strcmp(tagLauf, lbBis) <= 0) { dM = 0; }
+                    if (dV == 1 && strcmp(tagLauf, lvBis) <= 0) { dV = 0; }
+                    n = 0;
+                    if (dM == 1 || dV == 1) { n = lbTag(tagLauf, dM, dV, 0); }
+                }
+                delay(300);                      // der SD-Karte zwischen den Tagen Luft lassen
+                if (n == -2) { ok = 0; scopy(lbFehler, "SD: Logbuch-Datei nicht beschreibbar"); break; }
+                if (n < 0) { ok = 0; sprintf(lbFehler, "Tag %s nicht gelesen", tagLauf); break; }
+                neu = neu + n; tage = tage + 1;
+                if (tage % 20 == 0) { schreibeStatus(); }
             }
+            tagPlus(tagLauf, tagLauf, 1);
+        }
+        if (ok == 1) {                               // heute immer neu
+            int nh = lbTag(heute, 1, mitV, 1);
+            if (nh < 0) { scopy(lbFehler, "heute nicht gelesen"); } else { neu = neu + nh; }
         }
     } else {
         scopy(lbFehler, "Anmeldung oder Logbuch-Seite nicht gelungen");
@@ -2310,6 +3356,7 @@ void lbAutoPruefen() {
 
 void TaskLoop() {
     delay(1000);
+    if (stNeu == 1) { schreibeStatus(); }        // 1.4.0
     if (tasm_net == 0) { return; }
     if (tasm_uptime < 120) { return; }           // nach dem Start erst Netz + Zeit abwarten
     if (tasm_year < 2026) { return; }            // Uhrzeit noch nicht gestellt
@@ -2434,6 +3481,18 @@ void Command(char cmd[]) {
             schreibeStatus();
         }
         sprintf(r, "{\"SMGWFtpZeit\":\"%02d:%02d\"}", ftpUm / 60, ftpUm % 60);
+        responseCmnd(r);
+        return;
+    }
+    if (strFind(cmd, "FTPLOG") == 0) {           // 1.4.0: SMGWFtpLog [0|1] - ungekuerztes Logbuch in die FTP-Sicherung
+        strSub(cIn, cmd, 6, 0); strTrim(cIn);
+        if (cIn[0] != 0) {
+            if ((cIn[0] != '0' && cIn[0] != '1') || cIn[1] != 0) { responseCmnd("{\"SMGWFtpLog\":\"ungueltig, 0 oder 1\"}"); return; }
+            ftpLog = cIn[0] - '0';
+            schreibeCfg();
+            schreibeStatus();
+        }
+        sprintf(r, "{\"SMGWFtpLog\":%d}", ftpLog);
         responseCmnd(r);
         return;
     }
@@ -2586,6 +3645,7 @@ int main() {
     fPosLesen(); scopy(ftpRef, ftpOkTag);        // 1.1.11: letzte gelungene Sicherung aus /smgw_ftp.pos
     lbZeitL[0] = 0; lbFehler[0] = 0; lbZus[0] = 0; fwVL[0] = 0;   // 1.1.5
     lbLeseBis();                                 // 1.1.5: Stand des Logbuchs fuer den Status
+    lvLeseBis();                                 // 1.4.0
     scopy(pre, "smgw"); zTag[0] = 0; zn = 1;     // v027
     s2lt[0] = 0; s2et[0] = 0; s2ok[0] = 0; s2er[0] = 0; s2ez[0] = 0; s2st[0] = 0;
     ftpUmzug();
@@ -2599,7 +3659,7 @@ int main() {
     z2Init();
     addCommand("SMGW");
     if (zugangOk == 0) { addLog("SMG: /smgw_zugang.secret fehlt oder unvollstaendig - kein Abruf"); }
-    sprintf(X, "SMG: SMGW-Leser 1.3.0 startet, gespeichert bis '%s', Takt %d min, Versatz %d min, FTP %02d:%02d", letzterTag, takt, versatz, ftpUm / 60, ftpUm % 60);
+    sprintf(X, "SMG: SMGW-Leser 1.4.0 startet, gespeichert bis '%s', Takt %d min, Versatz %d min, FTP %02d:%02d", letzterTag, takt, versatz, ftpUm / 60, ftpUm % 60);
     addLog(X);
     sprintf(X, "SMG: Gateway https://%s:%d%s", gwHost, gwPort, gwPfad);   // v018: eigene Zeile (Logzeilen max. 127 Zeichen)
     addLog(X);

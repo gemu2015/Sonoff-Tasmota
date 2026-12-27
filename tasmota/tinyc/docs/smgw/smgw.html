@@ -87,6 +87,11 @@ h1{font-size:22px;margin:0;font-weight:650}
 .msg.fehl b{color:var(--crit)}
 /* SMGW-Leser smgw.html Version 1.2.7 (12.12.2026): Knoepfe "Tabelle der ..." in Tag/Monat/Jahr/Jahre gruen wie der gewaehlte Reiter;
    SEITE_VERSION (Reiter Status) stand seit 1.2.4 noch auf 1.2.3. */
+/* SMGW-Leser smgw.html Version 1.4.0 (27.12.2026, meierchen006): Reiter TAF mit Einzelheiten je Auswertungsprofil, Reiter Status mit Uhrzeit und Aufbewahrungszeit des Gateways (Slot 0 ab 1.4.0).
+   Reiter Logbuch: angemeldet ungekuerzt mit Kennungen (/smgwlb, Slot 1 ab 1.4.0), sonst ***; Karte "An wen gingen meine Daten?" je
+   Abrechnungszeitraum aus dem Tarifblatt. FTP-Kasten: Schalter "Ungekuerztes Logbuch mitsichern" (SMGWFtpLog, ab Werk aus). */
+/* SMGW-Leser smgw.html Version 1.3.1 (27.12.2026): Gateway ohne Bezug (nur 2.8.0 freigeschaltet) - Monat, Jahr, Jahre, Bestwerte und Spitzen
+   zeigen die Einspeisung (vorher leer), Bezug dann "–"; Gegenstueck zu 1.2.6. Mit beiden Werten unveraendert. */
 /* SMGW-Leser smgw.html Version 1.2.6 (08.12.2026): Gateway ohne Einspeisung (nur 1.8.0) - Tage/Monate/Spitzen zeigen den Bezug, statt den Tag
    ganz zu verwerfen (Tagesende 00:00, Monats-Top, Spitzen je Tag). Gehoert zu slot0-smgw_1.1.8 (schreibt die Tageszeile dann ueberhaupt erst). */
 /* SMGW-Leser smgw.html Version 1.2.0 Nachtrag (21.11.2026, meierchen006): Reiter "Logbuch" neben "Export zu Excel" - Knopf "Logbuch herunterladen"
@@ -438,6 +443,10 @@ html.rahmenIn .wrap{padding-top:0;margin-top:0}
     <h2>Gateway (SMGW)</h2>
     <div class="kv">
       <span>Gateway-Firmware</span><span id="gwFw"><span class="note">noch nicht gelesen – kommt beim ersten Abruf des Tages vom Gateway</span></span>
+      <span>Uhrzeit des Gateways</span><span id="gwUhr"><span class="note">noch nicht gelesen – kommt beim ersten Abruf des Tages (Slot 0 ab 1.4.0)</span></span>
+      <span>Zählernummer</span><span id="gwNr"><span class="note">–</span></span>
+      <span>Qualität der Messwerte</span><span id="gwQual"><span class="note">noch nicht geprüft – beginnt mit dem nächsten vollständigen Tag (Slot 0 ab 1.4.0)</span></span>
+      <span>Aufbewahrung im Gateway</span><span id="gwHalte"><span class="note">noch nicht gelesen – kommt beim ersten Abruf des Tages (Slot 0 ab 1.4.0)</span></span>
       <span>Zertifikat der TLS-Verbindung</span><span id="gwCert"><span class="note">noch nicht gelesen – kommt beim ersten Abruf des Tages (Firmware mit TinyCTlsGueltig, Stand ab 12.11.2026)</span></span>
       <span>Werte</span><span>je Viertelstunde signiert, Status „valid“, vorhanden seit <span id="gwSeit">–</span></span>
     </div>
@@ -461,10 +470,22 @@ html.rahmenIn .wrap{padding-top:0;margin-top:0}
       <span>Quelle</span><span id="gwQuelle">Gateway-Menü „Auswertungsprofil“, einmal am Tag gelesen (Skript slot0-smgw)</span>
     </div>
   </section>
+  <!-- 1.4.0 (meierchen006): Einzelheiten je Auswertungsprofil aus /smgw_taf_info.json, ohne Kennungen -->
+  <section class="card" id="tafInfoK" style="display:none">
+    <h2>Auswertungsprofile im Einzelnen</h2>
+    <div class="tblwrap"><table id="tafInfo"></table></div>
+    <div class="note" id="tafInfoN" style="margin-top:8px"></div>
+  </section>
+  <!-- 1.4.0 (meierchen006): Monatswerte (TAF 1) aus /smgw_taf1.txt, verglichen mit den eigenen Viertelstundenwerten -->
+  <section class="card" id="taf1K" style="display:none">
+    <h2>Monatswerte des Gateways (TAF 1)</h2>
+    <div class="tblwrap"><table id="taf1"></table></div>
+    <div class="note" id="taf1N" style="margin-top:8px"></div>
+  </section>
   <!-- v016 07.11.2026 (meierchen006): Erklaerung aller TAF -->
   <section class="card">
     <h2>Tarifanwendungsfälle (TAF) erklärt</h2>
-    <div class="note" style="margin-bottom:8px">Ein TAF legt fest, welche Messwerte das Gateway bildet und an wen es sie sendet. Welche freigeschaltet sind, bestimmt der Messstellenbetreiber. Grün = bei diesem Gateway freigeschaltet. Kurzfassung nach inexogy (21.01.2022) und BSI TR-03109-1, nicht der Normtext. „PPC ab 1.x“ = ab dieser PPC-Gateway-Software möglich.</div>
+    <div class="note" style="margin-bottom:8px">Ein TAF legt fest, welche Messwerte das Gateway bildet und an wen es sie sendet. Welche freigeschaltet sind, bestimmt der Messstellenbetreiber. Grün mit Haken = bei diesem Gateway eingerichtet. Kurzfassung nach inexogy (21.01.2022) und BSI TR-03109-1, nicht der Normtext. „PPC ab 1.x“ = ab dieser PPC-Gateway-Software möglich.</div>
     <div class="kv" id="tafListe"></div>
   </section>
 </div>
@@ -503,6 +524,7 @@ html.rahmenIn .wrap{padding-top:0;margin-top:0}
   <section class="card">
     <h2>Gateway (HAN-Schnittstelle)</h2>
     <div class="kv anl">
+      <span>Hersteller des Gateways</span><span><select id="gw_art" class="btn" style="padding:3px 6px"><option value="ppc">PPC</option><option value="theben">Theben CONEXA 3.0 (Testfassung, Tester gesucht)</option></select></span>
       <span>Adresse des Gateways</span><span><input type="text" id="gw_url" class="ftpin" style="width:30em" placeholder="https://192.168.1.200:443/cgi-bin/hanservice.cgi" autocomplete="off" spellcheck="false"></span>
       <span>Leser im LAN: IP-Adresse</span><span><input type="text" id="gw_lip" class="ftpin" placeholder="z. B. 192.168.1.xxx" title="Feste Adresse des Lesers am Kabel zum Gateway – im selben Netz wie das Gateway" autocomplete="off"></span>
       <span>Leser im LAN: Netzmaske</span><span><input type="text" id="gw_mask" class="ftpin" placeholder="255.255.255.0" autocomplete="off"></span>
@@ -512,7 +534,7 @@ html.rahmenIn .wrap{padding-top:0;margin-top:0}
     <div class="note" style="margin-top:10px;line-height:1.6">
       <b>Adresse:</b> so, wie sie in den Unterlagen des Messstellenbetreibers für die HAN-Schnittstelle steht, mit Port und Pfad (Vorgabe PPC: <code>https://192.168.1.200:443/cgi-bin/hanservice.cgi</code>). Fehlen Port oder Pfad, gelten 443 und <code>/cgi-bin/hanservice.cgi</code>.<br>
       <b>Leser im LAN:</b> eine freie Adresse im selben Netz wie das Gateway (ohne Router, das Kabel geht direkt zum Gateway). Ändert sich diese Adresse, startet der Leser einmal neu; über das WLAN bleibt er erreichbar.<br>
-      <b>Hinweis:</b> Der Abruf ist für die HAN-Weboberfläche des <b>PPC</b>-Gateways gebaut (Digest-Anmeldung, Formulare mit Token). Gateways anderer Hersteller haben eine andere Oberfläche; dort hilft eine andere Adresse allein nicht.
+      <b>Hersteller:</b> <b>PPC</b> ist mit einem echten Gateway erprobt. <b>Theben CONEXA 3.0</b> (ab 1.4.0) ist nach der Schnittstellenbeschreibung des Herstellers gebaut, aber noch an keinem echten Gateway geprüft. Der Leser holt dort die Viertelstundenwerte (TAF 7), die Zählernummer und die Firmware-Version; Logbuch, Monatswerte (TAF 1) und Qualität der Messwerte gibt es noch nicht. Pfad: <code>/smgw/m2m/</code>, den Rest ergänzt der Leser aus dem Benutzernamen. Andere Hersteller gehen nicht.
     </div></details>
   </section>
   <!-- v033 08.11.2026: Zugangsdaten der HAN-Schnittstelle als eigene goldene Kachel -->
@@ -552,7 +574,7 @@ html.rahmenIn .wrap{padding-top:0;margin-top:0}
       <ul style="margin:4px 0 4px 18px;padding:0">
         <li>Die Firmware sperrt Dateien <code>*.secret</code> für alle TinyC-Dateiwege über das Netz: nicht herunterladen (Port 82), nicht hochladen oder überschreiben (Port 83), nicht lesen, schreiben oder löschen über die TinyC-Schnittstelle. Nur die Skripte auf dem Gerät lesen sie.</li>
         <li>Diese Seite bekommt Benutzer, Passwort, Identifikationsnummer und Zertifikat nie zurück, sie zeigt nur „********* (gespeichert)“. Gesendet wird per POST (nicht in der Adresszeile, nicht im Browserverlauf), das Geräte-Log nennt keine Werte.</li>
-        <li>Die FTP-Sicherung nimmt keine <code>.secret</code>-Datei mit – Zugangsdaten und Zertifikat verlassen den Leser nicht.</li>
+        <li>Zugangsdaten und Zertifikat nimmt die FTP-Sicherung nie mit. Das Einzige mit Kennungen, was sie sichern kann, ist das ungekürzte Logbuch samt eingetragenen Namen – nur wenn unten eingeschaltet (ab Werk aus).</li>
       </ul>
       <b>Was sie nicht schützt:</b> Die Dateien sind auf der SD-Karte nicht verschlüsselt – wer die Karte in der Hand hat, kann sie lesen. Der eigene Dateimanager von Tasmota (Werkzeuge → Dateisystem) kann sie herunterladen, wenn kein Passwort für die Weboberfläche gesetzt ist. Die Übertragung im Heimnetz läuft über HTTP ohne Verschlüsselung. <b>Empfehlung:</b> in Tasmota unter Einstellungen → Erweitert ein „Passwort für Weboberfläche“ setzen.
     </div></details>
@@ -567,6 +589,7 @@ html.rahmenIn .wrap{padding-top:0;margin-top:0}
       <span>Zielordner</span><span><input type="text" id="ftp_dir" class="ftpin" placeholder="z. B. /SMGW" autocomplete="off"></span>
       <span>Daten gesichert</span><span id="ftp_st">—</span>
       <span>Sicherung täglich um</span><span><input type="time" id="ftp_um" class="ftpin" style="width:7em"> <span class="note" id="ftp_um_i"></span></span>
+      <span>Ungekürztes Logbuch mitsichern</span><span><label><input type="checkbox" id="ftp_log" disabled> mit Kennungen (Marktteilnehmer, Zählernummer, Gateway)</label> <span class="note" id="ftp_log_i"></span></span>
       <span></span>
       <span><span class="note" id="ftp_msg"></span> <button class="btn anbtn" id="ftp_set">Speichern</button> <button class="btn" id="ftp_go">Daten jetzt sichern</button></span>
     </div>
@@ -576,6 +599,7 @@ html.rahmenIn .wrap{padding-top:0;margin-top:0}
     </div>
 <details class="beschr"><summary class="btn"><span class="auf">Beschreibung ansehen</span><span class="zu">Beschreibung einklappen</span><span class="empf">Empfehlung: in Tasmota unter Einstellungen → Erweitert ein „Passwort für Weboberfläche“ setzen – Beschreibung lesen</span></summary>
     <p class="note" style="line-height:1.6"><b>Daten</b> (smgw_tage.txt, smgw_<i>JJJJ-MM</i>.txt): jeden Tag ab der Uhrzeit unter „Sicherung täglich um“ (Vorgabe 02:00; der Tagesabruf läuft um 00:20) und mit „Daten jetzt sichern“ — nur Dateien, die sich geändert haben, jeweils ganz; dazu die Einstellungen (smgw_cfg.txt).<br>
+      <b>Ungekürztes Logbuch mitsichern</b> (ab Werk aus): sichert zusätzlich smgw_logbuch.secret und die eingetragenen Namen (smgw_emt.secret), damit der Nachweis, an welchen Marktteilnehmer die Daten gingen, einen Defekt der SD-Karte übersteht. FTP überträgt unverschlüsselt, und wer den Zielordner lesen darf, sieht die Kennungen. Nach dem Ausschalten bleibt die schon gesicherte Datei auf dem Server – dort selbst löschen.<br>
       <b>ESP → FTP Sync</b>: alle Daten noch einmal, die Einstellungen und diese Seite (smgw.html + .gz) in den <i>Zielordner</i>.<br>
       <b>FTP → ESP Restore</b>: holt Daten und Einstellungen vom Server zurück — nur Dateien, die hier fehlen oder kürzer sind als auf dem Server (z. B. nach einem SD-Kartentausch). Vorhandene längere Dateien bleiben unangetastet.<br>
       Home Assistant: Add-on „FTP“ installieren, dort einen Benutzer mit den Rechten upload, download, dirlist und share anlegen und den Zielordner unter /share anlegen (z. B. /share/SMGW-Leser); als Server die IP von Home Assistant angeben. So sichert das Gerät ganz ohne PC und ohne Stick.<br>
@@ -605,7 +629,13 @@ html.rahmenIn .wrap{padding-top:0;margin-top:0}
     </div>
     <div class="msg fehl" id="lbAbbr" style="margin:10px 0 0"></div>   <!-- 1.2.9: Abbruch beim Herunterladen -->
     <div class="note" id="lbCsvMsg" style="margin-top:6px"></div>
-    <p class="note" style="margin:8px 0 0">Nur auf Knopfdruck, nicht beim täglichen Abruf. Kennungen (Benutzer, Zählernummer, Gateway) macht der Leser beim Speichern unkenntlich (***); die stündlichen Anmeldungen dieses Lesers stehen nicht in der Liste.</p>
+    <p class="note" style="margin:8px 0 0">Nur auf Knopfdruck, nicht beim täglichen Abruf. Kennungen (Marktteilnehmer, Zählernummer, Gateway) stehen nur nach der Anmeldung am Leser da, sonst ***; die stündlichen Anmeldungen dieses Lesers stehen nicht in der Liste.</p>
+    <div class="note" id="lbVollSt" style="margin-top:6px"></div>   <!-- 1.4.0: ungekuerzt oder nicht -->
+  </section>
+  <section class="card">   <!-- 1.4.0 (meierchen006 27.12.): Empfaenger je Abrechnungszeitraum, nur angemeldet -->
+    <h2>An wen gingen meine Daten?</h2>
+    <div class="tblwrap"><table id="lbEmpf"></table></div>
+    <div class="note" style="margin-top:6px" id="lbEmpfN">&nbsp;</div>
   </section>
   <section class="card">   <!-- 1.2.0 Nachtrag (meierchen006 21.11.): Firmware-Updates des Gateways, die letzten 5 -->
     <h2>Firmware-Updates des Gateways (letzte 5)</h2>
@@ -721,6 +751,10 @@ const ladeGrund = e => (e && e.http) ? 'HTTP ' + e.http : 'keine Antwort vom Les
 const statusBis = () => { const s = ST.status; if (!s) return ''; return (ZN === 2 ? (s.z2 && s.z2.bis) : s.bis) || ''; };
 function zeilen(txt){ return txt.split('\n').map(z => z.trim()).filter(z => z.length > 0).map(z => z.split('\t')); }
 const fl = s => (s == null || s === '') ? null : parseFloat(s);
+// 1.3.1: Tag auswertbar? Bezug vorhanden (Einspeisung darf fehlen, 1.2.6) oder NUR Einspeisung (Gateway ohne 1.8.0)
+const nurEin = t => t.b0 == null && t.b1 == null && t.e0 != null && t.e1 != null;
+const tagOk = t => (t.b0 != null && t.b1 != null) || nurEin(t);
+const tagBez = t => (t.b0 != null && t.b1 != null) ? t.b1 - t.b0 : null;   // null = vom Gateway nicht geliefert
 
 async function ladeStatus(){
   try { ST.status = JSON.parse(await holeText('/smgwj')); } catch(e){ ST.status = null; }
@@ -751,7 +785,9 @@ async function ladeTage(){
   ST.tage.forEach(t => {
     const f = ST.tageMap[addDays(t.d, 1)];
     // 1.2.6: Einspeisung darf fehlen (Gateway ohne 2.8.0) - dann bleibt e1 leer, der Bezug zaehlt trotzdem bis 00:00
-    if (f && f.b0 != null){ t.b1 = f.b0; t.e1 = f.e0; t.ganz = true; } else { t.ganz = false; }
+    if (f && f.b0 != null){ t.b1 = f.b0; t.e1 = f.e0; t.ganz = true; }
+    else if (f && nurEin(t) && f.e0 != null){ t.e1 = f.e0; t.ganz = true; }   // 1.3.1
+    else { t.ganz = false; }
   });
   // 1.2.11: letzter gespeicherter Tag - sein Folgetag steht erst nach 00:20 in der Tagesliste. Den 00:00-Wert gibt es aber
   // schon in smgw_heute.txt (erste Zeile des laufenden Tages) -> letzte Viertelstunde und Tagessumme sofort vollstaendig.
@@ -760,6 +796,7 @@ async function ladeTage(){
     if (ST.heute === null) await ladeHeute();
     const z = (ST.heute || []).find(f => f[0].startsWith(addDays(letzter.d, 1) + ' 00:00'));
     if (z && fl(z[1]) != null){ letzter.b1 = fl(z[1]); letzter.e1 = fl(z[2]); letzter.ganz = true; letzter.ausHeute = true; }
+    else if (z && nurEin(letzter) && fl(z[2]) != null){ letzter.e1 = fl(z[2]); letzter.ganz = true; letzter.ausHeute = true; }   // 1.3.1
   }
 }
 // 1.2.9: ein fehlgeschlagener Monat wird NICHT als leer gemerkt (vorher bis zum Neuladen der Seite "keine Daten");
@@ -951,7 +988,7 @@ async function spitzenJahr(y){
   if (laufend && ST.monate[lfd]) delete ST.monate[lfd];
   let rows = [];
   for (const ym of monate) rows = rows.concat(await ladeMonat(ym));
-  rows = rows.filter(f => f.length >= 2 && f[1] !== '').sort(   // 1.2.6: auch Zeilen ohne Einspeisung (vorher fiel alles weg)
+  rows = rows.filter(f => f.length >= 2 && (f[1] !== '' || (f[2] != null && f[2] !== ''))).sort(   // 1.2.6: auch Zeilen ohne Einspeisung (vorher fiel alles weg)
     (a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
   const ms = f => Date.UTC(+f[0].slice(0, 4), +f[0].slice(5, 7) - 1, +f[0].slice(8, 10), +f[0].slice(11, 13), +f[0].slice(14, 16));
   const tag = {};
@@ -988,15 +1025,15 @@ async function zeigeTagTop(iso){
 }
 function zeigeMonatTop(ym){
   const y = +ym.slice(0, 4), m = +ym.slice(5, 7);
-  const mk = t => ({d:t.d, b:t.b1 - t.b0, e:t.e1 - t.e0});
-  const ok = t => t.b0 != null && t.b1 != null;   // 1.2.6: Einspeisung darf fehlen (zaehlt dann 0)
+  const mk = t => ({d:t.d, b:tagBez(t), e:t.e1 - t.e0});
+  const ok = tagOk;   // 1.2.6: Einspeisung darf fehlen (zaehlt dann 0); 1.3.1: Bezug darf ganz fehlen
   const mt = ST.tage.filter(t => t.d.startsWith(ym) && ok(t)).map(mk);
   const jt = ST.tage.filter(t => +t.d.slice(0, 4) === y && ok(t)).map(mk);
   $('tmBJ').textContent = $('tmEJ').textContent = jahrText(y);          // v028: ganzes Kalenderjahr
   const geh = d => { zeigeTab('tag'); zeigeTag(d); };
-  topTabelle('tmB', ['#', 'Tag', 'kWh'], [...jt].sort((p, q) => q.b - p.b).slice(0, TOP_N).map(x => ({go:x.d, zellen:[kurzTag(x.d), num(x.b, 2)]})), geh);
+  topTabelle('tmB', ['#', 'Tag', 'kWh'], jt.filter(x => x.b != null).sort((p, q) => q.b - p.b).slice(0, TOP_N).map(x => ({go:x.d, zellen:[kurzTag(x.d), num(x.b, 2)]})), geh);
   topTabelle('tmE', ['#', 'Tag', 'kWh'], [...jt].sort((p, q) => q.e - p.e).slice(0, TOP_N).map(x => ({go:x.d, zellen:[kurzTag(x.d), num(x.e, 2)]})), geh);
-  const mb = [...mt].sort((p, q) => q.b - p.b)[0], me = [...mt].sort((p, q) => q.e - p.e)[0];
+  const mb = mt.filter(x => x.b != null).sort((p, q) => q.b - p.b)[0], me = [...mt].sort((p, q) => q.e - p.e)[0];
   $('tmBR').textContent = mb ? `Bester Tag ${MON[m - 1]} ${y}: ${kurzTag(mb.d)} ${num(mb.b, 2)} kWh · Klick öffnet den Tag` : `${MON[m - 1]} ${y}: keine Daten`;
   $('tmER').textContent = me ? `Bester Tag ${MON[m - 1]} ${y}: ${kurzTag(me.d)} ${num(me.e, 2)} kWh · Klick öffnet den Tag` : `${MON[m - 1]} ${y}: keine Daten`;
 }
@@ -1006,7 +1043,7 @@ function zeigeJahrTop(y, bez, ein, nt){
   for (let m = 0; m < 12; m++) if (nt[m]) ms.push({m, b:bez[m], e:ein[m], n:nt[m], voll:nt[m] >= new Date(Date.UTC(y, m + 1, 0)).getUTCDate()});
   const geh = ym => { zeigeTab('monat'); zeigeMonat(ym); };
   const z = (x, v) => ({go:`${y}-${pad(x.m + 1)}`, zellen:[`${MONK[x.m]} ${y}`, num(v, 1), x.n + (x.voll ? '' : ' ⚠')]});
-  topTabelle('tyB', ['#', 'Monat', 'kWh', 'Tage'], [...ms].sort((p, q) => q.b - p.b).slice(0, TOP_N).map(x => z(x, x.b)), geh);
+  topTabelle('tyB', ['#', 'Monat', 'kWh', 'Tage'], ms.filter(x => x.b != null).sort((p, q) => q.b - p.b).slice(0, TOP_N).map(x => z(x, x.b)), geh);
   topTabelle('tyE', ['#', 'Monat', 'kWh', 'Tage'], [...ms].sort((p, q) => q.e - p.e).slice(0, TOP_N).map(x => z(x, x.e)), geh);
   $('tyInfo').textContent = 'Klick öffnet den Monat';
 }
@@ -1071,10 +1108,11 @@ async function zeigeTag(iso){
   }
   const hatWerte = n > 0;
   // Tagessumme bevorzugt aus der Tagesliste (exakt 00:00 bis 00:00)
-  if (t && t.b0 != null && t.b1 != null){ sb = t.b1 - t.b0; se = t.e1 - t.e0; }
-  $('dBez').innerHTML = hatWerte ? kwh(sb) : '–';
+  if (t && tagOk(t)){ sb = tagBez(t) || 0; se = t.e1 - t.e0; }
+  const hatBez = q.some(x => x.b != null);        // 1.3.1: Gateway ohne 1.8.0 -> "–" statt 0,00
+  $('dBez').innerHTML = hatWerte && hatBez ? kwh(sb) : '–';
   $('dEin').innerHTML = hatWerte ? kwh(se) : '–';
-  $('dBezZ').textContent = hatWerte && q[0].b != null ? `Zählerstand 00:00: ${num(q[0].b, 4)} kWh` : (hatWerte ? '' : (fehler ? 'nicht geladen' : 'keine Werte für diesen Tag'));
+  $('dBezZ').textContent = hatWerte && q[0].b != null ? `Zählerstand 00:00: ${num(q[0].b, 4)} kWh` : (hatWerte ? (hatBez ? '' : 'vom Gateway nicht geliefert') : (fehler ? 'nicht geladen' : 'keine Werte für diesen Tag'));
   $('dEinZ').textContent = hatWerte && q[0].e != null ? `Zählerstand 00:00: ${num(q[0].e, 4)} kWh` : '';
   $('dPmax').innerHTML = mbI >= 0 ? num(mb, 2) + '<small>kW</small>' : '–';
   $('dPmaxZ').textContent = mbI >= 0 ? `${spanne(mbI)} (Viertelstundenmittel)` : 'Mittel einer Viertelstunde';
@@ -1103,8 +1141,8 @@ function zeigeMonat(ym){
     const iso = `${ym}-${pad(d)}`;
     const t = ST.tageMap[iso];
     labels.push(String(d)); isos.push(iso);
-    if (t && t.b0 != null && t.b1 != null){
-      const db = t.b1 - t.b0, de = t.e1 - t.e0;
+    if (t && tagOk(t)){
+      const db = tagBez(t), de = t.e1 - t.e0;
       bez.push(db); ein.push(de); sb += db; se += de; nt++;
       tr.push(`<tr><td>${wday(iso)} ${d}.</td><td>${num(db, 3)}</td><td>${num(de, 3)}</td><td>${num(t.b0, 4)}</td><td>${num(t.e0, 4)}</td><td>${t.n}</td></tr>`);
     } else {
@@ -1112,10 +1150,11 @@ function zeigeMonat(ym){
       tr.push(`<tr><td>${wday(iso)} ${d}.</td><td class="leer">–</td><td class="leer">–</td><td class="leer">–</td><td class="leer">–</td><td class="leer">–</td></tr>`);
     }
   }
-  tr.push(`<tr class="sum"><td>Summe</td><td>${num(sb, 3)}</td><td>${num(se, 3)}</td><td></td><td></td><td>${nt} Tage</td></tr>`);
-  $('mBez').innerHTML = nt ? kwh(sb) : '–';
+  tr.push(`<tr class="sum"><td>Summe</td><td>${num(nt && !bez.some(x => x != null) ? null : sb, 3)}</td><td>${num(se, 3)}</td><td></td><td></td><td>${nt} Tage</td></tr>`);
+  const hatB = bez.some(x => x != null);          // 1.3.1
+  $('mBez').innerHTML = hatB ? kwh(sb) : '–';
   $('mEin').innerHTML = nt ? kwh(se) : '–';
-  $('mAvg').innerHTML = nt ? kwh(sb / nt) : '–';
+  $('mAvg').innerHTML = hatB ? kwh(sb / nt) : '–';
   $('mAvgE').innerHTML = nt ? kwh(se / nt) : '–';
   $('mTage').textContent = `${nt} / ${tageImMonat}`;
   balken('cMonat', labels, bez, ein, 'kWh', i => { zeigeTab('tag'); zeigeTag(isos[i]); });
@@ -1134,9 +1173,9 @@ function zeigeJahr(y){
   $('yLbl').textContent = String(y);
   const bez = new Array(12).fill(null), ein = new Array(12).fill(null), nt = new Array(12).fill(0);
   ST.tage.forEach(t => {
-    if (+t.d.slice(0, 4) !== y || t.b0 == null || t.b1 == null) return;
+    if (+t.d.slice(0, 4) !== y || !tagOk(t)) return;
     const m = +t.d.slice(5, 7) - 1;
-    bez[m] = (bez[m] || 0) + (t.b1 - t.b0);
+    if (tagBez(t) != null) bez[m] = (bez[m] || 0) + tagBez(t);   // 1.3.1
     ein[m] = (ein[m] || 0) + (t.e1 - t.e0);
     nt[m]++;
   });
@@ -1145,15 +1184,16 @@ function zeigeJahr(y){
   for (let m = 0; m < 12; m++){
     if (nt[m]){
       sb += bez[m]; se += ein[m]; sn += nt[m];
-      tr.push(`<tr><td>${MON[m]}</td><td>${num(bez[m], 2)}</td><td>${num(ein[m], 2)}</td><td>${num(bez[m] / nt[m], 2)}</td><td>${num(ein[m] / nt[m], 2)}</td><td>${nt[m]}</td></tr>`);
+      tr.push(`<tr><td>${MON[m]}</td><td>${num(bez[m], 2)}</td><td>${num(ein[m], 2)}</td><td>${num(bez[m] == null ? null : bez[m] / nt[m], 2)}</td><td>${num(ein[m] / nt[m], 2)}</td><td>${nt[m]}</td></tr>`);
     } else {
       tr.push(`<tr><td>${MON[m]}</td><td class="leer">–</td><td class="leer">–</td><td class="leer">–</td><td class="leer">–</td><td class="leer">0</td></tr>`);
     }
   }
-  tr.push(`<tr class="sum"><td>Jahr ${y}</td><td>${num(sb, 2)}</td><td>${num(se, 2)}</td><td>${sn ? num(sb / sn, 2) : '–'}</td><td>${sn ? num(se / sn, 2) : '–'}</td><td>${sn}</td></tr>`);
-  $('yBez').innerHTML = sn ? kwh(sb) : '–';
+  const hatB = bez.some(x => x != null);          // 1.3.1
+  tr.push(`<tr class="sum"><td>Jahr ${y}</td><td>${num(sn && !hatB ? null : sb, 2)}</td><td>${num(se, 2)}</td><td>${hatB ? num(sb / sn, 2) : '–'}</td><td>${sn ? num(se / sn, 2) : '–'}</td><td>${sn}</td></tr>`);
+  $('yBez').innerHTML = hatB ? kwh(sb) : '–';
   $('yEin').innerHTML = sn ? kwh(se) : '–';
-  $('yAvg').innerHTML = sn ? kwh(sb / sn) : '–';
+  $('yAvg').innerHTML = hatB ? kwh(sb / sn) : '–';
   $('yAvgE').innerHTML = sn ? kwh(se / sn) : '–';
   $('yTage').textContent = String(sn);
   balken('cJahr', MONK, bez, ein, 'kWh', i => { zeigeTab('monat'); zeigeMonat(`${y}-${pad(i + 1)}`); });
@@ -1175,10 +1215,10 @@ function zeigeJahre(){
   const jahre = []; for (let y = erster; y <= jetzt; y++) jahre.push(y);
   const bez = jahre.map(() => null), ein = jahre.map(() => null), nt = jahre.map(() => 0);
   ST.tage.forEach(t => {
-    if (t.b0 == null || t.b1 == null) return;
+    if (!tagOk(t)) return;
     const i = +t.d.slice(0, 4) - erster;
     if (i < 0 || i >= jahre.length) return;
-    bez[i] = (bez[i] || 0) + (t.b1 - t.b0);
+    if (tagBez(t) != null) bez[i] = (bez[i] || 0) + tagBez(t);   // 1.3.1
     ein[i] = (ein[i] || 0) + (t.e1 - t.e0);
     nt[i]++;
   });
@@ -1187,15 +1227,16 @@ function zeigeJahre(){
   jahre.forEach((y, i) => {
     if (nt[i]){
       sb += bez[i]; se += ein[i]; sn += nt[i];
-      tr.push(`<tr><td>${y}</td><td>${num(bez[i], 2)}</td><td>${num(ein[i], 2)}</td><td>${num(bez[i] / nt[i], 2)}</td><td>${num(ein[i] / nt[i], 2)}</td><td>${nt[i]}</td></tr>`);
+      tr.push(`<tr><td>${y}</td><td>${num(bez[i], 2)}</td><td>${num(ein[i], 2)}</td><td>${num(bez[i] == null ? null : bez[i] / nt[i], 2)}</td><td>${num(ein[i] / nt[i], 2)}</td><td>${nt[i]}</td></tr>`);
     } else {
       tr.push(`<tr><td>${y}</td><td class="leer">–</td><td class="leer">–</td><td class="leer">–</td><td class="leer">–</td><td class="leer">0</td></tr>`);
     }
   });
-  tr.push(`<tr class="sum"><td>Gesamt${erster > ersterDaten ? ` (${erster}–${jetzt}, ältere Jahre im Reiter Jahr)` : ""}</td><td>${num(sb, 2)}</td><td>${num(se, 2)}</td><td>${sn ? num(sb / sn, 2) : '–'}</td><td>${sn ? num(se / sn, 2) : '–'}</td><td>${sn}</td></tr>`);
-  $('jsBez').innerHTML = sn ? kwh(sb) : '–';
+  const hatB = bez.some(x => x != null);          // 1.3.1
+  tr.push(`<tr class="sum"><td>Gesamt${erster > ersterDaten ? ` (${erster}–${jetzt}, ältere Jahre im Reiter Jahr)` : ""}</td><td>${num(sn && !hatB ? null : sb, 2)}</td><td>${num(se, 2)}</td><td>${hatB ? num(sb / sn, 2) : '–'}</td><td>${sn ? num(se / sn, 2) : '–'}</td><td>${sn}</td></tr>`);
+  $('jsBez').innerHTML = hatB ? kwh(sb) : '–';
   $('jsEin').innerHTML = sn ? kwh(se) : '–';
-  $('jsAvg').innerHTML = sn ? kwh(sb / sn) : '–';
+  $('jsAvg').innerHTML = hatB ? kwh(sb / sn) : '–';
   $('jsAvgE').innerHTML = sn ? kwh(se / sn) : '–';
   $('jsTage').textContent = String(sn);
   balken('cJahre', jahre.map(String), bez, ein, 'kWh', i => { zeigeTab('jahr'); zeigeJahr(jahre[i]); });
@@ -1349,6 +1390,13 @@ function gwUrlZerlegen(t){
   if (pfad.length > 79) return null;
   return {host:m[1], port, pfad};
 }
+// 1.4.0: Hersteller = Anfang des Pfads (Slot 0 spricht Theben, wenn der Pfad mit /smgw/ beginnt)
+const GW_THEBEN = '/smgw/m2m/', gwTheben = p => String(p || '').startsWith('/smgw/');
+$('gw_art').onchange = () => {
+  const g = gwUrlZerlegen($('gw_url').value) || GW_STD;
+  $('gw_url').value = `https://${g.host}:${g.port}` + ($('gw_art').value === 'theben' ? GW_THEBEN : GW_STD.pfad);
+  gwMeldung('noch nicht gespeichert – Adresse prüfen, dann „Speichern“', 'var(--warn)');
+};
 function gwMeldung(t, farbe){ $('gw_msg').textContent = t; $('gw_msg').style.color = farbe || ''; }
 function gwZMeldung(t, farbe){ $('gw_zmsg').textContent = t; $('gw_zmsg').style.color = farbe || ''; }
 let HAN_OK = false;             // v034: erst true, wenn Slot 1 mit art han antwortet
@@ -1541,7 +1589,7 @@ let gwLanAlt = {ip:'', mask:''};
 async function zeigeGw(){
   const s = ST.status || {};
   const host = s.host || GW_STD.host, port = s.port || GW_STD.port, pfad = s.pfad || GW_STD.pfad;
-  if (document.activeElement !== $('gw_url')) $('gw_url').value = `https://${host}:${port}${pfad}`;
+  if (document.activeElement !== $('gw_url')) { $('gw_url').value = `https://${host}:${port}${pfad}`; if (document.activeElement !== $('gw_art')) $('gw_art').value = gwTheben(pfad) ? 'theben' : 'ppc'; }
   if (s.host == null) gwMeldung('Gerät meldet noch keine Adresse – Skript slot0-smgw_1.1.0.tc laden (bis dahin gilt die Vorgabe).', 'var(--muted)');
   const a = await cmJson('EthIPAddress'), b = await cmJson('EthSubnetmask');
   // 1.2.1 (meierchen006 25.11.2026): ohne feste LAN-Adresse antwortet Tasmota "0.0.0.0 (<per DHCP vergeben>)". Nur den Teil vor
@@ -1710,7 +1758,7 @@ async function cmJson(c){
   try { const r = await fetch('/cm?cmnd=' + encodeURIComponent(c), {cache:'no-store'}); return await r.json(); }
   catch(e){ return null; }
 }
-const SEITE_VERSION = '1.3.0';   // 1.3.0 (21.12.): Karteireiter EVU-Zaehler -> eigene Seite smgw_evu.html (Slot 3); 1.2.12 (18.12.): Logbuch-Filter (ID, Stufe, 10165 ausblenden, Suche), .csv nach Filter; 1.2.11 (17.12.): Tagesende des letzten gespeicherten Tages aus smgw_heute.txt (00:00 des Folgetages) - letzte Viertelstunde 23:45-24:00 und Tagessumme schon vor 00:20 vollstaendig; 1.2.10 (17.12.): Viertelstunden-Tabelle "Bezug kW (berechnet)" / "Einsp. kW (berechnet)" + Hinweis beim Darueberfahren; 1.2.9 (13.12.): Ladefehler sichtbar (Kopf, Reiter Tag, Logbuch); 1.2.8 (13.12.): Knopf "Als PDF drucken" heisst "Drucken" (Papier oder PDF je nach Drucker); 1.2.7 (12.12.): Tabellen-Knoepfe gruen, Nummer stand seit 1.2.4 noch auf 1.2.3; 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (meierchen006 21.11.)
+const SEITE_VERSION = '1.4.0';   // 1.3.1 (27.12.): Gateway nur mit Einspeisung - Monat/Jahr/Bestwerte nicht mehr leer; 1.3.0 (21.12.): Karteireiter EVU-Zaehler -> eigene Seite smgw_evu.html (Slot 3); 1.2.12 (18.12.): Logbuch-Filter (ID, Stufe, 10165 ausblenden, Suche), .csv nach Filter; 1.2.11 (17.12.): Tagesende des letzten gespeicherten Tages aus smgw_heute.txt (00:00 des Folgetages) - letzte Viertelstunde 23:45-24:00 und Tagessumme schon vor 00:20 vollstaendig; 1.2.10 (17.12.): Viertelstunden-Tabelle "Bezug kW (berechnet)" / "Einsp. kW (berechnet)" + Hinweis beim Darueberfahren; 1.2.9 (13.12.): Ladefehler sichtbar (Kopf, Reiter Tag, Logbuch); 1.2.8 (13.12.): Knopf "Als PDF drucken" heisst "Drucken" (Papier oder PDF je nach Drucker); 1.2.7 (12.12.): Tabellen-Knoepfe gruen, Nummer stand seit 1.2.4 noch auf 1.2.3; 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (meierchen006 21.11.)
 const gb = kb => (kb / 1048576).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' GB';
 const mb = kb => (kb / 1024).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' MB';
 const gr = kb => kb >= 1048576 ? gb(kb) : (kb >= 1024 ? mb(kb) : kb.toLocaleString('de-DE') + ' KB');   // passende Einheit
@@ -1772,11 +1820,123 @@ let gwAktiv = [];   // v018: nur was das Gateway live meldet
 function zeigeTafListe(){
   $('tafListe').innerHTML = TAF_TEXT.map(([n, k, l, v]) => {
     const an = gwAktiv.includes(n);
-    return `<span style="${an ? 'color:var(--good);font-weight:600' : ''}">TAF ${n}${an ? ' ✓' : ''}</span><span><b>${esc(k)}</b> – ${esc(l)}${v ? ` <span class=\"note\">(${esc(v)})</span>` : ''}</span>`;
+    const stand = !gwAktiv.length ? '' : an ? '<span style="color:var(--good);font-weight:600">eingerichtet</span> · ' : '<span class="note">nicht eingerichtet</span> · ';   // 1.4.0
+    return `<span style="${an ? 'color:var(--good);font-weight:600' : ''}">TAF ${n}${an ? ' ✓' : ''}</span><span>${stand}<b>${esc(k)}</b> – ${esc(l)}${v ? ` <span class=\"note\">(${esc(v)})</span>` : ''}</span>`;
   }).join('');
+}
+// 1.4.0 (27.12.2026, meierchen006): Einzelheiten der Auswertungsprofile und Uhrzeit des Gateways. Slot 0 ab 1.4.0 schreibt sie
+// einmal am Tag nach /smgw_taf_info.json - ohne Zaehlpunkt, Zaehlernummer, Empfaenger und Profilnamen.
+function dauerText(s){
+  if (!(s > 0)) return '–';
+  const f = (n, e, m) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' ' + (n === 1 ? e : m);
+  return s < 60 ? f(s, 'Sekunde', 'Sekunden') : s < 3600 ? f(s / 60, 'Minute', 'Minuten') : s < 86400 ? f(s / 3600, 'Stunde', 'Stunden') : f(s / 86400, 'Tag', 'Tage');
+}
+function halteText(n){
+  if (!(n > 0)) return '–';
+  const m = Math.round(n / 30.44);
+  return n + (n === 1 ? ' Tag' : ' Tage') + (m >= 24 ? ` (rund ${(n / 365.25).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Jahre)` : m >= 2 ? ` (rund ${m} Monate)` : '');
+}
+const obisText = o => /1\.8\.0/.test(o) ? 'Bezug 1.8.0' : /2\.8\.0/.test(o) ? 'Einspeisung 2.8.0' : (o || '–');
+const zeitDe = t => /^\d{4}-\d\d-\d\d/.test(t || '') ? deDate(t.slice(0, 10)) + (t.length >= 16 ? ' ' + t.slice(11, 19) : '') : (t || '–');
+async function zeigeTafInfo(){
+  let j = null;
+  try { const r = await fetch('http://' + hostUrl() + ':82/ufs/smgw_taf_info.json?_=' + Date.now(), { cache: 'no-store' }); j = r.ok ? await r.json() : null; } catch (e) { }
+  if (!j || !Array.isArray(j.profile)) return;
+  const zeit = t => Date.parse(String(t || '').replace(' ', 'T'));
+  if (j.uhr) {
+    const ab = Math.round((zeit(j.uhr) - zeit(j.leser)) / 1000);
+    let u = '';
+    if (Number.isFinite(ab)) u = Math.abs(ab) <= 5 ? ' · <span style="color:var(--good)">stimmt mit der Uhr des Lesers überein</span>'
+      : ` · <span style="color:var(--warn);font-weight:600">${dauerText(Math.abs(ab))} ${ab > 0 ? 'vor' : 'hinter'} der Uhr des Lesers</span>`;
+    $('gwUhr').innerHTML = `beim Abruf <b>${esc(zeitDe(j.uhr))}</b>${u}` + (j.sync ? `<br><span class="note">letzte Zeitsynchronisation des Gateways ${esc(zeitDe(j.sync))}</span>` : '');
+  }
+  const p = j.profile.slice().sort((a, b) => a.taf - b.taf || String(a.obis).localeCompare(String(b.obis)));
+  const h = new Map(); p.forEach(x => { if (x.tage > 0) h.set(x.taf + '|' + x.tage, x); });
+  if (h.size) $('gwHalte').innerHTML = [...h.values()].map(x => `TAF ${x.taf}: <b>${esc(halteText(x.tage))}</b>`).join(' · ') + '<br><span class="note">so lange sind die Messwerte des Profils am Gateway abrufbar; auf dem Leser bleiben sie darüber hinaus gespeichert</span>';
+  if (!p.length) return;
+  $('tafInfo').innerHTML = '<thead><tr><th>TAF</th><th>Messwert</th><th>Zählerstand alle</th><th>Abrechnungsperiode</th><th>Aufbewahrung</th><th>Tarifstufen</th><th>gültig ab</th><th>gültig bis</th></tr></thead><tbody>' +
+    p.map(x => '<tr>' + ['TAF ' + x.taf, obisText(x.obis), dauerText(x.reg), dauerText(x.abr), halteText(x.tage), x.stufen >= 0 ? x.stufen : '–', zeitDe(x.von).slice(0, 10), /^\d{4}-/.test(x.bis || '') ? zeitDe(x.bis).slice(0, 10) : (x.bis || '–')].map(z => `<td>${esc(String(z))}</td>`).join('') + '</tr>').join('') + '</tbody>';
+  $('tafInfoN').textContent = `Aus den Profilseiten des Gateways, gelesen am ${zeitDe(j.gelesen)}.` + (j.anzahl > p.length ? ` ${p.length} von ${j.anzahl} Profilen waren lesbar.` : '') + ' Zählpunkt und Empfänger werden dabei nicht gespeichert.';
+  $('tafInfoK').style.display = '';
+}
+// 1.4.0: Monatswerte. Zeile: JJJJ-MM, 1|2 (Bezug|Einspeisung), Sollzeitpunkt, Zaehlerstand, Einheit, Qualitaet (1 = gemessen); "-" = kein Wert.
+// tage = {'JJJJ-MM-TT': {b0, e0}} = eigener Zaehlerstand um 0 Uhr (TAF 7). ok: null = kein Vergleich moeglich
+function taf1Rechne(txt, tage){
+  const m = {};
+  String(txt || '').split('\n').forEach(z => {
+    const f = z.trim().split('\t'); if (f.length < 6 || !/^\d{4}-\d\d$/.test(f[0]) || !/^[12]$/.test(f[1])) return;
+    let w = f[3] === '-' ? NaN : parseFloat(f[3]); if (f[4] === 'Wh') w /= 1000;
+    (m[f[0]] || (m[f[0]] = {}))[f[1]] = { t: f[2], w: Number.isFinite(w) ? w : null, q: f[5] };
+  });
+  const vor = k => { const [j, n] = k.split('-').map(Number); return n === 1 ? (j - 1) + '-12' : j + '-' + String(n - 1).padStart(2, '0'); };
+  return Object.keys(m).sort().reverse().map(k => {
+    const x = { k };
+    for (const o of ['1', '2']){
+      const a = m[k][o], v = (m[vor(k)] || {})[o]; if (!a) continue;
+      const g = a.w != null && /-01 00:00:00$/.test(a.t) ? tage[a.t.slice(0, 10)] : null, e = g ? (o === '1' ? g.b0 : g.e0) : null;
+      x[o] = { w: a.w, q: a.q, t: a.t, v: a.w != null && v && v.w != null ? a.w - v.w : null, d: e != null ? a.w - e : null, ok: e != null ? Math.abs(a.w - e) < 0.00015 : null };
+    }
+    return x;
+  });
+}
+// 1.4.0: Messwertstatus. Zeilen "ab<TAB>Tag" und "JJJJ-MM-TT hh:mm<TAB>1|2<TAB>2|3" (2 = nicht valide, 3 = nicht vorhanden)
+function wertStatus(txt, txtHeute){
+  let ab = ''; const m = new Map();
+  (String(txt || '') + '\n' + String(txtHeute || '')).split('\n').forEach(z => {
+    const f = z.trim().split('\t');
+    if (f[0] === 'ab' && f[1]) { if (!ab || f[1] < ab) ab = f[1]; return; }
+    if (f.length >= 3 && /^\d{4}-\d\d-\d\d \d/.test(f[0])) m.set(f[0] + '|' + f[1], { t: f[0], o: f[1], v: +f[2] });
+  });
+  return { ab, z: [...m.values()].sort((a, b) => b.t.localeCompare(a.t) || a.o.localeCompare(b.o)) };
+}
+async function zeigeQualitaet(){
+  if (ST.status && gwTheben(ST.status.pfad)) { $('gwQual').innerHTML = '<span class="note">bei Theben noch nicht ausgewertet</span>'; return; }
+  if (ZN !== 1) { $('gwQual').textContent = 'nur beim Hauptzähler geprüft'; return; }
+  const hol = async n => { try { const r = await fetch('http://' + hostUrl() + ':82/ufs/' + n + '?_=' + Date.now(), { cache: 'no-store' }); return r.ok ? await r.text() : ''; } catch (e) { return ''; } };
+  const a = await hol('smgw_wertstatus.txt'), b = await hol('smgw_wertstatus_heute.txt'), w = wertStatus(a, b);
+  if (!w.ab && !w.z.length) return;                 // noch kein Tag geprueft
+  const seit = w.ab ? 'geprüft seit ' + deDate(w.ab) : 'laufender Tag';
+  if (!w.z.length) { $('gwQual').innerHTML = `<b style="color:var(--good)">alle Werte in Ordnung</b> <span class="note">(${esc(seit)})</span>`; return; }
+  const n2 = w.z.filter(x => x.v === 2).length, n3 = w.z.filter(x => x.v === 3).length, so = w.z.length - n2 - n3;
+  $('gwQual').innerHTML = '<b style="color:var(--warn)">' + [n2 ? n2 + ' nicht valide' : '', n3 ? n3 + ' nicht vorhanden' : '', so ? so + ' mit anderem Status' : ''].filter(Boolean).join(' · ') + `</b> <span class="note">(${esc(seit)})</span>` +
+    '<br><span class="note">zuletzt: ' + w.z.slice(0, 6).map(x => esc(deDate(x.t.slice(0, 10)) + ' ' + x.t.slice(11) + ' ' + (x.o === '1' ? 'Bezug' : 'Einspeisung') + ' ' + (x.v === 2 ? 'nicht valide' : x.v === 3 ? 'nicht vorhanden' : 'Status ' + x.v))).join(' · ') +
+    '<br>„nicht vorhanden“ oft: Verbindung Zähler–Gateway gestört. „nicht valide“ oft: Gerätestörung. Bei Häufung den Messstellenbetreiber informieren.</span>';
+}
+// 1.4.0: Zaehlernummer laut Gateway - nur nach der Anmeldung (/smgwlb?n=nr verlangt das Web-Passwort)
+async function zeigeNummer(){
+  const el = $('gwNr');
+  if (ANM_OK !== true) { el.innerHTML = '<span class="note">nur nach der Anmeldung am Leser</span>'; return; }
+  let n = '';
+  try { const r = await fetch('/smgwlb?n=nr', { cache: 'no-store' }); if (r.ok) n = (await r.text()).trim(); } catch (e) { }
+  if (ANM_OK !== true) { el.innerHTML = '<span class="note">nur nach der Anmeldung am Leser</span>'; return; }   // inzwischen abgemeldet
+  el.innerHTML = /^[A-Z0-9]{4,40}$/.test(n) ? `<b>${esc(n)}</b> <span class="note">(laut Gateway, steht auch auf dem Zähler)</span>` : '<span class="note">noch nicht gelesen (Slot 0 und Slot 1 ab 1.4.0)</span>';
+}
+async function zeigeTaf1(){
+  let txt = '';
+  if (ZN === 1) try { const r = await fetch('http://' + hostUrl() + ':82/ufs/smgw_taf1.txt?_=' + Date.now(), { cache: 'no-store' }); if (r.ok) txt = await r.text(); } catch (e) { }
+  const zAlle = taf1Rechne(txt, ST.tageMap || {}).filter(x => ['1', '2'].some(o => x[o] && x[o].w != null)), z = zAlle.slice(0, 25);   // hoechstens 25 Monate anzeigen, gespeichert bleiben alle
+  $('taf1K').style.display = z.length ? '' : 'none';
+  if (!z.length) return;
+  const zahl = (v, n) => v == null ? '–' : v.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n });
+  const da = ['1', '2'].filter(o => z.some(x => x[o] && x[o].w != null)), name = { 1: 'Bezug', 2: 'Einspeisung' };
+  const vgl = x => !x || x.w == null ? '' : x.q !== '1' ? ` <span style="color:var(--warn)" title="Qualität ${esc(x.q)}">⚠</span>` : x.ok === null ? '' : x.ok ? ' <span style="color:var(--good)" title="gleich dem Viertelstundenwert">✓</span>'
+    : ` <span style="color:var(--crit)" title="Viertelstundenwert weicht um ${esc(zahl(x.d, 4))} kWh ab">✗</span>`;
+  // Der Stand gilt fuer das Monatsende: "JJJJ-MM-01 00:00:00" ist dasselbe wie der letzte Tag des Monats, 24:00 Uhr
+  const wann = x => { const s = da.map(o => x[o] && x[o].w != null ? x[o].t : '').find(Boolean) || '', m = /^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)/.exec(s); if (!m) return x.k.slice(5) + '/' + x.k.slice(0, 4);
+    const n = d => String(d.getUTCDate()).padStart(2, '0') + '.' + String(d.getUTCMonth() + 1).padStart(2, '0') + '.' + d.getUTCFullYear(), d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3]));
+    return m[4] === '00:00' ? `<span title="Zeitstempel des Gateways: ${n(d)} 0:00 Uhr">${n(new Date(d - 864e5))}, 24:00 Uhr</span>` : `${n(d)}, ${m[4]} Uhr`; };
+  $('taf1').innerHTML = '<thead><tr><th>Zählerstand vom</th>' + da.map(o => `<th>Stand ${name[o]}</th><th>${name[o]} im Monat</th>`).join('') + '</tr></thead><tbody>' +
+    z.map(x => `<tr><td>${wann(x)}</td>` + da.map(o => `<td title="${esc(x[o] ? x[o].t : '')}">${zahl(x[o] ? x[o].w : null, 4)}${vgl(x[o])}</td><td>${zahl(x[o] ? x[o].v : null, 2)}</td>`).join('') + '</tr>').join('') + '</tbody>';
+  const alle = z.flatMap(x => da.map(o => x[o]).filter(y => y && y.ok !== null)), ab = alle.filter(y => !y.ok).length;
+  $('taf1N').innerHTML = 'Zählerstand in kWh am letzten Tag des Monats um 24:00 Uhr (das Gateway schreibt dafür: 1. des Folgemonats, 0:00 Uhr), so wie es ihn für die Abrechnung bildet. „Im Monat“ = Verbrauch vom Ende des Vormonats bis zu diesem Zeitpunkt. ' +
+    (alle.length ? (ab ? `<b style="color:var(--crit)">${ab} von ${alle.length} Werten weichen von den gespeicherten Viertelstundenwerten (TAF 7) ab.</b>` : `<b style="color:var(--good)">Alle ${alle.length} vergleichbaren Werte stimmen mit den Viertelstundenwerten (TAF 7) überein.</b>`) : 'Zum Vergleichen fehlen noch Viertelstundenwerte.') +
+    ' Der Leser holt neue Monate einmal am Tag von selbst.' + (zAlle.length > z.length ? ` Angezeigt werden die letzten ${z.length} von ${zAlle.length} gespeicherten Monaten.` : '');
 }
 async function zeigeGateway(){
   const s = ST.status || {};
+  zeigeTafInfo();   // 1.4.0
+  zeigeTaf1();
+  zeigeQualitaet(); zeigeNummer();
   if (s.gwboot || s.gwsvc) {
     $('gwFw').innerHTML = `smgw-bootstream <b>${esc(s.gwboot || '–')}</b> · smgw-services <b>${esc(s.gwsvc || '–')}</b> <span class="note">(live gelesen am ${esc(s.gwfwtag ? deDate(s.gwfwtag) : '–')})</span>`;
   }
@@ -1828,14 +1988,133 @@ document.querySelector('button[role=tab][data-t="taf"]').addEventListener('click
 // Status in /smgwj: lbbis, lbzeit, lbn, lbaktiv, lbfehler. Lesen ueber Port 82 (wie smgw_gateway.json).
 const LB_ID_GW = ['10172', '10173', '10260'];   // Spannungsverlust-Meldung beim Start, SMGW gestartet, Messbetrieb eingestellt
 let LB = [], LB_POLL = null;
+let LB_VOLL = false, LB_LAUF = 0;   // 1.4.0: true = LB enthaelt Kennungen (nur solange angemeldet)
+function lbZeilen(txt){
+  return txt.split('\n').filter(z => z.length > 12 && z[4] === '-').map(z => { const f = z.split('\t');
+    return { t: f[0] || '', lev: f[1] || '', id: f[2] || '', st: f[3] || '', txt: lbText(f.slice(4).join(' ').trim()) }; });
+}
+// 1.4.0: ungekuerzte Fassung ueber Slot 1 (/smgwlb verlangt das Web-Passwort); nur aufrufen, wenn angemeldet. null = nicht bekommen
+async function lbVollDatei(n){
+  try {
+    const r = await fetch('/smgwlb' + n, {cache:'no-store'});
+    if (!r.ok) return null;
+    return lbZeilen(new TextDecoder('iso-8859-1').decode(new Uint8Array(await r.arrayBuffer())));
+  } catch(e){ return null; }
+}
+// 1.4.0: Klarnamen zu den Kennungen - das Gateway kennt nur die Kennung, die Namen traegt man selbst ein (Slot 1, art emt, nur angemeldet)
+let LB_NAMEN = {};
+async function lbNamenLesen(){
+  try { const j = await zugang({ art: 'emt' }); LB_NAMEN = j.art === 'emt' && j.txt ? Object.fromEntries(JSON.parse(decodeURIComponent(j.txt))) : {}; }
+  catch(e){ LB_NAMEN = {}; }
+}
+async function lbNameFragen(id){
+  const alt = LB_NAMEN[id] || '', neu = prompt('Name des Marktteilnehmers zur Kennung ' + id + '\n(leer = Name löschen)', alt);
+  if (neu === null || neu.trim() === alt) return;
+  const N = Object.assign({}, LB_NAMEN), v = neu.trim().slice(0, 60);
+  if (v) N[id] = v; else delete N[id];
+  const txt = Object.keys(N).length ? encodeURIComponent(JSON.stringify(Object.entries(N))) : '';
+  try {
+    if (txt.length > 1000) throw 'zu viele oder zu lange Namen';
+    const j = await zugang({ art: 'emt', setz: '1', txt });
+    if (j.art !== 'emt') throw 'slot1-smgwweb ab 1.4.0 nötig';
+    if (j.txt !== txt) throw 'Kontrolle';
+    zeigeLogbuch();
+  } catch(e){ $('lbEmpfN').innerHTML = '<span style="color:var(--crit)">Name nicht gespeichert (' + esc(String(e.message || e)) + ')</span>'; }
+}
+$('lbEmpf').onclick = ev => { const b = ev.target.closest('button[data-emt]'); if (b) lbNameFragen(b.dataset.emt); };
+// Name hinter die Kennung im Meldungstext, in eckigen Klammern: gehoert nicht zur Meldung des Gateways
+const lbMitName = e => { const m = /Kommunikationsprofil\s+(\S+)/.exec(e.txt), n = m && LB_NAMEN[m[1]]; if (n) e.txt = e.txt.replace(m[0], () => m[0] + ' [' + n + ']'); return e; };
+// 1.4.0: Tarifblatt (Lieferant, Beginn des Abrechnungsjahres) von der SD-Karte. null = keins
+async function lbTarif(){
+  try {
+    const r = await fetch('http://' + hostUrl() + ':82/ufs/smgw_tarif.json?_=' + Date.now(), {cache:'no-store'});
+    if (!r.ok) return null;
+    const j = JSON.parse(await r.text());
+    if (!Array.isArray(j.lief) || !j.lief.length) return null;
+    return { lief: j.lief.filter(x => x && x.ab).sort((a, b) => a.ab.localeCompare(b.ab)), sm: (j.einst && +j.einst.jStart) || 0 };
+  } catch(e){ return null; }
+}
+const lbTagPlus = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+// Abrechnungszeitraum eines Tages: beginnt im Monat jStart des Tarifblatts (wie Stromkosten, abrJ), endet am Tag vor dem naechsten Beginn
+function lbZeitraum(d, T){
+  const am = t => { let x = T.lief[0]; for (const l of T.lief) if (l.ab <= t) x = l; return x; };
+  const beg = J => { const l = T ? am(J + '-01-01') : null, m = l ? (l.jStart != null ? +l.jStart : T.sm) : 0; return J + '-' + String(m + 1).padStart(2, '0') + '-01'; };
+  const y = +d.slice(0, 4), J = d >= beg(y) ? y : y - 1;
+  let von = beg(J), bis = lbTagPlus(beg(J + 1), -1);
+  if (!T) return { von, bis, lief: '–' };
+  // Lieferantenwechsel mitten im Abrechnungszeitraum: eigene Zeile je Lieferant (gleicher Name = nur neuer Preis, keine Trennung)
+  const name = am(d).name || '–', w = T.lief.filter((l, i) => i > 0 && (l.name || '–') !== (T.lief[i - 1].name || '–')).map(l => l.ab);
+  for (const x of w){ if (x <= d && x > von) von = x; if (x > d && x <= bis) bis = lbTagPlus(x, -1); }
+  return { von, bis, lief: name };
+}
+// Alle Zeitraeume des Tarifblatts vom ersten Lieferanten bis heute, dazu der naechste schon eingetragene: das Tarifblatt gibt die Zeilen
+// vor, das Logbuch liefert die Empfaenger. Zeitraeume ohne Meldung bekommen eine Zeile ohne Empfaenger (emp = '').
+function lbZeitraeume(T, heute){
+  if (!T) return [];
+  const z = []; let p = lbZeitraum(T.lief[0].ab, T);
+  const letzt = T.lief[T.lief.length - 1].ab;
+  for (let i = 0; i < 60; i++){
+    if (p.von > heute && p.von > letzt) break;
+    z.push(p); if (p.von > heute) break;
+    p = lbZeitraum(lbTagPlus(p.bis, 1), T);
+  }
+  return z;
+}
+// Meldung 10165: "... Zeitraums von A bis B ... an den Marktteilnehmer mit dem Kommunikationsprofil X bereitgestellt."
+// Zugeordnet wird nach dem MESSZEITRAUM (B minus 1 Minute), nicht nach dem Eintrag: der letzte Tag wird erst nach Mitternacht gesendet.
+function lbEmpfaenger(liste, T, heute){
+  const g = {};
+  liste.filter(e => e.id === '10165').forEach(e => {
+    const m = /Kommunikationsprofil\s+(\S+)/.exec(e.txt); if (!m) return;
+    const z = /von (\d{4}-\d\d-\d\d)[. T](\d\d)[.:](\d\d)\S* bis (\d{4}-\d\d-\d\d)[. T](\d\d)[.:](\d\d)/.exec(e.txt);
+    const von = z ? (z[2] === '23' && z[3] === '59' ? lbTagPlus(z[1], 1) : z[1]) : e.t.slice(0, 10);
+    const bis = z ? (z[5] === '00' && z[6] === '00' ? lbTagPlus(z[4], -1) : z[4]) : e.t.slice(0, 10);
+    const p = lbZeitraum(bis, T), k = p.von + '|' + m[1];
+    const x = g[k] || (g[k] = { pv: p.von, pb: p.bis, lief: [], emp: m[1], von, bis, t0: e.t, t1: e.t, n: 0, f: 0 });
+    if (!x.lief.includes(p.lief)) x.lief.push(p.lief);
+    if (von < x.von) x.von = von; if (bis > x.bis) x.bis = bis;
+    if (e.t < x.t0) x.t0 = e.t; if (e.t > x.t1) x.t1 = e.t;
+    if (e.st && e.st !== 'erfolgreich') x.f++; else x.n++;
+  });
+  const da = Object.values(g).map(x => x.pv);
+  if (heute) lbZeitraeume(T, heute).forEach(p => { if (!da.includes(p.von)) g[p.von + '|'] = { pv: p.von, pb: p.bis, lief: [p.lief], emp: '', von: '', bis: '', t0: '', t1: '', n: 0, f: 0 }; });
+  return Object.values(g).sort((a, b) => b.pv.localeCompare(a.pv) || b.t1.localeCompare(a.t1));
+}
+// Profilname zu einer Empfaengerkennung aus den Tarifprofilen (/smgwlb?n=kn, nur angemeldet): Zeilen TAF, OBIS, Profilname, Empfaenger,
+// Zaehlpunkt. Alle Profile an diesen Empfaenger, die Namen unveraendert wie vom Gateway (nichts gekuerzt). '' = unbekannt.
+function lbProfilName(kenn, emp){
+  const norm = x => x.trim().toLowerCase().replace(/\.sm$/, '');
+  const n = [...new Set(kenn.split('\n').map(l => l.replace('\r', '').split('\t')).filter(f => f.length >= 5 && f[2] && norm(f[3]) && norm(f[3]) === norm(emp)).map(f => f[2].trim()))];
+  return n.length ? `<br><span class="note">${n.length > 1 ? 'Tarifprofile' : 'Tarifprofil'} dazu:<br>${n.map(esc).join('<br>')}</span>` : '';
+}
+async function lbEmpfZeigen(){
+  const tab = $('lbEmpf'), nt = $('lbEmpfN'), s = ST.status || {}, leer = x => { tab.innerHTML = '<tr><td class="leer" style="text-align:left">' + x + '</td></tr>'; nt.textContent = ''; };
+  if (s.lvbis === undefined) { leer('Slot 0 ab 1.4.0 nötig'); return; }
+  if (ANM_OK !== true) { leer('nur nach der Anmeldung am Leser'); return; }
+  if (!LB_VOLL) { leer(s.lvbis ? 'ungekürztes Logbuch nicht lesbar – slot1-smgwweb ab 1.4.0 nötig' : 'noch nicht geholt – „Logbuch herunterladen“ drücken'); return; }
+  const L = LB, T = await lbTarif();
+  let kenn = ''; try { const r = await fetch('/smgwlb?n=kn', { cache: 'no-store' }); if (r.ok) kenn = await r.text(); } catch (e) { }
+  if (ANM_OK !== true || !LB_VOLL || L !== LB) return;                  // inzwischen abgemeldet oder neu geladen
+  const jetzt = new Date(), heute = jetzt.getFullYear() + '-' + String(jetzt.getMonth() + 1).padStart(2, '0') + '-' + String(jetzt.getDate()).padStart(2, '0');
+  const z = lbEmpfaenger(L.filter(e => !/Kommunikationsprofil\s+\*\*\*/.test(e.txt)), T, heute);
+  const erst = L.reduce((a, e) => e.t && (!a || e.t < a) ? e.t : a, '').slice(0, 10);
+  const ohne = x => x.pv > heute ? 'beginnt am ' + deDate(x.pv) : x.pb < erst ? 'keine Aufzeichnung – das Logbuch beginnt am ' + deDate(erst) : 'keine Meldung im Logbuch';
+  if (!z.length) { leer('keine Einträge 10165 im Logbuch'); return; }
+  const li = x => `<td style="text-align:left">${x}</td>`;
+  tab.innerHTML = '<tr>' + ['Abrechnungszeitraum', 'Lieferant laut Tarifblatt', 'Erster Empfänger (ab Gateway)', 'Messwerte', 'zuletzt bereitgestellt'].map(x => `<th style="text-align:left">${x}</th>`).join('') + '<th>Anzahl</th></tr>' +
+    z.map(x => '<tr>' + li(deDate(x.pv) + ' – ' + deDate(x.pb)) + li(esc(x.lief.join(' / '))) + (!x.emp ? `<td colspan="4" class="leer" style="text-align:left">${ohne(x)}</td></tr>` : li((LB_NAMEN[x.emp] ? '<b>' + esc(LB_NAMEN[x.emp]) + '</b><br><span class="note">' + esc(x.emp) + '</span>' : '<b>' + esc(x.emp) + '</b>') +
+      ` <button class="btn" data-emt="${esc(x.emp)}" style="padding:1px 8px" title="Name des Marktteilnehmers eintragen oder ändern">${LB_NAMEN[x.emp] ? '✎' : '✎ Name eintragen'}</button>` + lbProfilName(kenn, x.emp)) + li(deDate(x.von) + ' – ' + deDate(x.bis)) + li(esc(lbZeitDe(x.t1))) +
+      `<td>${x.n}${x.f ? ` <span style="color:var(--crit)">+ ${x.f} fehlgeschlagen</span>` : ''}</td></tr>`)).join('');
+  nt.innerHTML = 'Empfänger = Kommunikationsprofil aus den Meldungen 10165. Das Gateway nennt nur diese Kennung; den Namen kennt der Messstellenbetreiber, er lässt sich hier eintragen. „Tarifprofile dazu“ sind die Profile, die das Gateway bei diesem Empfänger führt, mit ihren Namen unverändert aus dem Gateway – oft steckt der Name des Empfängers darin. Das Logbuch zeigt nur, wohin das Gateway selbst sendet. Steht hier für Bezug und Einspeisung nur ein Empfänger, verteilt dieser die Werte weiter, z. B. der Messstellenbetreiber an Netzbetreiber und Lieferant (§ 60 MsbG) – das steht nicht im Logbuch. Lieferant = Eintrag im Tarifblatt. ' +
+    (T ? 'Abrechnungszeitraum aus dem Tarifblatt (Stromkosten → Tarife).' : '<b>Kein Tarifblatt gefunden</b> – gerechnet mit dem Kalenderjahr.') +
+    ' Diese Liste ist eine Kopie. Als Nachweis mit Signatur dient der Export (XML) direkt am Gateway.';
+}
 function lbText(t){ const d = document.createElement('textarea'); d.innerHTML = t; return d.value; }   // &uuml; -> ü
 async function lbDatei(n){
   try {
     const r = await fetch('http://' + hostUrl() + ':82/ufs/' + n + '?_=' + Date.now(), {cache:'no-store'});
     if (!r.ok) return [];
-    const txt = new TextDecoder('iso-8859-1').decode(new Uint8Array(await r.arrayBuffer()));
-    return txt.split('\n').filter(z => z.length > 12 && z[4] === '-').map(z => { const f = z.split('\t');
-      return { t: f[0] || '', lev: f[1] || '', id: f[2] || '', st: f[3] || '', txt: lbText(f.slice(4).join(' ').trim()) }; });
+    return lbZeilen(new TextDecoder('iso-8859-1').decode(new Uint8Array(await r.arrayBuffer())));
   } catch(e){ return []; }
 }
 // Firmware-Verlauf (Slot 0 ab 1.1.5): [{d:'JJJJ-MM-TT', v:'boot / svc'}], aufsteigend
@@ -1878,8 +2157,27 @@ function lbFehltage(){
 }
 async function zeigeLogbuch(){
   lbStand();
-  const a = await lbDatei('smgw_logbuch.txt'), b = await lbDatei('smgw_logbuch_heute.txt');
+  const lauf = ++LB_LAUF, sv0 = ST.status || {};
+  let a = await lbDatei('smgw_logbuch.txt'), b = await lbDatei('smgw_logbuch_heute.txt');
+  // 1.4.0: angemeldet -> Tage, die es ungekuerzt gibt, daraus nehmen; uebrige bleiben mit ***
+  let voll = false;
+  if (sv0.lvbis && await anmeldungPruefen() === true) {
+    const v = await lbVollDatei(''), vh = await lbVollDatei('?n=heute');
+    if (v && v.length && ANM_OK === true) {
+      const v0 = v.reduce((m, e) => e.t < m ? e.t : m, v[0].t).slice(0, 10);
+      a = a.filter(e => { const d = e.t.slice(0, 10); return d < v0 || d > sv0.lvbis; }).concat(v);
+      if (vh && vh.length) b = vh;
+      await lbNamenLesen();
+      a = a.map(lbMitName); b = b.map(lbMitName);
+      voll = true;
+    }
+  }
+  if (lauf !== LB_LAUF) return;                      // inzwischen neu gestartet (z. B. abgemeldet)
+  LB_VOLL = voll;
   LB = a.concat(b).sort((x, y) => y.t.localeCompare(x.t));
+  $('lbVollSt').innerHTML = sv0.lvbis === undefined ? '' : voll ? `<span style="color:var(--good)">Angemeldet – ungekürzt mit Kennungen bis ${esc(deDate(sv0.lvbis))}.</span> „Logbuch als .csv“ speichert sie mit.` :
+    ANM_OK === true ? (sv0.lvbis ? 'Ungekürztes Logbuch nicht lesbar (slot1-smgwweb ab 1.4.0 nötig).' : 'Ungekürzt noch nicht geholt: „Logbuch herunterladen“ holt es einmalig ab dem ersten Tag mit Messwerten nach.') : 'Nicht angemeldet – Kennungen als ***.';
+  lbEmpfZeigen();
   // Gateway-Meldungen derselben Minute zu einer Zeile (ein Neustart = eine Zeile)
   const gw = [];
   LB.filter(lbIstFehler).forEach(e => {
@@ -1955,9 +2253,15 @@ $('lbAlle').onclick = ev => {
 };
 $('lbLaden').onclick = async () => {
   $('lbLaden').disabled = true;
-  const r = await smgwBefehl('SMGWLogbuch');
+  let r = await smgwBefehl('SMGWLogbuch');
+  // 1.4.0: liest Slot 0 gerade etwas anderes (z. B. direkt nach dem Laden die Profile), selbst warten und erneut anfordern (bis 3 min)
+  for (let i = 0; i < 36 && /Abruf laeuft/.test(r); i++) {
+    $('lbStand').innerHTML = '<b>Der Leser ist gerade beschäftigt – startet gleich von selbst …</b>';
+    await new Promise(f => setTimeout(f, 5000));
+    r = await smgwBefehl('SMGWLogbuch');
+  }
   if (/WARNING|user=/i.test(r)) { $('lbStand').innerHTML = '<span style="color:var(--warn)">Bitte zuerst am Leser anmelden (Tasmota-Hauptseite), dann erneut.</span>'; $('lbLaden').disabled = false; return; }
-  if (!/vorgemerkt/.test(r)) { let m = r; try { m = JSON.parse(r).SMGWLogbuch || r; } catch(e){} $('lbStand').innerHTML = '<span style="color:var(--warn)">' + esc(m) + '</span>'; $('lbLaden').disabled = false; return; }
+  if (!/vorgemerkt/.test(r)) { let m = r; try { m = JSON.parse(r).SMGWLogbuch || r; } catch(e){} if (/Abruf laeuft/.test(m)) m = 'Der Leser ist seit 3 Minuten beschäftigt – bitte später noch einmal drücken.'; $('lbStand').innerHTML = '<span style="color:var(--warn)">' + esc(m) + '</span>'; $('lbLaden').disabled = false; return; }
   $('lbStand').innerHTML = '<b>vorgemerkt – lädt …</b>';
   let warAktiv = false; const altZeit = (ST.status || {}).lbzeit || '';
   clearInterval(LB_POLL);
@@ -1999,6 +2303,18 @@ function ftpZeitSpeichern(){
     return ', Sicherung täglich um ' + um;
   });
 }
+// 1.4.0: Schalter "Ungekuerztes Logbuch mitsichern" (SMGWFtpLog, Slot 0 ab 1.4.0, Vorgabe aus)
+let FTPLOG = null;
+function ftpLogSpeichern(){
+  const an = $('ftp_log').checked ? 1 : 0;
+  if (FTPLOG === null || an === FTPLOG) return Promise.resolve('');
+  return smgwBefehl('SMGWFtpLog ' + an).then(t => {
+    const m = /"SMGWFtpLog":([01])\b/.exec(t);
+    if (!m || +m[1] !== an) throw 'Schalter Logbuch nicht übernommen – am Leser anmelden';
+    FTPLOG = an; if (ST.status) ST.status.ftplog = an;
+    return ', ungekürztes Logbuch ' + (an ? 'wird mitgesichert' : 'wird nicht mitgesichert');
+  });
+}
 function ftpWort(s){
   if (s.ftp == null) return 'Skript ohne FTP – slot0-smgw_1.1.0.tc laden';
   const z = s.ftpzeit ? String(s.ftpzeit).replace('T', ' ') + ' · ' : '';
@@ -2022,6 +2338,12 @@ function zugang(f){
 }
 function zeigeFtp(){
   const s = ST.status; if (s) { $('ftp_st').textContent = ftpWort(s); $('ftp_st').style.color = s.ftp === 2 ? ROT : ''; }
+  if (s) {                                           // 1.4.0
+    const k = $('ftp_log'), da = s.ftplog != null;
+    if (da && (FTPLOG === null || k.checked === !!FTPLOG)) k.checked = !!s.ftplog;   // nicht gespeicherte Aenderung stehen lassen
+    FTPLOG = da ? +s.ftplog : null; k.disabled = !da;
+    $('ftp_log_i').textContent = da ? '' : '(ab slot0-smgw 1.4.0)';
+  }
   if (s && s.ftpum) {
     if (document.activeElement !== $('ftp_um') && $('ftp_um').value === FTPUM) $('ftp_um').value = s.ftpum;
     FTPUM = s.ftpum; $('ftp_um_i').textContent = '';
@@ -2060,7 +2382,7 @@ $('ftp_set').onclick = () => {
       return smgwBefehl('UfsDelete /smgw_ftp.pos').then(() => ', neues Ziel: alles wird neu gesichert');
     }
     return '';
-  }).then(z => ftpZeitSpeichern().then(u => knopfMeldung('✓ gespeichert' + z + u, GRUEN)))
+  }).then(z => ftpZeitSpeichern().then(u => ftpLogSpeichern().then(w => knopfMeldung('✓ gespeichert' + z + u + w, GRUEN))))
     .catch(e => knopfMeldung('✗ nicht gespeichert (' + e + ')', ROT));
 };
 // 1.2.3 (01.12.2026, meierchen006): Meldung neben dem Knopf nach dem ERGEBNIS - vorher stand nach 30 s immer gruen "fertig",
@@ -2194,11 +2516,16 @@ document.querySelectorAll('.druckBtn').forEach(k => k.onclick = () => druck(k.da
 let ANM_OK = null, ANM_FENSTER = null, ANM_POLL = null;
 let ANM_PW = null;   // true = am Leser ist ein Webpasswort gesetzt (Hauptseite ohne Zugangsdaten -> 401)
 async function anmeldungPruefen(){
+  const vorher = ANM_OK;
   try { const t = await (await fetch('/cm?cmnd=Time', {cache:'no-store'})).text(); ANM_OK = !/WARNING|user=/i.test(t); }
   catch(e){ ANM_OK = null; }
   if (ANM_PW === null) { try { ANM_PW = (await fetch('/?pw=' + Date.now(), {cache:'no-store', credentials:'omit'})).status === 401; } catch(e){} }
   const b = document.getElementById('anmelden'); if (b) b.style.display = ANM_OK === false ? '' : 'none';
   const a = document.getElementById('abmelden'); if (a) a.style.display = ANM_OK === true && ANM_PW === true ? '' : 'none';
+  // 1.4.0: An- oder Abmelden -> Logbuch neu aufbauen; abgemeldet verschwinden die Kennungen sofort (auch bei verdecktem Reiter)
+  if (ANM_OK !== true && LB_VOLL) { LB = []; LB_NAMEN = {}; LB_VOLL = false; ['lbFehl', 'lbUpd', 'lbAlle', 'lbEmpf'].forEach(i => { $(i).innerHTML = ''; }); $('lbFId').innerHTML = '<option value="">alle</option>'; zeigeLogbuch(); }
+  else if (ANM_OK === true && vorher !== true && !LB_VOLL && LB_LAUF > 0) zeigeLogbuch();
+  if (ANM_OK !== vorher) zeigeNummer();        // 1.4.0: beim Abmelden sofort weg
   return ANM_OK;
 }
 // Abmelden (meierchen006 23.11.): Basic-Anmeldung kennt kein Abmelden - die Anfrage mit absichtlich falschen Zugangsdaten an die
