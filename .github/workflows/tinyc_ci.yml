@@ -74,6 +74,9 @@ jobs:
       - name: Superinstructions compute like the opcodes they replace
         run: node tasmota/tinyc/scripts/check_fusion.mjs
 
+      - name: Program variables win over built-in constants
+        run: node tasmota/tinyc/scripts/shadow_test.mjs
+
       - name: Every WebUI with controls has a button
         run: python3 tasmota/tinyc/scripts/webui_knopf_pruefen.py
 

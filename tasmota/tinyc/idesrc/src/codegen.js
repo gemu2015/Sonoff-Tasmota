@@ -896,6 +896,11 @@ export class CodeGenerator {
         for (const [name, value] of Object.entries(allDefs)) {
             this.defines.set(name, { type: 'IntLiteral', value, line: 0 });
         }
+        // Names from allDefs that the program has not taken over yet. A global
+        // variable of the same name removes the built-in constant (defineGlobal),
+        // a #define or enum of the same name replaces it.
+        this.builtinDefines = new Set(Object.keys(allDefs));
+        this.fileModes = fileDefs;
 
         this.currentFunction = null;
         this.scope = null;
@@ -1224,6 +1229,11 @@ export class CodeGenerator {
         if (this.globals.has(name)) {
             return this.globals.get(name);
         }
+        // A program variable wins over a built-in constant of the same name.
+        // Without this a global `r`, `w` or `a` (file modes) read back as 0/1/2,
+        // and a float array of that name was stored through a bogus F2I
+        // (65.8 -> 65.0). Found by Thomas (futschikato), discussion #150.
+        if (this.builtinDefines.delete(name)) this.defines.delete(name);
         // Large arrays go to heap automatically (including persist arrays)
         if (isArray && arraySize > HEAP_THRESHOLD) {
             const heapInfo = this.defineHeapArray(name, type, arraySize);
@@ -1333,6 +1343,7 @@ export class CodeGenerator {
         // First pass: collect globals, functions, and defines
         for (const node of ast.body) {
             if (node.type === NodeType.DefineDecl) {
+                this.builtinDefines.delete(node.name);
                 this.defines.set(node.name, node.value);
             } else if (node.type === NodeType.FunctionDecl) {
                 this.functions.set(node.name, {
@@ -1674,7 +1685,7 @@ export class CodeGenerator {
         let lit = null;
         if (isCall) {
             let a1 = e.args[1];
-            if (a1.type === NodeType.Identifier && this.defines.has(a1.name)) a1 = this.defines.get(a1.name);
+            a1 = this.defineOf(a1) || a1;
             if (a1.type === NodeType.StringLiteral) lit = a1.value;
         }
         if (lit === null) { this._strChain = null; return; }
@@ -1725,8 +1736,17 @@ export class CodeGenerator {
         }
     }
 
+    // The #define (or built-in constant) an identifier node stands for, or null.
+    // A local variable or parameter of the same name shadows it.
+    defineOf(node) {
+        if (node.type !== NodeType.Identifier || !this.defines.has(node.name)) return null;
+        if (this.scope && this.scope.lookup(node.name)) return null;
+        return this.defines.get(node.name);
+    }
+
     compileDefine(node) {
         // #define or enum constant used as a statement — just register it
+        this.builtinDefines.delete(node.name);
         this.defines.set(node.name, node.value);
     }
 
@@ -3113,9 +3133,7 @@ export class CodeGenerator {
     // and #define'd identifiers that resolve to string literals.
     emitStringArg(node) {
         // Resolve #define'd identifier to the underlying literal node
-        if (node.type === NodeType.Identifier && this.defines.has(node.name)) {
-            node = this.defines.get(node.name);
-        }
+        node = this.defineOf(node) || node;
         if (node.type === NodeType.StringLiteral) {
             // Encode as a const pool ref: tag=3 (0xC0000000), handle = 0x8000|constIdx
             const idx = this.addConstant(node.value);
@@ -3659,8 +3677,15 @@ export class CodeGenerator {
     // Emit file mode: convert string literal "r"/"w"/"a" → PUSH_INT 0/1/2
     // Also accepts integer expressions (0/1/2) directly
     emitFileMode(arg, node) {
-        const resolved = (arg.type === NodeType.Identifier && this.defines.has(arg.name))
-            ? this.defines.get(arg.name) : arg;
+        // A bare r, w or a is always the file mode here, also when the program has
+        // a global variable of that name. A local or a #define still wins.
+        if (arg.type === NodeType.Identifier && this.globals.has(arg.name) &&
+            Object.hasOwn(this.fileModes, arg.name) &&
+            !this.defines.has(arg.name) && !(this.scope && this.scope.lookup(arg.name))) {
+            this.emitPushInt(this.fileModes[arg.name]);
+            return;
+        }
+        const resolved = this.defineOf(arg) || arg;
         if (resolved.type === NodeType.StringLiteral) {
             const ch = resolved.value.charAt(0);
             if (ch === 'r') { this.emitPushInt(0); return; }
@@ -3926,12 +3951,7 @@ export class CodeGenerator {
         // split it at compile time. Calls with no extra args fall through to
         // the existing single-arg LOG_STR / LOG_LEVEL_STR fast paths below.
         {
-            const resolveArgEarly = (arg) => {
-                if (arg.type === NodeType.Identifier && this.defines.has(arg.name)) {
-                    return this.defines.get(arg.name);
-                }
-                return arg;
-            };
+            const resolveArgEarly = (arg) => this.defineOf(arg) || arg;
             const isVarAddLog = (node.name === 'addLog' && node.args.length >= 2 &&
                                  resolveArgEarly(node.args[0]).type === NodeType.StringLiteral);
             const isVarAddLogLevel = (node.name === 'addLogLevel' && node.args.length >= 3 &&
@@ -3975,12 +3995,7 @@ export class CodeGenerator {
             }
 
             // Helper: resolve defines to their underlying node (for string literal detection)
-            const resolveArg = (arg) => {
-                if (arg.type === NodeType.Identifier && this.defines.has(arg.name)) {
-                    return this.defines.get(arg.name);
-                }
-                return arg;
-            };
+            const resolveArg = (arg) => this.defineOf(arg) || arg;
 
             // String functions: handle special argument types
             if (builtin.strArgs) {
@@ -4602,8 +4617,7 @@ export class CodeGenerator {
                 "mqttPublish(thema, wert) oder mqttPublish(thema, wert, logstufe)", node.line);
         }
         const literal = (n) => {
-            let x = n;
-            if (x.type === NodeType.Identifier && this.defines.has(x.name)) x = this.defines.get(x.name);
+            const x = this.defineOf(n) || n;
             return x.type === NodeType.StringLiteral;
         };
         if (node.args.length === 2 && literal(node.args[0]) && literal(node.args[1])) {
@@ -4725,7 +4739,7 @@ export class CodeGenerator {
     // firmware must not run this: hence the ABI stamp, the loader refuses the program with a message.
     compileWebOnFlags(node) {
         let url = node.args[1];
-        if (url.type === NodeType.Identifier && this.defines.has(url.name)) url = this.defines.get(url.name);
+        url = this.defineOf(url) || url;
         if (url.type !== NodeType.StringLiteral) {
             throw new CodeGenError('webOn argument 2 must be a string literal', node.args[1].line || node.line);
         }

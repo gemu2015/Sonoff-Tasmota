@@ -15,6 +15,8 @@
 // ThingSpeak fields: 1=AC power W, 2=yield day Wh, 3=yield total kWh,
 //                    4=temperature C, 5=module 1 W, 6=module 2 W
 // Free ThingSpeak accounts: at most one update every 15 s.
+// While the inverter is off, only field1=0 is sent. With Ahoy 0.8 a radio
+// failure of more than 5 minutes looks the same, so it also shows as 0 W.
 // The Write API Key is sent over plain HTTP (not encrypted). Enter it on the
 // setup page only, never publish the script with a real key in it.
 // ============================================================================
@@ -137,7 +139,9 @@ void read09() {
             if (field("PowerState") == 0.0) status = 2;   // 0 = inverter off
         }
     }
-    if (ac[0] == 0.0) status = 2;       // no real readings yet
+    // all voltages 0 = no real readings yet. AC 0 V but DC present means the
+    // inverter answers and is just not connected to the grid.
+    if (ac[0] == 0.0 && m1[0] == 0.0 && m2[0] == 0.0) status = 2;
 }
 
 int readDtu() {
@@ -220,6 +224,7 @@ void WebCall() {
     } else {
         sprintf(b, "{s}AC Power{m}<b>%.1f W</b>{e}", ac[2]);
         webSend(b);
+        if (ac[0] < 50.0) webSend("{s}Grid status{m}not connected{e}");
         sprintf(b, "{s}Grid{m}%.1f V / %.2f A / %.2f Hz{e}", ac[0], ac[1], ac[3]);
         webSend(b);
         sprintf(b, "{s}Module 1{m}%.1f W / %.1f V / %.2f A{e}", m1[2], m1[0], m1[1]);
