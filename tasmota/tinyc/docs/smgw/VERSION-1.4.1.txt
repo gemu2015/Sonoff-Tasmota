@@ -1,19 +1,19 @@
-SMGW-Leser Version 1.4.0 (Stand 27.12.2026) - alle Dateien als ein Download (Zip im Release), IDE-Hinweise
+SMGW-Leser Version 1.4.1 (Stand 28.12.2026) - alle Dateien als ein Download (Zip im Release), IDE-Hinweise
 ========================================================================================
 Auf die SD-Karte (Hauptverzeichnis, GENAU diese Namen, ohne Versionsnummer):
-  smgw.html.gz           Leserseite                          Pflicht   (NEU 1.4.0)
-  smgw_kosten.html.gz    Kostenseite                         nur mit Stromkosten   (NEU 1.4.0: Tarif-XML)
-  smgw_evu.html.gz       Seite EVU-Zaehler                   nur mit TTL-Lesekopf  (1.4.0: nur neue Nummer)
-  smgw_hm.html.gz        Seite SMA-HM2                       nur mit SMA Sunny Home Manager 2.0  (1.4.0: nur neue Nummer)
+  smgw.html.gz           Leserseite                          Pflicht   (NEU 1.4.1)
+  smgw_kosten.html.gz    Kostenseite                         nur mit Stromkosten   (1.4.1: nur neue Nummer)
+  smgw_evu.html.gz       Seite EVU-Zaehler                   nur mit TTL-Lesekopf  (1.4.1: nur neue Nummer)
+  smgw_hm.html.gz        Seite SMA-HM2                       nur mit SMA Sunny Home Manager 2.0  (1.4.1: nur neue Nummer)
   tinyc_ide.html.gz      TinyC-IDE (mit Webpasswort-Abfrage) Pflicht   (NEU Release 1.6.83: Schliessen bei smgw.local)
 
 In die TinyC-IDE laden (bleiben auf dem PC):
-  slot0-smgw_1.4.0.tc         Slot 0, Autostart  (NEU 1.4.0)
-  slot1-smgwweb_1.4.0.tc      Slot 1, Autostart  (NEU 1.4.0; braucht TinyC ab 1.6.91)
-  slot2-smgwkosten_1.4.0.tc   Slot 2, Autostart  (1.4.0: nur neue Nummer, nur mit Stromkosten)
-  slot3-smgw_evu_1.4.0.tc     Slot 3, Autostart  (1.4.0: nur neue Nummer; braucht TinyC ab 1.6.91; nur mit TTL-Lesekopf an GPIO 16/17; die IDE holt
+  slot0-smgw_1.4.1.tc         Slot 0, Autostart  (1.4.1: nur neue Nummer)
+  slot1-smgwweb_1.4.1.tc      Slot 1, Autostart  (NEU 1.4.1; braucht TinyC ab 1.6.91)
+  slot2-smgwkosten_1.4.1.tc   Slot 2, Autostart  (1.4.1: nur neue Nummer, nur mit Stromkosten)
+  slot3-smgw_evu_1.4.1.tc     Slot 3, Autostart  (1.4.1: nur neue Nummer; braucht TinyC ab 1.6.91; nur mit TTL-Lesekopf an GPIO 16/17; die IDE holt
                               ui_common.tc und sml_descriptor.tc von ottelo aus tasmota/tinyc/examples/common dazu)
-  slot4-smgw_hm_1.4.0.tc      Slot 4, Autostart  (1.4.0: nur neue Nummer, nur mit SMA Sunny Home Manager 2.0 im selben Netz)
+  slot4-smgw_hm_1.4.1.tc      Slot 4, Autostart  (1.4.1: nur neue Nummer, nur mit SMA Sunny Home Manager 2.0 im selben Netz)
 
 Firmware: FERTIG im Release "testing" (ESP32-S3-ETH): tinyc32s3-eth-smgw.factory.bin (erstes Flashen
           per USB, vorher erase-flash) und tinyc32s3-eth-smgw.bin (Updates ueber "Firmwareupdate").
@@ -23,6 +23,15 @@ Firmware: FERTIG im Release "testing" (ESP32-S3-ETH): tinyc32s3-eth-smgw.factory
 
 Download  : am einfachsten tinyc32s3-eth-smgw-dateien.zip aus dem Release "testing" (Ordner 1-SD-Karte,
             2-TinyC-IDE-Slots). Einzeln von GitHub: Windows haengt an .tc oft .txt an -> entfernen (Anleitung 5.1).
+
+Neu in 1.4.1 (28.12.2026) - Zugangsdaten besser geschuetzt (ANLEITUNG-SMGW-Leser_1.4.1.pdf ersetzt _1.4.0.pdf).
+  Slot 1: slot1-smgwweb_1.4.1 (ersetzt 1.4.0) - /smgwzugang prueft jetzt die Firmware mit dem Web-Passwort, wie /smgwlb. Der
+    Schluessel aus dem Befehl ZugangTok (seit 1.3.0) entfaellt: Tasmota schickt jede Befehlsantwort auch per MQTT und ins Log,
+    der Schluessel war dort lesbar. Damit liessen sich Zugaenge aendern, aber keine Passwoerter lesen. TinyC ab 1.6.91.
+  Leserseite: smgw.html 1.4.1 - holt keinen Schluessel mehr; ohne Anmeldung steht in den Einstellungen "nicht angemeldet".
+    SLOT 1 UND smgw.html.gz ZUSAMMEN LADEN. Neue Seite mit Slot 1 1.4.0: Meldung "Slot 1 zu alt". Alte Seite mit Slot 1 1.4.1 geht.
+  Slot 0, 2, 3, 4, smgw_kosten.html, smgw_evu.html, smgw_hm.html: Programm wie 1.4.0, nur die gemeinsame Nummer.
+  Getestet: am PC mit einem nachgestellten Leser und am 28.12.2026 am Leser des Verfassers, angemeldet und abgemeldet.
 
 Neu in 1.4.0 (27.12.2026) - Monatswerte, Qualitaet, Empfaenger, Tarif-XML, Theben-Testfassung (ANLEITUNG-SMGW-Leser_1.4.0.pdf ersetzt _1.3.1.pdf).
   ZUERST DIE FIRMWARE: Slot 1 (und Slot 3) brauchen TinyC ab 1.6.91. Aeltere Firmware lehnt sie mit einer Meldung ab.
@@ -380,18 +389,18 @@ Kostenseite (smgw_kosten.html 1.2.0):
               5 neue Bilder 12-16, Reitername "Tarife & 14a Module").
 
 md5:
-  731cccd08acf2993c2c9da8ff83e9ca7 *slot0-smgw_1.4.0.tc
-  0ff6e43067a1673155fc4e23bae432ed *slot1-smgwweb_1.4.0.tc
-  48c7c31989fa904156ac2e6ecabca0b6 *slot2-smgwkosten_1.4.0.tc
-  4cae779d8a5923acfeb8a49d2720b1b4 *slot3-smgw_evu_1.4.0.tc
-  e70295879fe68d559b7a7dd9a95b2c8a *slot4-smgw_hm_1.4.0.tc
-  66ec337c840f927a79bb0e2469d9c802 *smgw.html
-  011fe40599f4adca4d9ffb39985c7239 *smgw.html.gz
-  2e49acd03bd27da67ef912f3c394c98b *smgw_kosten.html
-  303e93d41f2353a2866abfc4cfb63a1a *smgw_kosten.html.gz
-  0ff35b58d57f1257e2d8fd5fddf797bb *smgw_evu.html
-  f917efe6f6b817ce8cf9d28c53c9f979 *smgw_evu.html.gz
-  f0a5b2f3716a0f199d4896e9ac5739f8 *smgw_hm.html
-  77f5382a97891dd82f4d55d56abe5b0c *smgw_hm.html.gz
-  6dff31ca0e99e76b495c922c56d469e2 *ANLEITUNG-SMGW-Leser_1.4.0.pdf
+  2698d378cde071539c70f3314106098f *slot0-smgw_1.4.1.tc
+  2293f96b93894ddbd8fb4e95a09e813b *slot1-smgwweb_1.4.1.tc
+  980d008918544473de1047d9b8b25135 *slot2-smgwkosten_1.4.1.tc
+  c744c5ef6d492975f7e9cec7122371c5 *slot3-smgw_evu_1.4.1.tc
+  f077339aaabfa425a83d9d46d7b2c273 *slot4-smgw_hm_1.4.1.tc
+  3eeab1033b571cb241055d23552e41f3 *smgw.html
+  4c94a6cfbd09124a9c47984402c2f7ce *smgw.html.gz
+  dfea62d9abe6a17ee7edef337b409643 *smgw_kosten.html
+  a4ef5114292a0a64d4b15b1c8c12afc7 *smgw_kosten.html.gz
+  2e2594b151935fa468c96f6eb43c42af *smgw_evu.html
+  388d7acb8145c2dabf2b7a29762f29fe *smgw_evu.html.gz
+  36ad967bd0e16de8ae213b2d44ea5b6a *smgw_hm.html
+  8d72deb4446b52af5aa7e566dbb3d949 *smgw_hm.html.gz
+  79a69a2cb40cebe65e7adff0e1eaa3d8 *ANLEITUNG-SMGW-Leser_1.4.1.pdf
   026fc5be9d110440eb76f394eb611273 *Muster-15min-Werte_1.0.1.xlsx

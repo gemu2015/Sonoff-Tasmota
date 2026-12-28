@@ -87,7 +87,8 @@ h1{font-size:22px;margin:0;font-weight:650}
 .msg.fehl b{color:var(--crit)}
 /* SMGW-Leser smgw.html Version 1.2.7 (12.12.2026): Knoepfe "Tabelle der ..." in Tag/Monat/Jahr/Jahre gruen wie der gewaehlte Reiter;
    SEITE_VERSION (Reiter Status) stand seit 1.2.4 noch auf 1.2.3. */
-/* SMGW-Leser smgw.html Version 1.4.0 (27.12.2026, meierchen006): Reiter TAF mit Einzelheiten je Auswertungsprofil, Reiter Status mit Uhrzeit und Aufbewahrungszeit des Gateways (Slot 0 ab 1.4.0).
+/* SMGW-Leser smgw.html Version 1.4.1 (28.12.2026, meierchen006): Zugaenge ohne Schluessel (Slot 1 ab 1.4.1 prueft das Web-Passwort).
+   Version 1.4.0 (27.12.2026, meierchen006): Reiter TAF mit Einzelheiten je Auswertungsprofil, Reiter Status mit Uhrzeit und Aufbewahrungszeit des Gateways (Slot 0 ab 1.4.0).
    Reiter Logbuch: angemeldet ungekuerzt mit Kennungen (/smgwlb, Slot 1 ab 1.4.0), sonst ***; Karte "An wen gingen meine Daten?" je
    Abrechnungszeitraum aus dem Tarifblatt. FTP-Kasten: Schalter "Ungekuerztes Logbuch mitsichern" (SMGWFtpLog, ab Werk aus). */
 /* SMGW-Leser smgw.html Version 1.3.1 (27.12.2026): Gateway ohne Bezug (nur 2.8.0 freigeschaltet) - Monat, Jahr, Jahre, Bestwerte und Spitzen
@@ -1758,7 +1759,7 @@ async function cmJson(c){
   try { const r = await fetch('/cm?cmnd=' + encodeURIComponent(c), {cache:'no-store'}); return await r.json(); }
   catch(e){ return null; }
 }
-const SEITE_VERSION = '1.4.0';   // 1.3.1 (27.12.): Gateway nur mit Einspeisung - Monat/Jahr/Bestwerte nicht mehr leer; 1.3.0 (21.12.): Karteireiter EVU-Zaehler -> eigene Seite smgw_evu.html (Slot 3); 1.2.12 (18.12.): Logbuch-Filter (ID, Stufe, 10165 ausblenden, Suche), .csv nach Filter; 1.2.11 (17.12.): Tagesende des letzten gespeicherten Tages aus smgw_heute.txt (00:00 des Folgetages) - letzte Viertelstunde 23:45-24:00 und Tagessumme schon vor 00:20 vollstaendig; 1.2.10 (17.12.): Viertelstunden-Tabelle "Bezug kW (berechnet)" / "Einsp. kW (berechnet)" + Hinweis beim Darueberfahren; 1.2.9 (13.12.): Ladefehler sichtbar (Kopf, Reiter Tag, Logbuch); 1.2.8 (13.12.): Knopf "Als PDF drucken" heisst "Drucken" (Papier oder PDF je nach Drucker); 1.2.7 (12.12.): Tabellen-Knoepfe gruen, Nummer stand seit 1.2.4 noch auf 1.2.3; 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (meierchen006 21.11.)
+const SEITE_VERSION = '1.4.1';   // 1.4.1 (28.12.): Zugaenge ohne Schluessel, Slot 1 prueft das Web-Passwort; 1.3.1 (27.12.): Gateway nur mit Einspeisung - Monat/Jahr/Bestwerte nicht mehr leer; 1.3.0 (21.12.): Karteireiter EVU-Zaehler -> eigene Seite smgw_evu.html (Slot 3); 1.2.12 (18.12.): Logbuch-Filter (ID, Stufe, 10165 ausblenden, Suche), .csv nach Filter; 1.2.11 (17.12.): Tagesende des letzten gespeicherten Tages aus smgw_heute.txt (00:00 des Folgetages) - letzte Viertelstunde 23:45-24:00 und Tagessumme schon vor 00:20 vollstaendig; 1.2.10 (17.12.): Viertelstunden-Tabelle "Bezug kW (berechnet)" / "Einsp. kW (berechnet)" + Hinweis beim Darueberfahren; 1.2.9 (13.12.): Ladefehler sichtbar (Kopf, Reiter Tag, Logbuch); 1.2.8 (13.12.): Knopf "Als PDF drucken" heisst "Drucken" (Papier oder PDF je nach Drucker); 1.2.7 (12.12.): Tabellen-Knoepfe gruen, Nummer stand seit 1.2.4 noch auf 1.2.3; 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (meierchen006 21.11.)
 const gb = kb => (kb / 1048576).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' GB';
 const mb = kb => (kb / 1024).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' MB';
 const gr = kb => kb >= 1048576 ? gb(kb) : (kb >= 1024 ? mb(kb) : kb.toLocaleString('de-DE') + ' KB');   // passende Einheit
@@ -2322,19 +2323,18 @@ function ftpWort(s){
   return z + (s.ftptext || 'noch nicht gelaufen');
 }
 function knopfMeldung(t, farbe){ $('ftp_msg').textContent = t; $('ftp_msg').style.color = farbe || ''; }
-// 1.3.0 Nachtrag 23.12.2026 (meierchen006): /smgwzugang verlangt ab Slot 1 1.3.0 einen Schluessel. Den gibt nur der
-// Befehl ZugangTok ueber /cm, also nur einer angemeldeten Seite. Slot 1 1.1.0 kennt den Befehl nicht und braucht ihn nicht.
-let ZTOK = null;
-function zTok(neu){
-  if (ZTOK !== null && !neu) return Promise.resolve(ZTOK);
-  return fetch('/cm?cmnd=ZugangTok', {cache:'no-store'}).then(r => r.json()).then(j => (ZTOK = String(j.ZugangTok || '')), () => (ZTOK = ''));
-}
-function zugang(f){
-  const los = tok => { const p = new URLSearchParams(f); if (tok) p.set('tok', tok);
-    return fetch('/smgwzugang', { method: 'POST', body: p }).then(r => { if (!r.ok) { throw 'HTTP ' + r.status; } return r.text(); })
-      .then(t => { try { return JSON.parse(t); } catch (e) { throw 'Slot 1 zu alt – slot1-smgwweb_1.3.0.tc laden'; } }); };
-  return zTok().then(los).then(j => (j.ok || j.tok !== 0) ? j : zTok(true).then(los))
-    .then(j => { if (!j.ok) { throw j.err || 'abgelehnt'; } return j; });
+// 1.4.1 (28.12.2026, meierchen006): /smgwzugang prueft das Web-Passwort selbst (Slot 1 ab 1.4.1), der Schluessel aus dem Befehl
+// ZugangTok entfaellt - er war per MQTT und im Log lesbar. Ohne Anmeldung gar nicht erst anfragen, sonst oeffnet der Browser seine
+// Passwortabfrage schon beim Oeffnen der Einstellungen.
+async function zugang(f){
+  if (ANM_OK !== true && await anmeldungPruefen() === false) throw 'nicht angemeldet – oben „Anmelden“, dann diesen Reiter neu öffnen';
+  const r = await fetch('/smgwzugang', { method: 'POST', body: new URLSearchParams(f) });
+  if (r.status === 401) { anmeldungPruefen(); throw 'nicht angemeldet – oben „Anmelden“, dann diesen Reiter neu öffnen'; }
+  if (!r.ok) throw 'HTTP ' + r.status;
+  let j; try { j = JSON.parse(await r.text()); } catch (e) { throw 'Slot 1 zu alt – slot1-smgwweb_1.4.1.tc laden'; }
+  if (j.tok === 0) throw 'Slot 1 zu alt – slot1-smgwweb_1.4.1.tc laden';
+  if (!j.ok) throw j.err || 'abgelehnt';
+  return j;
 }
 function zeigeFtp(){
   const s = ST.status; if (s) { $('ftp_st').textContent = ftpWort(s); $('ftp_st').style.color = s.ftp === 2 ? ROT : ''; }

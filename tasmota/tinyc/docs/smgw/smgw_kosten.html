@@ -597,6 +597,7 @@ html.rahmenIn .wrap{padding-top:0;margin-top:0}
 // 1.3.0 Nachtrag: Hauptreiter erst zeigen, wenn alle Reiter-Abfragen beantwortet sind (sonst kam einer spaeter) - spaetestens nach 2,5 s
 const SWZ = { n: 2, f(){ if (--this.n === 0) this.a(); }, a(){ const s = document.querySelector('.seitenwahl'); if (s) s.style.visibility = ''; } };
 setTimeout(() => SWZ.a(), 2500);
+// SMGW-Leser smgw_kosten.html Version 1.4.1 (28.12.2026): gemeinsame Nummer, Seite wie 1.4.0.
 // SMGW-Leser smgw_kosten.html Version 1.4.0 (27.12.2026, meierchen006): Tarife -> Knopf "XML": Tarifdatei nach VDE-AR 2418-6 fuer TRuDI ausgeben und einlesen, nur angemeldet.
 // SMGW-Leser smgw_kosten.html Version 1.3.1 (27.12.2026, meierchen006): Gateway ohne Bezug (nur 2.8.0 freigeschaltet) - die Einspeiseverguetung wird gerechnet (vorher "Noch keine Zaehlerstaende"). Mit beiden Werten unveraendert.
 // SMGW-Leser smgw_kosten.html Version 1.3.0 (24.12.2026, meierchen006): Hauptreiter EVU-Zaehler; Hauptreiter oben ohne Neuladen (Rahmen-Baustein wie smgw.html).

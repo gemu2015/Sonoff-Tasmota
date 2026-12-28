@@ -1,7 +1,8 @@
 // @name: SMGW-Leser (Slot 0)
-// @version: 1.4.0
+// @version: 1.4.1
 // ============================================================================
-// slot0-smgw_1.4.0.tc - Smart Meter Gateway ueber die HAN-Schnittstelle auslesen
+// slot0-smgw_1.4.1.tc - Smart Meter Gateway ueber die HAN-Schnittstelle auslesen
+// Version 1.4.1 (28.12.2026): gemeinsame Nummer, Programm wie 1.4.0.
 // Version 1.4.0 (27.12.2026): Einzelheiten der Auswertungsprofile. Einmal am Tag (mit der Gateway-Firmware) oeffnet der
 //                             Leser zusaetzlich jede Seite "Auswertungsprofil" und schreibt /smgw_taf_info.json: je Profil TAF-Typ,
 //                             OBIS, Registrierperiode, Abrechnungsperiode, Vorhaltezeit (Tage, so lange sind die Messwerte am
@@ -3659,7 +3660,7 @@ int main() {
     z2Init();
     addCommand("SMGW");
     if (zugangOk == 0) { addLog("SMG: /smgw_zugang.secret fehlt oder unvollstaendig - kein Abruf"); }
-    sprintf(X, "SMG: SMGW-Leser 1.4.0 startet, gespeichert bis '%s', Takt %d min, Versatz %d min, FTP %02d:%02d", letzterTag, takt, versatz, ftpUm / 60, ftpUm % 60);
+    sprintf(X, "SMG: SMGW-Leser 1.4.1 startet, gespeichert bis '%s', Takt %d min, Versatz %d min, FTP %02d:%02d", letzterTag, takt, versatz, ftpUm / 60, ftpUm % 60);
     addLog(X);
     sprintf(X, "SMG: Gateway https://%s:%d%s", gwHost, gwPort, gwPfad);   // v018: eigene Zeile (Logzeilen max. 127 Zeichen)
     addLog(X);
