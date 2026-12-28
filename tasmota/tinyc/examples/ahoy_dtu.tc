@@ -1,0 +1,272 @@
+// @name: AhoyDTU Monitor
+// ============================================================================
+// ahoy_dtu.tc - read a Hoymiles inverter via AhoyDTU, show it on the Tasmota
+//               main page, optionally forward it to ThingSpeak
+// ============================================================================
+// By Thomas (futschikato), discussion #150.
+// ESP32 only (worker task), firmware 1.6.74 or newer. Works with AhoyDTU 0.8 and 0.9, the JSON format
+// is detected automatically. Made for 2 input inverters such as the HM-600.
+//
+// Setup: button "AhoyDTU Setup" on the main page, then "Save".
+//   IP address  IP (or host name) of the AhoyDTU, not the inverter serial no.
+//   Inverter    inverter id in AhoyDTU (first one = 0)
+//   ThingSpeak  off by default, needs the Write API Key of the channel
+//
+// ThingSpeak fields: 1=AC power W, 2=yield day Wh, 3=yield total kWh,
+//                    4=temperature C, 5=module 1 W, 6=module 2 W
+// Free ThingSpeak accounts: at most one update every 15 s.
+// The Write API Key is sent over plain HTTP (not encrypted). Enter it on the
+// setup page only, never publish the script with a real key in it.
+// ============================================================================
+
+#define POLL_SEC  10          // s, poll interval AhoyDTU
+#define MAX_AGE   300         // s, older data = inverter off (Ahoy 0.8)
+
+persist char host[48];
+persist int inv_id = 0;
+persist int ts_on = 0;       // ThingSpeak on/off
+persist char ts_key[24];
+persist int ts_sec = 60;     // s, ThingSpeak interval
+int save_btn = 0;            // "Save" button
+
+byte url[256];
+byte resp[2048];
+byte part[512];
+byte line[160];
+byte val[24];
+
+// AC: 0=U 1=I 2=P 3=F 4=PF 5=temp 6=total 7=day 8=P_DC 9=efficiency
+float ac[10];
+// Modules: 0=U 1=I 2=P 3=day
+float m1[4];
+float m2[4];
+
+int status = 0;              // 0=waiting, 1=ok, 2=inverter off, 3=DTU error
+int errors = 0;
+int last_utc = 0;            // UTC of last inverter data (0.8 only)
+int ts_entry = 0;            // last ThingSpeak entry number
+
+// value no. pos (from 1) of line as number
+float num(int pos) {
+    strToken(val, line, ',', pos);
+    return atof(val);
+}
+
+int dtuError() {
+    errors++;
+    if (errors >= 3) status = 3;
+    return 0;
+}
+
+// Ahoy 0.9: copy group (Ac, Dc1, Dc2, Status) from resp to part
+int group(char name[]) {
+    strcpy(line, "\"");
+    strcat(line, name);
+    strcat(line, "\":{");
+    int p = strFind(resp, line);
+    if (p < 0) {
+        strcpy(part, "");
+        return 0;
+    }
+    strSub(part, resp, p, 500);
+    return 1;
+}
+
+// Ahoy 0.9: value with this name from the copied group
+float field(char name[]) {
+    int end = strFind(part, "}");
+    strcpy(line, "\"");
+    strcat(line, name);
+    strcat(line, "\":");
+    int p = strFind(part, line);
+    if (p < 0 || (end >= 0 && p > end)) return 0.0;
+    strSub(val, part, p + strlen(line), 20);
+    return atof(val);
+}
+
+// Ahoy 0.8 format: "ch":[[AC],[module 1],[module 2]]
+void read08(int p) {
+    int i;
+    strSub(part, resp, p + 7, 500);
+    strToken(line, part, ']', 1);      // AC values
+    for (i = 0; i < 10; i++) ac[i] = num(i + 1);
+    strToken(line, part, '[', 2);      // module 1
+    for (i = 0; i < 4; i++) m1[i] = num(i + 1);
+    strToken(line, part, '[', 3);      // module 2
+    for (i = 0; i < 4; i++) m2[i] = num(i + 1);
+
+    status = 1;
+    int t = strFind(resp, "\"ts_last_success\":");
+    if (t >= 0) {
+        strSub(val, resp, t + 18, 10);
+        last_utc = atoi(val);
+        if (utcSecs() - last_utc > MAX_AGE) status = 2;
+    }
+}
+
+// Ahoy 0.9 format: "Ac":{"Voltage":..,"Power":..},"Dc1":{..}
+void read09() {
+    last_utc = 0;
+    if (!group("Ac")) {                // no data since DTU start
+        status = 2;
+        return;
+    }
+    ac[0] = field("Voltage");
+    ac[1] = field("Current");
+    ac[2] = field("Power");
+    ac[3] = field("Frequency");
+    group("Total");
+    ac[6] = field("YieldTotal");
+    ac[7] = field("YieldDay");
+    group("Dc1");
+    m1[0] = field("Voltage");
+    m1[1] = field("Current");
+    m1[2] = field("Power");
+    m1[3] = field("YieldDay");
+    group("Dc2");
+    m2[0] = field("Voltage");
+    m2[1] = field("Current");
+    m2[2] = field("Power");
+    m2[3] = field("YieldDay");
+
+    status = 1;
+    if (group("Status")) {
+        ac[5] = field("Temperature");
+        ac[9] = field("Efficiency");
+        if (strFind(part, "\"PowerState\":") >= 0) {
+            if (field("PowerState") == 0.0) status = 2;   // 0 = inverter off
+        }
+    }
+    if (ac[0] == 0.0) status = 2;       // no real readings yet
+}
+
+int readDtu() {
+    strcpy(url, "http://");
+    strcat(url, host);
+    sprintfAppend(url, "/api/inverter/id/%d", inv_id);
+    int n = httpGet(url, resp);
+    if (n <= 0) {
+        addLog("AhoyDTU: HTTP error %d", n);
+        return dtuError();
+    }
+    int p = strFind(resp, "\"ch\":[[");
+    if (p >= 0) {
+        read08(p);
+    } else if (group("Ac") || group("Status")) {
+        read09();                      // "success" is always false in 0.9.0
+    } else {
+        addLog("AhoyDTU: unknown response");
+        return dtuError();
+    }
+    errors = 0;
+    return 1;
+}
+
+void sendTs() {
+    strcpy(url, "http://api.thingspeak.com/update?api_key=");
+    strcat(url, ts_key);
+    if (status == 2) {
+        strcat(url, "&field1=0");       // at night 0 W only
+    } else {
+        sprintfAppend(url, "&field1=%.1f", ac[2]);   // AC power W
+        sprintfAppend(url, "&field2=%.0f", ac[7]);   // yield day Wh
+        sprintfAppend(url, "&field3=%.3f", ac[6]);   // yield total kWh
+        sprintfAppend(url, "&field4=%.1f", ac[5]);   // temperature
+        sprintfAppend(url, "&field5=%.1f", m1[2]);   // module 1 W
+        sprintfAppend(url, "&field6=%.1f", m2[2]);   // module 2 W
+    }
+    int n = httpGet(url, resp);
+    if (n > 0) {
+        ts_entry = atoi(resp);
+        addLog("ThingSpeak entry: %d", ts_entry);
+    } else {
+        ts_entry = 0;
+        addLog("ThingSpeak: HTTP error %d", n);
+    }
+}
+
+void sender() {
+    int wait = 0;
+    while (taskRunning("sender")) {
+        if (tasm_wifi && strlen(host) > 0) {
+            int ok = readDtu();
+            if (ok && ts_on && strlen(ts_key) > 0 && wait <= 0) {
+                sendTs();
+                wait = ts_sec;
+            }
+        }
+        wait = wait - POLL_SEC;
+        delay(POLL_SEC * 1000);
+    }
+}
+
+// Rows on the Tasmota main page
+void WebCall() {
+    char b[128];
+    if (strlen(host) == 0) {
+        webSend("{s}AhoyDTU{m}please open setup{e}");
+        return;
+    }
+    if (status == 0) {
+        webSend("{s}Inverter{m}waiting for data{e}");
+        return;
+    }
+    if (status == 3) {
+        webSend("{s}Inverter{m}AhoyDTU not reachable{e}");
+        return;
+    }
+    if (status == 2) {
+        webSend("{s}Inverter{m}off / no reception{e}");
+    } else {
+        sprintf(b, "{s}AC Power{m}<b>%.1f W</b>{e}", ac[2]);
+        webSend(b);
+        sprintf(b, "{s}Grid{m}%.1f V / %.2f A / %.2f Hz{e}", ac[0], ac[1], ac[3]);
+        webSend(b);
+        sprintf(b, "{s}Module 1{m}%.1f W / %.1f V / %.2f A{e}", m1[2], m1[0], m1[1]);
+        webSend(b);
+        sprintf(b, "{s}Module 2{m}%.1f W / %.1f V / %.2f A{e}", m2[2], m2[0], m2[1]);
+        webSend(b);
+        sprintf(b, "{s}Efficiency{m}%.1f &#37;{e}", ac[9]);
+        webSend(b);
+        sprintf(b, "{s}Temperature{m}%.1f &deg;C{e}", ac[5]);
+        webSend(b);
+    }
+    sprintf(b, "{s}Yield today{m}%.0f Wh{e}", ac[7]);
+    webSend(b);
+    sprintf(b, "{s}Yield total{m}%.1f kWh{e}", ac[6]);
+    webSend(b);
+    if (last_utc > 0 && status == 1) {
+        sprintf(b, "{s}Data age{m}%d s{e}", utcSecs() - last_utc);
+        webSend(b);
+    }
+    if (ts_on) {
+        sprintf(b, "{s}ThingSpeak entry{m}%d{e}", ts_entry);
+        webSend(b);
+    }
+}
+
+// Setup page
+void WebUI() {
+    webText(host, 48, "AhoyDTU IP address");
+    webNumber(inv_id, 0, 15, "Inverter ID (first = 0)");
+    webCheckbox(ts_on, "ThingSpeak");
+    webText(ts_key, 24, "Write API Key");
+    webNumber(ts_sec, 15, 3600, "ThingSpeak interval s");
+    webButton(save_btn, "Save|Saved");
+}
+
+void EverySecond() {
+    if (save_btn) {
+        save_btn = 0;
+        if (ts_sec < 15) ts_sec = 15;
+        saveVars();
+        addLog("AhoyDTU: settings saved");
+    }
+}
+
+int main() {
+    if (ts_sec < 15) ts_sec = 60;       // nothing saved yet
+    webPageLabel(0, "AhoyDTU Setup");
+    spawnTask("sender", 8);
+    return 0;
+}
