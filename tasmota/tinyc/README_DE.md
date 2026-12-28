@@ -2,17 +2,18 @@
 
 TinyC ist ein C-Subset-Compiler und eine VM, die auf ESP32/ESP8266 als Tasmota-Treiber `XDRV_124` läuft. C-Code im Browser-IDE schreiben, zu Bytecode kompilieren, hochladen und ausführen — kein Firmware-Rebuild nötig.
 
-> **Aktuelle Firmware: v1.6.91** — vorgebaute `.bin` / `.factory.bin` für ESP32 / ESP32-S3 / ESP32-C3 / ESP32-C6 / ESP8266 sowie das passende `tinyc_ide.html.gz` hängen an jedem Release.
+> **Aktuelle Firmware: v1.6.92** — vorgebaute `.bin` / `.factory.bin` für ESP32 / ESP32-S3 / ESP32-C3 / ESP32-C6 / ESP8266 sowie das passende `tinyc_ide.html.gz` hängen an jedem Release.
 >
 > * [**Alle Releases**](https://github.com/gemu2015/Sonoff-Tasmota/releases) — je Bau ein eigenes `v<version>`-Release. Wer das Repository beobachtet (*Custom → Releases*), wird über neue benachrichtigt.
 > * [`testing`](https://github.com/gemu2015/Sonoff-Tasmota/releases/tag/testing) — ein rollender Zeiger, der immer die neuesten Dateien trägt, für gleichbleibende Download-Adressen. Er wird absichtlich wiederverwendet und löst deshalb **keine** Release-Benachrichtigung aus.
 >
 > Jede Version steht in [**CHANGELOG.md**](CHANGELOG.md) (englisch), samt Tabelle der Syscall-ABI (welche Firmware eine `.tcb` braucht).
 
-## Was ist neu (v1.6.29 – v1.6.91)
+## Was ist neu (v1.6.29 – v1.6.92)
 
 Die Highlights; Einzelheiten je Version in [CHANGELOG.md](CHANGELOG.md).
 
+- **1.6.92:** Upstream-Merge **Tasmota 16.1.0.1** (164 Commits, Plattform espressif32 2026.12.50) mit einer Korrektur für eine mögliche Bootschleife in `delay()` und mehreren Sicherheitskorrekturen; ⚠️ Schaltaufrufe wie `/?m=1&o=1` brauchen einen Referer des Geräts oder `SetOption128 1`; ⚠️ Compiler-Korrektur: globale Variablen namens `r`, `w`, `a`, `RED` ... werden nicht mehr als Konstante gelesen (neu übersetzen); beim erneuten Beitritt wird eine Multicast-Gruppe nicht mehr zuerst verlassen; SMGW-Leser 1.4.1; Beispiele `ahoy_dtu.tc` und `meter_e320_inf.tc`.
 - **1.6.91:** **MQTT aus Slot-Tasks** zerstört die Verbindung nicht mehr, Abos kommen nach jeder Neuverbindung wieder; `spawnTask()` in `main()` startet zuverlässig; **`webOn(n, "/url", 1)`** verlangt das Web-Passwort (ABI 37); `webOn`-Seiten auch auf Port 82, 10 statt 7; ⚠️ kein Image hat Matter, Sprache oder I2S-Audio noch fest eingebaut, alles kommt als Plugin.
 - **1.6.90:** **OBD2-Logger** liest am Toyota Yaris Hybrid (XP210) die Antriebsbatterie (Ladestand, Pack-Spannung und -Strom, 48 Zellspannungen, Temperaturen), allgemeines Profil für jedes andere Auto, Howto `docs/OBD2_LOGGER_DE.md`; ⚠️ BLE-Benachrichtigungen werden mit Antwort angemeldet (ELM327-BLE-Adapter antworten sonst nie, betrifft alle `bleSpp`-Geräte); `tasm_uptime` läuft nicht mehr nach 49,7 Tagen über (#148); der Aktualisieren-Knopf eines Slots behält den Ort des Programms (#149).
 - **1.6.89:** **ESP32-S31: mehrere USB-Laufwerke am Hub** (Stick + Kartenleser als `/usb`, `/usb2`, `/usb3`, eigener MSC-Treiber; wegen der zwei FatFs-Plätze ist immer nur eines eingehängt, Wechsel über den Reiter im Dateimanager). Dateimanager (Tasmota und TinyC): alle Quellen nebeneinander, aktive markiert; TinyC-Dateimanager mit USB2/USB3. Neue Galerie-Seite „Werkzeuge“.

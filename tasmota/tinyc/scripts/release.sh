@@ -460,9 +460,9 @@ fi
 # variants/tasmota/ carries them into every factory image (1.6.46–1.6.68 did).
 CREDS_HEADER="$TASMOTA_ROOT/tasmota/user_config_override.h"
 if [[ -f "$CREDS_HEADER" ]]; then
-  log "Scanning staged binaries for WLAN credentials…"
+  log "Scanning staged binaries for WLAN credentials, MQTT broker and location…"
   /usr/bin/python3 "$TINYC_DIR/scripts/creds_scan.py" "$CREDS_HEADER" "$STAGE_DIR" \
-    || die "WLAN credentials in a staged binary (above) — NOT uploading. Usually a local
+    || die "Private values in a staged binary (above) — NOT uploading. WLAN: usually a local
          variants/tasmota/*-safeboot.bin: move it away, rebuild, and the official one is fetched."
 else
   warn "No $CREDS_HEADER — credential scan skipped"

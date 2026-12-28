@@ -63,9 +63,14 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ## Unreleased
 
+## 1.6.92 — 2026-12-28
+
+- ⚠️ **Upstream merge: Tasmota 16.1.0.1, 164 upstream commits** (arendst/development, 27.12.2026). Platform espressif32 **2026.12.50** (before 2026.11.51), esp8266 2026.12.00. What matters here: with the current Xtensa compiler `delay()` could end in a boot loop, depending on the code layout of the build (fixed for the ESP32 and S3); Wi-Fi no longer loops forever on a connection without IP address; NTP no longer blocks on the ESP32; a lost Ethernet address is noticed and the W5500 clock can be set (`EthSpiFreq`); an ESP8266 OTA update is no longer damaged; an upload works again after an aborted one; many DS18x20 fixes. Security: memory errors in `/cm`, `SBuffer` and the JSON parser, HTML in BLE device names. Tested on an S3, a C3 and a classic ESP32 without PSRAM.
+- ⚠️ **Web actions need a referer of the device itself.** Calls that switch or restart, e.g. `/?m=1&o=1`, `/?rst=` and the TinyC widgets (`sv=`), are ignored when they come from another web page or without a referer. Scripts and home automation that call such addresses need `SetOption128 1` or, better, use `/cm?cmnd=...`. The device pages and the IDE are not affected.
 - ⚠️ **Compiler fix: a global variable named like a built-in constant** (found by Thomas, futschikato, #150). A global `r`, `w`, `a` (file modes) or e.g. `RED` was read as the constant instead of the variable, and a `float` array of that name lost its decimals (65.8 became 65.0). The variable wins now; `fileOpen(path, w)` still means the file mode. No firmware update needed: load the new IDE and compile again. `display_demo` was affected and is recompiled.
-- Example **`ahoy_dtu.tc`** (AhoyDTU monitor by Thomas): an inverter that answers but is not connected to the grid (0 V AC, DC present) is no longer shown as off.
+- New example **`ahoy_dtu.tc`** (Thomas, futschikato, #150): reads a Hoymiles inverter through an AhoyDTU (0.8 and 0.9), shows it on the main page and can forward it to ThingSpeak.
 - ⚠️ **Rejoining a multicast group no longer leaves it first** (ESP32). `udp(9)` on the group that is already open, both UDP watchdogs and the short receive pause during a TLS request closed the socket and so sent an IGMP leave each time. Some access points then stop forwarding the group for other listeners too (reported by Andreas: up to 12 s without data on another ESP). The device now stays a member while the socket is rebuilt, and `udp(9)` and the watchdogs report the membership again. Stopping the last program that listens still leaves the group.
+- **SMGW reader 1.4.1** (Andreas): monthly values of the gateway, quality of the readings, meter number and full logbook after login, tariff XML, pages with access data ask for the web password.
 - New example **`meter_e320_inf.tc`**: enters the PIN of a Landis+Gyr E320 through the IR LED of the reading head and switches "InF" on, so that the meter sends the momentary power and decimals. Progress with countdown on the page, LED test, at most one long pulse per menu visit. Tested on a real meter.
 
 ## 1.6.91 — 2026-12-24

@@ -2,17 +2,18 @@
 
 TinyC is a C-subset compiler and VM that runs on ESP32/ESP8266 as Tasmota driver `XDRV_124`. Write C code in the browser IDE, compile to bytecode, upload and run — no firmware rebuild needed.
 
-> **Current firmware: v1.6.91** — pre-built `.bin` / `.factory.bin` for ESP32 / ESP32-S3 / ESP32-C3 / ESP32-C6 / ESP8266 and the matching `tinyc_ide.html.gz` are attached to every release.
+> **Current firmware: v1.6.92** — pre-built `.bin` / `.factory.bin` for ESP32 / ESP32-S3 / ESP32-C3 / ESP32-C6 / ESP8266 and the matching `tinyc_ide.html.gz` are attached to every release.
 >
 > * [**All releases**](https://github.com/gemu2015/Sonoff-Tasmota/releases) — one `v<version>` release per build. Watch the repository (*Custom → Releases*) to be notified when a new one appears.
 > * [`testing`](https://github.com/gemu2015/Sonoff-Tasmota/releases/tag/testing) — a rolling tag that always carries the newest assets, for stable download URLs. It is deliberately reused, so it never fires a release notification.
 >
 > Every version is listed in [**CHANGELOG.md**](CHANGELOG.md), including the syscall-ABI table (which firmware a `.tcb` needs).
 
-## What's new (v1.6.29 – v1.6.91)
+## What's new (v1.6.29 – v1.6.92)
 
 The highlights; details per version in [CHANGELOG.md](CHANGELOG.md).
 
+- **1.6.92:** upstream merge **Tasmota 16.1.0.1** (164 commits, platform espressif32 2026.12.50) with a fix for a possible boot loop in `delay()` and several security fixes; ⚠️ web actions such as `/?m=1&o=1` need a referer of the device or `SetOption128 1`; ⚠️ compiler fix: global variables named `r`, `w`, `a`, `RED` ... are no longer read as constants (recompile); a rejoined multicast group is not left first; SMGW reader 1.4.1; examples `ahoy_dtu.tc` and `meter_e320_inf.tc`.
 - **1.6.91:** **MQTT from slot tasks** no longer breaks the connection, subscriptions are renewed on every reconnect; `spawnTask()` in `main()` starts reliably; **`webOn(n, "/url", 1)`** asks for the web password (ABI 37); `webOn` pages also on port 82, 10 instead of 7; ⚠️ no image has Matter, speech or I2S audio built in any more, all of them are plugins.
 - **1.6.87:** a `.tcb` can **run straight from plugin flash** (plugin type `xtcb`, `TinyCFlash 1`, `TinyCToFlash` / `TinyCToFs`, button per slot on `/tc`): no RAM copy, the heap keeps the program's size (C3: 52 KB free from RAM, 107 KB from flash; S3 the same speed, C3 about 5 % slower). Needs a plugin partition (`chkpt a<n>`, any time). The RAM each slot holds is shown in the `TinyC` command (`Ram`), in telemetry, on the main page and in the plugin menu. ⚠️ Slots whose program lives in plugin flash now survive a reboot (boot check fix).
 - **1.6.86:** upstream merge **Tasmota 16.0.0.7** (176 commits, platform espressif32 2026.11.51, PlatformIO Core 6.2.0 or newer), camera page with a fixed-size image box, the white flash LED of the AI-Thinker as a night light (`webcam_tinyc.tc`), audio plugin on a classic ESP32 with camera uses I2S port 1, SML CRC mode (`=soC`) no longer skips entries near the end of a telegram (Hans/ottelo).
