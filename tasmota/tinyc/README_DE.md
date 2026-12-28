@@ -277,7 +277,7 @@ Programme: [tasmota-sml-script](https://github.com/ottelo9/tasmota-sml-script) �
 
 **EEBUS (Steuerbox und SteuVE) — Andreas (meierchen006).** Ein Tasmota-Gerät als Steuerbox nach § 14a EnWG / § 9 EEG
 (`xdrv_126`) oder als steuerbare Verbrauchseinrichtung / SteuVE (`xdrv_128`, mit dem TinyC-Skript `steuve`) für
-ein HEMS (Energiemanagementsystem). Fertige Images für ESP32-S3 + Ethernet (W5500): [Release `eebus-eth`](https://github.com/gemu2015/Sonoff-Tasmota/releases/tag/eebus-eth); Anleitung
+ein HEMS (Energiemanagementsystem). Fertige Images für ESP32-S3 + Ethernet (W5500): [Release `testing`](https://github.com/gemu2015/Sonoff-Tasmota/releases/tag/testing), `tinyc32s3-eth-*`; Anleitung
 [`docs/EEBUS_ETHERNET.md`](docs/EEBUS_ETHERNET.md); Beschreibung der SteuVE
 [`xdrv_128_eebus_steuve.md`](../../info/xdrv_128_eebus_steuve.md); **Testgeräte, nicht zertifiziert** — sie dienen dazu, die EEBUS-Kommunikation mit einem HEMS (Energiemanagementsystem) zu prüfen, und
 ersetzen weder die Steuerbox des Messstellenbetreibers noch ein geprüftes Gerät nach § 14a EnWG; Diskussion im
