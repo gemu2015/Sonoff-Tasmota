@@ -17,12 +17,6 @@ jobs:
         git switch -c master
         git remote add -f Tasmota "https://github.com/arendst/Tasmota.git"
         git merge Tasmota/development --allow-unrelated-histories          
-    - name: Push Tasmota   # Push updates of latest Tasmota development to repo
-      uses: ad-m/github-push-action@master
-      with:
-        github_token: ${{ secrets.GITHUB_TOKEN }}
-        branch: 'development'
-        force: true
 
 
   tasmota:
@@ -1495,9 +1489,3 @@ jobs:
         git add ./README.md
         git add -f ./firmware/*.*
         git commit -m "Tasmota ESP Binaries http://tasmota.com"
-    - name: Push changes  # push the firmware files to branch firmware
-      uses: ad-m/github-push-action@master
-      with:
-        github_token: ${{ secrets.GITHUB_TOKEN }}
-        branch: 'firmware'
-        force: true
