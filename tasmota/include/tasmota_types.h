@@ -282,7 +282,7 @@ typedef union {
     uint32_t dali_light : 1;               // bit 13 (v14.2.0.6) - CMND_DALILIGHT - Enable Tasmota light controls for DALI
     uint32_t dali_no_broadcast_slider : 1; // bit 14 (v15.1.0.3) - CMND_DALIBROADCASTSLIDER - Disable display of broadcast slider
     uint32_t miel_hvac_mb_enable : 1;      // bit 15 (v15.6.0.1) - CMND_HVACMODBUS - Enable MiEL HVAC Modbus RTU slave
-    uint32_t spare16 : 1;                  // bit 16
+    uint32_t range_extender_no_eth : 1;    // bit 16 (v16.0.0.7) - CMND_RGXETHERNET - Disable the Ethernet uplink of the Range Extender
     uint32_t spare17 : 1;                  // bit 17
     uint32_t spare18 : 1;                  // bit 18
     uint32_t spare19 : 1;                  // bit 19
@@ -782,11 +782,13 @@ typedef struct {
   uint8_t       user_template_base;        // 71F
   uint32_t      sensors2[2];               // 720  Disable individual (0) sensor drivers 129..160 / (1) GUI sensor 129..160 output
 
-  uint8_t       free_728[7];               // 728
+  uint8_t       free_728[4];               // 728
+  uint16_t      knx_GA_read;               // 72C  Relay read flags for ten send addresses
+
+  uint8_t       virtual_relays;            // 72E
 #ifdef ESP8266
   uint8_t       free_esp8266_72F[5];       // 72F
 #endif  // ESP8266
-
 #ifdef ESP32
   uint8_t       webcam_clk;                // 72F
   WebCamCfg2    webcam_config2;            // 730

@@ -184,6 +184,11 @@ const char WIFI_HOSTNAME[] = WIFI_DEFAULT_HOSTNAME;    // Override by user_confi
   #define USE_USB_HOST_MSC                         // ESP32-S31: the USB-A host port (High-Speed) carries a flash drive as file system /usb, see xdrv_98_usb_s31_msc.ino
   #endif
   #endif
+
+  #ifdef SOC_DAC_SUPPORTED
+  #undef SOC_DAC_SUPPORTED                         // Currently DAC is not supported
+  #endif
+
 #else
   #define TASMOTA_ARCH              "esp32"
 #endif
