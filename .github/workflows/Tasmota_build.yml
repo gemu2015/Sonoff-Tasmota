@@ -1,7 +1,9 @@
 name: Build_firmware
 
+# Manual start only: every job here uses the retired actions/upload-artifact@v2 and
+# fails, hidden by continue-on-error. The TinyC checks run in tinyc_ci.yml.
 on:
-  push:
+  workflow_dispatch:
 
 jobs:
   tasmota_pull:
