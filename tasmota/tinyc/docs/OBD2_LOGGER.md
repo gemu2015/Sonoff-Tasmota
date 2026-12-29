@@ -19,7 +19,7 @@ requests (service 22). It never clears fault codes and never writes to the car.
 
 | Part | Notes |
 |---|---|
-| ESP32 with BLE | tested on an **ESP32-S3**, firmware environment `tinyc32s3-ble`. **ESP32-C6**: test image `tinyc32c6-ble.bin` in the `testing` release, not yet tried on a device |
+| ESP32 with BLE | tested on an **ESP32-S3**, firmware environment `tinyc32s3-ble`. **ESP32-C6**: test image `tinyc32c6-ble.bin` in the `testing` release, runs on a C6 in the simulation and while searching for the adapter (114 KB free), not yet tested in a car |
 | **not** an ESP32-C3 | its RAM is not enough for the logger together with Bluetooth: measured 9 KB free while searching for the adapter, then the device hangs. On the C3 only the simulation works |
 | SD card (optional) | for the log files; without a card they go to the internal flash, roughly 0.3 MB per hour |
 | BLE OBD-II adapter | tested: Vgate iCar Pro "Bluetooth 4.0" (appears as "IOS-Vlink" / "vlink"). It must be **BLE**, not Classic and not WiFi |
