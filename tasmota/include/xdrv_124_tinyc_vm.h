@@ -5664,7 +5664,7 @@ static void tc_serial_close(int h) {
 #endif
     tc_serial_pins[h][0] = -1;
     tc_serial_pins[h][1] = -1;
-    AddLog(LOG_LEVEL_INFO, PSTR("TCC: serial port %d closed"), h);
+    AddLog(LOG_LEVEL_DEBUG, PSTR("TCC: serial port %d closed"), h);
   }
 }
 
@@ -8432,7 +8432,7 @@ static int tc_syscall_impl(TcVM *vm, uint16_t id) {
 #endif
           tc_serial_pins[slot][0] = (int16_t)rxpin;
           tc_serial_pins[slot][1] = (int16_t)txpin;
-          AddLog(LOG_LEVEL_INFO, PSTR("TCC: serial[%d] opened rx=%d tx=%d baud=%d cfg=%d buf=%d hw=%d rxfifo=10"),
+          AddLog(LOG_LEVEL_DEBUG, PSTR("TCC: serial[%d] opened rx=%d tx=%d baud=%d cfg=%d buf=%d hw=%d rxfifo=10"),
                  slot, rxpin, txpin, baud, config, bufsize, tc_serial_ports[slot]->hardwareSerial());
           TC_PUSH(vm, slot);
         } else {

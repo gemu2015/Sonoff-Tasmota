@@ -1,0 +1,322 @@
+// @name: Heat meter Aquametro Ultrasonic D (M-Bus)
+// ============================================================================
+// wmz.tc - reads the heat meter Aquametro Ultrasonic D through its optical port (M-Bus, EN 1434) and sends eight values by MQTT
+// ============================================================================
+// By Thomas (futschikato), discussion #151. Runs on his meter (built 2010).
+//
+// Hardware: optical reading head Hichi WiFi v2 (ESP32-C3), RX = GPIO 3, TX = GPIO 1. Other heads: change PIN_RX, PIN_TX, PIN_AUX.
+// The pins must be free: no SML or serial driver on them.
+//
+// Sequence: wake the meter (720 x 0x55, 2400 8N1, about 3 s without a gap), switch to 8E1, send REQ_UD2, check frame, checksum and
+// limits, decode. The values stay integers, a float would lose the last digit of an 8 digit BCD value.
+//
+// Many heat meters run on a battery and every reading costs some of it, so do not poll more often than needed (TAKT_MS).
+// MQTT topics: iot/wmz/energie, volumen, leistung, durchfluss, vorlauf, ruecklauf, differenz, betriebsstunden
+// ============================================================================
+
+#define PIN_RX     3
+#define PIN_TX     1
+#define PIN_AUX    4          // always HIGH, as in the script the head came with
+#define TAKT_MS    300000     // poll interval in ms (5 minutes)
+#define WECK_BLOCK 15         // 15 x 48 bytes = 720 x 0x55 = 3.0 s
+#define CFG_8N1    3
+#define CFG_8E1    11
+
+// Values as integers, exactly as in the telegram
+int wEn = 0;                  // energy, 0.0001 MWh
+int wVo = 0;                  // volume, 0.0001 m3
+int wLe = 0;                  // power, 0.0001 kW
+int wDu = 0;                  // flow, 0.0001 m3/h
+int wVl = 0;                  // 0.1 deg C
+int wRl = 0;                  // 0.1 deg C
+int wDi = 0;                  // difference, 0.1 K
+int wBh = 0;                  // operating hours
+
+int nEn; int nVo; int nLe; int nDu;     // new telegram, not checked yet
+int nVl; int nRl; int nDi; int nBh;
+
+int gueltig = 0;              // at least one good telegram received
+int neu = 0;                  // values wait to be published
+int bad = 0;                  // implausible telegrams in a row
+int zOk = 0;                  // counters: good / faulty / no answer
+int zFehler = 0;
+int zStumm = 0;
+int tGut = 0;                 // millis() of the last good telegram
+
+int ser = -1;
+int gestartet = 0;
+int tStart = 0;
+byte weck[48];
+byte req[5];
+byte rx[400];
+int rxn = 0;
+
+// BCD, lowest byte first; F in the top digit = minus
+int bcd(int pos, int len) {
+    int v = 0;
+    int neg = 0;
+    for (int i = len - 1; i >= 0; i--) {
+        int b = rx[pos + i];
+        int h = (b >> 4) & 15;
+        int l = b & 15;
+        if (i == len - 1 && h == 15) {
+            neg = 1;
+            h = 0;
+        }
+        v = v * 100 + h * 10 + l;
+    }
+    if (neg) { return -v; }
+    return v;
+}
+
+// data length for the DIF, -1 = end or unknown
+int laenge(int dif, int pos) {
+    int t = dif & 15;
+    if (t == 0 || t == 8) { return 0; }
+    if (t <= 4) { return t; }
+    if (t == 5) { return 4; }
+    if (t == 6) { return 6; }
+    if (t == 7) { return 8; }
+    if (t >= 9 && t <= 12) { return t - 8; }
+    if (t == 14) { return 6; }
+    if (t == 13) { return 1 + rx[pos]; }
+    return -1;
+}
+
+// start of a complete frame with a valid checksum
+// -1 = nothing complete yet, -2 = frame found but wrong checksum
+int rahmen() {
+    int erg = -1;
+    for (int i = 0; i + 6 <= rxn; i++) {
+        if (rx[i] == 0x68 && rx[i + 3] == 0x68 && rx[i + 1] == rx[i + 2]) {
+            int n = rx[i + 1];
+            if (n >= 15 && i + n + 6 <= rxn && rx[i + n + 5] == 0x16) {
+                int s = 0;
+                for (int k = 0; k < n; k++) { s += rx[i + 4 + k]; }
+                if ((s & 255) == rx[i + n + 4]) { return i; }
+                erg = -2;
+            }
+        }
+    }
+    return erg;
+}
+
+// walk through the records, 1 = all eight values found
+int dekodieren(int start) {
+    int ende = start + 4 + rx[start + 1];
+    int p = start + 19;       // 4 frame + C, A, CI + 12 bytes data header
+    int gef = 0;
+    if (rx[start + 6] != 0x72) { return 0; }
+    while (p + 1 < ende) {
+        int dif = rx[p];
+        p++;
+        if (dif == 0x2F) { continue; }
+        if ((dif & 15) == 15) { break; }
+        int d = dif;
+        while ((d & 128) && p < ende) { d = rx[p]; p++; }
+        int vif = rx[p];
+        p++;
+        d = vif;
+        while ((d & 128) && p < ende) { d = rx[p]; p++; }
+        int len = laenge(dif, p);
+        if (len < 0 || p + len > ende) { break; }
+        // current values only: due date and tariff values have another DIF
+        if (dif == 0x0C && vif == 0x05) { nEn = bcd(p, 4); gef |= 1; }
+        if (dif == 0x0C && vif == 0x12) { nVo = bcd(p, 4); gef |= 2; }
+        if (dif == 0x0C && vif == 0x2A) { nLe = bcd(p, 4); gef |= 4; }
+        if (dif == 0x0B && vif == 0x3A) { nDu = bcd(p, 3); gef |= 8; }
+        if (dif == 0x0A && vif == 0x5A) { nVl = bcd(p, 2); gef |= 16; }
+        if (dif == 0x0A && vif == 0x5E) { nRl = bcd(p, 2); gef |= 32; }
+        if (dif == 0x0A && vif == 0x62) { nDi = bcd(p, 2); gef |= 64; }
+        if (dif == 0x0B && vif == 0x26) { nBh = bcd(p, 3); gef |= 128; }
+        p += len;
+    }
+    return gef == 255;
+}
+
+// limits for a plausible telegram
+int plausibel() {
+    if (nVl < 0 || nVl > 1000) { return 0; }
+    if (nRl < 0 || nRl > 1000) { return 0; }
+    if (nDu < 0 || nDu > 50000) { return 0; }
+    if (nLe < -50000 || nLe > 1000000) { return 0; }
+    if (nDi < -50 || nDi > 1000) { return 0; }
+    if (gueltig) {
+        if (nEn < wEn || nEn > wEn + 10000) { return 0; }
+        if (nVo < wVo || nVo > wVo + 100000) { return 0; }
+    }
+    return 1;
+}
+
+void auswerten() {
+    int s = rahmen();
+    if (s == -1) {
+        zStumm++;
+        addLog("WMZ: keine Antwort (%d Byte empfangen)", rxn);
+        return;
+    }
+    if (s == -2) {
+        zFehler++;
+        addLog("WMZ: Pruefsumme falsch, Telegramm verworfen");
+        return;
+    }
+    if (!dekodieren(s)) {
+        zFehler++;
+        addLog("WMZ: Telegramm unvollstaendig, verworfen");
+        return;
+    }
+    if (!plausibel()) {
+        zFehler++;
+        bad++;
+        addLog("WMZ: Werte unplausibel, verworfen");
+        if (bad >= 10) {      // take a new reference for energy and volume
+            gueltig = 0;
+            bad = 0;
+        }
+        return;
+    }
+    wEn = nEn; wVo = nVo; wLe = nLe; wDu = nDu;
+    wVl = nVl; wRl = nRl; wDi = nDi; wBh = nBh;
+    bad = 0;
+    zOk++;
+    tGut = millis();
+    gueltig = 1;
+    neu = 1;
+}
+
+// print an integer with decimals, without the rounding error of a float
+void zahl(char out[], int v, int stellen) {
+    char vz[2];
+    strcpy(vz, "");
+    if (v < 0) {
+        strcpy(vz, "-");
+        v = -v;
+    }
+    if (stellen == 4) {       // digit by digit, keeps the leading zeros
+        int n = v % 10000;
+        sprintf(out, "%s%d.%d%d%d%d", vz, v / 10000,
+                n / 1000, (n / 100) % 10, (n / 10) % 10, n % 10);
+    } else {
+        sprintf(out, "%s%d.%d", vz, v / 10, v % 10);
+    }
+}
+
+// Runs in its own task. delay() is used only right here and not in the
+// functions it calls, otherwise web page and MQTT stop for that time.
+void TaskLoop() {
+    if (gestartet && millis() - tStart < TAKT_MS) {
+        delay(200);
+        return;
+    }
+    gestartet = 1;
+    tStart = millis();
+
+    // 1. Wake up: 0x55 without a gap at 2400 8N1. Two blocks in advance,
+    //    then one block every 190 ms (48 bytes take 200 ms).
+    if (ser >= 0) { serialClose(ser); }
+    ser = serialBegin(PIN_RX, PIN_TX, 2400, CFG_8N1, 512);
+    if (ser < 0) {
+        addLog("WMZ: Schnittstelle laesst sich nicht oeffnen");
+        delay(5000);
+        return;
+    }
+    serialWriteBytes(ser, weck, 48);
+    for (int i = 1; i < WECK_BLOCK; i++) {
+        serialWriteBytes(ser, weck, 48);
+        delay(190);
+    }
+    delay(400);               // rest of the send buffer
+    serialClose(ser);
+
+    // 2. Switch to 8E1 and send REQ_UD2
+    ser = serialBegin(PIN_RX, PIN_TX, 2400, CFG_8E1, 512);
+    if (ser < 0) {
+        addLog("WMZ: Schnittstelle laesst sich nicht oeffnen");
+        delay(5000);
+        return;
+    }
+    delay(350);
+    rxn = 0;
+    while (serialAvailable(ser) > 0) { serialRead(ser); }
+    serialWriteBytes(ser, req, 5);
+
+    // 3. Collect the answer: done after 300 ms of silence, wait 5 s at most.
+    //    The first 5 bytes are the echo of our own request. The port stays open
+    //    so that TX is idle and the LED of the head is off.
+    int t0 = millis();
+    int tByte = t0;
+    while (millis() - t0 < 5000) {
+        delay(50);
+        while (rxn < 400 && serialAvailable(ser) > 0) {
+            rx[rxn] = serialRead(ser);
+            rxn++;
+            tByte = millis();
+        }
+        if (rxn > 5 && millis() - tByte > 300) { break; }
+    }
+    auswerten();
+}
+
+void EverySecond() {
+    char b[24];
+    if (!neu) { return; }
+    neu = 0;
+    zahl(b, wEn, 4);      mqttPublish("iot/wmz/energie", b, 0);
+    zahl(b, wVo, 4);      mqttPublish("iot/wmz/volumen", b, 0);
+    zahl(b, wLe, 4);      mqttPublish("iot/wmz/leistung", b, 0);
+    zahl(b, wDu, 4);      mqttPublish("iot/wmz/durchfluss", b, 0);
+    zahl(b, wVl, 1);      mqttPublish("iot/wmz/vorlauf", b, 0);
+    zahl(b, wRl, 1);      mqttPublish("iot/wmz/ruecklauf", b, 0);
+    zahl(b, wDi, 1);      mqttPublish("iot/wmz/differenz", b, 0);
+    sprintf(b, "%d", wBh); mqttPublish("iot/wmz/betriebsstunden", b, 0);
+}
+
+void JsonCall() {
+    char b[24];
+    char o[64];
+    if (!gueltig) { return; }
+    zahl(b, wEn, 4); sprintf(o, ",\"WMZ\":{\"Energie\":%s", b);  responseAppend(o);
+    zahl(b, wVo, 4); sprintf(o, ",\"Volumen\":%s", b);           responseAppend(o);
+    zahl(b, wLe, 4); sprintf(o, ",\"Leistung\":%s", b);          responseAppend(o);
+    zahl(b, wDu, 4); sprintf(o, ",\"Durchfluss\":%s", b);        responseAppend(o);
+    zahl(b, wVl, 1); sprintf(o, ",\"Vorlauf\":%s", b);           responseAppend(o);
+    zahl(b, wRl, 1); sprintf(o, ",\"Ruecklauf\":%s", b);         responseAppend(o);
+    zahl(b, wDi, 1); sprintf(o, ",\"Differenz\":%s", b);         responseAppend(o);
+    sprintf(o, ",\"Betriebsstunden\":%d}", wBh);                 responseAppend(o);
+}
+
+void WebCall() {
+    char b[24];
+    char o[96];
+    if (gueltig) {
+        zahl(b, wEn, 4); sprintf(o, "{s}WMZ Energie{m}%s MWh{e}", b);      webSend(o);
+        zahl(b, wVo, 4); sprintf(o, "{s}WMZ Volumen{m}%s m³{e}", b);       webSend(o);
+        zahl(b, wLe, 4); sprintf(o, "{s}WMZ Leistung{m}%s kW{e}", b);      webSend(o);
+        zahl(b, wDu, 4); sprintf(o, "{s}WMZ Durchfluss{m}%s m³/h{e}", b);  webSend(o);
+        zahl(b, wVl, 1); sprintf(o, "{s}WMZ Vorlauf{m}%s °C{e}", b);       webSend(o);
+        zahl(b, wRl, 1); sprintf(o, "{s}WMZ Ruecklauf{m}%s °C{e}", b);     webSend(o);
+        zahl(b, wDi, 1); sprintf(o, "{s}WMZ Differenz{m}%s K{e}", b);      webSend(o);
+        sprintf(o, "{s}WMZ Betriebsstunden{m}%d h{e}", wBh);               webSend(o);
+        sprintf(o, "{s}WMZ letzte Antwort{m}vor %d s{e}", (millis() - tGut) / 1000);
+        webSend(o);
+    }
+    sprintf(o, "{s}WMZ gut / fehlerhaft / stumm{m}%d / %d / %d{e}", zOk, zFehler, zStumm);
+    webSend(o);
+}
+
+void OnExit() {
+    if (ser >= 0) { serialClose(ser); }
+    ser = -1;
+}
+
+int main() {
+    for (int i = 0; i < 48; i++) { weck[i] = 0x55; }
+    req[0] = 0x10;            // REQ_UD2 to the broadcast address 254
+    req[1] = 0x5B;
+    req[2] = 0xFE;
+    req[3] = 0x59;
+    req[4] = 0x16;
+    pinMode(PIN_AUX, 3);      // 3 = output
+    digitalWrite(PIN_AUX, 1);
+    return 0;
+}

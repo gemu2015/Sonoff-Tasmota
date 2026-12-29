@@ -63,6 +63,12 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ## Unreleased
 
+## Unreleased
+
+- New example **`wmz.tc`** (Thomas, futschikato, #151): reads the heat meter Aquametro Ultrasonic D through its optical M-Bus port (Hichi WiFi v2, ESP32-C3), checks frame and checksum, eight values by MQTT, on the main page and in the SENSOR JSON.
+- **Browser simulator: `sprintf` keeps width and flags** of integers and strings (found by Thomas, #151). `%04d` of 947 gave `947`, on the device it always was `0947`. New test `scripts/format_test.mjs`.
+- `serialBegin` and `serialClose` log "opened" / "closed" at level DEBUG instead of INFO (#151). Warnings and errors stay visible.
+
 ## 1.6.92 — 2026-12-28
 
 - ⚠️ **Upstream merge: Tasmota 16.1.0.1, 164 upstream commits** (arendst/development, 27.12.2026). Platform espressif32 **2026.12.50** (before 2026.11.51), esp8266 2026.12.00. What matters here: with the current Xtensa compiler `delay()` could end in a boot loop, depending on the code layout of the build (fixed for the ESP32 and S3); Wi-Fi no longer loops forever on a connection without IP address; NTP no longer blocks on the ESP32; a lost Ethernet address is noticed and the W5500 clock can be set (`EthSpiFreq`); an ESP8266 OTA update is no longer damaged; an upload works again after an aborted one; many DS18x20 fixes. Security: memory errors in `/cm`, `SBuffer` and the JSON parser, HTML in BLE device names. Tested on an S3, a C3 and a classic ESP32 without PSRAM.

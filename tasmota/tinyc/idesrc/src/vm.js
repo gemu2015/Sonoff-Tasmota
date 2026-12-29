@@ -24,6 +24,37 @@ const MAX_HEAP = 16384;          // 64KB heap (int32 slots)
 const MAX_HEAP_HANDLES = 32;
 const MAX_INSTRUCTIONS = 50000000; // safety limit (50M — allows benchmarks)
 
+// sprintf for one integer / one string argument, like snprintf on the device:
+// flags (- 0 + space #), width and precision. Floats stay as they are, the
+// device ignores the width there as well.
+function padTo(s, flags, width) {
+    return flags.includes('-') ? s.padEnd(width) : s.padStart(width);
+}
+
+function formatInt(fmt, val) {
+    return fmt.replace(/%([-0+ #]*)(\d*)(?:\.(\d*))?([diuxXoc])/, (m, flags, width, prec, conv) => {
+        const w = width ? parseInt(width) : 0;
+        if (conv === 'c') return padTo(String.fromCharCode(val & 0xFF), flags, w);
+        let sign = '', digits;
+        if (conv === 'd' || conv === 'i') {
+            digits = Math.abs(val).toString();
+            sign = val < 0 ? '-' : flags.includes('+') ? '+' : flags.includes(' ') ? ' ' : '';
+        } else {
+            digits = (val >>> 0).toString(conv === 'u' ? 10 : conv === 'o' ? 8 : 16);
+            if (conv === 'X') digits = digits.toUpperCase();
+            if (flags.includes('#') && val !== 0 && conv !== 'u') sign = conv === 'o' ? '0' : '0' + conv;
+        }
+        if (prec !== undefined) digits = digits.padStart(prec ? parseInt(prec) : 0, '0');
+        else if (flags.includes('0') && !flags.includes('-')) digits = digits.padStart(w - sign.length, '0');
+        return padTo(sign + digits, flags, w);
+    });
+}
+
+function formatStr(fmt, str) {
+    return fmt.replace(/%([-0]*)(\d*)(?:\.(\d*))?s/, (m, flags, width, prec) =>
+        padTo(prec !== undefined ? str.slice(0, prec ? parseInt(prec) : 0) : str, flags, width ? parseInt(width) : 0));
+}
+
 export class VM {
     constructor(options = {}) {
         this.stack = new Int32Array(MAX_STACK);     // operand stack (reinterpreted as float when needed)
@@ -1717,22 +1748,7 @@ export class VM {
                 const fmtIdx = this.pop();
                 const dstRef = this.pop();
                 const fmt = this.constants[fmtIdx] || '%d';
-                // Simple format: replace first %d/%u/%x/%X/%o/%c with value
-                let result;
-                if (fmt.includes('%x') || fmt.includes('%X')) {
-                    result = fmt.replace(/%[0-9]*[xX]/, (m) => {
-                        const s = (val >>> 0).toString(16);
-                        return m.includes('X') ? s.toUpperCase() : s;
-                    });
-                } else if (fmt.includes('%o')) {
-                    result = fmt.replace(/%[0-9]*o/, () => (val >>> 0).toString(8));
-                } else if (fmt.includes('%c')) {
-                    result = fmt.replace(/%c/, () => String.fromCharCode(val & 0xFF));
-                } else if (fmt.includes('%u')) {
-                    result = fmt.replace(/%[0-9]*u/, () => (val >>> 0).toString());
-                } else {
-                    result = fmt.replace(/%[-0-9]*d/, () => val.toString());
-                }
+                const result = formatInt(fmt, val);
                 this.writeStringToRef(dstRef, result);
                 this.push(result.length);
                 break;
@@ -1761,7 +1777,7 @@ export class VM {
                 const dstRef = this.pop();
                 const fmt = this.constants[fmtIdx] || '%s';
                 const srcStr = this.readStringFromRef(srcRef);
-                const result = fmt.replace(/%[-0-9]*s/, srcStr);
+                const result = formatStr(fmt, srcStr);
                 this.writeStringToRef(dstRef, result);
                 this.push(result.length);
                 break;
@@ -1774,21 +1790,7 @@ export class VM {
                 const dstRef = this.pop();
                 const fmt = this.constants[fmtIdx] || '%d';
                 const existing = this.readStringFromRef(dstRef);
-                let result;
-                if (fmt.includes('%x') || fmt.includes('%X')) {
-                    result = fmt.replace(/%[0-9]*[xX]/, (m) => {
-                        const s = (val >>> 0).toString(16);
-                        return m.includes('X') ? s.toUpperCase() : s;
-                    });
-                } else if (fmt.includes('%o')) {
-                    result = fmt.replace(/%[0-9]*o/, () => (val >>> 0).toString(8));
-                } else if (fmt.includes('%c')) {
-                    result = fmt.replace(/%c/, () => String.fromCharCode(val & 0xFF));
-                } else if (fmt.includes('%u')) {
-                    result = fmt.replace(/%[0-9]*u/, () => (val >>> 0).toString());
-                } else {
-                    result = fmt.replace(/%[-0-9]*d/, () => val.toString());
-                }
+                const result = formatInt(fmt, val);
                 this.writeStringToRef(dstRef, existing + result);
                 this.push(existing.length + result.length);
                 break;
@@ -1818,7 +1820,7 @@ export class VM {
                 const fmt = this.constants[fmtIdx] || '%s';
                 const existing = this.readStringFromRef(dstRef);
                 const srcStr = this.readStringFromRef(srcRef);
-                const result = fmt.replace(/%[-0-9]*s/, srcStr);
+                const result = formatStr(fmt, srcStr);
                 this.writeStringToRef(dstRef, existing + result);
                 this.push(existing.length + result.length);
                 break;
@@ -1829,7 +1831,7 @@ export class VM {
                 const dstRef = this.pop();
                 const fmt = this.constants[fmtIdx] || '%s';
                 const srcStr = this.constants[srcIdx] || '';
-                const result = fmt.replace(/%[-0-9]*s/, srcStr);
+                const result = formatStr(fmt, srcStr);
                 this.writeStringToRef(dstRef, result);
                 this.push(result.length);
                 break;
@@ -1841,7 +1843,7 @@ export class VM {
                 const fmt = this.constants[fmtIdx] || '%s';
                 const existing = this.readStringFromRef(dstRef);
                 const srcStr = this.constants[srcIdx] || '';
-                const result = fmt.replace(/%[-0-9]*s/, srcStr);
+                const result = formatStr(fmt, srcStr);
                 this.writeStringToRef(dstRef, existing + result);
                 this.push(existing.length + result.length);
                 break;

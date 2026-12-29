@@ -77,6 +77,9 @@ jobs:
       - name: Program variables win over built-in constants
         run: node tasmota/tinyc/scripts/shadow_test.mjs
 
+      - name: sprintf in the simulator prints like the device
+        run: node tasmota/tinyc/scripts/format_test.mjs
+
       - name: Every WebUI with controls has a button
         run: python3 tasmota/tinyc/scripts/webui_knopf_pruefen.py
 
