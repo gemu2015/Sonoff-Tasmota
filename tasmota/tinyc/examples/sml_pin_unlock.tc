@@ -18,8 +18,10 @@
 //   ZERO=  pulses for the digit 0: 10 (default) or 0
 //   INV=   1 = the LED lights at LOW (reading heads, default), 0 = at HIGH
 //   GPIO=  GPIO of the IR LED, -1 = the TX pin of the SML settings (default)
+//   KEEP=  one pulse every N s while the meter is unlocked, keeps meters like
+//          the Easymeter Q3AA in the extended display (default 0 = off)
 
-char sml_vers[] = "25.10.2026 20:16";  // build.html: version in the .tcb header and index.json
+char sml_vers[] = "27.12.2026 18:00";  // build.html: version in the .tcb header and index.json
 
 byte pn_pin[12];               // the PIN digits as text
 int pn_auto; int pn_on; int pn_off; int pn_gap; int pn_wake; int pn_zero;
@@ -37,6 +39,9 @@ int pn_hms;                    // hhmm of the last attempt
 int pn_ack;                    // seconds the button still shows the result
 int pn_auto_done;              // the automatic send ran this start
 int pn_miss;                   // seconds with a counter but no power value
+int pn_keep;                   // KEEP= seconds, 0 = off
+int pn_kt;                     // seconds since the last keepalive pulse
+int pn_ka;                     // keepalive worker running
 byte pn_b[64];
 
 // Value of "\nKEY=" (key at a line start) up to the line end, spaces trimmed.
@@ -85,8 +90,8 @@ int pnLoad() {
     byte b[1024];
     pn_pin[0] = 0;
     pn_auto = 1; pn_on = 200; pn_off = 200; pn_gap = 1500;
-    pn_wake = 0; pn_zero = 10; pn_inv = 1; pn_gpio = -1;
-    if (pnRead("/sml_pin.cfg", b, 700) == 1) {
+    pn_wake = 0; pn_zero = 10; pn_inv = 1; pn_gpio = -1; pn_keep = 0;
+    if (pnRead("/sml_pin.cfg", b, 1024) == 1) {
         pnVal(pn_pin, b, strFind(b, "\nPIN="), 12);
         pn_auto = pnInt(b, strFind(b, "\nAUTO="), 1);
         pn_on   = pnInt(b, strFind(b, "\nON="), 200);
@@ -96,6 +101,7 @@ int pnLoad() {
         pn_zero = pnInt(b, strFind(b, "\nZERO="), 10);
         pn_inv  = pnInt(b, strFind(b, "\nINV="), 1);
         pn_gpio = pnInt(b, strFind(b, "\nGPIO="), -1);
+        pn_keep = pnInt(b, strFind(b, "\nKEEP="), 0);
     }
     if (pn_gpio < 0 && pnRead("/tc_options.cfg", b, 1024) == 1) {
         pn_gpio = pnInt(b, strFind(b, "\n@sml_tx_pin="), -1);
@@ -148,9 +154,18 @@ void pnWork() {
     pn_busy = 0;
 }
 
+// spawnTask worker for KEEP: one pulse. No Sensor53 r afterwards - it would
+// restart the SML reading every few seconds; KEEP needs a descriptor without TX.
+void pnKeep() {
+    pinMode(pn_gpio, 3);
+    digitalWrite(pn_gpio, pn_inv);
+    pnFlash(1);
+    pn_ka = 0;
+}
+
 void EverySecond() {
     if (pn_ack > 0) pn_ack = pn_ack - 1;
-    if (pn_load <= 0 && pn_busy == 0) { pn_cfg = pnLoad(); pn_load = 60; }
+    if (pn_load <= 0 && pn_busy == 0 && pn_ka == 0) { pn_cfg = pnLoad(); pn_load = 60; }
     pn_load = pn_load - 1;
     if (pn_busy == 1) {
         // The worker ends with pn_busy = 0. Gone without it = it crashed.
@@ -161,6 +176,10 @@ void EverySecond() {
             tasmCmd("Sensor53 r", pn_b);
             if (pn_man == 1) pn_ack = 5;
         }
+        return;
+    }
+    if (pn_ka == 1) {
+        if (taskRunning("pnKeep") == 0) pn_ka = 0;
         return;
     }
     if (pn_done == 1) {
@@ -181,6 +200,18 @@ void EverySecond() {
             pn_man = 0;
             addLog("pin: counter without power - sending PIN");
         }
+    }
+    // Only while power values come: on a locked meter every pulse would count
+    // as a PIN digit and spoil the next entry.
+    if (pn_keep > 0 && pn_cfg == 0 && pn_now == 0 && smlGet(0) > 0 && smlGet(1) != 0.0) {
+        pn_kt = pn_kt + 1;
+        if (pn_kt >= pn_keep) {
+            pn_kt = 0;
+            pn_ka = 1;
+            if (spawnTask("pnKeep") < 0) pn_ka = 0;
+        }
+    } else {
+        pn_kt = 0;
     }
     if (pn_now == 0) return;
     pn_now = 0;
