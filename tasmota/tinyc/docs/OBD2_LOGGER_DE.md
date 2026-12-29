@@ -51,7 +51,13 @@ SSId1 <Heim-WLAN>           # optional, für Updates zuhause
 Password1 <Passwort>
 SSId2 <Handy-Hotspot>       # siehe Kapitel 5
 Password2 <Passwort>
+WifiConfig 5                # kein Neustart, wenn kein WLAN erreichbar ist
+SetOption56 1               # bei zwei WLANs: nach beiden suchen, siehe unten
 ```
+
+**Kein Neustart ohne WLAN:** Mit der Voreinstellung `WifiConfig 4` startet Tasmota nach etwa 20 bis 30 Minuten ohne WLAN neu.
+`WifiConfig 5` wartet stattdessen weiter, sucht dann aber nur das zuletzt benutzte WLAN. Mit Heim-WLAN **und** Hotspot darum auch
+`SetOption56 1` setzen, damit nach beiden gesucht wird. (Aus dem Quelltext, im Auto noch nicht getestet.)
 
 ## 3. Programm laden und am Tisch ausprobieren
 
@@ -126,8 +132,8 @@ Die Hauptseite des Geräts zeigt (Zeilen erscheinen, wenn das Auto den Wert meld
 | Battery charge / power, Pack, Battery temperature, Cells | Antriebsbatterie (Yaris, Ioniq): Ladestand, Leistung, Spannung und Strom, Temperatur, niedrigste ... höchste Zellspannung und die Differenz |
 | Log | geschriebene Zeilen, Fehler, Dateiname |
 
-Knöpfe: **Logging on/off**, **Read fault codes** (Dienste 03 und 07; eine CAN-Antwort mit mehr als zwei Codes wird nicht
-zusammengesetzt), **Set time from phone**.
+Knöpfe: **Logging on/off**, **Read fault codes** (Dienste 03 und 07; melden mehrere Steuergeräte je mehr als
+zwei Codes, wird nur das erste vollständig gelesen), **Set time from phone**.
 
 **Die Uhr** geht nach jedem Start ohne Netz falsch (1970). Die erste Spalte des Protokolls ist darum die **Laufzeit
 (Uptime)**; *Set time from phone* stellt die Uhr und schreibt eine `#TIME`-Zeile (Uptime und Uhr), damit sich die früheren
@@ -135,7 +141,7 @@ Zeilen nachträglich korrigieren lassen.
 
 **Protokolldateien**: `/obd_<Nummer>.csv`, eine Zeile pro Sekunde, solange verbunden und Logging an ist. Die Nummer wächst bei jedem Start und wenn die Datei groß wird (höchstens 1 MB). Abholen mit dem
 Dateimanager des Geräts (`http://<ip>/ufsd`). Besondere Zeilen beginnen mit `#`. Jede Datei beginnt mit
-`#CAR` (Profil, Quelle, VIN) und `#OBD` (Protokollnummer, Protokoll, Fahrzeugart), danach kommen die Spaltennamen; `#DTC`, `#MIL` und `#TIME` sind Ereignisse.
+`#CAR` (Profil, Quelle, VIN) und `#OBD` (Protokollnummer, Protokoll, Fahrzeugart), danach kommen die Spaltennamen; `#DTC`, `#PENDING`, `#MIL` und `#TIME` sind Ereignisse.
 **Die VIN entfernen, bevor ein Log veröffentlicht wird**, sie kennzeichnet das Auto.
 
 | Spalte | Einheit |
@@ -147,11 +153,18 @@ Dateimanager des Geräts (`http://<ip>/ufsd`). Besondere Zeilen beginnen mit `#`
 | `hybbat_pct` | PID 5B |
 | `soc_pct`, `pack_dA`, `pack_dV`, `tmax_C`, `tmin_C`, `cellmax_mV`, `cellmin_mV`, `power_W` | Antriebsbatterie: Strom in 0,1 A, Spannung in 0,1 V. Das Vorzeichen des Stroms ist nicht überprüft |
 
+**Vorläufige Codes** sind Fehler, die das Auto gesehen, aber noch nicht bestätigt hat, zum Beispiel gelegentliche; die Lampe bleibt
+aus. Der Logger fragt sie regelmäßig ab (Dienst 07), zeigt sie in einem eigenen gelben Kasten und schreibt eine `#PENDING`-Zeile,
+sobald sich die Liste ändert (leere Liste: sie sind weg). Ein Code, der auch gespeichert ist, erscheint nur dort. Vorläufige Codes
+lösen weder `MILSTOP` noch einen Alarm aus.
+
+**Bleibt nach einem Neustart erhalten:** `MILSTOP`, `SIM`, `CAR`, `EV`, `DISPLAY` und `ALERT`. Nicht erhalten: `SIMLAMP` und `DBG`.
+
 **Stopp bei der Motorlampe:** nach `OBD MILSTOP 1` hält das Log an, sobald die Lampe angeht. Vorher werden die Fehlercodes gelesen
 und als `#DTC` und `#MIL` geschrieben, die Zeilen vor dem Fehler werden so nicht überschrieben. Mit dem Knopf geht es weiter,
 auch wenn die Lampe noch an ist. `OBD MILSTOP 0` (Voreinstellung) protokolliert weiter.
 
-Konsolenbefehle: `OBD STATUS`, `OBD CFG [NEW]`, `OBD MILSTOP 0|1`, `OBD SIMLAMP 0|1|2` (simulierter Fehler: keiner, Code gespeichert, Lampe an), `OBD DTC`, `OBD TIMEMARK`, `OBD SIM 0|1`, `OBD FIND` (gemerkten Adapter vergessen),
+Konsolenbefehle: `OBD STATUS`, `OBD CFG [NEW]`, `OBD MILSTOP 0|1`, `OBD SIMLAMP 0|1|2|3` (simulierter Fehler: keiner, Code gespeichert, Lampe an, nur vorläufige Codes), `OBD DTC`, `OBD TIMEMARK`, `OBD SIM 0|1`, `OBD FIND` (gemerkten Adapter vergessen),
 `OBD MAC <Adresse> [Typ]`, `OBD CAR AUTO|IONIQ|YARIS|GENERIC`, `OBD EV 1|0` (Batterieabfragen an/aus),
 `OBD DBG 1|0` (jede Abfrage und Antwort in der Konsole protokollieren), `OBD RAW <Header> <Abfrage>`, `OBD DISPLAY 0|1`,
 `OBD ALERT 0|1|2|TEST [1..5]`.

@@ -50,7 +50,13 @@ SSId1 <home WiFi>           # optional, for updates at home
 Password1 <password>
 SSId2 <phone hotspot>       # see chapter 5
 Password2 <password>
+WifiConfig 5                # no restart when no WiFi is in reach
+SetOption56 1               # with two WiFis: search for both, see below
 ```
+
+**No restart without WiFi:** with the default `WifiConfig 4` Tasmota restarts after roughly 20 to 30 minutes without a WiFi.
+`WifiConfig 5` keeps waiting instead, but then it only looks for the WiFi it used last. With home WiFi **and** hotspot also set
+`SetOption56 1`, so that it searches for both. (Taken from the source code, not yet tested in the car.)
 
 ## 3. Load the program and try it on the bench
 
@@ -124,7 +130,7 @@ The main page of the device shows (rows appear when the car supports the value):
 | Battery charge / power, Pack, Battery temperature, Cells | traction battery (Yaris, Ioniq): charge, power, voltage and current, temperature, lowest ... highest cell voltage and the difference |
 | Log | rows written, errors, file name |
 
-Buttons: **Logging on/off**, **Read fault codes** (modes 03 and 07; a CAN answer with more than two codes is not joined),
+Buttons: **Logging on/off**, **Read fault codes** (modes 03 and 07; if several control units report more than two codes each, only the first one is read completely),
 **Set time from phone**.
 
 **The clock** is wrong (1970) after every start without network. The first column of the log is therefore the **uptime**;
@@ -132,7 +138,7 @@ Buttons: **Logging on/off**, **Read fault codes** (modes 03 and 07; a CAN answer
 
 **Log files**: `/obd_<number>.csv`, one row per second while connected and logging is on. The number goes up at every start
 and when the file gets big (at most 1 MB). Fetch them with the file manager of the device (`http://<ip>/ufsd`). Special rows start with `#`. Every file begins with
-`#CAR` (profile, source, VIN) and `#OBD` (protocol number, protocol, vehicle type), then the column names; `#DTC`, `#MIL` and `#TIME` are events.
+`#CAR` (profile, source, VIN) and `#OBD` (protocol number, protocol, vehicle type), then the column names; `#DTC`, `#PENDING`, `#MIL` and `#TIME` are events.
 **Remove the VIN before you publish a log**, it identifies the car.
 
 | Column | Unit |
@@ -144,11 +150,17 @@ and when the file gets big (at most 1 MB). Fetch them with the file manager of t
 | `hybbat_pct` | PID 5B |
 | `soc_pct`, `pack_dA`, `pack_dV`, `tmax_C`, `tmin_C`, `cellmax_mV`, `cellmin_mV`, `power_W` | traction battery: current in 0.1 A, voltage in 0.1 V. The sign of the current is not verified |
 
+**Pending codes** are faults the car has seen but not confirmed yet, e.g. occasional ones; the lamp stays off. The logger asks for
+them regularly (mode 07), shows them in a yellow box of their own and writes a `#PENDING` row whenever the list changes (an empty
+list: they are gone). A code that is stored as well is only shown as stored. They do not trigger `MILSTOP` or an alert.
+
+**Kept over a restart:** `MILSTOP`, `SIM`, `CAR`, `EV`, `DISPLAY` and `ALERT`. Not kept: `SIMLAMP` and `DBG`.
+
 **Stop at the fault lamp:** after `OBD MILSTOP 1` the log stops when the lamp comes on. The fault codes are read first and written
 as `#DTC` and `#MIL`, so the rows before the fault are not overwritten. Switch logging on again with the button; it then goes
 on although the lamp is still on. `OBD MILSTOP 0` (default) keeps logging.
 
-Console commands: `OBD STATUS`, `OBD CFG [NEW]`, `OBD MILSTOP 0|1`, `OBD SIMLAMP 0|1|2` (simulated fault: none, code stored, lamp on), `OBD DTC`, `OBD TIMEMARK`, `OBD SIM 0|1`, `OBD FIND` (forget the stored adapter),
+Console commands: `OBD STATUS`, `OBD CFG [NEW]`, `OBD MILSTOP 0|1`, `OBD SIMLAMP 0|1|2|3` (simulated fault: none, code stored, lamp on, pending codes only), `OBD DTC`, `OBD TIMEMARK`, `OBD SIM 0|1`, `OBD FIND` (forget the stored adapter),
 `OBD MAC <address> [type]`, `OBD CAR AUTO|IONIQ|YARIS|GENERIC`, `OBD EV 1|0` (battery requests on/off),
 `OBD DBG 1|0` (log every request and answer in the console), `OBD RAW <header> <request>`, `OBD DISPLAY 0|1`,
 `OBD ALERT 0|1|2|TEST [1..5]`.

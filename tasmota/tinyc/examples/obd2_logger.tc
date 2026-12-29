@@ -17,7 +17,9 @@
 //   * lamp:  OBD MILSTOP 1 stops the log when the fault lamp comes on, so the rows before it are kept.
 //   * codes: "Read fault codes" (OBD DTC) sends mode 03 (stored) and 07 (pending); read only,
 //            nothing is ever cleared. Also read once by itself when the MIL count changes.
-//            Limit: a CAN answer that spans several frames (more than 2 codes) is not joined.
+//            Pending codes (seen, but not confirmed yet) are also asked for regularly by themselves:
+//            they are not part of the MIL count. They get an own box, and a #PENDING row when they change.
+//            Limit: of several control units with more than 2 codes each only the first one is read.
 //   * log:   /obd_<file number>.csv (a new number at every start and when it gets big, at most 1 MB), one row per second while connected and logging is on; the
 //            first column is the uptime in seconds, because the clock is wrong after a start
 //            without network (1970). "Set time from phone" sets the clock and writes a #TIME row
@@ -67,7 +69,7 @@
 //                          OBD SIM 0|1   (0 = real adapter, 1 = simulation; stays after a restart)
 //                          OBD CFG [NEW]     (result of the check of /obd.cfg | write one with the built-in fields)
 //                          OBD MILSTOP 0|1   (1 = stop logging when the fault lamp comes on)
-//                          OBD SIMLAMP 0|1|2 (simulated car: no fault, code stored, lamp on)
+//                          OBD SIMLAMP 0|1|2|3 (simulated car: no fault, code stored, lamp on, pending code only)
 //                          OBD FIND      (forget the stored adapter, scan for one again)
 //                          OBD CAR AUTO|IONIQ|YARIS|GENERIC   (AUTO = detect again)
 //                          OBD EV 1|0 | OBD RAW <header> <request>   e.g.  OBD RAW 7E4 220105
@@ -205,7 +207,7 @@ int mCnt = 0;
 int milReq = 0;        // 1 = the lamp has just come on: stop the log as soon as the codes are read
 int dirty = 0;         // 1 = a persist value has changed, EverySecond saves it (a car cuts the power without warning)
 int logWas = -1;
-int simLamp = 2;       // simulation: 0 no fault, 1 code stored but lamp off, 2 lamp on
+int simLamp = 2;       // simulation: 0 no fault, 1 code stored but lamp off, 2 lamp on, 3 only a pending code
 int sup[12];           // supported-PID bitmap for 0x01..0x60 (bytes)
 int simulate = 1;
 int scanning = 0;      // 0 off, 1 scanning for the adapter, 2 pause between two scan windows
@@ -238,7 +240,7 @@ int step = 0;
 int waiting = 0;
 int tsent = 0;
 int tmoLim = 2500;
-int kind = 0;          // pending command: 1 pid, 2 support, 3 fault codes, 4 MIL, 5 protocol, 6 VIN / raw, 7 fuel type
+int kind = 0;          // pending command: 1 pid, 2 support, 3 fault codes, 4 MIL, 5 protocol, 6 VIN / raw, 7 fuel type, 8 pending codes
 int curPid = 0;
 int curIdx = 0;
 int errs = 0;
@@ -250,6 +252,11 @@ int slowIdx = 1;
 int wantDtc = 0;
 int dtcPhase = 0;
 int dtcN = 0;
+int wantPen = 0;       // 1 = ask for the pending codes (mode 07)
+int penGot = 0;        // the car has answered the running request
+int penCount = 0;
+int penChg = 0;        // the list has changed: write a #PENDING row
+int frames = 0;        // multi-frame answers seen in the running request
 int milOn = 0;
 int dtcCount = 0;
 int lastCount = -1;
@@ -263,6 +270,8 @@ char resp[64];
 int nodata = 0;
 int failed = 0;
 char dtcTxt[96];
+char penTxt[64];       // pending codes that are not stored as well
+char penNew[64];       // the same, while the answer comes in
 char wb[260];
 char lb[420];
 char cb[240];
@@ -355,6 +364,7 @@ void milDone() {
     if (mGot == 0) { return; }
     milOn = mMil;
     dtcCount = mCnt;
+    if (dtcCount == 0) { dtcTxt[0] = 0; }
     if (dtcCount != lastCount) {
         lastCount = dtcCount;
         if (dtcCount > 0) { wantDtc = 1; }
@@ -399,7 +409,33 @@ void carType(char o[]) {
     }
 }
 
-void decodeDtc(char t[]) {
+// one code (two bytes) into the list of the stored or the pending codes
+void addCode(int b1, int b2, int pend) {
+    char c[8];
+    int ty = b1 >> 6;
+    if (ty == 0) { c[0] = 80; }              // P
+    else if (ty == 1) { c[0] = 67; }         // C
+    else if (ty == 2) { c[0] = 66; }         // B
+    else { c[0] = 85; }                      // U
+    c[1] = 48 + ((b1 >> 4) & 3);
+    c[2] = hc(b1 & 15);
+    c[3] = hc((b2 >> 4) & 15);
+    c[4] = hc(b2 & 15);
+    c[5] = 32;
+    c[6] = 0;
+    if (pend) {
+        // a confirmed code usually stays in the pending list for a while: show it only once
+        if (strFind(dtcTxt, c) >= 0 || strFind(penNew, c) >= 0) { return; }
+        if (strlen(penNew) < 57) { strcat(penNew, c); }
+        return;
+    }
+    if (strlen(dtcTxt) > 80) { return; }
+    strcat(dtcTxt, c);
+    dtcN++;
+}
+
+// a single-frame answer of one control unit
+void decodeDtc(char t[], int pend) {
     int nb = strlen(t) / 2;
     int s = 1;
     if (isCan) { s = 2; }
@@ -408,22 +444,25 @@ void decodeDtc(char t[]) {
         int b2 = byteAt(t, i + 1);
         if (b1 < 0 || b2 < 0) { break; }
         if (b1 == 0 && b2 == 0) { break; }
-        if (strlen(dtcTxt) > 80) { break; }
-        int ty = b1 >> 6;
-        if (ty == 0) { strcat(dtcTxt, "P"); }
-        else if (ty == 1) { strcat(dtcTxt, "C"); }
-        else if (ty == 2) { strcat(dtcTxt, "B"); }
-        else { strcat(dtcTxt, "U"); }
-        char c[8];
-        c[0] = 48 + ((b1 >> 4) & 3);
-        c[1] = hc(b1 & 15);
-        c[2] = hc((b2 >> 4) & 15);
-        c[3] = hc(b2 & 15);
-        c[4] = 32;
-        c[5] = 0;
-        strcat(dtcTxt, c);
-        dtcN++;
+        addCode(b1, b2, pend);
     }
+}
+
+// more than 2 codes: the joined frames are in ev[], 43|47, number of codes, codes, filler bytes
+void decodeLong(int pend) {
+    if (evn < 4 || ev[0] != (pend ? 0x47 : 0x43)) { return; }
+    if (pend) { penGot = 1; }
+    for (int i = 0; i < ev[1] && 2 * i + 3 < evn; i++) { addCode(ev[2 * i + 2], ev[2 * i + 3], pend); }
+}
+
+// the answer to 07 is complete
+void penDone() {
+    if (nodata) { penGot = 1; }
+    if (penGot == 0) { return; }
+    if (strcmp(penNew, penTxt) == 0) { return; }
+    strcpy(penTxt, penNew);
+    penCount = strlen(penTxt) / 6;
+    penChg = 1;
 }
 
 int g(int off) { return ev[EV_BASE + off]; }
@@ -647,14 +686,24 @@ void onLine() {
     t[n] = 0;
     if (n == 0) { return; }
     if (kind == 6) { evLine(t); return; }
+    if (kind == 3 || kind == 8) {
+        if (strFind(t, "0:") == 0) { frames++; }
+        if (strFind(t, ":") == 1) {
+            if (frames == 1) { evLine(t); }  // frames of a second control unit cannot be told apart
+            return;
+        }
+    }
     if (allhex == 0) {
         if (strcmp(t, "NODATA") == 0) { nodata = 1; }
         else if (strFind(t, "UNABLE") >= 0 || strFind(t, "ERROR") >= 0 || strFind(t, "STOPPED") >= 0) { failed = 1; }
         return;
     }
     if (kind == 3) {
-        int m = byteAt(t, 0);
-        if (m == 0x43 || m == 0x47) { decodeDtc(t); }
+        if (byteAt(t, 0) == 0x43) { decodeDtc(t, 0); }
+        return;
+    }
+    if (kind == 8) {
+        if (byteAt(t, 0) == 0x47) { penGot = 1; decodeDtc(t, 1); }
         return;
     }
     if (kind == 2) { decodeSupport(t); }
@@ -669,6 +718,8 @@ void onDone() {
     waiting = 0;
     errs = 0;
     if (kind == 1) { decodePid(); }
+    else if (kind == 3) { decodeLong(0); }
+    else if (kind == 8) { decodeLong(1); penDone(); }
     else if (kind == 4) { milDone(); }
     else if (kind == 5) { decodeProto(); }
     else if (kind == 6) {
@@ -833,9 +884,20 @@ void simReply() {
         simEnd();
         return;
     }
-    if (strcmp(tx, "03\r") == 0) { if (simLamp) { simStr("43 01 01 33"); } else { simStr("43 00"); } simEnd(); return; }
+    if (strcmp(tx, "03\r") == 0) { if (simLamp == 1 || simLamp == 2) { simStr("43 01 01 33"); } else { simStr("43 00"); } simEnd(); return; }
     if (strcmp(tx, "220101\r") == 0) { simEv(); return; }
-    if (strcmp(tx, "07\r") == 0) { simStr("47 00"); simEnd(); return; }
+    if (strcmp(tx, "07\r") == 0) {
+        if (simLamp == 1) { simStr("47 01 01 33"); }           // the stored code is still pending as well
+        else if (simLamp == 2) { simStr("47 02 01 33 03 00"); }
+        else if (simLamp == 3) {                               // more than 2 codes: several frames
+            simStr("00A"); feed(13); simStr("0: 47 04 03 00 03 01"); feed(13); simStr("1: 03 02 C1 00 55 55 55");
+        }
+        else { simStr("47 00"); }
+        feed(13);
+        simStr("47 00");
+        simEnd();
+        return;
+    }
     if (tx[0] == 48 && tx[1] == 49) { simPid(byteAt(tx, 1)); return; }
     simStr("?");
     simEnd();
@@ -1200,6 +1262,16 @@ void milAsk() {
     mCnt = 0;
 }
 
+void penAsk() {
+    strcpy(tx, "07\r");
+    kind = 8;
+    wantPen = 0;
+    penGot = 0;
+    penNew[0] = 0;
+    evn = 0;
+    frames = 0;
+}
+
 void initStep() {
     kind = 0;
     tmoLim = TMO_CMD;
@@ -1214,6 +1286,12 @@ void initStep() {
         proto = 0;
         fuelT = 0;
         cfgCar[0] = 0;
+        dtcTxt[0] = 0;
+        lastCount = -1;
+        penTxt[0] = 0;
+        penCount = 0;
+        penChg = 0;
+        dtcPhase = 0;
         evHave = 0;
         for (int k = 0; k < 8; k++) { evVal[k] = 0; }
     }
@@ -1256,6 +1334,7 @@ void initStep() {
         cfgCheckCar();
         st = 2;
         tick = 0;
+        wantPen = 1;
         return;
     }
     step++;
@@ -1282,7 +1361,7 @@ void logEvent(char what[]) {
     timeStamp(ts);
     int f = logOpen();
     if (f < 0) { logErr++; return; }
-    sprintf(lb, "#%s,%d,%s,%s\n", what, tasm_uptime, ts, dtcTxt);
+    sprintf(lb, "#%s,%d,%s,%s\n", what, tasm_uptime, ts, what[0] == 80 ? penTxt : dtcTxt);
     fileWrite(f, lb, strlen(lb));
     fileClose(f);
 }
@@ -1319,19 +1398,22 @@ void pollStep() {
     kind = 0;
     tmoLim = TMO_CMD;
     if (wantRq) { rqStep(); return; }
+    if (penChg && dtcPhase == 0) { penChg = 0; logEvent("PENDING"); }
+    if (wantPen && wantDtc == 0) { penAsk(); go(); return; }
     if (wantDtc) {
         if (dtcPhase == 0) {
             dtcTxt[0] = 0;
             dtcN = 0;
             strcpy(tx, "03\r");
             kind = 3;
+            evn = 0;
+            frames = 0;
             dtcPhase = 1;
             go();
             return;
         }
         if (dtcPhase == 1) {
-            strcpy(tx, "07\r");
-            kind = 3;
+            penAsk();
             dtcPhase = 2;
             go();
             return;
@@ -1339,6 +1421,7 @@ void pollStep() {
         dtcPhase = 0;
         wantDtc = 0;
         logEvent("DTC");
+        if (penCount > 0 || penChg) { penChg = 0; logEvent("PENDING"); }
         if (milReq) {
             milReq = 0;
             logEvent("MIL");
@@ -1350,6 +1433,7 @@ void pollStep() {
         return;
     }
     tick++;
+    if (tick % 300 == 0) { wantPen = 1; }
     if (evOn) {
         evTick++;
         int evGap = 12;
@@ -1643,9 +1727,10 @@ void dispDraw() {
         dRow(5, "Speed", v, C_TXT);
     }
     if (lay != 0) {
-        if (dtcCount == 0) { strcpy(v, "none"); }
-        else { sprintf(v, "%d stored", dtcCount); }
-        dRow(6, milOn ? "Fault (MIL)" : "Fault codes", v, dtcCount == 0 ? C_OK : C_BAD);
+        if (dtcCount > 0) { sprintf(v, "%d stored", dtcCount); }
+        else if (penCount > 0) { sprintf(v, "%d pending", penCount); }
+        else { strcpy(v, "none"); }
+        dRow(6, milOn ? "Fault (MIL)" : "Fault codes", v, dtcCount > 0 ? C_BAD : (penCount > 0 ? C_WARN : C_OK));
     }
     int bad = logFull * 2 + (logErr > 0);
     if (dFoot == 0 || bad != dBad || tasm_uptime - dFoot >= 10) {   // the counters change all the time: every 10 s is enough
@@ -1741,14 +1826,15 @@ void WebCall() {
     else if (simulate == 0 && macA == 0 && macB == 0) { strcpy(s1, "searching for the adapter"); }
     else { strcpy(s1, "connecting"); }
     webSend("<tr><td colspan='2'><div style='display:flex;flex-wrap:wrap;gap:6px'>");
-    // yellow = codes stored, red = the car has switched the lamp on. OBD does not tell how serious a code is.
+    // yellow = codes stored or pending, red = the car has switched the lamp on. OBD does not tell how serious a code is.
     if (st != 2) { box(0, "Fault codes", "not known"); }
     else {
-        if (dtcCount == 0) { strcpy(m1, "none"); }
+        if (dtcCount == 0) { strcpy(m1, penCount > 0 ? "none stored" : "none"); }
         else if (dtcTxt[0] == 0) { sprintf(m1, "%d stored (not read yet)", dtcCount); }
         else { strcpy(m1, dtcTxt); }
         if (milOn) { strcat(m1, " - lamp ON"); }
-        box(milOn ? 3 : (dtcCount > 0 ? 2 : 1), "Fault codes", m1);
+        box(milOn ? 3 : ((dtcCount > 0 || penCount > 0) ? 2 : 1), "Fault codes", m1);
+        if (penCount > 0) { box(2, "Pending codes (not confirmed)", penTxt); }
     }
     if (simulate) { strcpy(m1, "simulator"); box(2, "OBD connection", m1); }
     else { box(st == 2 ? 1 : 3, "OBD connection", s1); }
@@ -1820,8 +1906,9 @@ void Command(char c[]) {
         responseCmnd(milStop ? "logging stops when the fault lamp comes on" : "logging goes on with the fault lamp on");
     } else if (strFind(c2, "SIMLAMP ") == 0) {
         simLamp = c2[8] - 48;
-        if (simLamp < 0 || simLamp > 2) { simLamp = 2; }
-        responseCmnd("simulated fault: 0 none, 1 code stored, 2 lamp on");
+        if (simLamp < 0 || simLamp > 3) { simLamp = 2; }
+        wantPen = 1;
+        responseCmnd("simulated fault: 0 none, 1 code stored, 2 lamp on, 3 pending only");
     } else if (strcmp(c2, "DTC") == 0) {
         wantDtc = 1;
         responseCmnd("reading fault codes");
@@ -1913,7 +2000,7 @@ void Command(char c[]) {
         responseCmnd("adapter address stored");
     } else {
         dirty = 0;                           // only a question, nothing to save
-        sprintf(cb, "st=%d step=%d ecu=%d can=%d rpm=%d speed=%d codes=%d mil=%d proto=%d fuel=%d log=%d rows=%d err=%d sim=%d ev=%d soc=%d car=%d src=%d vin=%s", st, step, ecuOk, isCan, std(0x0C), std(0x0D), dtcCount, milOn, proto, fuelT, logOn, logLines, logErr, simulate, evOn, evVal[0], veh, vehSrc, vin);
+        sprintf(cb, "st=%d step=%d ecu=%d can=%d rpm=%d speed=%d codes=%d pend=%d mil=%d proto=%d fuel=%d log=%d rows=%d err=%d sim=%d ev=%d soc=%d car=%d src=%d vin=%s", st, step, ecuOk, isCan, std(0x0C), std(0x0D), dtcCount, penCount, milOn, proto, fuelT, logOn, logLines, logErr, simulate, evOn, evVal[0], veh, vehSrc, vin);
         responseCmnd(cb);
     }
 }
