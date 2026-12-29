@@ -63,8 +63,7 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ## Unreleased
 
-## Unreleased
-
+- **`obd2_logger.tc`, wishes of mi-hol (#147):** fields (PID, names, unit, scaling) from `/obd.cfg`, checked at the start with line number and cause; every log file starts with VIN, OBD protocol and vehicle type; coloured boxes for fault codes and connection on the web page; `OBD MILSTOP 1` stops the log when the fault lamp comes on. ⚠️ **Fix: a lit fault lamp could be missed** when several control units answered (only the last answer counted); the same for the list of supported PIDs. The file number now survives a power cut. Tested in the simulation only, not yet in a car.
 - New example **`wmz.tc`** (Thomas, futschikato, #151): reads the heat meter Aquametro Ultrasonic D through its optical M-Bus port (Hichi WiFi v2, ESP32-C3), checks frame and checksum, eight values by MQTT, on the main page and in the SENSOR JSON.
 - **Browser simulator: `sprintf` keeps width and flags** of integers and strings (found by Thomas, #151). `%04d` of 947 gave `947`, on the device it always was `0947`. New test `scripts/format_test.mjs`.
 - `serialBegin` and `serialClose` log "opened" / "closed" at level DEBUG instead of INFO (#151). Warnings and errors stay visible.

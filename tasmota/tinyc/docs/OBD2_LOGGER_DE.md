@@ -20,7 +20,8 @@ Leseabfragen (Dienst 22). Es löscht nie Fehlercodes und schreibt nie ins Auto.
 
 | Teil | Hinweis |
 |---|---|
-| ESP32 mit BLE | getestet auf einem **ESP32-S3**, Firmware-Umgebung `tinyc32s3-ble` |
+| ESP32 mit BLE | getestet auf einem **ESP32-S3**, Firmware-Umgebung `tinyc32s3-ble`. **ESP32-C6**: Testimage `tinyc32c6-ble.bin` im Release `testing`, noch auf keinem Gerät ausprobiert |
+| **kein** ESP32-C3 | sein RAM reicht für den Logger zusammen mit Bluetooth nicht: gemessen 9 KB frei bei der Adaptersuche, danach hängt das Gerät. Auf dem C3 läuft nur die Simulation |
 | SD-Karte (optional) | für die Protokolldateien; ohne Karte landen sie im internen Flash, etwa 0,3 MB pro Stunde |
 | BLE-OBD-II-Adapter | getestet: Vgate iCar Pro „Bluetooth 4.0" (meldet sich als „IOS-Vlink" / „vlink"). Er muss **BLE** sein, nicht Classic und nicht WLAN |
 | 5-V-Versorgung für den ESP32 | ein 12-V-auf-USB-Ladegerät fürs Auto. Der Adapter bekommt seinen Strom aus der OBD-Buchse |
@@ -116,11 +117,13 @@ Die Hauptseite des Geräts zeigt (Zeilen erscheinen, wenn das Auto den Wert meld
 
 | Zeile | Bedeutung |
 |---|---|
-| OBD adapter / Vehicle | Zustand, Profil und VIN |
+| Kasten *Fault codes* | **grün** kein Code, **gelb** Code gespeichert, Lampe aus, **rot** das Auto hat die Motorlampe eingeschaltet, grau nicht verbunden. Wie schwer ein Fehler ist, sagt OBD nicht; ABS- und Airbag-Lampe gehören nicht dazu |
+| Kasten *OBD connection* | **grün** verbunden, **gelb** Simulator, **rot** nicht verbunden |
+| Kästen *VIN*, *Vehicle type* | die Art (Combustion, EV, Hybrid) erscheint nur, wenn das Auto sie meldet (PID 51) oder das Profil bekannt ist |
+| Vehicle profile, OBD protocol | welches Profil benutzt wird und welches Protokoll der Adapter gefunden hat |
 | Engine speed, Vehicle speed, Coolant, Engine load, Throttle, Intake pressure, Intake air, Battery, Oil temperature, Fuel level, Outside, Fuel rate | die Standardwerte |
 | Hybrid battery | Standard-PID 5B, nur der Ladestand |
 | Battery charge / power, Pack, Battery temperature, Cells | Antriebsbatterie (Yaris, Ioniq): Ladestand, Leistung, Spannung und Strom, Temperatur, niedrigste ... höchste Zellspannung und die Differenz |
-| Fault codes | gespeicherte und anstehende Codes, mit dem Zustand der Lampe |
 | Log | geschriebene Zeilen, Fehler, Dateiname |
 
 Knöpfe: **Logging on/off**, **Read fault codes** (Dienste 03 und 07; eine CAN-Antwort mit mehr als zwei Codes wird nicht
@@ -131,7 +134,9 @@ zusammengesetzt), **Set time from phone**.
 Zeilen nachträglich korrigieren lassen.
 
 **Protokolldateien**: `/obd_<Nummer>.csv`, eine Zeile pro Sekunde, solange verbunden und Logging an ist. Die Nummer wächst bei jedem Start und wenn die Datei groß wird (höchstens 1 MB). Abholen mit dem
-Dateimanager des Geräts (`http://<ip>/ufsd`). Besondere Zeilen beginnen mit `#` (`#CAR` = welches Profil, `#TIME`, Ereignisse).
+Dateimanager des Geräts (`http://<ip>/ufsd`). Besondere Zeilen beginnen mit `#`. Jede Datei beginnt mit
+`#CAR` (Profil, Quelle, VIN) und `#OBD` (Protokollnummer, Protokoll, Fahrzeugart), danach kommen die Spaltennamen; `#DTC`, `#MIL` und `#TIME` sind Ereignisse.
+**Die VIN entfernen, bevor ein Log veröffentlicht wird**, sie kennzeichnet das Auto.
 
 | Spalte | Einheit |
 |---|---|
@@ -142,10 +147,37 @@ Dateimanager des Geräts (`http://<ip>/ufsd`). Besondere Zeilen beginnen mit `#`
 | `hybbat_pct` | PID 5B |
 | `soc_pct`, `pack_dA`, `pack_dV`, `tmax_C`, `tmin_C`, `cellmax_mV`, `cellmin_mV`, `power_W` | Antriebsbatterie: Strom in 0,1 A, Spannung in 0,1 V. Das Vorzeichen des Stroms ist nicht überprüft |
 
-Konsolenbefehle: `OBD STATUS`, `OBD DTC`, `OBD TIMEMARK`, `OBD SIM 0|1`, `OBD FIND` (gemerkten Adapter vergessen),
+**Stopp bei der Motorlampe:** nach `OBD MILSTOP 1` hält das Log an, sobald die Lampe angeht. Vorher werden die Fehlercodes gelesen
+und als `#DTC` und `#MIL` geschrieben, die Zeilen vor dem Fehler werden so nicht überschrieben. Mit dem Knopf geht es weiter,
+auch wenn die Lampe noch an ist. `OBD MILSTOP 0` (Voreinstellung) protokolliert weiter.
+
+Konsolenbefehle: `OBD STATUS`, `OBD CFG [NEW]`, `OBD MILSTOP 0|1`, `OBD SIMLAMP 0|1|2` (simulierter Fehler: keiner, Code gespeichert, Lampe an), `OBD DTC`, `OBD TIMEMARK`, `OBD SIM 0|1`, `OBD FIND` (gemerkten Adapter vergessen),
 `OBD MAC <Adresse> [Typ]`, `OBD CAR AUTO|IONIQ|YARIS|GENERIC`, `OBD EV 1|0` (Batterieabfragen an/aus),
 `OBD DBG 1|0` (jede Abfrage und Antwort in der Konsole protokollieren), `OBD RAW <Header> <Abfrage>`, `OBD DISPLAY 0|1`,
 `OBD ALERT 0|1|2|TEST [1..5]`.
+
+### Eigene Felder: `/obd.cfg`
+
+Welche Standard-PIDs gelesen werden, wie sie heißen und wie sie umgerechnet werden, lässt sich ändern, ohne das Programm anzufassen.
+`OBD CFG NEW` schreibt `/obd.cfg` mit den eingebauten Feldern; im Dateimanager bearbeiten, dann das Programm neu starten. Ohne die
+Datei gelten die eingebauten Felder. Eine Zeile pro Feld, `#` beginnt einen Kommentar:
+
+```
+# PID;CSV name;web name;unit;bytes;mul;div;add;decimals
+0C;rpm;Engine speed;rpm;2;1;4;0
+05;coolant_C;Coolant;C;1;1;1;-40
+42;volt_mV;Battery;V;2;1;1;0;3
+```
+
+- **Wert = Rohwert * mul / div + add**, ganze Zahlen. Der Rohwert ist das erste Byte (`bytes` 1) oder die ersten zwei (`bytes` 2) der Antwort.
+- Ins CSV kommt diese ganze Zahl; `decimals` (0 bis 3, darf fehlen) setzt nur das Komma auf der Webseite: 13800 mit 3 zeigt `13.800 V`.
+- PID: zwei Hexziffern, 02 bis 5F. Höchstens 20 Felder. CSV-Name bis 15, Web-Name bis 19, Einheit bis 7 Zeichen.
+- Die ersten beiden Zeilen werden am häufigsten gelesen, dort gehören die schnellen Werte hin.
+- Display und Kühlmittelwarnung benutzen die PIDs 0C, 0D, 05, 04, 2F und 42. Fehlen sie in der Datei, fehlen die Werte dort.
+
+Geprüft wird **einmal beim Start**: Zahlenformat, doppelte PIDs und CSV-Namen, Grenzen, verbotene Zeichen. Stimmt etwas nicht, gelten
+die eingebauten Felder, und die Seite zeigt den ersten Fehler mit Zeilennummer (`OBD CFG` auch, alle stehen im Konsolenlog). Nach dem
+Verbinden zeigt die Seite die PIDs, die das Auto nicht unterstützt; das ist ein Hinweis, kein Fehler.
 
 ### Speicherplatz im Log (Wrap-Around)
 
@@ -252,7 +284,7 @@ das Kombiinstrument oder ein zweites Werkzeug prüfen, bevor man der Formel trau
 | 5, 6 | Zellspannung höchste, niedrigste, mV |
 | 7 | Leistung, W (Spannung mal Strom) |
 
-Für mehr oder andere Werte eine Zeile in `WebCall()` und eine Spalte in `EverySecond()` ergänzen.
+Für mehr oder andere Werte eine Zeile in `WebCall()` und eine Spalte in `EverySecond()` und `logOpen()` ergänzen.
 
 **5. Nie ins Auto schreiben.** `OBD RAW` sendet, was man eintippt. Nur Leseabfragen benutzen. Dienste, die etwas ändern
 (2E, 2F, 31, 11, 14, 04, ...), gehören nicht hierher.

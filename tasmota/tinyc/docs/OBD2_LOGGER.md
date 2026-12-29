@@ -19,7 +19,8 @@ requests (service 22). It never clears fault codes and never writes to the car.
 
 | Part | Notes |
 |---|---|
-| ESP32 with BLE | tested on an **ESP32-S3**, firmware environment `tinyc32s3-ble` |
+| ESP32 with BLE | tested on an **ESP32-S3**, firmware environment `tinyc32s3-ble`. **ESP32-C6**: test image `tinyc32c6-ble.bin` in the `testing` release, not yet tried on a device |
+| **not** an ESP32-C3 | its RAM is not enough for the logger together with Bluetooth: measured 9 KB free while searching for the adapter, then the device hangs. On the C3 only the simulation works |
 | SD card (optional) | for the log files; without a card they go to the internal flash, roughly 0.3 MB per hour |
 | BLE OBD-II adapter | tested: Vgate iCar Pro "Bluetooth 4.0" (appears as "IOS-Vlink" / "vlink"). It must be **BLE**, not Classic and not WiFi |
 | 5 V supply for the ESP32 | a 12 V to USB car charger. The adapter takes its power from the OBD socket |
@@ -114,11 +115,13 @@ The main page of the device shows (rows appear when the car supports the value):
 
 | Row | Meaning |
 |---|---|
-| OBD adapter / Vehicle | state, profile and VIN |
+| Box *Fault codes* | **green** no code, **yellow** code stored but lamp off, **red** the car has switched the fault lamp on, grey not connected. OBD does not tell how serious a code is; the ABS and airbag lamps are not part of it |
+| Box *OBD connection* | **green** connected, **yellow** simulator, **red** not connected |
+| Boxes *VIN*, *Vehicle type* | the type (Combustion, EV, Hybrid) only appears if the car reports it (PID 51) or its profile is known |
+| Vehicle profile, OBD protocol | which profile is used, and the protocol the adapter found |
 | Engine speed, Vehicle speed, Coolant, Engine load, Throttle, Intake pressure, Intake air, Battery, Oil temperature, Fuel level, Outside, Fuel rate | the standard values |
 | Hybrid battery | standard PID 5B, only the charge level |
 | Battery charge / power, Pack, Battery temperature, Cells | traction battery (Yaris, Ioniq): charge, power, voltage and current, temperature, lowest ... highest cell voltage and the difference |
-| Fault codes | stored and pending codes, with the lamp state |
 | Log | rows written, errors, file name |
 
 Buttons: **Logging on/off**, **Read fault codes** (modes 03 and 07; a CAN answer with more than two codes is not joined),
@@ -128,7 +131,9 @@ Buttons: **Logging on/off**, **Read fault codes** (modes 03 and 07; a CAN answer
 *Set time from phone* sets the clock and writes a `#TIME` row (uptime and clock) so the earlier rows can be corrected.
 
 **Log files**: `/obd_<number>.csv`, one row per second while connected and logging is on. The number goes up at every start
-and when the file gets big (at most 1 MB). Fetch them with the file manager of the device (`http://<ip>/ufsd`). Special rows start with `#` (`#CAR` = which profile, `#TIME`, events).
+and when the file gets big (at most 1 MB). Fetch them with the file manager of the device (`http://<ip>/ufsd`). Special rows start with `#`. Every file begins with
+`#CAR` (profile, source, VIN) and `#OBD` (protocol number, protocol, vehicle type), then the column names; `#DTC`, `#MIL` and `#TIME` are events.
+**Remove the VIN before you publish a log**, it identifies the car.
 
 | Column | Unit |
 |---|---|
@@ -139,10 +144,37 @@ and when the file gets big (at most 1 MB). Fetch them with the file manager of t
 | `hybbat_pct` | PID 5B |
 | `soc_pct`, `pack_dA`, `pack_dV`, `tmax_C`, `tmin_C`, `cellmax_mV`, `cellmin_mV`, `power_W` | traction battery: current in 0.1 A, voltage in 0.1 V. The sign of the current is not verified |
 
-Console commands: `OBD STATUS`, `OBD DTC`, `OBD TIMEMARK`, `OBD SIM 0|1`, `OBD FIND` (forget the stored adapter),
+**Stop at the fault lamp:** after `OBD MILSTOP 1` the log stops when the lamp comes on. The fault codes are read first and written
+as `#DTC` and `#MIL`, so the rows before the fault are not overwritten. Switch logging on again with the button; it then goes
+on although the lamp is still on. `OBD MILSTOP 0` (default) keeps logging.
+
+Console commands: `OBD STATUS`, `OBD CFG [NEW]`, `OBD MILSTOP 0|1`, `OBD SIMLAMP 0|1|2` (simulated fault: none, code stored, lamp on), `OBD DTC`, `OBD TIMEMARK`, `OBD SIM 0|1`, `OBD FIND` (forget the stored adapter),
 `OBD MAC <address> [type]`, `OBD CAR AUTO|IONIQ|YARIS|GENERIC`, `OBD EV 1|0` (battery requests on/off),
 `OBD DBG 1|0` (log every request and answer in the console), `OBD RAW <header> <request>`, `OBD DISPLAY 0|1`,
 `OBD ALERT 0|1|2|TEST [1..5]`.
+
+### Your own fields: `/obd.cfg`
+
+Which standard PIDs are read, what they are called and how they are scaled can be changed without touching the program.
+`OBD CFG NEW` writes `/obd.cfg` with the built-in fields; edit it with the file manager, then restart the program. Without the
+file the built-in fields are used. One line per field, `#` starts a comment:
+
+```
+# PID;CSV name;web name;unit;bytes;mul;div;add;decimals
+0C;rpm;Engine speed;rpm;2;1;4;0
+05;coolant_C;Coolant;C;1;1;1;-40
+42;volt_mV;Battery;V;2;1;1;0;3
+```
+
+- **value = raw * mul / div + add**, whole numbers. `raw` is the first byte (`bytes` 1) or the first two (`bytes` 2) of the answer.
+- The CSV gets that whole number; `decimals` (0 to 3, may be left out) only sets the point on the web page: 13800 with 3 shows `13.800 V`.
+- PID: two hex digits, 02 to 5F. At most 20 fields. CSV name up to 15, web name up to 19, unit up to 7 characters.
+- The first two lines are read most often, so put the fast values there.
+- The display and the coolant alert use PIDs 0C, 0D, 05, 04, 2F and 42. Without them in the file those values are missing there.
+
+The file is checked **once at the start**: number format, duplicate PIDs and CSV names, limits, forbidden characters. If anything is
+wrong the built-in fields are used, and the page shows the first error with its line number (`OBD CFG` too, the console log has
+all of them). Once connected, PIDs the car does not support are listed on the page; that is a hint, not an error.
 
 ### Log space (wrap-around)
 
@@ -246,7 +278,7 @@ the dashboard or a second tool before you trust the formula.
 | 5, 6 | cell voltage highest, lowest, mV |
 | 7 | power, W (voltage times current) |
 
-For more or different values add a row in `WebCall()` and a column in `EverySecond()`.
+For more or different values add a row in `WebCall()` and a column in `EverySecond()` and `logOpen()`.
 
 **5. Never write to the car.** `OBD RAW` sends whatever you type. Use only read requests. Services that change something
 (2E, 2F, 31, 11, 14, 04, ...) do not belong here.

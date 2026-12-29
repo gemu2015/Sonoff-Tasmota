@@ -12,6 +12,9 @@
 //   * poll:  engine speed and vehicle speed every second command, the slow ones (coolant,
 //            load, throttle, MAP, intake air, battery voltage, oil temp, fuel level, ambient,
 //            fuel rate) in turn; only PIDs the car reports as supported
+//   * fields: which PIDs are polled, their names, units and scaling can be changed in /obd.cfg without
+//            touching the program (OBD CFG NEW writes one with the built-in fields, see loadFields()).
+//   * lamp:  OBD MILSTOP 1 stops the log when the fault lamp comes on, so the rows before it are kept.
 //   * codes: "Read fault codes" (OBD DTC) sends mode 03 (stored) and 07 (pending); read only,
 //            nothing is ever cleared. Also read once by itself when the MIL count changes.
 //            Limit: a CAN answer that spans several frames (more than 2 codes) is not joined.
@@ -43,7 +46,9 @@
 //              anything else            -> 3  generic OBD-II car: standard PIDs, fault codes, log
 //            No VIN answer: a car without engine speed is taken for an electric car (1), any other
 //            for a generic car (3). The profile is logged as  #CAR,<uptime>,<clock>,<profile>,
-//            <source>,<VIN>  (source 1 = VIN, 2 = guessed, 3 = set by hand) and shown on the page.
+//            <source>,<VIN>  (source 1 = VIN, 2 = guessed, 3 = set by hand) and shown on the page. The next row
+//            #OBD,<uptime>,<clock>,<number>,<protocol>,<vehicle type> has the OBD protocol. Every log file starts
+//            with these two rows. Remove the VIN before you publish a log.
 //            Not recognised right? OBD CAR IONIQ|YARIS|GENERIC sets it by hand.
 //
 // Display (optional): on a device with a screen (e.g. M5Stack Core2, 320x240, firmware tasmota32-core2-obd)
@@ -60,6 +65,9 @@
 //                          OBD DISPLAY 0|1   (screen off / on; stays after a restart)
 //                          OBD ALERT 0|1|2|TEST [1..5]  (off / speak with I2SSay / MP3 files; only with OBD_AUDIO)
 //                          OBD SIM 0|1   (0 = real adapter, 1 = simulation; stays after a restart)
+//                          OBD CFG [NEW]     (result of the check of /obd.cfg | write one with the built-in fields)
+//                          OBD MILSTOP 0|1   (1 = stop logging when the fault lamp comes on)
+//                          OBD SIMLAMP 0|1|2 (simulated car: no fault, code stored, lamp on)
 //                          OBD FIND      (forget the stored adapter, scan for one again)
 //                          OBD CAR AUTO|IONIQ|YARIS|GENERIC   (AUTO = detect again)
 //                          OBD EV 1|0 | OBD RAW <header> <request>   e.g.  OBD RAW 7E4 220105
@@ -80,7 +88,11 @@
 #define OBD_SVC    "18f0"
 #define OBD_NOTIFY "2af0"
 #define OBD_WRITE  "2af1"
-#define NPID         13
+#define FMAX         20         // at most this many fields (standard PIDs) in /obd.cfg
+#define CFG_FILE     "/obd.cfg"
+#define L_CSV        16         // room for a CSV name, a web name and a unit (with the final 0)
+#define L_WEB        20
+#define L_UNIT       8
 #define EV_DEFAULT   1          // EV polling on at the first start
 #define EV_BASE      3          // bytes before the data: 62 01 01
 #define EV_SOC       6          // state of charge, /2 = percent          (unverified)
@@ -138,6 +150,9 @@ persist int addrT;     // BLE address type of the stored adapter (0 public, 1..3
 #ifdef OBD_AUDIO
 persist int alertMode; // 0 = silent, 1 = speak (I2SSay), 2 = MP3 per warning, /obd_*.mp3 (OBD ALERT 0|1|2); needs the audio plugin
 #endif
+persist int milStop;   // 1 = stop logging when the fault lamp comes on (OBD MILSTOP 1), so that the rows before it are kept
+persist int milLast;   // last known state of the lamp, also over a restart: only a change to ON stops the log
+persist int milHalt;   // 1 = the log was stopped by the lamp (shown on the page until logging is switched on again)
 persist int dispOff;   // 1 = never draw on the display (OBD DISPLAY 0); 0 = draw when the device has one
 
 #ifdef OBD_AUDIO
@@ -161,9 +176,36 @@ int logBytes = 0;      // bytes written to the current log file (it is a new fil
 int logFull = 0;       // 1 = the file system is full even after deleting the old logs: logging pauses
 int wrapN = 0;         // old log files deleted to make room since the start
 int mac[6];
-int pid[13];           // PID codes in display order
-int val[13];
-int have[13];
+// the fields: one entry per standard PID, from /obd.cfg or built in (builtinFields)
+int nf = 0;            // number of fields
+int pid[FMAX];         // PID codes in display order; the first two are polled most often
+int val[FMAX];         // decoded value (raw * mul / div + add), as it goes into the CSV
+int raw[FMAX];         // the value as the car sent it (display and alerts use it, see std())
+int have[FMAX];
+int fByt[FMAX];
+int fMul[FMAX];
+int fDiv[FMAX];
+int fAdd[FMAX];
+int fDec[FMAX];        // decimal places on the web page (the CSV has the plain integer)
+char fCsv[320];        // FMAX * L_CSV
+char fWeb[400];        // FMAX * L_WEB
+char fUnit[160];       // FMAX * L_UNIT
+int cfgSrc = 0;        // 0 built-in fields, 1 fields from /obd.cfg
+int cfgErr = 0;        // number of errors found in /obd.cfg (then the built-in fields are used)
+char cfgMsg[120];      // the first error, with its line number
+char cfgCar[64];       // PIDs of /obd.cfg that this car does not support
+char cl[120];          // one line of /obd.cfg
+char tk[40];           // one column of it
+char ct[120];          // text of an error
+int proto = 0;         // OBD protocol number of the ELM327 (ATDPN), 0 = not known
+int fuelT = 0;         // fuel type (PID 51), 0 = not reported
+int mGot = 0;          // answers to 0101 are collected here: several control units may answer
+int mMil = 0;
+int mCnt = 0;
+int milReq = 0;        // 1 = the lamp has just come on: stop the log as soon as the codes are read
+int dirty = 0;         // 1 = a persist value has changed, EverySecond saves it (a car cuts the power without warning)
+int logWas = -1;
+int simLamp = 2;       // simulation: 0 no fault, 1 code stored but lamp off, 2 lamp on
 int sup[12];           // supported-PID bitmap for 0x01..0x60 (bytes)
 int simulate = 1;
 int scanning = 0;      // 0 off, 1 scanning for the adapter, 2 pause between two scan windows
@@ -196,7 +238,7 @@ int step = 0;
 int waiting = 0;
 int tsent = 0;
 int tmoLim = 2500;
-int kind = 0;          // pending command: 1 pid, 2 support, 3 fault codes, 4 MIL, 5 protocol
+int kind = 0;          // pending command: 1 pid, 2 support, 3 fault codes, 4 MIL, 5 protocol, 6 VIN / raw, 7 fuel type
 int curPid = 0;
 int curIdx = 0;
 int errs = 0;
@@ -221,9 +263,9 @@ char resp[64];
 int nodata = 0;
 int failed = 0;
 char dtcTxt[96];
-char wb[160];
-char lb[256];
-char cb[160];
+char wb[260];
+char lb[420];
+char cb[240];
 
 int hx(int c) {
     if (c >= 48 && c <= 57) { return c - 48; }
@@ -249,12 +291,13 @@ int supp(int p) {
     return (b >> (7 - ((p - 1) % 8))) & 1;
 }
 
-void decodeSupport() {
-    if (byteAt(resp, 0) != 0x41 || byteAt(resp, 1) != curPid) { return; }
+// Several control units can answer one request (7DF), one line each: every line counts, not only the last one.
+void decodeSupport(char t[]) {
+    if (byteAt(t, 0) != 0x41 || byteAt(t, 1) != curPid) { return; }
     int base = curPid / 8;
     for (int k = 0; k < 4; k++) {
-        int b = byteAt(resp, 2 + k);
-        if (b >= 0) { sup[base + k] = b; }
+        int b = byteAt(t, 2 + k);
+        if (b >= 0) { sup[base + k] = sup[base + k] | b; }
     }
     if (curPid == 0) { ecuOk = 1; }
 }
@@ -263,48 +306,97 @@ void decodePid() {
     int i = curIdx;
     have[i] = 0;
     if (byteAt(resp, 0) != 0x41 || byteAt(resp, 1) != curPid) { return; }
-    int a = byteAt(resp, 2);
-    int b = byteAt(resp, 3);
-    if (a < 0) { return; }
-    int p = curPid;
-    int v = 0;
-    if (p == 0x0C) {
+    int v = byteAt(resp, 2);
+    if (v < 0) { return; }
+    if (fByt[i] == 2) {
+        int b = byteAt(resp, 3);
         if (b < 0) { return; }
-        v = (a * 256 + b) / 4;
-    } else if (p == 0x0D || p == 0x0B) {
-        v = a;
-    } else if (p == 0x05 || p == 0x0F || p == 0x5C || p == 0x46) {
-        v = a - 40;
-    } else if (p == 0x04 || p == 0x11 || p == 0x2F || p == 0x5B) {
-        v = a * 100 / 255;
-    } else if (p == 0x42) {
-        if (b < 0) { return; }
-        v = a * 256 + b;
-    } else if (p == 0x5E) {
-        if (b < 0) { return; }
-        v = (a * 256 + b) * 5;
+        v = v * 256 + b;
     }
-    val[i] = v;
+    raw[i] = v;
+    val[i] = v * fMul[i] / fDiv[i] + fAdd[i];
     have[i] = 1;
 }
 
-void decodeMil() {
-    if (byteAt(resp, 0) != 0x41 || byteAt(resp, 1) != 0x01) { return; }
-    int a = byteAt(resp, 2);
+// index of a PID in the field list, -1 = not in the list
+int fIdx(int p) {
+    for (int i = 0; i < nf; i++) { if (pid[i] == p) { return i; } }
+    return -1;
+}
+
+int hasP(int p) {
+    int i = fIdx(p);
+    if (i < 0) { return 0; }
+    return have[i];
+}
+
+// value in the fixed unit the display and the alerts need, whatever scaling /obd.cfg uses
+int std(int p) {
+    int i = fIdx(p);
+    if (i < 0) { return 0; }
+    int v = raw[i];
+    if (p == 0x0C) { return v / 4; }                                  // rpm
+    if (p == 0x05) { return v - 40; }                                 // degrees C
+    if (p == 0x04 || p == 0x2F) { return v * 100 / 255; }             // percent
+    return v;                                                         // 0D km/h, 42 mV
+}
+
+// 0101: lamp + number of codes of ONE control unit. Lamp on if any has it on, the codes are added up.
+void milLine(char t[]) {
+    if (byteAt(t, 0) != 0x41 || byteAt(t, 1) != 0x01) { return; }
+    int a = byteAt(t, 2);
     if (a < 0) { return; }
-    milOn = (a >> 7) & 1;
-    dtcCount = a & 127;
+    mGot = 1;
+    if (a & 128) { mMil = 1; }
+    mCnt += a & 127;
+}
+
+void milDone() {
+    if (mGot == 0) { return; }
+    milOn = mMil;
+    dtcCount = mCnt;
     if (dtcCount != lastCount) {
         lastCount = dtcCount;
         if (dtcCount > 0) { wantDtc = 1; }
     }
+    if (milOn && milLast == 0 && milStop && logOn) { milReq = 1; wantDtc = 1; }
+    if (milOn != milLast) { milLast = milOn; saveVars(); }
 }
 
 void decodeProto() {
     int c = resp[0];
-    if (c == 65) { c = resp[1]; }
+    if (c == 65 && resp[1] != 0) { c = resp[1]; }      // "A6": the A means found automatically
+    proto = hx(c);
+    if (proto < 0) { proto = 0; }
     isCan = 0;
-    if (c >= 54 && c <= 57) { isCan = 1; }
+    if (proto >= 6 && proto <= 9) { isCan = 1; }
+}
+
+void protoName(char o[]) {
+    if (proto == 1) { strcpy(o, "SAE J1850 PWM"); }
+    else if (proto == 2) { strcpy(o, "SAE J1850 VPW"); }
+    else if (proto == 3) { strcpy(o, "ISO 9141-2"); }
+    else if (proto == 4) { strcpy(o, "ISO 14230-4 KWP (5 baud init)"); }
+    else if (proto == 5) { strcpy(o, "ISO 14230-4 KWP (fast init)"); }
+    else if (proto == 6) { strcpy(o, "ISO 15765-4 CAN (11 bit 500 kbit/s)"); }
+    else if (proto == 7) { strcpy(o, "ISO 15765-4 CAN (29 bit 500 kbit/s)"); }
+    else if (proto == 8) { strcpy(o, "ISO 15765-4 CAN (11 bit 250 kbit/s)"); }
+    else if (proto == 9) { strcpy(o, "ISO 15765-4 CAN (29 bit 250 kbit/s)"); }
+    else if (proto == 10) { strcpy(o, "SAE J1939 CAN"); }
+    else { strcpy(o, "unknown"); }
+}
+
+// Combustion, EV, Hybrid or "" if the car does not tell. A known profile counts more than PID 51:
+// hybrids often report just "gasoline" there, so a car with a hybrid battery (PID 5B) is a hybrid too.
+void carType(char o[]) {
+    o[0] = 0;
+    if (veh == 1 && vehSrc != 2) { strcpy(o, "EV"); }
+    else if (veh == 2 && vehSrc != 2) { strcpy(o, "Hybrid"); }
+    else if (fuelT == 8) { strcpy(o, "EV"); }
+    else if (fuelT >= 15 && fuelT <= 22) { strcpy(o, "Hybrid"); }
+    else if (fuelT > 0 && fuelT <= 23) {
+        if (supp(0x5B)) { strcpy(o, "Hybrid"); } else { strcpy(o, "Combustion"); }
+    }
 }
 
 void decodeDtc(char t[]) {
@@ -449,17 +541,56 @@ void rawDump() {
     }
 }
 
-// the chosen profile goes into the log as a #CAR row
-void logCar() {
-    if (logOn == 0) { return; }
+// the car (#CAR) and the protocol (#OBD) as rows of an open log file
+void headRows(int f) {
     char ts[24];
-    char path[24];
+    char pn[40];
+    char ty[12];
     timeStamp(ts);
-    sprintf(path, "/obd_%d.csv", logNo);
     sprintf(lb, "#CAR,%d,%s,%d,%d,%s\n", tasm_uptime, ts, veh, vehSrc, vin);
+    fileWrite(f, lb, strlen(lb));
+    logBytes += strlen(lb);
+    protoName(pn);
+    carType(ty);
+    sprintf(lb, "#OBD,%d,%s,%d,%s,%s\n", tasm_uptime, ts, proto, pn, ty);
+    fileWrite(f, lb, strlen(lb));
+    logBytes += strlen(lb);
+}
+
+// open the current log file for appending. A new file gets car, protocol and the column names first
+int logOpen() {
+    char path[24];
+    sprintf(path, "/obd_%d.csv", logNo);
+    int f = fileOpen(path, 2);
+    if (f < 0) { return f; }
+    if (hdrDone == 0 && st == 2) {
+        headRows(f);                         // car and protocol at the top of every file
+        char nm[20];
+        strcpy(lb, "uptime_s,time");
+        for (int i = 0; i < nf; i++) {
+            getStr(nm, fCsv, i * L_CSV);
+            strcat(lb, ",");
+            strcat(lb, nm);
+        }
+        strcat(lb, ",soc_pct,pack_dA,pack_dV,tmax_C,tmin_C");
+        fileWrite(f, lb, strlen(lb));
+        logBytes += strlen(lb);
+        strcpy(lb, ",cellmax_mV,cellmin_mV,power_W\n");
+        fileWrite(f, lb, strlen(lb));
+        logBytes += strlen(lb);
+        hdrDone = 1;
+    }
+    return f;
+}
+
+// profile chosen or changed. Every new file gets these rows at its top anyway (EverySecond)
+void logCar() {
+    if (logOn == 0 || hdrDone == 0) { return; }
+    char path[24];
+    sprintf(path, "/obd_%d.csv", logNo);
     int f = fileOpen(path, 2);
     if (f < 0) { logErr++; return; }
-    fileWrite(f, lb, strlen(lb));
+    headRows(f);
     fileClose(f);
 }
 
@@ -526,6 +657,9 @@ void onLine() {
         if (m == 0x43 || m == 0x47) { decodeDtc(t); }
         return;
     }
+    if (kind == 2) { decodeSupport(t); }
+    else if (kind == 4) { milLine(t); }
+    else if (kind == 7) { if (byteAt(t, 0) == 0x41 && byteAt(t, 1) == 0x51 && fuelT <= 0) { fuelT = byteAt(t, 2); } }
     strcpy(resp, t);
 }
 
@@ -535,8 +669,7 @@ void onDone() {
     waiting = 0;
     errs = 0;
     if (kind == 1) { decodePid(); }
-    else if (kind == 2) { decodeSupport(); }
-    else if (kind == 4) { decodeMil(); }
+    else if (kind == 4) { milDone(); }
     else if (kind == 5) { decodeProto(); }
     else if (kind == 6) {
         if (vinWait) { vinWait = 0; vinDone(); }
@@ -671,6 +804,8 @@ void simReply() {
     if (strFind(tx, "AT") == 0) { simStr("OK"); simEnd(); return; }
     if (strcmp(tx, "0100\r") == 0) {
         if (SIMCAR == 1) { simStr("41 00 BE 2F A8 13"); } else { simStr("41 00 BE 3F A8 13"); }
+        feed(13);
+        simStr("41 00 80 00 00 01");           // a second control unit (gearbox) answers too
         simEnd();
         return;
     }
@@ -680,12 +815,25 @@ void simReply() {
     }
     if (strcmp(tx, "0120\r") == 0) { simStr("41 20 00 02 00 01"); simEnd(); return; }
     if (strcmp(tx, "0140\r") == 0) {
-        if (SIMCAR == 2) { simStr("41 40 44 00 00 34"); } else { simStr("41 40 44 00 00 14"); }
+        if (SIMCAR == 2) { simStr("41 40 44 00 80 34"); } else { simStr("41 40 44 00 80 14"); }
         simEnd();
         return;
     }
-    if (strcmp(tx, "0101\r") == 0) { simStr("41 01 81 07 E5 00"); simEnd(); return; }
-    if (strcmp(tx, "03\r") == 0) { simStr("43 01 01 33"); simEnd(); return; }
+    if (strcmp(tx, "0101\r") == 0) {
+        if (simLamp == 2) { simStr("41 01 81 07 E5 00"); }
+        else if (simLamp == 1) { simStr("41 01 01 07 E5 00"); }
+        else { simStr("41 01 00 07 E5 00"); }
+        feed(13);
+        simStr("41 01 00 04 00 00");           // second control unit: no fault, must not hide the first one
+        simEnd();
+        return;
+    }
+    if (strcmp(tx, "0151\r") == 0) {
+        if (SIMCAR == 1) { simStr("41 51 08"); } else if (SIMCAR == 2) { simStr("41 51 11"); } else { simStr("41 51 01"); }
+        simEnd();
+        return;
+    }
+    if (strcmp(tx, "03\r") == 0) { if (simLamp) { simStr("43 01 01 33"); } else { simStr("43 00"); } simEnd(); return; }
     if (strcmp(tx, "220101\r") == 0) { simEv(); return; }
     if (strcmp(tx, "07\r") == 0) { simStr("47 00"); simEnd(); return; }
     if (tx[0] == 48 && tx[1] == 49) { simPid(byteAt(tx, 1)); return; }
@@ -746,6 +894,7 @@ void findAdapter() {
             macA = smac[0] * 65536 + smac[1] * 256 + smac[2];
             macB = smac[3] * 65536 + smac[4] * 256 + smac[5];
             addrT = bleAddrType();
+            dirty = 1;
             bleScanStop();
             scanning = 0;
             char lg[100];
@@ -803,7 +952,254 @@ void pumpBle() {
     }
 }
 
+// ---------------------------------------------------------------- fields: built in or from /obd.cfg
+// One line per field, lines starting with # are comments:
+//   PID;CSV name;web name;unit;bytes;mul;div;add[;decimals]      value = raw * mul / div + add
+//   0C;rpm;Engine speed;rpm;2;1;4;0
+// The value is an integer and goes into the CSV like that; "decimals" only moves the point on the web page.
+// The file is read and checked once at the start. With an error in it the built-in fields are used
+// and the page shows the first error with its line number (all of them are in the console log).
+void putStr(char dst[], int off, char s[], int room) {
+    int i = 0;
+    while (s[i] != 0 && i < room - 1) { dst[off + i] = s[i]; i++; }
+    dst[off + i] = 0;
+}
+
+void getStr(char dst[], char src[], int off) {
+    int i = 0;
+    while (src[off + i] != 0) { dst[i] = src[off + i]; i++; }
+    dst[i] = 0;
+}
+
+void addField(int p, char csv[], char web[], char unit[], int by, int mul, int dv, int add, int dec) {
+    pid[nf] = p;
+    putStr(fCsv, nf * L_CSV, csv, L_CSV);
+    putStr(fWeb, nf * L_WEB, web, L_WEB);
+    putStr(fUnit, nf * L_UNIT, unit, L_UNIT);
+    fByt[nf] = by;
+    fMul[nf] = mul;
+    fDiv[nf] = dv;
+    fAdd[nf] = add;
+    fDec[nf] = dec;
+    nf++;
+}
+
+void builtinFields() {
+    nf = 0;
+    cfgSrc = 0;
+    addField(0x0C, "rpm", "Engine speed", "rpm", 2, 1, 4, 0, 0);
+    addField(0x0D, "speed_kmh", "Vehicle speed", "km/h", 1, 1, 1, 0, 0);
+    addField(0x05, "coolant_C", "Coolant", "C", 1, 1, 1, -40, 0);
+    addField(0x04, "load_pct", "Engine load", "%", 1, 100, 255, 0, 0);
+    addField(0x11, "throttle_pct", "Throttle", "%", 1, 100, 255, 0, 0);
+    addField(0x0B, "map_kpa", "Intake pressure", "kPa", 1, 1, 1, 0, 0);
+    addField(0x0F, "intake_C", "Intake air", "C", 1, 1, 1, -40, 0);
+    addField(0x42, "volt_mV", "Battery", "V", 2, 1, 1, 0, 3);
+    addField(0x5C, "oil_C", "Oil temperature", "C", 1, 1, 1, -40, 0);
+    addField(0x2F, "fuel_pct", "Fuel level", "%", 1, 100, 255, 0, 0);
+    addField(0x46, "ambient_C", "Outside", "C", 1, 1, 1, -40, 0);
+    addField(0x5E, "fuel_rate_cL_h", "Fuel rate", "L/h", 2, 5, 1, 0, 2);
+    addField(0x5B, "hybbat_pct", "Hybrid battery", "%", 1, 100, 255, 0, 0);
+}
+
+void cfgFail(int line, char why[]) {
+    char m[160];
+    cfgErr++;
+    sprintf(m, "%s line %d: %s", CFG_FILE, line, why);
+    addLog(m);
+    if (cfgErr == 1) { putStr(cfgMsg, 0, m, 120); }
+}
+
+// column n (0 = first) of cl[] into tk[], without spaces around it. -1 = there is no such column, -2 = too long
+int col(int n) {
+    int i = 0;
+    int c = 0;
+    tk[0] = 0;
+    while (c < n) {
+        if (cl[i] == 0) { return -1; }
+        if (cl[i] == 59) { c++; }
+        i++;
+    }
+    while (cl[i] == 32) { i++; }
+    int k = 0;
+    while (cl[i] != 0 && cl[i] != 59) {
+        if (k >= 39) { return -2; }
+        tk[k] = cl[i];
+        k++;
+        i++;
+    }
+    while (k > 0 && tk[k - 1] == 32) { k--; }
+    tk[k] = 0;
+    return k;
+}
+
+// is tk[] a whole number? (at most 6 digits)
+int isNum() {
+    int i = 0;
+    if (tk[0] == 45) { i = 1; }
+    int d = 0;
+    while (tk[i] != 0) {
+        if (tk[i] < 48 || tk[i] > 57) { return 0; }
+        i++;
+        d++;
+    }
+    return d > 0 && d < 7;
+}
+
+// a text column: not empty, not too long, no characters that would break the CSV or the page
+int textOk(int n, int room, char what[], int line) {
+    int k = col(n);
+    if (k <= 0 && k != -2) { sprintf(ct, "%s is missing", what); cfgFail(line, ct); return 0; }
+    if (k == -2 || k >= room) { sprintf(ct, "%s is longer than %d characters", what, room - 1); cfgFail(line, ct); return 0; }
+    for (int i = 0; i < k; i++) {
+        int c = tk[i];
+        if (c < 32 || c == 44 || c == 34 || c == 60 || c == 62 || c == 38 || c == 123 || c == 125) {
+            sprintf(ct, "%s contains a character that is not allowed", what);
+            cfgFail(line, ct);
+            return 0;
+        }
+    }
+    return 1;
+}
+
+int sameCsv(char s[]) {
+    char o[20];
+    for (int i = 0; i < nf; i++) {
+        getStr(o, fCsv, i * L_CSV);
+        if (strcmp(o, s) == 0) { return 1; }
+    }
+    return 0;
+}
+
+int cfgNum(int n, char what[], int line) {
+    int k = col(n);
+    if (k <= 0 || isNum() == 0) { sprintf(ct, "%s is not a whole number", what); cfgFail(line, ct); return -9999999; }
+    return strToInt(tk);
+}
+
+void cfgLine(int line) {
+    char csv[20];
+    char web[24];
+    char un[12];
+    int i = 0;
+    while (cl[i] == 32) { i++; }
+    if (cl[i] == 0 || cl[i] == 35) { return; }
+    int k = col(0);
+    int p = -1;
+    if (k == 2 || (k == 4 && tk[0] == 48 && (tk[1] == 120 || tk[1] == 88))) {
+        int h = tk[k - 2];
+        int l = tk[k - 1];
+        if (h >= 97) { h = h - 32; }
+        if (l >= 97) { l = l - 32; }
+        if (hx(h) >= 0 && hx(l) >= 0) { p = hx(h) * 16 + hx(l); }
+    }
+    if (p < 0) { cfgFail(line, "the PID must have two hex digits, e.g. 0C"); return; }
+    if (p < 2 || p >= 0x60 || p == 0x20 || p == 0x40) { sprintf(ct, "PID %02X cannot be used (02..5F without 20 and 40)", p); cfgFail(line, ct); return; }
+    if (fIdx(p) >= 0) { sprintf(ct, "PID %02X is already used further up", p); cfgFail(line, ct); return; }
+    if (nf >= FMAX) { sprintf(ct, "more than %d fields", FMAX); cfgFail(line, ct); return; }
+    if (textOk(1, L_CSV, "CSV name", line) == 0) { return; }
+    strcpy(csv, tk);
+    if (sameCsv(csv)) { sprintf(ct, "CSV name %s is already used further up", csv); cfgFail(line, ct); return; }
+    if (textOk(2, L_WEB, "web name", line) == 0) { return; }
+    strcpy(web, tk);
+    if (textOk(3, L_UNIT, "unit", line) == 0) { return; }
+    strcpy(un, tk);
+    int by = cfgNum(4, "bytes", line);
+    if (by == -9999999) { return; }
+    if (by != 1 && by != 2) { cfgFail(line, "bytes must be 1 or 2"); return; }
+    int mul = cfgNum(5, "mul", line);
+    if (mul == -9999999) { return; }
+    if (mul == 0 || abs(mul) > 32767) { cfgFail(line, "mul must be 1..32767 (or negative)"); return; }
+    int dv = cfgNum(6, "div", line);
+    if (dv == -9999999) { return; }
+    if (dv == 0) { cfgFail(line, "div must not be 0"); return; }
+    int add = cfgNum(7, "add", line);
+    if (add == -9999999) { return; }
+    int dec = 0;
+    if (col(8) >= 0) {
+        dec = cfgNum(8, "decimals", line);
+        if (dec == -9999999) { return; }
+        if (dec < 0 || dec > 3) { cfgFail(line, "decimals must be 0..3"); return; }
+        if (col(9) >= 0) { cfgFail(line, "too many columns"); return; }
+    }
+    addField(p, csv, web, un, by, mul, dv, add, dec);
+}
+
+void loadFields() {
+    char rb[64];
+    cfgErr = 0;
+    cfgMsg[0] = 0;
+    if (fileExists(CFG_FILE) == 0) { builtinFields(); return; }
+    int f = fileOpen(CFG_FILE, 0);
+    if (f < 0) { builtinFields(); cfgFail(0, "cannot be opened"); return; }
+    nf = 0;
+    int line = 1;
+    int k = 0;
+    int n = fileRead(f, rb, 63);
+    while (n > 0) {
+        for (int i = 0; i < n; i++) {
+            int c = rb[i];
+            if (c == 10) {
+                cl[k] = 0;
+                if (k >= 119) { cfgFail(line, "line is too long"); } else { cfgLine(line); }
+                k = 0;
+                line++;
+            } else if (c != 13 && k < 119) { if (c == 9) { c = 32; } cl[k] = c; k++; }
+        }
+        n = fileRead(f, rb, 63);
+    }
+    fileClose(f);
+    cl[k] = 0;
+    if (k >= 119) { cfgFail(line, "line is too long"); } else { cfgLine(line); }
+    if (nf == 0 && cfgErr == 0) { cfgFail(line, "no field in the file"); }
+    if (cfgErr) { builtinFields(); return; }
+    cfgSrc = 1;
+}
+
+// OBD CFG NEW: write the built-in fields as /obd.cfg, as a start for own changes. An existing file is never touched
+int cfgWrite() {
+    char a[20];
+    char b[24];
+    char u[12];
+    if (fileExists(CFG_FILE)) { return 0; }
+    int f = fileOpen(CFG_FILE, 1);
+    if (f < 0) { return -1; }
+    strcpy(lb, "# PID;CSV name;web name;unit;bytes;mul;div;add;decimals   value = raw * mul / div + add\n");
+    fileWrite(f, lb, strlen(lb));
+    for (int i = 0; i < nf; i++) {
+        getStr(a, fCsv, i * L_CSV);
+        getStr(b, fWeb, i * L_WEB);
+        getStr(u, fUnit, i * L_UNIT);
+        sprintf(lb, "%02X;%s;%s;%s;%d;%d;%d;%d;%d\n", pid[i], a, b, u, fByt[i], fMul[i], fDiv[i], fAdd[i], fDec[i]);
+        fileWrite(f, lb, strlen(lb));
+    }
+    fileClose(f);
+    return 1;
+}
+
+// connected: which PIDs of /obd.cfg does this car not know? That is a hint, not an error
+void cfgCheckCar() {
+    char h[8];
+    cfgCar[0] = 0;
+    if (cfgSrc == 0) { return; }
+    for (int i = 0; i < nf; i++) {
+        if (supp(pid[i]) == 0 && strlen(cfgCar) < 58) {
+            sprintf(h, "%02X ", pid[i]);
+            strcat(cfgCar, h);
+        }
+    }
+    if (cfgCar[0] != 0) { sprintf(ct, "obd: PIDs of /obd.cfg this car does not support: %s", cfgCar); addLog(ct); }
+}
+
 // ---------------------------------------------------------------- command sequencing
+void milAsk() {
+    strcpy(tx, "0101\r");
+    kind = 4;
+    mGot = 0;
+    mMil = 0;
+    mCnt = 0;
+}
+
 void initStep() {
     kind = 0;
     tmoLim = TMO_CMD;
@@ -813,7 +1209,11 @@ void initStep() {
         ecuOk = 0;
         // forget every value of the previous session: a PID the car does not support is never polled,
         // so without this it would keep showing the value left over from the simulation
-        for (int k = 0; k < 13; k++) { have[k] = 0; val[k] = 0; }
+        for (int k = 0; k < nf; k++) { have[k] = 0; val[k] = 0; raw[k] = 0; }
+        for (int k = 0; k < 12; k++) { sup[k] = 0; }
+        proto = 0;
+        fuelT = 0;
+        cfgCar[0] = 0;
         evHave = 0;
         for (int k = 0; k < 8; k++) { evVal[k] = 0; }
     }
@@ -836,8 +1236,13 @@ void initStep() {
         if (supp(64)) { strcpy(tx, "0140\r"); kind = 2; curPid = 64; }
         else { step = 10; return; }
     }
-    else if (step == 10) { strcpy(tx, "0101\r"); kind = 4; }
+    else if (step == 10) { milAsk(); }
     else if (step == 11) {
+        if (supp(0x51) == 0) { step = 12; return; }
+        strcpy(tx, "0151\r");
+        kind = 7;
+    }
+    else if (step == 12) {
         strcpy(tx, "0902\r");
         kind = 6;
         evn = 0;
@@ -848,6 +1253,7 @@ void initStep() {
     }
     else {
         if (vinWait) { vinWait = 0; vinDone(); }
+        cfgCheckCar();
         st = 2;
         tick = 0;
         return;
@@ -873,12 +1279,10 @@ void sendPid(int idx) {
 void logEvent(char what[]) {
     if (logOn == 0) { return; }
     char ts[24];
-    char path[24];
     timeStamp(ts);
-    sprintf(path, "/obd_%d.csv", logNo);
-    sprintf(lb, "#%s,%d,%s,%s\n", what, tasm_uptime, ts, dtcTxt);
-    int f = fileOpen(path, 2);
+    int f = logOpen();
     if (f < 0) { logErr++; return; }
+    sprintf(lb, "#%s,%d,%s,%s\n", what, tasm_uptime, ts, dtcTxt);
     fileWrite(f, lb, strlen(lb));
     fileClose(f);
 }
@@ -935,6 +1339,14 @@ void pollStep() {
         dtcPhase = 0;
         wantDtc = 0;
         logEvent("DTC");
+        if (milReq) {
+            milReq = 0;
+            logEvent("MIL");
+            logOn = 0;
+            milHalt = 1;
+            saveVars();
+            addLog("obd: fault lamp on, logging stopped (OBD MILSTOP 1)");
+        }
         return;
     }
     tick++;
@@ -962,24 +1374,27 @@ void pollStep() {
         }
     }
     if (tick % 50 == 0) {
-        strcpy(tx, "0101\r");
-        kind = 4;
+        milAsk();
         go();
         return;
     }
     int idx = -1;
     if (tick % 2 == 0) {
         fast = 1 - fast;
-        if (supp(pid[fast])) { idx = fast; }
+        if (fast < nf && supp(pid[fast])) { idx = fast; }
     }
     if (idx < 0) {
-        for (int k = 0; k < NPID; k++) {
+        for (int k = 0; k < nf; k++) {
             slowIdx++;
-            if (slowIdx >= NPID) { slowIdx = 2; }
+            if (slowIdx >= nf) { slowIdx = (nf > 2) ? 2 : 0; }
             if (supp(pid[slowIdx])) { idx = slowIdx; break; }
         }
     }
-    if (idx < 0) { idx = 0; }
+    if (idx < 0) {                              // none of the fields is supported: ask for the lamp instead
+        milAsk();
+        go();
+        return;
+    }
     sendPid(idx);
 }
 
@@ -1022,7 +1437,7 @@ void alertCheck() {
             if (evVal[0] < ALERT_SOC) { a = a | A_SOC; }
             if (evVal[3] > ALERT_TEMP || (evVal[5] - evVal[6]) > ALERT_CELLS) { a = a | A_BAT; }
         }
-        if (have[2] && val[2] > ALERT_COOL) { a = a | A_HOT; }
+        if (hasP(0x05) && std(0x05) > ALERT_COOL) { a = a | A_HOT; }
     } else {
         if (upSecs >= 30) { lost = 1; }
         upSecs = 0;
@@ -1090,7 +1505,7 @@ void logSpace() {
     if (fsInfo(0) <= 0) { return; }          // no file system at all: the write errors show it
     char path[24];
     logLimits();
-    if (logBytes > logMax * 1024) { logNo++; hdrDone = 0; logBytes = 0; }
+    if (logBytes > logMax * 1024) { logNo++; hdrDone = 0; logBytes = 0; dirty = 1; }
     int n = 0;
     while (fsInfo(1) < logRes && n < 8) {
         n++;
@@ -1099,6 +1514,7 @@ void logSpace() {
             fileDelete(path);                // the oldest one goes first (also a number that no longer exists)
             logOld++;
             wrapN++;
+            dirty = 1;
         } else {
             // only the current file is left and there is still no room: drop it and start a new one
             sprintf(path, "/obd_%d.csv", logNo);
@@ -1109,6 +1525,7 @@ void logSpace() {
             logLines = 0;
             logBytes = 0;
             wrapN++;
+            dirty = 1;
         }
     }
     logFull = (fsInfo(1) < logRes) ? 1 : 0;
@@ -1198,17 +1615,17 @@ void dispDraw() {
         sprintf(v, "%d", connFails);
         dRow(1, "Failed tries", v, C_DIM);
     } else if (lay == 1) {
-        if (have[1]) { sprintf(v, "%d km/h", val[1]); } else { strcpy(v, "-"); }
+        if (hasP(0x0D)) { sprintf(v, "%d km/h", std(0x0D)); } else { strcpy(v, "-"); }
         dRow(0, "Speed", v, C_TXT);
-        if (have[0]) { sprintf(v, "%d rpm", val[0]); } else { strcpy(v, "-"); }
+        if (hasP(0x0C)) { sprintf(v, "%d rpm", std(0x0C)); } else { strcpy(v, "-"); }
         dRow(1, "Engine", v, C_TXT);
-        if (have[2]) { sprintf(v, "%d C", val[2]); } else { strcpy(v, "-"); }
-        dRow(2, "Coolant", v, val[2] > 105 ? C_BAD : C_INFO);
-        if (have[3]) { sprintf(v, "%d %%", val[3]); } else { strcpy(v, "-"); }
+        if (hasP(0x05)) { sprintf(v, "%d C", std(0x05)); } else { strcpy(v, "-"); }
+        dRow(2, "Coolant", v, std(0x05) > 105 ? C_BAD : C_INFO);
+        if (hasP(0x04)) { sprintf(v, "%d %%", std(0x04)); } else { strcpy(v, "-"); }
         dRow(3, "Load", v, C_INFO);
-        if (have[9]) { sprintf(v, "%d %%", val[9]); } else { strcpy(v, "-"); }
-        dRow(4, "Fuel", v, (have[9] && val[9] < 15) ? C_BAD : C_INFO);
-        if (have[7]) { sprintf(v, "%d.%d V", val[7] / 1000, (val[7] % 1000) / 100); } else { strcpy(v, "-"); }
+        if (hasP(0x2F)) { sprintf(v, "%d %%", std(0x2F)); } else { strcpy(v, "-"); }
+        dRow(4, "Fuel", v, (hasP(0x2F) && std(0x2F) < 15) ? C_BAD : C_INFO);
+        if (hasP(0x42)) { sprintf(v, "%d.%d V", std(0x42) / 1000, (std(0x42) % 1000) / 100); } else { strcpy(v, "-"); }
         dRow(5, "12 V", v, C_INFO);
     } else {
         sprintf(v, "%d %%", evVal[0]);
@@ -1221,8 +1638,8 @@ void dispDraw() {
         dRow(3, "Temp", v, evVal[3] > 45 ? C_BAD : C_INFO);
         sprintf(v, "d %d mV", evVal[5] - evVal[6]);
         dRow(4, "Cells", v, (evVal[5] - evVal[6]) > 100 ? C_WARN : C_INFO);
-        if (have[1]) { sprintf(v, "%d km/h", val[1]); } else { strcpy(v, "-"); }
-        if (have[0]) { sprintf(t, "  %d rpm", val[0]); strcat(v, t); }
+        if (hasP(0x0D)) { sprintf(v, "%d km/h", std(0x0D)); } else { strcpy(v, "-"); }
+        if (hasP(0x0C)) { sprintf(t, "  %d rpm", std(0x0C)); strcat(v, t); }
         dRow(5, "Speed", v, C_TXT);
     }
     if (lay != 0) {
@@ -1255,24 +1672,18 @@ void EverySecond() {
     alertCheck();
 #endif
     dispDraw();
+    if (logOn != logWas) { if (logOn) { milHalt = 0; } if (logWas >= 0) { dirty = 1; } logWas = logOn; }
+    if (dirty) { dirty = 0; saveVars(); }
     if (logOn && tasm_uptime % 30 == 7) { logSpace(); }
     if (logOn == 0 || st != 2) { return; }
     if (logFull) { logErr++; return; }
     char ts[24];
-    char path[24];
     char t[16];
     timeStamp(ts);
-    sprintf(path, "/obd_%d.csv", logNo);
-    int f = fileOpen(path, 2);
+    int f = logOpen();
     if (f < 0) { logErr++; return; }
-    if (hdrDone == 0) {
-        strcpy(lb, "uptime_s,time,rpm,speed_kmh,coolant_C,load_pct,throttle_pct,map_kpa,intake_C,volt_mV,oil_C,fuel_pct,ambient_C,fuel_rate_cL_h,hybbat_pct,soc_pct,pack_dA,pack_dV,tmax_C,tmin_C,cellmax_mV,cellmin_mV,power_W\n");
-        fileWrite(f, lb, strlen(lb));
-        logBytes += strlen(lb);
-        hdrDone = 1;
-    }
     sprintf(lb, "%d,%s", tasm_uptime, ts);
-    for (int i = 0; i < NPID; i++) {
+    for (int i = 0; i < nf; i++) {
         if (have[i]) { sprintf(t, ",%d", val[i]); }
         else { strcpy(t, ","); }
         strcat(lb, t);
@@ -1289,22 +1700,69 @@ void EverySecond() {
     logLines++;
 }
 
-void rowInt(char name[], int i, char unit[]) {
-    if (have[i]) {
-        sprintf(wb, "{s}%s{m}%d %s{e}", name, val[i], unit);
-        webSend(wb);
-    }
+// one value row: name and unit from the field list, the point moved by fDec
+void rowField(int i) {
+    char n[24];
+    char u[12];
+    char v[24];
+    getStr(n, fWeb, i * L_WEB);
+    getStr(u, fUnit, i * L_UNIT);
+    int d = 1;
+    for (int k = 0; k < fDec[i]; k++) { d = d * 10; }
+    int a = abs(val[i]);
+    char sg[2];
+    sg[0] = 0;
+    if (val[i] < 0) { strcpy(sg, "-"); }
+    if (fDec[i] == 0) { sprintf(v, "%s%d", sg, a); }
+    else if (fDec[i] == 1) { sprintf(v, "%s%d.%d", sg, a / d, a % d); }
+    else if (fDec[i] == 2) { sprintf(v, "%s%d.%02d", sg, a / d, a % d); }
+    else { sprintf(v, "%s%d.%03d", sg, a / d, a % d); }
+    sprintf(wb, "{s}%s{m}%s %s{e}", n, v, u);
+    webSend(wb);
+}
+
+// one coloured box: 0 grey (not known), 1 green, 2 yellow, 3 red, 4 plain
+void box(int c, char title[], char txt[]) {
+    webSend("<div style='flex:1 1 40%;border-radius:6px;padding:6px;text-align:left;");
+    if (c == 1) { webSend("background:#2e7d32;color:#fff'>"); }
+    else if (c == 2) { webSend("background:#fbc02d;color:#000'>"); }
+    else if (c == 3) { webSend("background:#c62828;color:#fff'>"); }
+    else if (c == 0) { webSend("background:#757575;color:#fff'>"); }
+    else { webSend("border:1px solid #888'>"); }
+    sprintf(wb, "<small>%s</small><br><b>%s</b></div>", title, txt);
+    webSend(wb);
 }
 
 void WebCall() {
-    char s1[40];
+    char s1[64];
+    char m1[110];
     if (st == 2) { strcpy(s1, "connected"); }
     else if (st == 1) { strcpy(s1, "starting up"); }
-    else if (simulate == 0 && macA == 0 && macB == 0) { strcpy(s1, "searching for the adapter..."); }
-    else { strcpy(s1, "connecting..."); }
-    if (simulate) { strcat(s1, " (simulated)"); }
-    sprintf(wb, "{s}OBD adapter{m}%s{e}", s1);
-    webSend(wb);
+    else if (simulate == 0 && macA == 0 && macB == 0) { strcpy(s1, "searching for the adapter"); }
+    else { strcpy(s1, "connecting"); }
+    webSend("<tr><td colspan='2'><div style='display:flex;flex-wrap:wrap;gap:6px'>");
+    // yellow = codes stored, red = the car has switched the lamp on. OBD does not tell how serious a code is.
+    if (st != 2) { box(0, "Fault codes", "not known"); }
+    else {
+        if (dtcCount == 0) { strcpy(m1, "none"); }
+        else if (dtcTxt[0] == 0) { sprintf(m1, "%d stored (not read yet)", dtcCount); }
+        else { strcpy(m1, dtcTxt); }
+        if (milOn) { strcat(m1, " - lamp ON"); }
+        box(milOn ? 3 : (dtcCount > 0 ? 2 : 1), "Fault codes", m1);
+    }
+    if (simulate) { strcpy(m1, "simulator"); box(2, "OBD connection", m1); }
+    else { box(st == 2 ? 1 : 3, "OBD connection", s1); }
+    if (st == 2 && vin[0] != 0) { box(4, "VIN", vin); }
+    if (st == 2) {
+        carType(s1);
+        if (s1[0] != 0) { box(4, "Vehicle type", s1); }
+    }
+    webSend("</div></td></tr>");
+    if (cfgErr) {
+        sprintf(wb, "<tr><td colspan='2' style='color:#c62828'><b>%s</b><br>%d error(s), using the built-in fields</td></tr>", cfgMsg, cfgErr);
+        webSend(wb);
+    }
+    if (milHalt && logOn == 0) { webSend("{s}Logging{m}stopped by the fault lamp{e}"); }
     if (st == 2) {
         if (veh == 1) { strcpy(s1, "Hyundai Ioniq Electric"); }
         else if (veh == 2) { strcpy(s1, "Toyota Yaris Hybrid"); }
@@ -1312,21 +1770,13 @@ void WebCall() {
         else { strcpy(s1, "?"); }
         if (vehSrc == 2) { strcat(s1, " (guessed)"); }
         else if (vehSrc == 3) { strcat(s1, " (set by hand)"); }
-        sprintf(wb, "{s}Vehicle{m}%s %s{e}", s1, vin);
+        sprintf(wb, "{s}Vehicle profile{m}%s{e}", s1);
         webSend(wb);
-        rowInt("Engine speed", 0, "rpm");
-        rowInt("Vehicle speed", 1, "km/h");
-        rowInt("Coolant", 2, "C");
-        rowInt("Engine load", 3, "%");
-        rowInt("Throttle", 4, "%");
-        rowInt("Intake pressure", 5, "kPa");
-        rowInt("Intake air", 6, "C");
-        if (have[7]) { sprintf(wb, "{s}Battery{m}%d.%d V{e}", val[7] / 1000, (val[7] % 1000) / 100); webSend(wb); }
-        rowInt("Oil temperature", 8, "C");
-        rowInt("Fuel level", 9, "%");
-        rowInt("Outside", 10, "C");
-        if (have[11]) { sprintf(wb, "{s}Fuel rate{m}%d.%d L/h{e}", val[11] / 100, (val[11] % 100) / 10); webSend(wb); }
-        rowInt("Hybrid battery", 12, "%");
+        protoName(s1);
+        sprintf(wb, "{s}OBD protocol{m}%s{e}", s1);
+        webSend(wb);
+        if (cfgCar[0] != 0) { sprintf(wb, "{s}Not supported by this car{m}PID %s{e}", cfgCar); webSend(wb); }
+        for (int i = 0; i < nf; i++) { if (have[i]) { rowField(i); } }
         if (evHave) {
             sprintf(wb, "{s}Battery charge{m}%d %%{e}", evVal[0]);
             webSend(wb);
@@ -1339,13 +1789,6 @@ void WebCall() {
             sprintf(wb, "{s}Cells{m}%d ... %d mV (diff %d){e}", evVal[6], evVal[5], evVal[5] - evVal[6]);
             webSend(wb);
         }
-        char m1[96];
-        if (dtcCount == 0) { strcpy(m1, "none"); }
-        else if (dtcTxt[0] == 0) { sprintf(m1, "%d stored (not read yet)", dtcCount); }
-        else { strcpy(m1, dtcTxt); }
-        if (milOn) { sprintf(wb, "{s}Fault codes (lamp ON){m}%s{e}", m1); }
-        else { sprintf(wb, "{s}Fault codes{m}%s{e}", m1); }
-        webSend(wb);
     }
     sprintf(wb, "{s}Log{m}%d rows, %d errors, /obd_%d.csv, %d KB free, %d old files removed{e}", logLines, logErr, logNo, fsInfo(1), wrapN);
     webSend(wb);
@@ -1360,7 +1803,26 @@ void Command(char c[]) {
     for (int i = 0; i < strlen(c2); i++) {
         if (c2[i] >= 97 && c2[i] <= 122) { c2[i] = c2[i] - 32; }
     }
-    if (strcmp(c2, "DTC") == 0) {
+    dirty = 1;
+    if (strcmp(c2, "CFG NEW") == 0) {
+        int w = cfgWrite();
+        if (w == 1) { responseCmnd("/obd.cfg written; edit it, then restart the program"); }
+        else if (w == 0) { responseCmnd("/obd.cfg exists already, nothing changed"); }
+        else { responseCmnd("cannot write /obd.cfg"); }
+    } else if (strcmp(c2, "CFG") == 0) {
+        if (cfgErr) { sprintf(cb, "%s (%d error(s), using the built-in fields)", cfgMsg, cfgErr); }
+        else if (cfgSrc) { sprintf(cb, "/obd.cfg ok, %d fields, not supported by the car: %s", nf, cfgCar[0] ? cfgCar : "none"); }
+        else { sprintf(cb, "no /obd.cfg, %d built-in fields", nf); }
+        responseCmnd(cb);
+    } else if (strFind(c2, "MILSTOP") == 0) {
+        milStop = (strlen(c2) > 8 && c2[8] == 49) ? 1 : 0;
+        milLast = (st == 2) ? milOn : 0;
+        responseCmnd(milStop ? "logging stops when the fault lamp comes on" : "logging goes on with the fault lamp on");
+    } else if (strFind(c2, "SIMLAMP ") == 0) {
+        simLamp = c2[8] - 48;
+        if (simLamp < 0 || simLamp > 2) { simLamp = 2; }
+        responseCmnd("simulated fault: 0 none, 1 code stored, 2 lamp on");
+    } else if (strcmp(c2, "DTC") == 0) {
         wantDtc = 1;
         responseCmnd("reading fault codes");
     } else if (strcmp(c2, "TIMEMARK") == 0) {
@@ -1450,7 +1912,8 @@ void Command(char c[]) {
         if (simulate == 0) { bleSppClose(); setTarget(); st = 0; }
         responseCmnd("adapter address stored");
     } else {
-        sprintf(cb, "st=%d step=%d ecu=%d can=%d rpm=%d speed=%d codes=%d mil=%d rows=%d err=%d sim=%d ev=%d soc=%d car=%d src=%d vin=%s", st, step, ecuOk, isCan, val[0], val[1], dtcCount, milOn, logLines, logErr, simulate, evOn, evVal[0], veh, vehSrc, vin);
+        dirty = 0;                           // only a question, nothing to save
+        sprintf(cb, "st=%d step=%d ecu=%d can=%d rpm=%d speed=%d codes=%d mil=%d proto=%d fuel=%d log=%d rows=%d err=%d sim=%d ev=%d soc=%d car=%d src=%d vin=%s", st, step, ecuOk, isCan, std(0x0C), std(0x0D), dtcCount, milOn, proto, fuelT, logOn, logLines, logErr, simulate, evOn, evVal[0], veh, vehSrc, vin);
         responseCmnd(cb);
     }
 }
@@ -1465,9 +1928,8 @@ int main() {
     if (logOld == 0) { logOld = 1; }
     if (first == 0) { first = 1; logOn = 1; }
     if (evInit == 0) { evInit = 1; evOn = EV_DEFAULT; }
-    pid[0] = 0x0C; pid[1] = 0x0D; pid[2] = 0x05; pid[3] = 0x04;
-    pid[4] = 0x11; pid[5] = 0x0B; pid[6] = 0x0F; pid[7] = 0x42;
-    pid[8] = 0x5C; pid[9] = 0x2F; pid[10] = 0x46; pid[11] = 0x5E; pid[12] = 0x5B;
+    loadFields();
+    saveVars();                              // the new file number must survive a power cut
     simulate = SIM;
     if (simSet == 1) { simulate = 1; }
     if (simSet == 2) { simulate = 0; }
