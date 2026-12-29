@@ -68,6 +68,7 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 - New example **`wmz.tc`** (Thomas, futschikato, #151): reads the heat meter Aquametro Ultrasonic D through its optical M-Bus port (Hichi WiFi v2, ESP32-C3), checks frame and checksum, eight values by MQTT, on the main page and in the SENSOR JSON.
 - **Browser simulator: `sprintf` keeps width and flags** of integers and strings (found by Thomas, #151). `%04d` of 947 gave `947`, on the device it always was `0947`. New test `scripts/format_test.mjs`.
 - `serialBegin` and `serialClose` log "opened" / "closed" at level DEBUG instead of INFO (#151). Warnings and errors stay visible.
+- **SML family from ottelo (27.12.2026): `sml_pin_unlock` has a new option `KEEP=N`, one LED pulse every N seconds while the meter is unlocked, which keeps meters like the Easymeter Q3AA in the extended display (default off).** Taken over unchanged; the `.tcb` is 15 bytes smaller than his, which carries an extra version stamp.
 
 ## 1.6.92 — 2026-12-28
 
