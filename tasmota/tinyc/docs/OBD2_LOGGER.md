@@ -65,8 +65,8 @@ autostart the logger then goes on in a new file. (Tested on an ESP32-C3, not in 
 switches it off for every program and says so in the log at every start. So let the device run for at least 30 seconds, also in the
 car, and switch autostart on again on the TinyC page if that has happened.
 
-**`.local` name:** it needs mDNS in the firmware. The test image `tinyc32c6-ble.bin` of 29.12.2026 does not have it, use the address
-there.
+**`.local` name:** it needs mDNS in the firmware. The test image `tinyc32c6-ble.bin` has it since 30.12.2026 (not yet tried on a
+device); with the older one use the address.
 
 ## 3. Load the program and try it on the bench
 

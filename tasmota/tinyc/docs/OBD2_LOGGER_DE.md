@@ -67,8 +67,8 @@ macht der Logger danach in einer neuen Datei weiter. (Getestet auf einem ESP32-C
 Der Schutz gegen Bootschleifen schaltet ihn für alle Programme ab und meldet das bei jedem Start im Log. Das Gerät darum mindestens
 30 Sekunden laufen lassen, auch im Auto, und den Autostart sonst auf der TinyC-Seite wieder einschalten.
 
-**Name mit `.local`:** Dafür braucht die Firmware mDNS. Dem Testimage `tinyc32c6-ble.bin` vom 29.12.2026 fehlt es, dort die Adresse
-benutzen.
+**Name mit `.local`:** Dafür braucht die Firmware mDNS. Das Testimage `tinyc32c6-ble.bin` enthält es seit dem 30.12.2026 (noch auf
+keinem Gerät ausprobiert), mit dem älteren die Adresse benutzen.
 
 ## 3. Programm laden und am Tisch ausprobieren
 
