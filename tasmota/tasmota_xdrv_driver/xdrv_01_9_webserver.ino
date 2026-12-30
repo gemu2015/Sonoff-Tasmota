@@ -2726,6 +2726,9 @@ void HandleWifiConfiguration(void) {
 #ifdef USE_EMULATION
       UdpDisconnect();
 #endif  // USE_EMULATION
+#ifdef ESP32
+      uint32_t scan_begin = millis();
+#endif  // ESP32
       int n = WiFi.scanNetworks(true);
 #ifdef ESP32
       // The driver refuses to start a scan while the station is connecting (esp_wifi_scan_start fails at
@@ -2747,6 +2750,11 @@ void HandleWifiConfiguration(void) {
         n = WiFi.scanComplete();
       }
       if (n < 0) { n = 0; }  // Scan failed or took too long: show the page without the list of networks
+#ifdef ESP32
+      // The scan is not sending time. With BLE active it takes about 9 seconds, which used up
+      // WS_SEND_BUDGET_MS, so the connection was dropped and the page stayed empty.
+      ws_send_t0 += millis() - scan_begin;
+#endif  // ESP32
       AddLog(LOG_LEVEL_DEBUG, PSTR(D_LOG_WIFI D_SCAN_DONE));
 
       if (0 == n) {

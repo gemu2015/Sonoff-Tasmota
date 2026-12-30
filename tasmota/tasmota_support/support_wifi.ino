@@ -534,16 +534,27 @@ void WifiBegin(uint8_t flag, uint8_t channel) {
  */
 void WifiBeginAfterScan(void)
 {
+#ifdef ESP32
+  static bool not_connected = false;                // Scan was started without a connection
+#endif  // ESP32
   // Not active
   if (0 == Wifi.scan_state) { return; }
   // Init scan when not connected
   if (1 == Wifi.scan_state) {
     memset((void*) &Wifi.bssid, 0, sizeof(Wifi.bssid));
     Wifi.best_network_db = -127;
+#ifdef ESP32
+    // The core keeps reconnecting to the lost AP, and while it is connecting every scan fails without a result
+    WiFi.disconnect();
+    not_connected = true;
+#endif  // ESP32
     Wifi.scan_state = 3;
   }
   // Init scan when connected
   if (2 == Wifi.scan_state) {
+#ifdef ESP32
+    not_connected = false;
+#endif  // ESP32
     uint8_t* bssid = WiFi.BSSID();                  // Get current bssid
     memcpy((void*) &Wifi.bssid, (void*) bssid, sizeof(Wifi.bssid));
     Wifi.best_network_db = WiFi.RSSI();             // Get current rssi and add threshold
@@ -620,11 +631,19 @@ void WifiBeginAfterScan(void)
     }
     Wifi.scan_state = 0;
     // If bssid changed then (re)connect wifi
+    bool reconnect = false;
+#ifdef ESP32
+    reconnect = not_connected;                      // Connecting was stopped for the scan. Nothing found (hidden AP?): try the default AP again
+    not_connected = false;
+#endif  // ESP32
     for (uint32_t i = 0; i < sizeof(Wifi.bssid); i++) {
       if (last_bssid[i] != Wifi.bssid[i]) {
-        WifiBegin(ap, channel);                     // 0 (AP1), 1 (AP2) or 3 (default AP)
+        reconnect = true;
         break;
       }
+    }
+    if (reconnect) {
+      WifiBegin(ap, channel);                       // 0 (AP1), 1 (AP2) or 3 (default AP)
     }
   }
 
@@ -1286,7 +1305,8 @@ void WifiCheckIp(void) {
           AddLog(LOG_LEVEL_INFO, PSTR(D_LOG_WIFI D_CONNECT_FAILED_AP_TIMEOUT));
           Settings->wifi_channel = 0;  // Disable stored AP
           Wifi.max_retry++;
-          if (WIFI_MAX_RETRY_RESTART && (WIFI_MAX_RETRY_RESTART == Wifi.max_retry)) {  // Restart after WIFI_MAX_RETRY_RESTART * (WIFI_RETRY_OFFSET_SEC + MAC) / 2 seconds
+          if (WIFI_MAX_RETRY_RESTART && (WIFI_WAIT != Settings->sta_config) &&  // WifiConfig 5 waits without a restart
+              (WIFI_MAX_RETRY_RESTART == Wifi.max_retry)) {  // Restart after WIFI_MAX_RETRY_RESTART * (WIFI_RETRY_OFFSET_SEC + MAC) / 2 seconds
             TasmotaGlobal.restart_flag = 2;
           }
         } else {
@@ -1302,7 +1322,7 @@ void WifiCheckIp(void) {
     if (Wifi.retry) {
       if ((Settings->flag3.use_wifi_scan) &&  // SetOption56 - Scan wifi network at restart for configured AP's
           (!strlen(SettingsText(SET_APBSSID1 + Settings->sta_active)))) {  // No BSSID
-        if (Wifi.retry_init == Wifi.retry) {
+        if ((Wifi.retry_init == Wifi.retry) && !Wifi.scan_state) {  // Do not restart a scan that is still running
           Wifi.scan_state = 1;    // Select scanned SSID
         }
       } else {
