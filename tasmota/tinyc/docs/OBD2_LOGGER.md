@@ -50,13 +50,23 @@ SSId1 <home WiFi>           # optional, for updates at home
 Password1 <password>
 SSId2 <phone hotspot>       # see chapter 5
 Password2 <password>
-WifiConfig 5                # no restart when no WiFi is in reach
-SetOption56 1               # with two WiFis: search for both, see below
+WifiConfig 4                # default: changes between the two WiFis by itself, see below
+SetOption56 0               # default, see below
 ```
 
-**No restart without WiFi:** with the default `WifiConfig 4` Tasmota restarts after roughly 20 to 30 minutes without a WiFi.
-`WifiConfig 5` keeps waiting instead, but then it only looks for the WiFi it used last. With home WiFi **and** hotspot also set
-`SetOption56 1`, so that it searches for both. (Taken from the source code, not yet tested in the car.)
+**Two WiFis:** keep the defaults `WifiConfig 4` and `SetOption56 0`. When the active WiFi disappears, the device then changes to the
+other one by itself, in the test after about 20 seconds. Do not use `WifiConfig 5` with `SetOption56 1` (an earlier version of this
+guide recommended it): in the test the second WiFi was only found at the start, not when the first one disappeared later on.
+
+**Restart without WiFi:** after 100 failed attempts Tasmota restarts, in the test after 27 minutes, with `WifiConfig 5` as well. With
+autostart the logger then goes on in a new file. (Tested on an ESP32-C3, not in the car.)
+
+**Autostart gets lost** when the device loses its power or is reset within the first 30 seconds after a start: the boot loop protection
+switches it off for every program and says so in the log at every start. So let the device run for at least 30 seconds, also in the
+car, and switch autostart on again on the TinyC page if that has happened.
+
+**`.local` name:** it needs mDNS in the firmware. The test image `tinyc32c6-ble.bin` of 29.12.2026 does not have it, use the address
+there.
 
 ## 3. Load the program and try it on the bench
 

@@ -51,13 +51,24 @@ SSId1 <Heim-WLAN>           # optional, für Updates zuhause
 Password1 <Passwort>
 SSId2 <Handy-Hotspot>       # siehe Kapitel 5
 Password2 <Passwort>
-WifiConfig 5                # kein Neustart, wenn kein WLAN erreichbar ist
-SetOption56 1               # bei zwei WLANs: nach beiden suchen, siehe unten
+WifiConfig 4                # Voreinstellung: wechselt selbst zwischen beiden WLANs, siehe unten
+SetOption56 0               # Voreinstellung, siehe unten
 ```
 
-**Kein Neustart ohne WLAN:** Mit der Voreinstellung `WifiConfig 4` startet Tasmota nach etwa 20 bis 30 Minuten ohne WLAN neu.
-`WifiConfig 5` wartet stattdessen weiter, sucht dann aber nur das zuletzt benutzte WLAN. Mit Heim-WLAN **und** Hotspot darum auch
-`SetOption56 1` setzen, damit nach beiden gesucht wird. (Aus dem Quelltext, im Auto noch nicht getestet.)
+**Zwei WLANs:** die Voreinstellungen `WifiConfig 4` und `SetOption56 0` behalten. Verschwindet das aktive WLAN, wechselt das Gerät
+dann selbst zum anderen, im Test nach etwa 20 Sekunden. `WifiConfig 5` mit `SetOption56 1` nicht benutzen (eine frühere Fassung
+dieser Anleitung hat das empfohlen): Im Test wurde das zweite WLAN damit nur beim Start gefunden, nicht wenn das erste später
+verschwindet.
+
+**Neustart ohne WLAN:** Nach 100 Fehlversuchen startet Tasmota neu, im Test nach 27 Minuten, auch mit `WifiConfig 5`. Mit Autostart
+macht der Logger danach in einer neuen Datei weiter. (Getestet auf einem ESP32-C3, nicht im Auto.)
+
+**Der Autostart geht verloren,** wenn das Gerät in den ersten 30 Sekunden nach einem Start den Strom verliert oder zurückgesetzt wird:
+Der Schutz gegen Bootschleifen schaltet ihn für alle Programme ab und meldet das bei jedem Start im Log. Das Gerät darum mindestens
+30 Sekunden laufen lassen, auch im Auto, und den Autostart sonst auf der TinyC-Seite wieder einschalten.
+
+**Name mit `.local`:** Dafür braucht die Firmware mDNS. Dem Testimage `tinyc32c6-ble.bin` vom 29.12.2026 fehlt es, dort die Adresse
+benutzen.
 
 ## 3. Programm laden und am Tisch ausprobieren
 
