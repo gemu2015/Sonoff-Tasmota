@@ -210,6 +210,8 @@ int logWas = -1;
 int simLamp = 2;       // simulation: 0 no fault, 1 code stored but lamp off, 2 lamp on, 3 only a pending code
 int sup[12];           // supported-PID bitmap for 0x01..0x60 (bytes)
 int simulate = 1;
+int scanSet = 0;       // 1 = the BLE driver accepted the scan settings (see scanSetup)
+int scanSetT;
 int scanning = 0;      // 0 off, 1 scanning for the adapter, 2 pause between two scan windows
 int scanT = 0;
 int connFails = 0;
@@ -935,6 +937,22 @@ int isAdapterName(char t[]) {
     return 0;
 }
 
+// The common BLE driver drops adverts with a random address (BLEAddrFilter 0) and scans passively
+// (BLEScan0 0), so an adapter that sends its name only in the scan response stays nameless. Both
+// settings are lost at a restart, and the driver knows its commands only once BLE is running, which
+// is later than main() at autostart. So repeat them until they are accepted.
+void scanSetup() {
+    if (scanSet || millis() - scanSetT < 2000) { return; }
+    scanSetT = millis();
+    char fb[80];
+    fb[0] = 0;
+    tasmCmd("BLEAddrFilter 3", fb);
+    if (strlen(fb) == 0 || strFind(fb, "Unknown") >= 0) { return; }
+    tasmCmd("BLEScan0 1", fb);
+    scanSet = 1;
+    addLog("obd: active scan, random addresses accepted");
+}
+
 // No address stored yet: scan 20 s, pause 20 s, until an advert with a known adapter name shows
 // up; then store its address + address type (persist) and use it. "OBD FIND" starts over.
 void findAdapter() {
@@ -948,6 +966,7 @@ void findAdapter() {
         scanT = millis();
         addLog("obd: scanning for the adapter");
     }
+    scanSetup();
     int got = bleNext();
     while (got) {
         int nl = bleName(nmb);
@@ -2021,8 +2040,6 @@ int main() {
     if (simSet == 1) { simulate = 1; }
     if (simSet == 2) { simulate = 0; }
     addCommand("OBD");
-    // the common BLE driver drops adverts with a random address unless the filter allows them
-    if (simulate == 0) { char fb[40]; tasmCmd("BLEAddrFilter 3", fb); }
     if (simulate == 0) { setTarget(); }
     return 0;
 }

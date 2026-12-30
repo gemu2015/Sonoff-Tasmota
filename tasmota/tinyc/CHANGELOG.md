@@ -63,6 +63,8 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ## Unreleased
 
+- **`obd2_logger.tc`: adapter not found (mi-hol, #147).** The program set `BLEAddrFilter 3` only once in `main()`. At autostart Bluetooth is not running yet, the command was lost, and adapters with a random address stayed invisible. It is now repeated during the search until it is accepted, together with `BLEScan0 1` (active scan), because some adapters send their name only when asked.
+- **`ble_scan.tc`** sets the same two options, shows the address type and also lists devices without a name; each device is printed once, and again when its name becomes known. Both OBD2 guides: `SSId2` and `Password2` as one `Backlog` line (#147).
 - **Firmware: the WiFi page (`/wi`) stayed black with Bluetooth active (#147).** The WiFi scan takes about 9 seconds next to Bluetooth and used up the 8 second limit for sending a page, so the page was cut off. The scan no longer counts. The page still takes over 10 seconds with Bluetooth. Tested on a C3.
 - **Firmware: second WiFi and restart without WiFi (#147).** With `SetOption56 1` the device now also finds the second WiFi when the first one disappears while running (ESP32). `WifiConfig 5` now waits without a restart; before it restarted after 100 failed attempts (about 27 minutes). Tested on a C3; `WifiConfig 4` still restarts.
 - **OBD2 guide: WiFi advice corrected (#147).** Keep `WifiConfig 4` and `SetOption56 0`: with `WifiConfig 5` and `SetOption56 1` the second WiFi was not found when the first one disappeared, and the device restarted after 27 minutes all the same (tested on a C3). Also new: when autostart gets lost, and that the `.local` name needs mDNS in the firmware.

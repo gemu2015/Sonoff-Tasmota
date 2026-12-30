@@ -6,19 +6,56 @@
 //
 // Pattern: bleScan(ms) starts capturing adverts into a ring (ms=0 = until bleScanStop()).
 // Drain the ring in TaskLoop with bleNext(); for each advert read bleMac()/bleRssi()/
-// bleName()/bleMfg()/bleAddrType(). Here we print every named/manufacturer advert and flag
-// an Etekcity/VeSync fitness scale by its advert signature (name or manufacturer-id 0x06D0)
+// bleName()/bleMfg()/bleAddrType(). Here we print every device once, and again when its name
+// becomes known (type = address type, 0 public, 1 random), and flag an Etekcity/VeSync fitness scale by its advert signature (name or manufacturer-id 0x06D0)
 // — a template for filtering for any device you care about.
+//
+// Stop other programs that scan (e.g. obd2_logger) first: all programs share one advert ring, and
+// bleScanStop() in one of them ends the scan for all.
 
 char nm[40];      // advert local name
 int  mac[8];      // 6 MAC bytes (display order)
 int  mfg[40];     // manufacturer-specific data bytes
 int  started;
+int  ready;       // 1 = the BLE driver accepted the scan settings
+int  seenA[64];   // devices already printed: MAC bytes 0..2 / 3..5, and whether the name was known
+int  seenB[64];
+int  seenN[64];
+int  nSeen;
 
-int main() { started = 0; return 0; }
+int main() { started = 0; ready = 0; nSeen = 0; return 0; }
+
+// The driver drops random addresses and scans passively (no names from the scan response) by
+// default. It knows these commands only once BLE is running, so repeat them until accepted.
+void scanSetup() {
+  char r[80];
+  r[0] = 0;
+  tasmCmd("BLEAddrFilter 3", r);
+  if (strlen(r) == 0 || strFind(r, "Unknown") >= 0) { return; }
+  tasmCmd("BLEScan0 1", r);
+  ready = 1;
+  addLog("ble: active scan, random addresses accepted");
+}
+
+// 1 = print this device: new, or its name is known for the first time
+int isNews(int a, int b, int named) {
+  for (int i = 0; i < nSeen; i++) {
+    if (seenA[i] == a && seenB[i] == b) {
+      if (named && seenN[i] == 0) { seenN[i] = 1; return 1; }
+      return 0;
+    }
+  }
+  if (nSeen == 64) { nSeen = 0; }   // table full: start over, devices are printed again
+  seenA[nSeen] = a;
+  seenB[nSeen] = b;
+  seenN[nSeen] = named;
+  nSeen++;
+  return 1;
+}
 
 void TaskLoop() {
   if (started == 0) { bleScan(0); started = 1; addLog("ble: scanning (continuous)"); }
+  if (ready == 0) { scanSetup(); }
 
   int got = bleNext();
   while (got) {
@@ -27,12 +64,15 @@ void TaskLoop() {
     int nl = bleName(nm);
     int ml = bleMfg(mfg);
 
-    // Skip pure-noise beacons (no name AND no manufacturer data) to keep the log readable.
-    if (nl > 0 || ml > 0) {
+    if (nl <= 0) { nm[0] = 0; }
+    if (ml < 2) { mfg[0] = 0; mfg[1] = 0; }
+    int named = 0;
+    if (nl > 0) { named = 1; }
+    if (isNews(mac[0] * 65536 + mac[1] * 256 + mac[2], mac[3] * 65536 + mac[4] * 256 + mac[5], named)) {
       char macs[24];
       sprintf(macs, "%02x:%02x:%02x:%02x:%02x:%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
       char m[120];
-      sprintf(m, "ble %s r=%d mfg=0x%02x%02x name=%s", macs, r, mfg[1], mfg[0], nm);
+      sprintf(m, "ble %s type=%d r=%d mfg=0x%02x%02x name=%s", macs, bleAddrType(), r, mfg[1], mfg[0], nm);
       addLog(m);
 
       // Example filter: flag an Etekcity/VeSync scale (name match, or manufacturer-id 0x06D0).

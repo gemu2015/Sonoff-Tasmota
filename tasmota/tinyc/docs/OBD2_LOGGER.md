@@ -48,8 +48,7 @@ SetOption55 1               # mDNS: the device answers as <hostname>.local
 Hostname obd                # any name without spaces
 SSId1 <home WiFi>           # optional, for updates at home
 Password1 <password>
-SSId2 <phone hotspot>       # see chapter 5
-Password2 <password>
+Backlog SSId2 <phone hotspot>; Password2 <password>       # see chapter 5
 WifiConfig 4                # default: changes between the two WiFis by itself, see below
 SetOption56 0               # default, see below
 ```
@@ -90,10 +89,11 @@ restart.
 3. The program scans by itself (20 s scan, 20 s pause) for an advert whose name contains *Link, iCar, OBD, ELM* or *Vgate*
    and stores its address. After about a minute the main page shows `OBD adapter: connected`, the vehicle (by VIN) and
    the values.
-4. If the adapter has **no name in its advert** (the iCar Pro does not), the scan never finds it. Give the address by
-   hand: find it with `examples/ble_scan.tc` (compare the adverts with and without the adapter powered), then
-   `OBD MAC aa:bb:cc:dd:ee:ff 1` (the last digit is the address type, 1 = random; it is shown by the scanner).
-   The firmware must accept random addresses: the program already sets `BLEAddrFilter 3`.
+4. The program accepts random addresses and asks devices for their name (`BLEAddrFilter 3`, `BLEScan0 1`), because the
+   iCar Pro has no name in its normal advert. If the scan still does not find the adapter, give the address by hand:
+   stop the logger (both programs share one scan), start `examples/ble_scan.tc` with and without the adapter powered
+   and compare the lists, then start the logger again and enter
+   `OBD MAC aa:bb:cc:dd:ee:ff 1` (the last digit is the address type, 1 = random; the scanner shows it as `type=`).
 5. If it connects but nothing comes back, the adapter uses other UUIDs. After three failed attempts the program writes
    the adapter's services to `/obd_gatt.txt`. Put the right ones into `OBD_SVC`, `OBD_NOTIFY`, `OBD_WRITE` at the top of
    the program (iCar Pro: `18f0`, `2af0`, `2af1`; other ELM327 BLE adapters often use `fff0`/`fff1`/`fff2` or a
@@ -106,7 +106,7 @@ access-point mode is no replacement: it only shows the WiFi setup page and ends 
 
 **iPhone**
 1. Settings → Personal Hotspot: switch on, **Maximize Compatibility ON** (the ESP32 needs 2.4 GHz).
-2. In the Tasmota console: `SSId2 <name of the iPhone>` and `Password2 <hotspot password>`. The name is the iPhone's name,
+2. In the Tasmota console: `Backlog SSId2 <name of the iPhone>; Password2 <hotspot password>`. The name is the iPhone's name,
    spelling exactly as shown (spaces are fine).
 3. Keep the Personal Hotspot screen open the first time, otherwise the ESP32 reports "AP does not answer (timeout)".
 4. Open `http://<hostname>.local` in Safari (works with `SetOption55 1`). The device may get a different address after a
@@ -115,7 +115,7 @@ access-point mode is no replacement: it only shows the WiFi setup page and ends 
 **Android** (the usual steps, not tested here)
 1. Settings → Hotspot: switch on, band **2.4 GHz** (not 5 GHz), switch off "turn off automatically when no device is
    connected".
-2. `SSId2 <hotspot name>`, `Password2 <password>` in the Tasmota console.
+2. `Backlog SSId2 <hotspot name>; Password2 <password>` in the Tasmota console.
 3. Open the page in Chrome. The `.local` name may not resolve on Android; then take the address from the hotspot's list of
    connected devices (`http://192.168.x.y`).
 
