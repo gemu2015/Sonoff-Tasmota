@@ -543,7 +543,17 @@ extern "C" {
 }
 
 static portMUX_TYPE tc_srv_mux = portMUX_INITIALIZER_UNLOCKED;
-static uint8_t      s_srv_built_once = 0;   // GATT built once per boot; re-runs re-attach (reboot to reconfigure)
+static uint8_t      s_srv_built_once = 0;   // GATT built once per NimBLE start; re-runs re-attach (reboot to reconfigure)
+
+// NimBLEDevice::deinit(true) (BLE task) deletes the server with its service and characteristics,
+// the main task uses them in tc_ble_srv_loop(). tc_host_up is 1 only while NimBLE is completely
+// up; the lock lets a running tc_ble_srv_loop() finish before the objects go away.
+static volatile uint8_t tc_host_up = 0;
+static SemaphoreHandle_t tc_srv_lock(void) {
+  static StaticSemaphore_t buf;
+  static SemaphoreHandle_t lock = xSemaphoreCreateMutexStatic(&buf);
+  return lock;
+}
 
 struct tc_srv_chr_t {
   char     uuid[40];
@@ -618,6 +628,7 @@ int tc_ble_srv_char(const char *uuid, int props) {
   tc_srv.chr[i].props = np;
   tc_srv.chr[i].chr = nullptr;
   tc_srv.chr[i].wnew = 0; tc_srv.chr[i].wlen = 0; tc_srv.chr[i].set_req = 0;
+  tc_srv.chr[i].slen = 0;
   return i;
 }
 void tc_ble_srv_go(void)        { tc_srv.start_req = 1; }
@@ -644,7 +655,10 @@ void tc_ble_srv_set(int h, const uint8_t *buf, int len, int notify) {
   tc_srv.chr[h].slen = (uint8_t)len;
   tc_srv.chr[h].set_req = notify ? 2 : 1;                // applied on the main task (publish-last)
 }
-void tc_ble_srv_stop(void) { tc_srv.stop_req = 1; }
+void tc_ble_srv_stop(void) {
+  tc_srv.start_req = 0;   // also cancels a rebuild that waits for the end of a BLE restart
+  tc_srv.stop_req = 1;
+}
 
 // MAIN task: build the server once NimBLE is up; apply pending setValue/notify.
 
@@ -711,11 +725,42 @@ static void tc_ble_adv_loop(void) {
   tc_adv.until = millis() + tc_adv.ms;
 }
 
-void tc_ble_srv_loop(void) {
+// BLE task, just before NimBLEDevice::deinit(true).
+void tc_ble_host_down(void) {
+  tc_host_up = 0;                     // from here on tc_ble_srv_loop() does nothing
+  bool locked = (xSemaphoreTake(tc_srv_lock(), pdMS_TO_TICKS(3000)) == pdTRUE);
+  // built = 0 also keeps onDisconnect() from advertising again while the host stops.
+  if (tc_srv.built) {
+    tc_srv.built = 0;
+    if (!tc_srv.stop_req) { tc_srv.start_req = 1; }   // build it again once NimBLE is back
+  }
+  tc_srv.connected = 0;
+  tc_srv.server = nullptr;
+  tc_srv.service = nullptr;
+  for (int i = 0; i < TC_SRV_MAX_CHR; i++) { tc_srv.chr[i].chr = nullptr; }
+  s_srv_built_once = 0;
+  tc_adv.active = 0;
+  if (locked) { xSemaphoreGive(tc_srv_lock()); }
+  tc_ble_spp_drop();                  // TinyC's own client must not survive the deinit either
+}
+
+// BLE task, NimBLE is initialised (first start and every restart).
+void tc_ble_host_up(void) {
+  tc_srv.connected = 0;
+  tc_host_up = 1;
+}
+
+static void tc_ble_srv_loop_locked(void) {
   tc_ble_adv_loop();   // raw advertising (bleAdvRaw) shares this main-task tick
   // An open link proves that BLE is alive. The connected peer stops advertising, so with no
   // other device around the "no adverts for 120 s" watchdog would restart BLE and cut it.
-  if (tc_ble_spp_state()) { BLE_ESP32::BLEScanLastAdvertismentAt = esp_timer_get_time(); }
+  // The same holds for a central connected to our server. And with BLEMode 1 nothing scans, so
+  // missing adverts say nothing about the health of BLE while the server runs. A server that
+  // only advertises next to the continuous scan stays under the watchdog: it is built again.
+  if (tc_ble_spp_state() || tc_srv.connected ||
+      (tc_srv.built && BLE_ESP32::BLEMode != BLE_ESP32::BLEModeRegularScan)) {
+    BLE_ESP32::BLEScanLastAdvertismentAt = esp_timer_get_time();
+  }
   if (tc_srv.stop_req) {
     tc_srv.stop_req = 0;
     if (tc_srv.built) {
@@ -743,11 +788,12 @@ void tc_ble_srv_loop(void) {
     // in the "configuring" state -> ble_gatts_add_svcs() (in service->start) is rejected with
     // BLE_HS_EBUSY and the characteristics never register. Quiesce GAP (esp. the scan) so the
     // reset in createServer() succeeds, then build + register the service.
+    BLE_ESP32::BLERunningScan = 1;                  // the BLE task must not start a scan meanwhile
     ble_gap_adv_stop();
     ble_gap_disc_cancel();
     ble_gatts_reset();
     tc_srv.server = NimBLEDevice::createServer();   // re-inits the default GAP/GATT services
-    tc_srv.server->setCallbacks(&tc_srv_server_cb);
+    tc_srv.server->setCallbacks(&tc_srv_server_cb, false);   // static object, ~NimBLEServer() must not delete it
     tc_srv.service = tc_srv.server->createService(NimBLEUUID(tc_srv.svc));
     for (int i = 0; i < tc_srv.nchr; i++) {
       NimBLECharacteristic *c = tc_srv.service->createCharacteristic(NimBLEUUID(tc_srv.chr[i].uuid), tc_srv.chr[i].props);
@@ -761,6 +807,14 @@ void tc_ble_srv_loop(void) {
     adv->addServiceUUID(tc_srv.service->getUUID());
     adv->enableScanResponse(true);
     adv->start();
+    // ble_gap_disc_cancel() raises no "scan complete" event. Without this the BLE task believed
+    // its scan was still running, never started another one, and the "no adverts for 120 s"
+    // watchdog restarted BLE two minutes after every server start.
+    BLE_ESP32::BLERunningScan = 0;
+    // After a BLE restart the characteristics are new: give them their last value back.
+    for (int i = 0; i < tc_srv.nchr; i++) {
+      if (tc_srv.chr[i].slen && !tc_srv.chr[i].set_req) { tc_srv.chr[i].set_req = 1; }
+    }
     tc_srv.built = 1; tc_srv.start_req = 0;
     s_srv_built_once = 1;
     AddLog(svc_ok ? LOG_LEVEL_INFO : LOG_LEVEL_ERROR,
@@ -776,6 +830,13 @@ void tc_ble_srv_loop(void) {
     if (req == 2 && tc_srv.connected) { tc_srv.chr[i].chr->notify(); }
     tc_srv.chr[i].set_req = 0;
   }
+}
+
+void tc_ble_srv_loop(void) {
+  if (!tc_host_up) { return; }                       // NimBLE is not up, or just restarting
+  if (xSemaphoreTake(tc_srv_lock(), 0) != pdTRUE) { return; }
+  if (tc_host_up) { tc_ble_srv_loop_locked(); }
+  xSemaphoreGive(tc_srv_lock());
 }
 
 #endif  // USE_TINYC_BLE

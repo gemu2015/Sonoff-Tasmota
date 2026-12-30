@@ -1929,7 +1929,7 @@ static void BLETaskStopStartNimBLE(NimBLEClient **ppClient, bool start = true){
     }
 
 #ifdef USE_TINYC_BLE
-    tc_ble_spp_drop();   // TinyC's own client must not survive the deinit
+    tc_ble_host_down();   // TinyC's own client and GATT server must not survive the deinit
 #endif
 
     // wait second
@@ -1979,6 +1979,9 @@ static void BLETaskStopStartNimBLE(NimBLEClient **ppClient, bool start = true){
     // this is now in ms!!!! despite docs.
     // let's just leave it at the default 30s?
     //(*ppClient)->setConnectTimeout(15 * 1000);
+#ifdef USE_TINYC_BLE
+    tc_ble_host_up();     // TinyC may use NimBLE again and rebuild its GATT server
+#endif
   }
 
   uint64_t now = esp_timer_get_time();

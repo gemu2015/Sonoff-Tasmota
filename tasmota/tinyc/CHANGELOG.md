@@ -63,6 +63,7 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ## Unreleased
 
+- ⚠️ **Firmware: crash of the BLE GATT server two minutes after its start.** `bleServerStart()` stopped the Bluetooth scan for good. The "no adverts for 120 s" watchdog then restarted Bluetooth, and the device crashed (`heap_caps_free` in `~NimBLEServer()`). The scan now goes on next to the server. After a restart of Bluetooth (watchdog, `BLEMode 0` / `BLEMode 2`) the server is built again by itself with its last values; a connected phone has to connect again. The watchdog no longer restarts Bluetooth while a phone is connected, or with `BLEMode 1` (no continuous scan) while the server runs. Tested on a C3.
 - **Firmware: BLE connections to adapters that ask for the MTU themselves (#147).** `bleSppConnect()` and `bleGattDump()` failed with rc=2 although the link was up, because the MTU exchange was already done. This no longer counts as an error.
 - **Firmware: BLE connection survives a BLE restart (#147).** After an automatic restart of Bluetooth every `bleSppConnect()` failed with rc=20 until the next reboot. An open connection now also keeps the "no adverts for 120 s" watchdog from restarting Bluetooth.
 - **Firmware: shorter wait for a missing BLE peer (#147).** `bleSppConnect()` waited up to 30 s for a peer that is not there, and the web page and console stood still meanwhile; now it is 5 s. The OBD2 logger also makes longer pauses after nine failed tries. `bleGattDump()` no longer fails with "no client slot free" after a failed `bleSppConnect()`.
