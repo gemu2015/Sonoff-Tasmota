@@ -59,8 +59,9 @@ dann selbst zum anderen, im Test nach etwa 20 Sekunden. `WifiConfig 5` mit `SetO
 dieser Anleitung hat das empfohlen): Im Test wurde das zweite WLAN damit nur beim Start gefunden, nicht wenn das erste später
 verschwindet.
 
-**Neustart ohne WLAN:** Nach 100 Fehlversuchen startet Tasmota neu, im Test nach 27 Minuten, auch mit `WifiConfig 5`. Mit Autostart
-macht der Logger danach in einer neuen Datei weiter. (Getestet auf einem ESP32-C3, nicht im Auto.)
+**Neustart ohne WLAN:** Nach 100 Fehlversuchen startet Tasmota neu, im Test nach 27 Minuten. Mit Autostart macht der Logger danach
+in einer neuen Datei weiter. Mit Firmware ab dem 30.12.2026 wartet `WifiConfig 5` ohne Neustart; das passt, wenn nur **ein** WLAN
+eingetragen ist. (Getestet auf einem ESP32-C3, nicht im Auto.)
 
 **Der Autostart geht verloren,** wenn das Gerät in den ersten 30 Sekunden nach einem Start den Strom verliert oder zurückgesetzt wird:
 Der Schutz gegen Bootschleifen schaltet ihn für alle Programme ab und meldet das bei jedem Start im Log. Das Gerät darum mindestens
@@ -125,8 +126,17 @@ Minuten.
 **Beide:** die Seite auf den Startbildschirm legen (iOS: Teilen → Zum Home-Bildschirm, Chrome: ⋮ → Zum Startbildschirm
 hinzufügen), dann reicht ein Fingertipp. Bedienen im Stand, oder den Beifahrer bedienen lassen.
 
-Der Logger selbst braucht das Handy nicht: ohne Netz schreibt er das CSV weiter (ohne WLAN getestet). Das Gerät sucht nur
-im Hintergrund weiter nach dem WLAN.
+### Ganz ohne Handy und WLAN
+
+Der Logger braucht unterwegs kein Netz, aber **Bluetooth startet sonst erst, wenn ein Netz da ist**. Dafür die Firmware mit
+`-DBLE_ESP32_NO_NETWORK_START_SEC=30` in den `build_flags` bauen: dann startet Bluetooth 30 Sekunden nach dem Einschalten auch ohne
+WLAN. Auf einem M5Stack Core2 ohne WLAN getestet (Bluetooth-Suche und Uhr, ohne Adapter und nicht im Auto).
+
+- Nur das Heim-WLAN als `SSId1` eintragen, `SSId2` leer lassen, dazu `WifiConfig 5` (siehe Kapitel 2).
+- Unterwegs schreibt der Logger das CSV, zu Hause holt man die Dateien über das Heim-WLAN ab.
+- Der Adapter wird frühestens nach 30 Sekunden gesucht.
+- Ohne Display gibt es unterwegs keine Anzeige. Der M5Stack Core2 zeigt die Werte auf seinem Bildschirm und behält auch die
+  Uhrzeit (eingebaute Uhr); bei Geräten ohne Uhr gilt die Laufzeit, siehe Kapitel 6.
 
 ## 6. Benutzung
 
@@ -146,7 +156,7 @@ Die Hauptseite des Geräts zeigt (Zeilen erscheinen, wenn das Auto den Wert meld
 Knöpfe: **Logging on/off**, **Read fault codes** (Dienste 03 und 07; melden mehrere Steuergeräte je mehr als
 zwei Codes, wird nur das erste vollständig gelesen), **Set time from phone**.
 
-**Die Uhr** geht nach jedem Start ohne Netz falsch (1970). Die erste Spalte des Protokolls ist darum die **Laufzeit
+**Die Uhr** geht nach jedem Start ohne Netz falsch (1970), außer das Gerät hat eine eingebaute Uhr wie der M5Stack Core2. Die erste Spalte des Protokolls ist darum die **Laufzeit
 (Uptime)**; *Set time from phone* stellt die Uhr und schreibt eine `#TIME`-Zeile (Uptime und Uhr), damit sich die früheren
 Zeilen nachträglich korrigieren lassen.
 

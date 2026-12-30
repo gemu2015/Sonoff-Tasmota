@@ -57,8 +57,9 @@ SetOption56 0               # default, see below
 other one by itself, in the test after about 20 seconds. Do not use `WifiConfig 5` with `SetOption56 1` (an earlier version of this
 guide recommended it): in the test the second WiFi was only found at the start, not when the first one disappeared later on.
 
-**Restart without WiFi:** after 100 failed attempts Tasmota restarts, in the test after 27 minutes, with `WifiConfig 5` as well. With
-autostart the logger then goes on in a new file. (Tested on an ESP32-C3, not in the car.)
+**Restart without WiFi:** after 100 failed attempts Tasmota restarts, in the test after 27 minutes. With autostart the logger then goes on
+in a new file. With firmware from 30.12.2026 on, `WifiConfig 5` waits without a restart; that fits when only **one** WiFi is set.
+(Tested on an ESP32-C3, not in the car.)
 
 **Autostart gets lost** when the device loses its power or is reset within the first 30 seconds after a start: the boot loop protection
 switches it off for every program and says so in the log at every start. So let the device run for at least 30 seconds, also in the
@@ -122,8 +123,17 @@ access-point mode is no replacement: it only shows the WiFi setup page and ends 
 **Both:** add the page to the home screen (iOS Share → Add to Home Screen, Chrome ⋮ → Add to Home screen) for one tap.
 Operate it when parked or let a passenger do it.
 
-The logger itself does not need the phone: without a network it keeps writing the CSV (tested without WiFi). The device
-only keeps looking for the WiFi in the background.
+### Without phone and WiFi
+
+The logger needs no network on the road, but **Bluetooth normally starts only once there is a network**. Build the firmware with
+`-DBLE_ESP32_NO_NETWORK_START_SEC=30` in the `build_flags`: Bluetooth then starts 30 seconds after power-on without WiFi, too.
+Tested without WiFi on an M5Stack Core2 (Bluetooth scan and clock, without an adapter and not in the car).
+
+- Set only the home WiFi as `SSId1`, leave `SSId2` empty, and use `WifiConfig 5` (see chapter 2).
+- On the road the logger writes the CSV, at home you fetch the files over the home WiFi.
+- The search for the adapter starts after 30 seconds at the earliest.
+- Without a display nothing is shown on the road. The M5Stack Core2 shows the values on its screen and also keeps the time
+  (built-in clock); on devices without a clock the uptime counts, see chapter 6.
 
 ## 6. Using it
 
@@ -143,7 +153,7 @@ The main page of the device shows (rows appear when the car supports the value):
 Buttons: **Logging on/off**, **Read fault codes** (modes 03 and 07; if several control units report more than two codes each, only the first one is read completely),
 **Set time from phone**.
 
-**The clock** is wrong (1970) after every start without network. The first column of the log is therefore the **uptime**;
+**The clock** is wrong (1970) after every start without network, unless the device has a built-in clock like the M5Stack Core2. The first column of the log is therefore the **uptime**;
 *Set time from phone* sets the clock and writes a `#TIME` row (uptime and clock) so the earlier rows can be corrected.
 
 **Log files**: `/obd_<number>.csv`, one row per second while connected and logging is on. The number goes up at every start

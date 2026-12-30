@@ -63,6 +63,8 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ## Unreleased
 
+- **Firmware: a web page that is cut off is now logged (#147).** When sending takes longer than the 8 second limit, the log says which page was dropped; until now it just stayed empty.
+- **OBD2 guides: operation without phone and WiFi (#147).** Bluetooth starts only with a network unless the firmware is built with `-DBLE_ESP32_NO_NETWORK_START_SEC=30`; the guides wrongly said the logger worked without a network as it is.
 - **`obd2_logger.tc`: adapter not found (mi-hol, #147).** The program set `BLEAddrFilter 3` only once in `main()`. At autostart Bluetooth is not running yet, the command was lost, and adapters with a random address stayed invisible. It is now repeated during the search until it is accepted, together with `BLEScan0 1` (active scan), because some adapters send their name only when asked.
 - **`ble_scan.tc`** sets the same two options, shows the address type and also lists devices without a name; each device is printed once, and again when its name becomes known. Both OBD2 guides: `SSId2` and `Password2` as one `Backlog` line (#147).
 - **Firmware: the WiFi page (`/wi`) stayed black with Bluetooth active (#147).** The WiFi scan takes about 9 seconds next to Bluetooth and used up the 8 second limit for sending a page, so the page was cut off. The scan no longer counts. The page still takes over 10 seconds with Bluetooth. Tested on a C3.

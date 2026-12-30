@@ -792,6 +792,7 @@ void WifiManagerBegin(bool reset_only) {
 #endif
 static uint32_t ws_send_t0 = 0;     // millis() at which the current response started sending
 static bool ws_send_armed = false;  // budget anchored for the request being handled
+static bool ws_send_cut = false;    // cut-off of the current response already logged
 #include <lwip/sockets.h>   // setsockopt / SOL_SOCKET / SO_SNDTIMEO for the per-send cap in
                             // WSSendBudgetArm -- self-sufficient (not every device config pulls
                             // lwip sockets in transitively; e.g. a build without USE_FTP)
@@ -809,6 +810,7 @@ void WSSendBudgetArm(void) {
   }
   ws_send_t0 = millis();
   ws_send_armed = true;
+  ws_send_cut = false;
 }
 #endif  // ESP32
 
@@ -982,6 +984,10 @@ void _WSContentSend(const char* content, size_t size) {  // Lowest level sendCon
   // each individual write; this bounds the sum. Inert for normal fast clients (a full
   // page sends in well under the budget, so this never fires).
   if ((uint32_t)(millis() - ws_send_t0) > WS_SEND_BUDGET_MS) {
+    if (!ws_send_cut) {                            // Once per response, the rest of the page still runs through here
+      ws_send_cut = true;
+      AddLog(LOG_LEVEL_INFO, PSTR(D_LOG_HTTP "Page %s cut off, sending took longer than %d ms"), Webserver->uri().c_str(), WS_SEND_BUDGET_MS);
+    }
     Webserver->client().stop();
     return;
   }
