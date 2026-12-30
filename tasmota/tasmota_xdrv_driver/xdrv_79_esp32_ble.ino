@@ -1928,6 +1928,10 @@ static void BLETaskStopStartNimBLE(NimBLEClient **ppClient, bool start = true){
       ble32Scan = nullptr;
     }
 
+#ifdef USE_TINYC_BLE
+    tc_ble_spp_drop();   // TinyC's own client must not survive the deinit
+#endif
+
     // wait second
     vTaskDelay(100/ portTICK_PERIOD_MS);
     NimBLEDevice::deinit(true);

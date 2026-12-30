@@ -98,7 +98,7 @@ bleibt nach einem Neustart erhalten.
    starten und die Listen vergleichen, dann den Logger wieder starten und eingeben:
    `OBD MAC aa:bb:cc:dd:ee:ff 1` (die letzte Ziffer ist der Adresstyp, 1 = zufällig; der Scanner zeigt ihn als `type=`).
 5. Verbindet er, aber es kommt nichts zurück, nutzt der Adapter andere UUIDs. Nach drei Fehlversuchen schreibt das Programm
-   die Dienste des Adapters nach `/obd_gatt.txt`. Die richtigen in `OBD_SVC`, `OBD_NOTIFY`, `OBD_WRITE` am Anfang des
+   die Dienste des Adapters nach `/obd2_logger.gatt.txt`. Die richtigen in `OBD_SVC`, `OBD_NOTIFY`, `OBD_WRITE` am Anfang des
    Programms eintragen (iCar Pro: `18f0`, `2af0`, `2af1`; andere ELM327-BLE-Adapter nehmen oft `fff0`/`fff1`/`fff2` oder
    ein einzelnes `ffe0`/`ffe1`). `examples/ble_gatt_explore.tc` listet sie ebenfalls auf.
 

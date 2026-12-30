@@ -63,6 +63,10 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ## Unreleased
 
+- **Firmware: BLE connections to adapters that ask for the MTU themselves (#147).** `bleSppConnect()` and `bleGattDump()` failed with rc=2 although the link was up, because the MTU exchange was already done. This no longer counts as an error.
+- **Firmware: BLE connection survives a BLE restart (#147).** After an automatic restart of Bluetooth every `bleSppConnect()` failed with rc=20 until the next reboot. An open connection now also keeps the "no adverts for 120 s" watchdog from restarting Bluetooth.
+- **Firmware: shorter wait for a missing BLE peer (#147).** `bleSppConnect()` waited up to 30 s for a peer that is not there, and the web page and console stood still meanwhile; now it is 5 s. The OBD2 logger also makes longer pauses after nine failed tries. `bleGattDump()` no longer fails with "no client slot free" after a failed `bleSppConnect()`.
+- **OBD2 logger / BLE scanner: result files named after the program (#147).** The logger writes the services of the adapter to `/obd2_logger.gatt.txt` (was `/obd_gatt.txt`), and only a real list; errors go to the log. `ble_scan` now writes the devices found to `/ble_scan.out.txt`.
 - **Firmware: a web page that is cut off is now logged (#147).** When sending takes longer than the 8 second limit, the log says which page was dropped; until now it just stayed empty.
 - **OBD2 guides: operation without phone and WiFi (#147).** Bluetooth starts only with a network unless the firmware is built with `-DBLE_ESP32_NO_NETWORK_START_SEC=30`; the guides wrongly said the logger worked without a network as it is.
 - **`obd2_logger.tc`: adapter not found (mi-hol, #147).** The program set `BLEAddrFilter 3` only once in `main()`. At autostart Bluetooth is not running yet, the command was lost, and adapters with a random address stayed invisible. It is now repeated during the search until it is accepted, together with `BLEScan0 1` (active scan), because some adapters send their name only when asked.

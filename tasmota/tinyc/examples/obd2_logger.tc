@@ -80,7 +80,7 @@
 // the program the adapter's address once with:  OBD MAC aa:bb:cc:dd:ee:ff
 // Without an address the program scans by itself (OBD SIM 0) for an advert named like a known
 // adapter (Link, iCar, OBD, ELM, Vgate) and stores it. If connecting keeps failing it writes the
-// adapter's services to /obd_gatt.txt, so the three UUIDs above can be corrected.
+// adapter's services to /obd2_logger.gatt.txt, so the three UUIDs above can be corrected.
 
 #define SIM          1
 #define SIMCAR       1          // simulated car: 1 Ioniq, 2 Yaris, 0 = no VIN answer (tests the guess)
@@ -991,19 +991,23 @@ void findAdapter() {
 }
 
 // Connecting keeps failing although the address is known: list the adapter's services and
-// characteristics once into /obd_gatt.txt, so OBD_SVC / OBD_NOTIFY / OBD_WRITE can be corrected.
+// characteristics once into /obd2_logger.gatt.txt, so OBD_SVC / OBD_NOTIFY / OBD_WRITE can be corrected.
 void dumpGatt() {
     bleSppClose();
     delay(300);
     dumpb[0] = 0;
     int n = bleGattDump(mac, addrT, dumpb);
-    if (n > 0) {
-        int f = fileOpen("/obd_gatt.txt", 1);
+    // only a real list goes into the file; "connect failed ..." and the like only into the log
+    if (n > 0 && strFind(dumpb, "SVC ") == 0) {
+        int f = fileOpen("/obd2_logger.gatt.txt", 1);
         if (f >= 0) { fileWrite(f, dumpb, n); fileClose(f); }
         dumped = 1;
-        addLog("obd: services of the adapter written to /obd_gatt.txt");
+        addLog("obd: services of the adapter written to /obd2_logger.gatt.txt");
     } else {
-        addLog("obd: could not read the adapter's services (out of range?)");
+        char lg[120];
+        if (strlen(dumpb) > 60) { dumpb[60] = 0; }
+        sprintf(lg, "obd: could not read the adapter's services: %s", dumpb);
+        addLog(lg);
     }
 }
 
@@ -1012,7 +1016,8 @@ void connectBle() {
     if (!bleSppConnect()) {
         connFails++;
         if (dumped == 0 && connFails % 4 == 3) { dumpGatt(); }
-        delay(3000);
+        // the web page and console stand still during a try: longer pauses while the adapter is away
+        if (connFails > 8) { delay(10000); } else { delay(3000); }
         return;
     }
     if (!bleSppSub(OBD_NOTIFY)) { delay(3000); return; }

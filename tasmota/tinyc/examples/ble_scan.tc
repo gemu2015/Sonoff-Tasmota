@@ -10,6 +10,9 @@
 // becomes known (type = address type, 0 public, 1 random), and flag an Etekcity/VeSync fitness scale by its advert signature (name or manufacturer-id 0x06D0)
 // — a template for filtering for any device you care about.
 //
+// The list of the devices found is also written to /ble_scan.out.txt. The file is started anew with
+// the first device of a run, so a run without any device leaves the old file alone.
+//
 // Stop other programs that scan (e.g. obd2_logger) first: all programs share one advert ring, and
 // bleScanStop() in one of them ends the scan for all.
 
@@ -22,8 +25,10 @@ int  seenA[64];   // devices already printed: MAC bytes 0..2 / 3..5, and whether
 int  seenB[64];
 int  seenN[64];
 int  nSeen;
+char outLine[124];
+int  outOpen;     // 1 = /ble_scan.out.txt was started in this run
 
-int main() { started = 0; ready = 0; nSeen = 0; return 0; }
+int main() { started = 0; ready = 0; nSeen = 0; outOpen = 0; return 0; }
 
 // The driver drops random addresses and scans passively (no names from the scan response) by
 // default. It knows these commands only once BLE is running, so repeat them until accepted.
@@ -53,6 +58,18 @@ int isNews(int a, int b, int named) {
   return 1;
 }
 
+// one line into /ble_scan.out.txt; only now and then a line (new devices), so open/close each time
+void toFile(char t[]) {
+  int f;
+  if (outOpen == 0) { f = fileOpen("/ble_scan.out.txt", 1); } else { f = fileOpen("/ble_scan.out.txt", 2); }
+  if (f < 0) { return; }
+  outOpen = 1;
+  strcpy(outLine, t);
+  strcat(outLine, "\n");
+  fileWrite(f, outLine, strlen(outLine));
+  fileClose(f);
+}
+
 void TaskLoop() {
   if (started == 0) { bleScan(0); started = 1; addLog("ble: scanning (continuous)"); }
   if (ready == 0) { scanSetup(); }
@@ -74,6 +91,7 @@ void TaskLoop() {
       char m[120];
       sprintf(m, "ble %s type=%d r=%d mfg=0x%02x%02x name=%s", macs, bleAddrType(), r, mfg[1], mfg[0], nm);
       addLog(m);
+      toFile(m);
 
       // Example filter: flag an Etekcity/VeSync scale (name match, or manufacturer-id 0x06D0).
       int isScale = 0;
