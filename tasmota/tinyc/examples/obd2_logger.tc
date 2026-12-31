@@ -214,6 +214,7 @@ int scanSet = 0;       // 1 = the BLE driver accepted the scan settings (see sca
 int scanSetT;
 int scanning = 0;      // 0 off, 1 scanning for the adapter, 2 pause between two scan windows
 int scanT = 0;
+int waitLog = 0;       // "waiting" is in the log already
 int connFails = 0;
 int dumped = 0;
 int smac[8];
@@ -953,41 +954,57 @@ void scanSetup() {
     addLog("obd: active scan, random addresses accepted");
 }
 
+// Listen for the adapter, 1 = its advert was just received (scan stopped, target set).
+// Connecting blocks the web page for 5 s when the adapter is away, so it is only tried after this.
 // No address stored yet: scan 20 s, pause 20 s, until an advert with a known adapter name shows
 // up; then store its address + address type (persist) and use it. "OBD FIND" starts over.
-void findAdapter() {
+// Address known: listen without a pause and only accept this address.
+int findAdapter() {
+    int known = (macA != 0 || macB != 0) ? 1 : 0;
     if (scanning == 2) {
-        if (millis() - scanT > 20000) { scanning = 0; }
-        return;
+        if (known == 0 && millis() - scanT <= 20000) { return 0; }
+        scanning = 0;
     }
     if (scanning == 0) {
         bleScan(0);
         scanning = 1;
         scanT = millis();
-        addLog("obd: scanning for the adapter");
+        if (known == 0) { addLog("obd: scanning for the adapter"); }
+        else if (waitLog == 0) { addLog("obd: waiting until the adapter is in range"); }
+        waitLog = known;
     }
     scanSetup();
     int got = bleNext();
     while (got) {
-        int nl = bleName(nmb);
-        if (nl > 0 && isAdapterName(nmb)) {
-            bleMac(smac);
-            macA = smac[0] * 65536 + smac[1] * 256 + smac[2];
-            macB = smac[3] * 65536 + smac[4] * 256 + smac[5];
-            addrT = bleAddrType();
-            dirty = 1;
+        bleMac(smac);
+        int a = smac[0] * 65536 + smac[1] * 256 + smac[2];
+        int b = smac[3] * 65536 + smac[4] * 256 + smac[5];
+        int hit = 0;
+        if (known) { if (a == macA && b == macB) { hit = 1; } }
+        else {
+            int nl = bleName(nmb);
+            if (nl > 0 && isAdapterName(nmb)) { hit = 1; }
+        }
+        if (hit) {
+            int ty = bleAddrType();
+            if (known == 0 || ty != addrT) { dirty = 1; }
+            macA = a;
+            macB = b;
+            addrT = ty;
             bleScanStop();
             scanning = 0;
-            char lg[100];
-            sprintf(lg, "obd: found adapter %s %02x:%02x:%02x:%02x:%02x:%02x type %d", nmb, smac[0], smac[1], smac[2], smac[3], smac[4], smac[5], addrT);
-            addLog(lg);
+            if (known == 0) {
+                char lg[100];
+                sprintf(lg, "obd: found adapter %s %02x:%02x:%02x:%02x:%02x:%02x type %d", nmb, smac[0], smac[1], smac[2], smac[3], smac[4], smac[5], addrT);
+                addLog(lg);
+            }
             setTarget();
-            delay(500);
-            return;
+            return 1;
         }
         got = bleNext();
     }
-    if (millis() - scanT > 20000) { bleScanStop(); scanning = 2; scanT = millis(); }
+    if (known == 0 && millis() - scanT > 20000) { bleScanStop(); scanning = 2; scanT = millis(); }
+    return 0;
 }
 
 // Connecting keeps failing although the address is known: list the adapter's services and
@@ -1011,20 +1028,24 @@ void dumpGatt() {
     }
 }
 
-void connectBle() {
-    if (macA == 0 && macB == 0) { findAdapter(); delay(200); return; }
+// Returns the pause in ms. The caller makes it: inside a called function delay() keeps the web page
+// away, TinyC runs WebCall() only while TaskLoop() itself is waiting.
+int connectBle() {
+    if (findAdapter() == 0) { return 200; }
     if (!bleSppConnect()) {
         connFails++;
         if (dumped == 0 && connFails % 4 == 3) { dumpGatt(); }
-        // the web page and console stand still during a try: longer pauses while the adapter is away
-        if (connFails > 8) { delay(10000); } else { delay(3000); }
-        return;
+        // the web page and console stand still during a try: longer pauses when it keeps failing
+        if (connFails > 8) { return 10000; }
+        return 3000;
     }
-    if (!bleSppSub(OBD_NOTIFY)) { delay(3000); return; }
+    if (!bleSppSub(OBD_NOTIFY)) { return 3000; }
     connFails = 0;
+    waitLog = 0;
     st = 1;
     step = 0;
     waiting = 0;
+    return 5;
 }
 
 void pumpBle() {
@@ -1566,7 +1587,11 @@ void TaskLoop() {
     if (alertQ != 0 && waiting == 0) { alertPlay(); }
 #endif
     if (simulate == 0) {
-        if (st == 0) { connectBle(); return; }
+        if (st == 0) {
+            int pause = connectBle();
+            delay(pause);                    // here and not in connectBle(), see there
+            return;
+        }
         if (!bleSppState()) { st = 0; waiting = 0; return; }
         pumpBle();
     } else if (st == 0) {
@@ -1718,6 +1743,7 @@ void dispDraw() {
     if (lay == 0) {
         if (st == 1) { strcpy(v, "starting up"); }
         else if (simulate == 0 && macA == 0 && macB == 0) { strcpy(v, "searching..."); }
+        else if (simulate == 0 && scanning) { strcpy(v, "not in range"); }
         else { strcpy(v, "connecting..."); }
         dRow(0, "Adapter", v, C_WARN);
         sprintf(v, "%d", connFails);
@@ -1848,6 +1874,7 @@ void WebCall() {
     if (st == 2) { strcpy(s1, "connected"); }
     else if (st == 1) { strcpy(s1, "starting up"); }
     else if (simulate == 0 && macA == 0 && macB == 0) { strcpy(s1, "searching for the adapter"); }
+    else if (simulate == 0 && scanning) { strcpy(s1, "adapter not in range"); }
     else { strcpy(s1, "connecting"); }
     webSend("<tr><td colspan='2'><div style='display:flex;flex-wrap:wrap;gap:6px'>");
     // yellow = codes stored or pending, red = the car has switched the lamp on. OBD does not tell how serious a code is.
@@ -2010,6 +2037,7 @@ void Command(char c[]) {
         addrT = 0;
         dumped = 0;
         connFails = 0;
+        scanning = 0;
         if (simulate == 0) { bleSppClose(); st = 0; }
         responseCmnd("searching for the adapter again");
     } else if (strFind(c2, "MAC") == 0) {
@@ -2020,7 +2048,7 @@ void Command(char c[]) {
         macB = b[3] * 65536 + b[4] * 256 + b[5];
         // optional address type after the MAC: OBD MAC cb:4e:fd:c9:13:56 1  (0 public, 1 static random)
         if (strlen(c2) >= 23) { addrT = c2[22] - 48; }
-        if (simulate == 0) { bleSppClose(); setTarget(); st = 0; }
+        if (simulate == 0) { bleSppClose(); setTarget(); scanning = 0; st = 0; }
         responseCmnd("adapter address stored");
     } else {
         dirty = 0;                           // only a question, nothing to save

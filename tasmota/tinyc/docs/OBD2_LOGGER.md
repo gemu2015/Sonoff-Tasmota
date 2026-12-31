@@ -328,6 +328,7 @@ For more or different values add a row in `WebCall()` and a column in `EverySeco
 | Symptom | Cause / remedy |
 |---|---|
 | `searching for the adapter...` | no name match or out of range. Give the address: `OBD MAC ...`. Close other apps that hold the adapter. Place the ESP32 near the adapter |
+| `adapter not in range` | the address is stored, but the adapter does not send: it has no power, is too far away, or a phone app is connected to it. The logger connects by itself as soon as it hears the adapter. Another adapter: `OBD FIND` |
 | `connecting...` for long | adapter found, car does not answer: ignition off or the car is asleep. `UNABLE TO CONNECT` in the debug log means the same |
 | connected, but no data | firmware without the notify fix, or other UUIDs (chapter 4, point 5). `OBD DBG 1` shows what is sent and received |
 | `bleGattDump: no client slot free` | NimBLE allows two clients and the logger holds them; switch to `OBD SIM 1`, restart, then use the GATT tool |
