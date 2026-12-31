@@ -168,7 +168,7 @@ and when the file gets big (at most 1 MB). Fetch them with the file manager of t
 | `volt_mV` | 12 V system, mV |
 | `oil_C`, `fuel_pct`, `ambient_C`, `fuel_rate_cL_h` | fuel rate in 0.01 L/h |
 | `hybbat_pct` | PID 5B |
-| `soc_pct`, `pack_dA`, `pack_dV`, `tmax_C`, `tmin_C`, `cellmax_mV`, `cellmin_mV`, `power_W` | traction battery: current in 0.1 A, voltage in 0.1 V. The sign of the current is not verified |
+| `soc_pct`, `pack_dA`, `pack_dV`, `tmax_C`, `tmin_C`, `cellmax_mV`, `cellmin_mV`, `power_W` | traction battery: current in 0.1 A, voltage in 0.1 V. The sign of the current is not verified. Only electric and hybrid cars (`OBD EV 1`) have these columns |
 
 **Pending codes** are faults the car has seen but not confirmed yet, e.g. occasional ones; the lamp stays off. The logger asks for
 them regularly (mode 07), shows them in a yellow box of their own and writes a `#PENDING` row whenever the list changes (an empty

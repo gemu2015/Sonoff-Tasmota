@@ -10,8 +10,9 @@
 // becomes known (type = address type, 0 public, 1 random), and flag an Etekcity/VeSync fitness scale by its advert signature (name or manufacturer-id 0x06D0)
 // — a template for filtering for any device you care about.
 //
-// The list of the devices found is also written to /ble_scan.out.txt. The file is started anew with
-// the first device of a run, so a run without any device leaves the old file alone.
+// The list of the devices found is also written to /ble_scan.out.txt. Every run starts the file anew
+// with one line, so a file with only this line means: nothing was received.
+// A device that is connected to something does not advertise and is not listed.
 //
 // Stop other programs that scan (e.g. obd2_logger) first: all programs share one advert ring, and
 // bleScanStop() in one of them ends the scan for all.
@@ -71,7 +72,7 @@ void toFile(char t[]) {
 }
 
 void TaskLoop() {
-  if (started == 0) { bleScan(0); started = 1; addLog("ble: scanning (continuous)"); }
+  if (started == 0) { bleScan(0); started = 1; addLog("ble: scanning (continuous)"); toFile("ble_scan started"); }
   if (ready == 0) { scanSetup(); }
 
   int got = bleNext();

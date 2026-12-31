@@ -263,6 +263,7 @@ int frames = 0;        // multi-frame answers seen in the running request
 int milOn = 0;
 int dtcCount = 0;
 int lastCount = -1;
+int evCols = 0;         // 1 = the current log file has the battery columns (soc_pct ... power_W)
 int hdrDone = 0;
 int logLines = 0;
 int logErr = 0;
@@ -614,10 +615,11 @@ int logOpen() {
             strcat(lb, ",");
             strcat(lb, nm);
         }
-        strcat(lb, ",soc_pct,pack_dA,pack_dV,tmax_C,tmin_C");
+        evCols = evOn ? 1 : 0;               // only a car with a traction battery gets these columns
+        if (evCols) { strcat(lb, ",soc_pct,pack_dA,pack_dV,tmax_C,tmin_C"); }
         fileWrite(f, lb, strlen(lb));
         logBytes += strlen(lb);
-        strcpy(lb, ",cellmax_mV,cellmin_mV,power_W\n");
+        strcpy(lb, evCols ? ",cellmax_mV,cellmin_mV,power_W\n" : "\n");
         fileWrite(f, lb, strlen(lb));
         logBytes += strlen(lb);
         hdrDone = 1;
@@ -1812,6 +1814,8 @@ void EverySecond() {
     if (logOn && tasm_uptime % 30 == 7) { logSpace(); }
     if (logOn == 0 || st != 2) { return; }
     if (logFull) { logErr++; return; }
+    // battery values switched on in the middle of a file without their columns: start a new file
+    if (hdrDone && evOn && evCols == 0) { logNo++; hdrDone = 0; logBytes = 0; dirty = 1; }
     char ts[24];
     char t[16];
     timeStamp(ts);
@@ -1823,7 +1827,7 @@ void EverySecond() {
         else { strcpy(t, ","); }
         strcat(lb, t);
     }
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 8 && evCols; i++) {
         if (evHave) { sprintf(t, ",%d", evVal[i]); }
         else { strcpy(t, ","); }
         strcat(lb, t);
@@ -2057,9 +2061,16 @@ void Command(char c[]) {
     }
 }
 
-void CleanUp() {
-    if (simulate == 0) { bleSppClose(); }
+// A connected adapter does not advertise. If the link stayed up after the program is stopped, neither the
+// next start nor another program would ever see the adapter again.
+void hangUp() {
+    if (simulate) { return; }
+    if (scanning == 1) { bleScanStop(); }
+    bleSppClose();
 }
+
+void CleanUp() { hangUp(); }    // Tasmota restarts
+void OnExit() { hangUp(); }     // only this program is stopped or replaced
 
 int main() {
     boots++;
@@ -2073,6 +2084,6 @@ int main() {
     if (simSet == 1) { simulate = 1; }
     if (simSet == 2) { simulate = 0; }
     addCommand("OBD");
-    if (simulate == 0) { setTarget(); }
+    if (simulate == 0) { bleSppClose(); setTarget(); }    // the version before may have left its link up
     return 0;
 }

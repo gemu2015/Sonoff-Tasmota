@@ -172,7 +172,7 @@ Dateimanager des Geräts (`http://<ip>/ufsd`). Besondere Zeilen beginnen mit `#`
 | `volt_mV` | 12-V-Bordnetz, mV |
 | `oil_C`, `fuel_pct`, `ambient_C`, `fuel_rate_cL_h` | Verbrauch in 0,01 L/h |
 | `hybbat_pct` | PID 5B |
-| `soc_pct`, `pack_dA`, `pack_dV`, `tmax_C`, `tmin_C`, `cellmax_mV`, `cellmin_mV`, `power_W` | Antriebsbatterie: Strom in 0,1 A, Spannung in 0,1 V. Das Vorzeichen des Stroms ist nicht überprüft |
+| `soc_pct`, `pack_dA`, `pack_dV`, `tmax_C`, `tmin_C`, `cellmax_mV`, `cellmin_mV`, `power_W` | Antriebsbatterie: Strom in 0,1 A, Spannung in 0,1 V. Das Vorzeichen des Stroms ist nicht überprüft. Diese Spalten gibt es nur bei Elektro- und Hybridautos (`OBD EV 1`) |
 
 **Vorläufige Codes** sind Fehler, die das Auto gesehen, aber noch nicht bestätigt hat, zum Beispiel gelegentliche; die Lampe bleibt
 aus. Der Logger fragt sie regelmäßig ab (Dienst 07), zeigt sie in einem eigenen gelben Kasten und schreibt eine `#PENDING`-Zeile,
