@@ -597,6 +597,7 @@ html.rahmenIn .wrap{padding-top:0;margin-top:0}
 // 1.3.0 Nachtrag: Hauptreiter erst zeigen, wenn alle Reiter-Abfragen beantwortet sind (sonst kam einer spaeter) - spaetestens nach 2,5 s
 const SWZ = { n: 2, f(){ if (--this.n === 0) this.a(); }, a(){ const s = document.querySelector('.seitenwahl'); if (s) s.style.visibility = ''; } };
 setTimeout(() => SWZ.a(), 2500);
+// SMGW-Leser smgw_kosten.html Version 1.4.2 (01.01.2027, meierchen006): Abrechnungsjahr ohne Modul 3 -> Vergleichstabelle "So waere es mit § 14a Modul 3" je Monat (NL/SL/HL). Nur Anzeige, die Stromkosten bleiben unveraendert. XML-Fenster geht im sichtbaren Teil der Seite auf, mit Hilfe zum Zaehlpunkt.
 // SMGW-Leser smgw_kosten.html Version 1.4.1 (28.12.2026): gemeinsame Nummer, Seite wie 1.4.0.
 // SMGW-Leser smgw_kosten.html Version 1.4.0 (27.12.2026, meierchen006): Tarife -> Knopf "XML": Tarifdatei nach VDE-AR 2418-6 fuer TRuDI ausgeben und einlesen, nur angemeldet.
 // SMGW-Leser smgw_kosten.html Version 1.3.1 (27.12.2026, meierchen006): Gateway ohne Bezug (nur 2.8.0 freigeschaltet) - die Einspeiseverguetung wird gerechnet (vorher "Noch keine Zaehlerstaende"). Mit beiden Werten unveraendert.
@@ -844,6 +845,7 @@ function rechneTag(x, ueber) {
   const m2ok = ZWEITER && !L.m1 && L.m2 && ab_(R.m2ab), ne2 = m2Ne(R);   // v060: nur Zaehler Waermepumpe   // v057: Modul 2 (eigener Zaehler) - Netzentgelt mit Nachlass
   const Sx = P.S - (ZWEITER && L.enfg22 ? umlFrei(R) : 0);   // v060: nur Zaehler Waermepumpe                // v057: § 22 EnFG - KWKG-/Offshore-Umlage entfallen
   const m2plus = m2ok && L.m2inkl && (L.modus === 'brutto' || L.modus === 'zeit') ? R.ne - ne2 : 0;   // v057: Nachlass steckt schon im Vertragspreis
+  const altZ = [0, 0, 0];   // 1.4.2: Vergleich Modul 3 je Stufe (brutto)
   const neZ = [0, 0, 0]; let neStd = 0, neN = 0, neAlt = 0;   // v048: Netzentgelt brutto je Stufe / alles Standard; v049: netto, Vergleich Modul 3
   const m3alt = !m3ok && ab_(R.m1ab) && ab_(R.m3ab) && Array.isArray(R.ne3);   // v049: Modul 3 laut Preisblatt moeglich, aber nicht gerechnet
   const kz = [0, 0, 0], arbZ = [0, 0, 0], pq = [], zq = [], ziq = [], pos = {}, mod3 = m3ok, zeit = L.modus === 'zeit';
@@ -855,7 +857,7 @@ function rechneTag(x, ueber) {
     const en = (P.dyn ? (bp || 0) + P.en : zeit ? enZ[zi] : P.en) + m2plus;   // v057: m2plus
     const preis = (en + Sx + R.stk + ne) * P.mw;                               // v057: Sx (§ 22 EnFG)
     pq.push(preis); zq.push(z); ziq.push(zi); kz[z] += v.b[q]; arbZ[z] += v.b[q] * preis / 100; neZ[z] += v.b[q] * ne * P.mw / 100; neStd += v.b[q] * R.ne * P.mw / 100; neN += v.b[q] * R.ne / 100;
-    if (m3alt) neAlt += v.b[q] * R.ne3[stufeQ(R, x.t, q)] * P.mw / 100;
+    if (m3alt) { const za = stufeQ(R, x.t, q), ba = v.b[q] * R.ne3[za] * P.mw / 100; neAlt += ba; altZ[za] += ba; }   // 1.4.2: je Stufe
     const nm = (P.dyn ? 'Arbeitspreis dynamisch' : zeit ? (zi < 0 ? 'Arbeitspreis übrige Zeit' : 'Arbeitspreis Fenster ' + (zi + 1)) : 'Arbeitspreis') + (mod3 ? ' · ' + STUFE[z] : '');
     const k = nm + '|' + (P.dyn ? '' : preis.toFixed(4));
     if (!pos[k]) pos[k] = { name: nm, z: mod3 ? z : -1, dyn: P.dyn, kwh: 0, betrag: 0 };
@@ -863,7 +865,7 @@ function rechneTag(x, ueber) {
   }
   const arb = arbZ.reduce((a, b) => a + b, 0), tf = jahrAnteil(x), gp = L.gp * tf, msb = L.msb * tf, m1 = m1ok ? m1Netto(R) * P.mw * tf : 0;
   const kosten = arb + gp + msb - m1, verg = x.ein * E.ev / 100;
-  return { x, L, R, E, P, v, kz, arbZ, neZ, neStd, neN, neAlt, m3alt, m3: mod3, m2: m2ok, pq, zq, ziq, pos, boeFehlt, arb, gp, msb, m1, kosten, verg, saldo: kosten - verg, mwst: kosten - kosten / P.mw };
+  return { x, L, R, E, P, v, kz, arbZ, neZ, neStd, neN, neAlt, altZ, m3alt, m3: mod3, m2: m2ok, pq, zq, ziq, pos, boeFehlt, arb, gp, msb, m1, kosten, verg, saldo: kosten - verg, mwst: kosten - kosten / P.mw };
 }
 const MONATE = [];
 function bauMonate() { MONATE.length = 0; for (const x of TAGE) { const l = MONATE[MONATE.length - 1]; if (!l || l.j !== x.j || l.m !== x.m) MONATE.push({ j: x.j, m: x.m }); }
@@ -918,13 +920,14 @@ function rechneMonatMW(x) {   // v068: ganzer Monat aus zwei Zaehlerstaenden - n
 }
 let RECH = [];
 function rechneMonat(j, m, tage) {
-  const r = { j, m, tage: 0, bez: 0, ein: 0, arb: 0, gp: 0, msb: 0, m1: 0, verg: 0, kosten: 0, mwst: 0, posten: {}, L: new Set(), R: new Set(), neZ: [0, 0, 0], neK: [0, 0, 0], neStd: 0, n3: 0, n2: 0, neN: 0, neVgl: 0, nAlt: 0, altErst: null };
+  const r = { j, m, tage: 0, bez: 0, ein: 0, arb: 0, gp: 0, msb: 0, m1: 0, verg: 0, kosten: 0, mwst: 0, posten: {}, L: new Set(), R: new Set(), neZ: [0, 0, 0], neK: [0, 0, 0], neStd: 0, n3: 0, n2: 0, neN: 0, neVgl: 0, nAlt: 0, altErst: null, altZ: [0, 0, 0] };
   for (const d of tage) {
     if (d.x.j !== j || d.x.m !== m) continue;
     r.tage++; r.bez += d.x.bez; r.ein += d.x.ein; r.arb += d.arb; r.gp += d.gp; r.msb += d.msb; r.m1 += d.m1; r.verg += d.verg; r.kosten += d.kosten; r.mwst += d.mwst;
     r.L.add(d.L.name); r.R.add(d.R.ab);
     for (let z = 0; z < 3; z++) { r.neZ[z] += d.neZ[z]; r.neK[z] += d.kz[z]; } r.neStd += d.neStd; if (d.m3) r.n3++; if (d.m2) r.n2++;   // v048, v057
     r.neN += d.neN; r.neVgl += d.m3alt ? d.neAlt : d.neStd; if (d.m3alt) { r.nAlt++; if (!r.altErst) r.altErst = d.x.t; }   // v049
+    if (d.m3alt) for (let z = 0; z < 3; z++) r.altZ[z] += d.altZ[z]; else r.altZ[1] += d.neStd;   // 1.4.2: Tage ohne Modul 3 laut Preisblatt = Standard (SL)
     for (const [kk, p] of Object.entries(d.pos)) {
       if (p.kwh <= 0) continue;
       const k = kk + (p.dyn ? '|' + d.L.ab + d.R.ab : '');
@@ -942,8 +945,9 @@ const summe = arr => arr.reduce((s, r) => { for (const k of ['tage','bez','ein',
 const kachel = (titel, wert, farbe, klein, kl) => `<div class="card"><h2>${farbe ? `<span class="sw" style="background:${farbe}"></span>` : ''}${titel}</h2><div class="hero ${kl || ''}">${wert}</div>${klein ? `<div class="note">${klein}</div>` : ''}</div>`;
 // v048: Netzentgelt nach § 14a Modul 3 je Stufe (brutto) - Summe ueber Monatsrechnungen bzw. einen Tag
 function neSum(liste) {
-  const o = { neZ: [0, 0, 0], neK: [0, 0, 0], neStd: 0, n3: 0, n2: 0, R: new Set(), neN: 0, neVgl: 0, nAlt: 0, altErst: null, tage: 0, m1: 0 };
-  for (const r of liste) { for (let z = 0; z < 3; z++) { o.neZ[z] += r.neZ[z]; o.neK[z] += r.neK[z]; } o.neStd += r.neStd; o.n3 += r.n3; o.n2 += (r.n2 || 0); r.R.forEach(a => o.R.add(a));
+  const o = { neZ: [0, 0, 0], neK: [0, 0, 0], neStd: 0, n3: 0, n2: 0, R: new Set(), neN: 0, neVgl: 0, nAlt: 0, altErst: null, tage: 0, m1: 0, altZ: [0, 0, 0] };
+  for (const r of liste) { if (r.altZ) for (let z = 0; z < 3; z++) o.altZ[z] += r.altZ[z];   // 1.4.2
+    for (let z = 0; z < 3; z++) { o.neZ[z] += r.neZ[z]; o.neK[z] += r.neK[z]; } o.neStd += r.neStd; o.n3 += r.n3; o.n2 += (r.n2 || 0); r.R.forEach(a => o.R.add(a));
     o.neN += r.neN; o.neVgl += r.neVgl; o.nAlt += r.nAlt; if (r.altErst && (!o.altErst || r.altErst < o.altErst)) o.altErst = r.altErst; o.tage += r.tage; o.m1 += r.m1; }
   return o;
 }
@@ -982,17 +986,18 @@ function neReihe(o) {
 }
 function neMonatsTabelle(liste) {
   const rs = liste.filter(e => e.r && !e.r.nurMonat).map(e => e.r);   // v068: ohne Monatswerte
-  if (!rs.some(r => r.n3)) return '';
-  let h = `<tr><th>Monat</th><th>${swZ(0)}NL</th><th>${swZ(1)}SL</th><th>${swZ(2)}HL</th><th>zusammen</th><th>Standard</th><th>gespart</th></tr>`, erg = false;
-  const zeile = (name, o, attr) => { const z3 = o.neZ.map(neC2), zus = neC2(o.neZ[0] + o.neZ[1] + o.neZ[2]), std = neC2(o.neStd), d = neC2(o.neStd - o.neZ[0] - o.neZ[1] - o.neZ[2]);
+  const alt = !rs.some(r => r.n3);                          // 1.4.2: kein Tag mit Modul 3 -> nur Vergleich
+  if (alt && !rs.some(r => r.nAlt)) return '';
+  let h = `<tr><th>Monat</th><th>${swZ(0)}NL</th><th>${swZ(1)}SL</th><th>${swZ(2)}HL</th><th>zusammen</th><th>Standard</th><th>${alt ? 'wäre gespart' : 'gespart'}</th></tr>`, erg = false;
+  const zeile = (name, o, attr) => { const Z = alt ? o.altZ : o.neZ, z3 = Z.map(neC2), zus = neC2(Z[0] + Z[1] + Z[2]), std = neC2(o.neStd), d = neC2(o.neStd - Z[0] - Z[1] - Z[2]);
     return `<tr${attr}><td>${name}</td><td>${eur(z3[0])}</td><td>${eur(z3[1])}</td><td>${eur(z3[2])}</td><td>${eur(zus)}</td><td>${eur(std)}</td><td style="color:${neDiff(d).f}">${d < 0 ? '− ' + eur(-d) : eur(d)}</td></tr>`; };
   for (const r of rs) {
     const e1 = TAGE.some(x => x.j === r.j && x.m === r.m && x.erg); if (e1) erg = true;
     h += zeile(`${MON[r.m]} ${r.j}${e1 ? '*' : ''}${r.vorl ? ' (vorläufig)' : r.teil ? ' (Teilmonat)' : ''}`, r, ` data-m="${RECH.indexOf(r)}" class="${r.vorl ? 'vorl' : ''}"`);
   }
   h += zeile('Summe', neSum(rs), ' class="sum"');
-  return `<div class="card"><h2>Netzentgelt nach § 14a Modul 3 je Monat <span class="note" style="font-weight:normal">(brutto · gespart = Standard − zusammen, mit − = draufgezahlt)</span></h2><table>${h}</table>` +
-    `<div class="note" style="margin-top:6px">${erg ? '* mit Tagen aus der Ergänzung (nicht amtlich) · ' : ''}alle Beträge ungerundet gerechnet und erst zur Anzeige auf Cent gerundet (Summen können um 1 ct abweichen) · Zeile anklicken = Monatsrechnung öffnen.</div></div>`;
+  return `<div class="card"><h2>${alt ? 'Vergleich: So wäre es mit § 14a Modul 3' : 'Netzentgelt nach § 14a Modul 3 je Monat'} <span class="note" style="font-weight:normal">${alt ? '(brutto · nur zum Vergleich, nicht in den Stromkosten enthalten)' : '(brutto · gespart = Standard − zusammen, mit − = draufgezahlt)'}</span></h2><table>${h}</table>` +
+    `<div class="note" style="margin-top:6px">${alt ? 'Modul 3 ist für dieses Jahr im Tarifblatt nicht angehakt. Gerechnet mit deinem Verbrauch und den Stufen laut Preisblatt; „Standard“ ist das Netzentgelt, das in den Stromkosten steckt. Wäre gespart = Standard − zusammen, mit − = teurer. Tage, an denen Modul 3 laut Preisblatt noch nicht galt, zählen als Standard. · ' : ''}${erg ? '* mit Tagen aus der Ergänzung (nicht amtlich) · ' : ''}alle Beträge ungerundet gerechnet und erst zur Anzeige auf Cent gerundet (Summen können um 1 ct abweichen) · Zeile anklicken = Monatsrechnung öffnen.</div></div>`;
 }
 function saldoStreifen(kosten, verg, extra, grund, ne) {
   const c2 = x => Math.round(x * 100) / 100;               // erst auf Cent runden, dann rechnen -> Gleichung geht genau auf
@@ -1420,11 +1425,26 @@ function xmlLesen(txt) {
   const s = [...arten][0].split(','), std = s.includes(w(A, 'defaultTariffNumber')) ? w(A, 'defaultTariffNumber') : s[0];
   return { name: w(d, 'tariffName') || w(A, 'tariffId'), von: w(A, 'start').slice(0, 10), std: st[std] || std, zonen: laeufe(s).filter(l => l[2] !== std).map(l => [hmQ(l[0]), hmQ(l[1]), st[l[2]] || 'Stufe ' + l[2]]) };
 }
+// 1.4.2: Als Reiter steckt die Seite in einem Rahmen, der so hoch ist wie ihr Inhalt - "Mitte" laege weit unter dem sichtbaren Teil.
+function xmlPlatz(D) {
+  let oben = 0, unten = window.innerHeight;
+  try { const f = window.frameElement; if (f) { const r = f.getBoundingClientRect(); oben = Math.max(0, -r.top); unten = Math.min(r.height, window.parent.innerHeight - r.top); } } catch (e) { }
+  D.style.margin = '0 auto'; D.style.top = Math.round(oben + 12) + 'px'; D.style.bottom = 'auto';
+  D.style.maxHeight = Math.max(260, Math.round(unten - oben - 24)) + 'px'; D.style.overflow = 'auto'; D.style.boxSizing = 'border-box';
+}
+// 1.4.2: Aufbau der Zaehlpunktbezeichnung (VDE-AR-N 4400): DE + 6 Stellen Netzbetreibernummer + 5 Stellen PLZ + 20 Stellen. Nur Ziffern aus dem
+// Zaehlpunkt, kein Name: nach einem Netzbetreiberwechsel waere er falsch. Der Link uebertraegt nichts (noreferrer).
+function zpHilfe(v) {
+  const t = String(v).replace(/\s/g, '').toUpperCase(); if (!t) return '';
+  if (t.length !== 33) return `${t.length} von 33 Stellen`;
+  const m = /^DE(\d{6})(\d{5})[0-9A-Z]{20}$/.exec(t); if (!m) return 'Aufbau nicht erkannt (erwartet: DE, 11 Ziffern, 20 Stellen)';
+  return `Netzbetreibernummer <b>${m[1]}</b> · Postleitzahl <b>${m[2]}</b> · <a href="https://bdew-codes.de/Codenumbers/ElectricityGridOperatorCodes" target="_blank" rel="noopener noreferrer">Nummer nachschlagen</a> (dort die Excel-Liste, Nummer ohne führende Nullen)<br>Die Nummer stammt aus der Zeit, als der Zählpunkt vergeben wurde. Der heutige Netzbetreiber kann ein anderer sein.`;
+}
 async function xmlFenster() {
   let D = document.getElementById('xmlDlg');
   if (!D) { D = document.createElement('dialog'); D.id = 'xmlDlg'; D.className = 'card'; D.style.cssText = 'max-width:46em;width:92vw;color:inherit'; document.body.appendChild(D); }
   const zu = '<div style="text-align:right;margin-top:12px"><button class="btn" data-xzu>Schließen</button></div>';
-  const auf = h => { D.innerHTML = '<h2>Tarif-XML für TRuDI (VDE-AR 2418-6)</h2>' + h + zu; D.querySelector('[data-xzu]').onclick = () => { D.innerHTML = ''; D.close(); }; if (!D.open) D.showModal(); };
+  const auf = h => { D.innerHTML = '<h2>Tarif-XML für TRuDI (VDE-AR 2418-6)</h2>' + h + zu; D.querySelector('[data-xzu]').onclick = () => { D.innerHTML = ''; D.close(); }; if (!D.open) { xmlPlatz(D); D.showModal(); } };
   D.oncancel = () => { D.innerHTML = ''; };
   if (await anmeldungPruefen() !== true) { auf('<p>Nur nach der Anmeldung am Leser – in der Datei stehen Zählpunkt und Gateway-Kennung.</p>'); return; }
   let zp = '', rs = '', name = '';
@@ -1433,12 +1453,13 @@ async function xmlFenster() {
   const f = (id, t, v, ph) => `<div style="display:flex;gap:8px;align-items:center;margin:5px 0;flex-wrap:wrap"><label for="${id}" style="flex:0 0 12em">${t}</label><input id="${id}" value="${escH(v)}" placeholder="${ph}" autocomplete="off" spellcheck="false" style="flex:1;min-width:15em"></div>`;
   auf(`<p class="note">Die Datei enthält nur <b>Zeiten und Tarifstufen</b>, keine Preise. TRuDI rechnet damit aus den Viertelstundenwerten die kWh je Stufe nach. Unsere eigene Kostenrechnung braucht sie nicht.</p>
     <h3>Ausgeben</h3><div style="display:flex;gap:8px;align-items:center;margin:5px 0"><label for="xZeit" style="flex:0 0 12em">Zeitraum</label><select id="xZeit"><option value="${mo(0)}|${mo(12)}">ganzes Abrechnungsjahr ab ${fmtDJ(mo(0))}</option>${Array.from({ length: 12 }, (_, i) => `<option value="${mo(i)}|${mo(i + 1)}">${mo(i).slice(5, 7)}/${mo(i).slice(0, 4)}</option>`).join('')}</select></div>` +
-    f('xZp', 'Zählpunkt', zp, 'DE… (33 Stellen)') + f('xRs', 'Rechnungssteller', rs, 'Kennung laut Gateway') + f('xName', 'Tarifname', name, 'Name laut Gateway') + f('xGw', 'Gateway-Kennung', '', 'steht auf dem Gateway, z. B. EABC0112345678') +
+    f('xZp', 'Zählpunkt', zp, 'DE… (33 Stellen)') + '<div class="note" id="xZpH" style="margin:0 0 8px"></div>' + f('xRs', 'Rechnungssteller', rs, 'Kennung laut Gateway') + f('xName', 'Tarifname', name, 'Name laut Gateway') + f('xGw', 'Gateway-Kennung', '', 'steht auf dem Gateway, z. B. EABC0112345678') +
     `<p class="note">Vorbelegt mit den Angaben aus dem Gateway. TRuDI vergleicht alle vier Angaben genau; passt eine nicht, nennt die Fehlermeldung den erwarteten Wert – dann hier eintragen und neu ausgeben.</p>
     <button class="btn tas" id="xAus">XML-Datei speichern</button> <span class="note" id="xMsg"></span>
     <h3 style="margin-top:22px">Einlesen</h3><p class="note">Hat dir dein Lieferant eine Tarifdatei gegeben: Die Zeitzonen kommen in das gewählte Tarifblatt <b>${fmtDJ(TBAB)}</b>. Die Preise trägst du danach selbst ein, gespeichert wird erst mit „Speichern“.</p>
     <input type="file" id="xEin" accept=".xml,text/xml"> <span class="note" id="xMsg2"></span>`);
   const $x = i => document.getElementById(i);
+  const zpH = () => { $x('xZpH').innerHTML = zpHilfe($x('xZp').value); }; $x('xZp').oninput = zpH; zpH();   // 1.4.2
   $x('xAus').onclick = async () => {
     const m = $x('xMsg'), k = { zp: $x('xZp').value.trim(), rs: $x('xRs').value.trim(), name: $x('xName').value.trim(), gw: $x('xGw').value.trim() }; m.style.color = 'var(--warn)';
     if (Object.values(k).some(v => !v)) { m.textContent = 'Bitte alle vier Angaben ausfüllen.'; return; }

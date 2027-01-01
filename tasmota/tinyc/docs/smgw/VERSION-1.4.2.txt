@@ -1,19 +1,19 @@
-SMGW-Leser Version 1.4.1 (Stand 28.12.2026) - alle Dateien als ein Download (Zip im Release), IDE-Hinweise
+SMGW-Leser Version 1.4.2 (Stand 01.01.2027) - alle Dateien als ein Download (Zip im Release), IDE-Hinweise
 ========================================================================================
 Auf die SD-Karte (Hauptverzeichnis, GENAU diese Namen, ohne Versionsnummer):
-  smgw.html.gz           Leserseite                          Pflicht   (NEU 1.4.1)
-  smgw_kosten.html.gz    Kostenseite                         nur mit Stromkosten   (1.4.1: nur neue Nummer)
-  smgw_evu.html.gz       Seite EVU-Zaehler                   nur mit TTL-Lesekopf  (1.4.1: nur neue Nummer)
-  smgw_hm.html.gz        Seite SMA-HM2                       nur mit SMA Sunny Home Manager 2.0  (1.4.1: nur neue Nummer)
+  smgw.html.gz           Leserseite                          Pflicht   (NEU 1.4.2)
+  smgw_kosten.html.gz    Kostenseite                         nur mit Stromkosten   (NEU 1.4.2)
+  smgw_evu.html.gz       Seite EVU-Zaehler                   nur mit TTL-Lesekopf  (NEU 1.4.2)
+  smgw_hm.html.gz        Seite SMA-HM2                       nur mit SMA Sunny Home Manager 2.0  (1.4.2: nur neue Nummer)
   tinyc_ide.html.gz      TinyC-IDE (mit Webpasswort-Abfrage) Pflicht   (NEU Release 1.6.83: Schliessen bei smgw.local)
 
 In die TinyC-IDE laden (bleiben auf dem PC):
-  slot0-smgw_1.4.1.tc         Slot 0, Autostart  (1.4.1: nur neue Nummer)
-  slot1-smgwweb_1.4.1.tc      Slot 1, Autostart  (NEU 1.4.1; braucht TinyC ab 1.6.91)
-  slot2-smgwkosten_1.4.1.tc   Slot 2, Autostart  (1.4.1: nur neue Nummer, nur mit Stromkosten)
-  slot3-smgw_evu_1.4.1.tc     Slot 3, Autostart  (1.4.1: nur neue Nummer; braucht TinyC ab 1.6.91; nur mit TTL-Lesekopf an GPIO 16/17; die IDE holt
+  slot0-smgw_1.4.2.tc         Slot 0, Autostart  (1.4.2: nur neue Nummer)
+  slot1-smgwweb_1.4.2.tc      Slot 1, Autostart  (1.4.2: nur neue Nummer; braucht TinyC ab 1.6.91)
+  slot2-smgwkosten_1.4.2.tc   Slot 2, Autostart  (1.4.2: nur neue Nummer, nur mit Stromkosten)
+  slot3-smgw_evu_1.4.2.tc     Slot 3, Autostart  (NEU 1.4.2: LED; braucht TinyC ab 1.6.91; nur mit TTL-Lesekopf an GPIO 16/17; die IDE holt
                               ui_common.tc und sml_descriptor.tc von ottelo aus tasmota/tinyc/examples/common dazu)
-  slot4-smgw_hm_1.4.1.tc      Slot 4, Autostart  (1.4.1: nur neue Nummer, nur mit SMA Sunny Home Manager 2.0 im selben Netz)
+  slot4-smgw_hm_1.4.2.tc      Slot 4, Autostart  (1.4.2: nur neue Nummer, nur mit SMA Sunny Home Manager 2.0 im selben Netz)
 
 Firmware: FERTIG im Release "testing" (ESP32-S3-ETH): tinyc32s3-eth-smgw.factory.bin (erstes Flashen
           per USB, vorher erase-flash) und tinyc32s3-eth-smgw.bin (Updates ueber "Firmwareupdate").
@@ -23,6 +23,19 @@ Firmware: FERTIG im Release "testing" (ESP32-S3-ETH): tinyc32s3-eth-smgw.factory
 
 Download  : am einfachsten tinyc32s3-eth-smgw-dateien.zip aus dem Release "testing" (Ordner 1-SD-Karte,
             2-TinyC-IDE-Slots). Einzeln von GitHub: Windows haengt an .tc oft .txt an -> entfernen (Anleitung 5.1).
+
+Neu in 1.4.2 (01.01.2027) - LED zum Ausrichten, Vergleich Modul 3, Korrekturen (ANLEITUNG-SMGW-Leser_1.4.2.pdf ersetzt _1.4.1.pdf).
+  Slot 3: slot3-smgw_evu_1.4.2 (ersetzt 1.4.1) - die LED des ESP32-S3-ETH (GPIO21) blitzt gruen, wenn ein Datensatz vom Zaehler kommt
+    (Idee und erste Fassung: gemu2015). Schalter "LED blitzt bei jedem Datensatz", ab Werk AN. Nur ESP32-S3; auf dem P4 oder wenn
+    GPIO21 belegt ist, bleibt der Pin unberuehrt. Zaehler ohne PIN (nur ganze kWh): 10 min nach Start oder Speichern bei jedem
+    Datensatz, danach nur bei neuen Werten; in den 10 min koennen einzelne Werte in der SENSOR-Meldung fehlen.
+  Seite EVU-Zaehler: smgw_evu.html 1.4.2 - kommt ueber 30 s nichts Neues, steht die alte Leistung nicht mehr als aktueller Wert da.
+  Kostenseite: smgw_kosten.html 1.4.2 - Abrechnungsjahr ohne Modul 3: Tabelle "Vergleich: So waere es mit 14a Modul 3" je Monat,
+    die Kosten bleiben gleich. XML-Fenster geht im sichtbaren Teil auf (seit 1.4.0 oft weit unten); Hilfe zum Zaehlpunkt.
+  Leserseite: smgw.html 1.4.2 - Name des Messstellenbetreibers aus den Namen der Tarifprofile (Reiter Status und Logbuch).
+  Slot 0, 1, 2, 4, smgw_hm.html: Programm wie 1.4.1, nur die gemeinsame Nummer. Von 1.4.1 aus keine neue Firmware noetig (TinyC 1.6.91).
+  Anleitung: neu 12.3 Lesekopf ausrichten; 9.6, 11.4, 11.11 und 12.4 erweitert.
+  Getestet: am 01.01.2027 am Leser des Verfassers (EMH eHZ mit PIN). Zaehler ohne PIN, P4 und belegter GPIO21 nur am PC nachgestellt.
 
 Neu in 1.4.1 (28.12.2026) - Zugangsdaten besser geschuetzt (ANLEITUNG-SMGW-Leser_1.4.1.pdf ersetzt _1.4.0.pdf).
   Slot 1: slot1-smgwweb_1.4.1 (ersetzt 1.4.0) - /smgwzugang prueft jetzt die Firmware mit dem Web-Passwort, wie /smgwlb. Der
@@ -389,18 +402,18 @@ Kostenseite (smgw_kosten.html 1.2.0):
               5 neue Bilder 12-16, Reitername "Tarife & 14a Module").
 
 md5:
-  2698d378cde071539c70f3314106098f *slot0-smgw_1.4.1.tc
-  2293f96b93894ddbd8fb4e95a09e813b *slot1-smgwweb_1.4.1.tc
-  980d008918544473de1047d9b8b25135 *slot2-smgwkosten_1.4.1.tc
-  c744c5ef6d492975f7e9cec7122371c5 *slot3-smgw_evu_1.4.1.tc
-  f077339aaabfa425a83d9d46d7b2c273 *slot4-smgw_hm_1.4.1.tc
-  3eeab1033b571cb241055d23552e41f3 *smgw.html
-  4c94a6cfbd09124a9c47984402c2f7ce *smgw.html.gz
-  dfea62d9abe6a17ee7edef337b409643 *smgw_kosten.html
-  a4ef5114292a0a64d4b15b1c8c12afc7 *smgw_kosten.html.gz
-  2e2594b151935fa468c96f6eb43c42af *smgw_evu.html
-  388d7acb8145c2dabf2b7a29762f29fe *smgw_evu.html.gz
-  36ad967bd0e16de8ae213b2d44ea5b6a *smgw_hm.html
-  8d72deb4446b52af5aa7e566dbb3d949 *smgw_hm.html.gz
-  79a69a2cb40cebe65e7adff0e1eaa3d8 *ANLEITUNG-SMGW-Leser_1.4.1.pdf
+  807416adaba473d163bd6bb373841b90 *slot0-smgw_1.4.2.tc
+  22e606923f0720e054be977a1f8077f0 *slot1-smgwweb_1.4.2.tc
+  5256c263575dcdaf789f760db69fda24 *slot2-smgwkosten_1.4.2.tc
+  70a7825cc5ae1debe9d0e0e457e63b3d *slot3-smgw_evu_1.4.2.tc
+  5d905d279462c7f77b7b9ac233a2a759 *slot4-smgw_hm_1.4.2.tc
+  622c1e8a4066e82d9263fba7ae5dabf3 *smgw.html
+  17d7f25206e2552b5e288c258f0df2c5 *smgw.html.gz
+  1ad430111e3d267145544b120bbd9a63 *smgw_kosten.html
+  8c169bb8d7423bcfc93a626ae080012c *smgw_kosten.html.gz
+  b9761f64ec50bac8a634138b4ce2602e *smgw_evu.html
+  cc783f83d7cec19f282021adcac11220 *smgw_evu.html.gz
+  3269e761264cb78ab6b5279891f86a30 *smgw_hm.html
+  f145f09492fe3eed5a1f362dcd54c8f2 *smgw_hm.html.gz
+  bc63430a815307e0dc2625ef625e4d60 *ANLEITUNG-SMGW-Leser_1.4.2.pdf
   026fc5be9d110440eb76f394eb611273 *Muster-15min-Werte_1.0.1.xlsx

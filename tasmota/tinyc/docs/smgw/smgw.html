@@ -87,6 +87,7 @@ h1{font-size:22px;margin:0;font-weight:650}
 .msg.fehl b{color:var(--crit)}
 /* SMGW-Leser smgw.html Version 1.2.7 (12.12.2026): Knoepfe "Tabelle der ..." in Tag/Monat/Jahr/Jahre gruen wie der gewaehlte Reiter;
    SEITE_VERSION (Reiter Status) stand seit 1.2.4 noch auf 1.2.3. */
+/* SMGW-Leser smgw.html Version 1.4.2 (01.01.2027, meierchen006): Messstellenbetreiber aus den Namen der Tarifprofile (Reiter Status und Logbuch), fuer jedes Gateway, nichts fest eingetragen. */
 /* SMGW-Leser smgw.html Version 1.4.1 (28.12.2026, meierchen006): Zugaenge ohne Schluessel (Slot 1 ab 1.4.1 prueft das Web-Passwort).
    Version 1.4.0 (27.12.2026, meierchen006): Reiter TAF mit Einzelheiten je Auswertungsprofil, Reiter Status mit Uhrzeit und Aufbewahrungszeit des Gateways (Slot 0 ab 1.4.0).
    Reiter Logbuch: angemeldet ungekuerzt mit Kennungen (/smgwlb, Slot 1 ab 1.4.0), sonst ***; Karte "An wen gingen meine Daten?" je
@@ -446,6 +447,7 @@ html.rahmenIn .wrap{padding-top:0;margin-top:0}
       <span>Gateway-Firmware</span><span id="gwFw"><span class="note">noch nicht gelesen – kommt beim ersten Abruf des Tages vom Gateway</span></span>
       <span>Uhrzeit des Gateways</span><span id="gwUhr"><span class="note">noch nicht gelesen – kommt beim ersten Abruf des Tages (Slot 0 ab 1.4.0)</span></span>
       <span>Zählernummer</span><span id="gwNr"><span class="note">–</span></span>
+      <span>Messstellenbetreiber</span><span id="gwMsb"><span class="note">–</span></span>
       <span>Qualität der Messwerte</span><span id="gwQual"><span class="note">noch nicht geprüft – beginnt mit dem nächsten vollständigen Tag (Slot 0 ab 1.4.0)</span></span>
       <span>Aufbewahrung im Gateway</span><span id="gwHalte"><span class="note">noch nicht gelesen – kommt beim ersten Abruf des Tages (Slot 0 ab 1.4.0)</span></span>
       <span>Zertifikat der TLS-Verbindung</span><span id="gwCert"><span class="note">noch nicht gelesen – kommt beim ersten Abruf des Tages (Firmware mit TinyCTlsGueltig, Stand ab 12.11.2026)</span></span>
@@ -1759,7 +1761,7 @@ async function cmJson(c){
   try { const r = await fetch('/cm?cmnd=' + encodeURIComponent(c), {cache:'no-store'}); return await r.json(); }
   catch(e){ return null; }
 }
-const SEITE_VERSION = '1.4.1';   // 1.4.1 (28.12.): Zugaenge ohne Schluessel, Slot 1 prueft das Web-Passwort; 1.3.1 (27.12.): Gateway nur mit Einspeisung - Monat/Jahr/Bestwerte nicht mehr leer; 1.3.0 (21.12.): Karteireiter EVU-Zaehler -> eigene Seite smgw_evu.html (Slot 3); 1.2.12 (18.12.): Logbuch-Filter (ID, Stufe, 10165 ausblenden, Suche), .csv nach Filter; 1.2.11 (17.12.): Tagesende des letzten gespeicherten Tages aus smgw_heute.txt (00:00 des Folgetages) - letzte Viertelstunde 23:45-24:00 und Tagessumme schon vor 00:20 vollstaendig; 1.2.10 (17.12.): Viertelstunden-Tabelle "Bezug kW (berechnet)" / "Einsp. kW (berechnet)" + Hinweis beim Darueberfahren; 1.2.9 (13.12.): Ladefehler sichtbar (Kopf, Reiter Tag, Logbuch); 1.2.8 (13.12.): Knopf "Als PDF drucken" heisst "Drucken" (Papier oder PDF je nach Drucker); 1.2.7 (12.12.): Tabellen-Knoepfe gruen, Nummer stand seit 1.2.4 noch auf 1.2.3; 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (meierchen006 21.11.)
+const SEITE_VERSION = '1.4.2';   // 1.4.2 (01.01.2027): Messstellenbetreiber aus den Profilnamen; 1.4.1 (28.12.): Zugaenge ohne Schluessel, Slot 1 prueft das Web-Passwort; 1.3.1 (27.12.): Gateway nur mit Einspeisung - Monat/Jahr/Bestwerte nicht mehr leer; 1.3.0 (21.12.): Karteireiter EVU-Zaehler -> eigene Seite smgw_evu.html (Slot 3); 1.2.12 (18.12.): Logbuch-Filter (ID, Stufe, 10165 ausblenden, Suche), .csv nach Filter; 1.2.11 (17.12.): Tagesende des letzten gespeicherten Tages aus smgw_heute.txt (00:00 des Folgetages) - letzte Viertelstunde 23:45-24:00 und Tagessumme schon vor 00:20 vollstaendig; 1.2.10 (17.12.): Viertelstunden-Tabelle "Bezug kW (berechnet)" / "Einsp. kW (berechnet)" + Hinweis beim Darueberfahren; 1.2.9 (13.12.): Ladefehler sichtbar (Kopf, Reiter Tag, Logbuch); 1.2.8 (13.12.): Knopf "Als PDF drucken" heisst "Drucken" (Papier oder PDF je nach Drucker); 1.2.7 (12.12.): Tabellen-Knoepfe gruen, Nummer stand seit 1.2.4 noch auf 1.2.3; 1.2.3 (01.12.): FTP-Knopf meldet rot bei Fehler statt immer gruen „fertig“; 1.2.2 (27.11.): Funkchip-Zeile beim S3 „im Prozessor eingebaut“ statt „–“; 1.2.1 (25.11.): LAN-Feld bei DHCP leer; 1.2.0: stand noch auf v076 (meierchen006 21.11.)
 const gb = kb => (kb / 1048576).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' GB';
 const mb = kb => (kb / 1024).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' MB';
 const gr = kb => kb >= 1048576 ? gb(kb) : (kb >= 1024 ? mb(kb) : kb.toLocaleString('de-DE') + ' KB');   // passende Einheit
@@ -1937,7 +1939,7 @@ async function zeigeGateway(){
   const s = ST.status || {};
   zeigeTafInfo();   // 1.4.0
   zeigeTaf1();
-  zeigeQualitaet(); zeigeNummer();
+  zeigeQualitaet(); zeigeNummer(); zeigeMsb();
   if (s.gwboot || s.gwsvc) {
     $('gwFw').innerHTML = `smgw-bootstream <b>${esc(s.gwboot || '–')}</b> · smgw-services <b>${esc(s.gwsvc || '–')}</b> <span class="note">(live gelesen am ${esc(s.gwfwtag ? deDate(s.gwfwtag) : '–')})</span>`;
   }
@@ -2088,6 +2090,27 @@ function lbProfilName(kenn, emp){
   const n = [...new Set(kenn.split('\n').map(l => l.replace('\r', '').split('\t')).filter(f => f.length >= 5 && f[2] && norm(f[3]) && norm(f[3]) === norm(emp)).map(f => f[2].trim()))];
   return n.length ? `<br><span class="note">${n.length > 1 ? 'Tarifprofile' : 'Tarifprofil'} dazu:<br>${n.map(esc).join('<br>')}</span>` : '';
 }
+// 1.4.2: Name des Empfaengers aus seinen Tarifprofilen, z. B. IM4G_TAF07_BEZUG_15MI_<NAME>_EMT_IPV -> das Wort vor "EMT".
+// Nur wenn alle Profile mit diesem Muster dasselbe Wort haben, sonst '' (andere Gateway-Betreiber benennen evtl. anders).
+// Leserlich: VOLLWORT -> Vollwort, bis 4 Buchstaben bleibt es gross (Abkuerzung). Die Profilnamen selbst zeigt die Seite unveraendert.
+function lbNameAusProfil(kenn, emp){
+  const norm = x => x.trim().toLowerCase().replace(/\.sm$/, '');
+  const w = [...new Set(kenn.split('\n').map(l => l.replace('\r', '').split('\t')).filter(f => f.length >= 5 && norm(f[3]) && (!emp || norm(f[3]) === norm(emp)))
+    .map(f => (/(?:^|_)([^_]{2,40})_EMT(?:_|$)/i.exec(f[2]) || [])[1]).filter(Boolean))];
+  if (w.length !== 1 || !/[A-Za-zÄÖÜäöü]{2}/.test(w[0]) || /^(TAF\d*|BEZUG|EINSP\w*|MON|\d+MI|IM4G|IPV\d?)$/i.test(w[0])) return '';
+  return w[0].length > 4 && w[0] === w[0].toUpperCase() ? w[0][0] + w[0].slice(1).toLowerCase() : w[0];
+}
+// 1.4.2: Reiter Status, Zeile Messstellenbetreiber - nur angemeldet, wie die Zaehlernummer. Selbst eingetragener Name geht vor.
+async function zeigeMsb(){
+  const el = $('gwMsb'), nur = '<span class="note">nur nach der Anmeldung am Leser</span>';
+  if (ANM_OK !== true) { el.innerHTML = nur; return; }
+  let k = ''; try { const r = await fetch('/smgwlb?n=kn', { cache: 'no-store' }); if (r.ok) k = await r.text(); } catch (e) { }
+  await lbNamenLesen();
+  if (ANM_OK !== true) { el.innerHTML = nur; return; }
+  const ids = [...new Set(k.split('\n').map(l => l.replace('\r', '').split('\t')).filter(f => f.length >= 5 && f[3].trim()).map(f => f[3].trim().toLowerCase().replace(/\.sm$/, '')))];
+  const n = [...new Set(ids.map(i => { const e = LB_NAMEN[i + '.sm'] || LB_NAMEN[i], a = lbNameAusProfil(k, i); return e ? `<b>${esc(e)}</b> <span class="note">(selbst eingetragen)</span>` : a ? `<b>${esc(a)}</b> <span class="note">(laut Gateway, aus den Namen der Tarifprofile)</span>` : ''; }).filter(Boolean))];
+  el.innerHTML = n.length ? n.join('<br>') : '<span class="note">' + (ids.length ? 'aus den Profilnamen nicht erkennbar – Name eintragen im Reiter Logbuch' : 'noch nicht gelesen') + '</span>';
+}
 async function lbEmpfZeigen(){
   const tab = $('lbEmpf'), nt = $('lbEmpfN'), s = ST.status || {}, leer = x => { tab.innerHTML = '<tr><td class="leer" style="text-align:left">' + x + '</td></tr>'; nt.textContent = ''; };
   if (s.lvbis === undefined) { leer('Slot 0 ab 1.4.0 nötig'); return; }
@@ -2103,10 +2126,10 @@ async function lbEmpfZeigen(){
   if (!z.length) { leer('keine Einträge 10165 im Logbuch'); return; }
   const li = x => `<td style="text-align:left">${x}</td>`;
   tab.innerHTML = '<tr>' + ['Abrechnungszeitraum', 'Lieferant laut Tarifblatt', 'Erster Empfänger (ab Gateway)', 'Messwerte', 'zuletzt bereitgestellt'].map(x => `<th style="text-align:left">${x}</th>`).join('') + '<th>Anzahl</th></tr>' +
-    z.map(x => '<tr>' + li(deDate(x.pv) + ' – ' + deDate(x.pb)) + li(esc(x.lief.join(' / '))) + (!x.emp ? `<td colspan="4" class="leer" style="text-align:left">${ohne(x)}</td></tr>` : li((LB_NAMEN[x.emp] ? '<b>' + esc(LB_NAMEN[x.emp]) + '</b><br><span class="note">' + esc(x.emp) + '</span>' : '<b>' + esc(x.emp) + '</b>') +
+    z.map(x => '<tr>' + li(deDate(x.pv) + ' – ' + deDate(x.pb)) + li(esc(x.lief.join(' / '))) + (!x.emp ? `<td colspan="4" class="leer" style="text-align:left">${ohne(x)}</td></tr>` : li((LB_NAMEN[x.emp] || lbNameAusProfil(kenn, x.emp) ? '<b>' + esc(LB_NAMEN[x.emp] || lbNameAusProfil(kenn, x.emp)) + '</b><br><span class="note">' + (LB_NAMEN[x.emp] ? '' : 'Messstellenbetreiber laut Profilname · ') + esc(x.emp) + '</span>' : '<b>' + esc(x.emp) + '</b>') +
       ` <button class="btn" data-emt="${esc(x.emp)}" style="padding:1px 8px" title="Name des Marktteilnehmers eintragen oder ändern">${LB_NAMEN[x.emp] ? '✎' : '✎ Name eintragen'}</button>` + lbProfilName(kenn, x.emp)) + li(deDate(x.von) + ' – ' + deDate(x.bis)) + li(esc(lbZeitDe(x.t1))) +
       `<td>${x.n}${x.f ? ` <span style="color:var(--crit)">+ ${x.f} fehlgeschlagen</span>` : ''}</td></tr>`)).join('');
-  nt.innerHTML = 'Empfänger = Kommunikationsprofil aus den Meldungen 10165. Das Gateway nennt nur diese Kennung; den Namen kennt der Messstellenbetreiber, er lässt sich hier eintragen. „Tarifprofile dazu“ sind die Profile, die das Gateway bei diesem Empfänger führt, mit ihren Namen unverändert aus dem Gateway – oft steckt der Name des Empfängers darin. Das Logbuch zeigt nur, wohin das Gateway selbst sendet. Steht hier für Bezug und Einspeisung nur ein Empfänger, verteilt dieser die Werte weiter, z. B. der Messstellenbetreiber an Netzbetreiber und Lieferant (§ 60 MsbG) – das steht nicht im Logbuch. Lieferant = Eintrag im Tarifblatt. ' +
+  nt.innerHTML = 'Empfänger = Kommunikationsprofil aus den Meldungen 10165. Das Gateway nennt dazu nur diese Kennung. Den Namen liest die Seite aus den Namen der Tarifprofile, wenn er dort steht; sonst lässt er sich hier eintragen. „Tarifprofile dazu“ sind die Profile, die das Gateway bei diesem Empfänger führt, mit ihren Namen unverändert aus dem Gateway – der Name des Empfängers ist das Wort vor „EMT“. Das Logbuch zeigt nur, wohin das Gateway selbst sendet. Steht hier für Bezug und Einspeisung nur ein Empfänger, verteilt dieser die Werte weiter, z. B. der Messstellenbetreiber an Netzbetreiber und Lieferant (§ 60 MsbG) – das steht nicht im Logbuch. Lieferant = Eintrag im Tarifblatt. ' +
     (T ? 'Abrechnungszeitraum aus dem Tarifblatt (Stromkosten → Tarife).' : '<b>Kein Tarifblatt gefunden</b> – gerechnet mit dem Kalenderjahr.') +
     ' Diese Liste ist eine Kopie. Als Nachweis mit Signatur dient der Export (XML) direkt am Gateway.';
 }
@@ -2525,7 +2548,7 @@ async function anmeldungPruefen(){
   // 1.4.0: An- oder Abmelden -> Logbuch neu aufbauen; abgemeldet verschwinden die Kennungen sofort (auch bei verdecktem Reiter)
   if (ANM_OK !== true && LB_VOLL) { LB = []; LB_NAMEN = {}; LB_VOLL = false; ['lbFehl', 'lbUpd', 'lbAlle', 'lbEmpf'].forEach(i => { $(i).innerHTML = ''; }); $('lbFId').innerHTML = '<option value="">alle</option>'; zeigeLogbuch(); }
   else if (ANM_OK === true && vorher !== true && !LB_VOLL && LB_LAUF > 0) zeigeLogbuch();
-  if (ANM_OK !== vorher) zeigeNummer();        // 1.4.0: beim Abmelden sofort weg
+  if (ANM_OK !== vorher) { zeigeNummer(); zeigeMsb(); }        // 1.4.0: beim Abmelden sofort weg
   return ANM_OK;
 }
 // Abmelden (meierchen006 23.11.): Basic-Anmeldung kennt kein Abmelden - die Anfrage mit absichtlich falschen Zugangsdaten an die

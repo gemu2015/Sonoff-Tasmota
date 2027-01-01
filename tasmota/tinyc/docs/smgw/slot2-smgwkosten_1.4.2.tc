@@ -1,8 +1,8 @@
 // @name: SMGW-Kosten (Slot 2)
-// @version: 1.4.1
+// @version: 1.4.2
 // ============================================================================
-// slot2-smgwkosten_1.4.1.tc - Boersenpreise fuer die Kostenrechnung des SMGW-Lesers (Erweiterung)
-// Version 1.4.1 (28.12.2026): gemeinsame Nummer, Programm wie 1.3.1.
+// slot2-smgwkosten_1.4.2.tc - Boersenpreise fuer die Kostenrechnung des SMGW-Lesers (Erweiterung)
+// Version 1.4.2 (01.01.2027): gemeinsame Nummer, Programm wie 1.3.1.
 // Version 1.3.1 (27.12.2026): gemeinsame Nummer, Programm wie 1.3.0.
 // Version 1.3.0 (24.12.2026): einheitliche Nummer fuer Slots, Seiten und Anleitung, Programm wie 1.1.2 (unveroeffentlichter Zwischenstand).
 // Version 1.1.2 (24.12.2026): antwortet der Preisserver nicht, waechst die Pause bis zum naechsten Versuch: 10, 30, dann
@@ -343,7 +343,7 @@ void WebOn() {
         int n = webArg("n", na);
         if (strcmp(na, "tarif") == 0) { sendeDatei("/smgw_tarif.json"); return; }
         if (strcmp(na, "status") == 0) {
-            sprintf(W, "{\"bis\":\"%s\",\"von\":\"%s\",\"grenze\":\"%s\",\"start\":\"%s\",\"ok\":\"%s\",\"fehler\":\"%s\",\"fehlerzeit\":\"%s\",\"fehlversuche\":%d,\"version\":\"1.4.1\"}",
+            sprintf(W, "{\"bis\":\"%s\",\"von\":\"%s\",\"grenze\":\"%s\",\"start\":\"%s\",\"ok\":\"%s\",\"fehler\":\"%s\",\"fehlerzeit\":\"%s\",\"fehlversuche\":%d,\"version\":\"1.4.2\"}",
                 bis, grenze, grenze, startTag, okZeit, fehler, fehlerZeit, fehlN);
             webSend(W);
             return;
@@ -365,7 +365,7 @@ int main() {
     webOn(1, "/smgwkosten");
     webOn(2, "/smgwb");
     if (startTag[0] == 0) { scopy(dTmp2, "noch keinem Messwert"); } else { scopy(dTmp2, startTag); }
-    sprintf(W, "SMG-Kosten: 1.4.1 bereit, Boerse bis '%s' (Monatsabruf), Messung ab %s", bis, dTmp2);
+    sprintf(W, "SMG-Kosten: 1.4.2 bereit, Boerse bis '%s' (Monatsabruf), Messung ab %s", bis, dTmp2);
     addLog(W);
     return 0;
 }

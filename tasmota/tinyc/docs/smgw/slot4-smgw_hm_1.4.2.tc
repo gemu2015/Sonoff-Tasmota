@@ -1,6 +1,6 @@
 // @name: SMGW-HM2 (Slot 4)
-// @version: 1.4.1
-// slot4-smgw_hm_1.4.1.tc  -  28.12.2026 (meierchen006): gemeinsame Nummer, Programm wie 1.3.0
+// @version: 1.4.2
+// slot4-smgw_hm_1.4.2.tc  -  01.01.2027 (meierchen006): gemeinsame Nummer, Programm wie 1.3.0
 // SMGW-Leser, Slot 4 (OPTIONAL): Live-Werte des SMA Sunny Home Manager 2.0 mithoeren (Speedwire, UDP-Multicast 239.12.255.254:9522).
 // Nur laden, wer einen Sunny Home Manager 2.0 im selben Netz hat. Slot 0 bis 3 bleiben unveraendert. Seite: smgw_hm.html(.gz).
 // Kein Produkt von SMA und nicht mit SMA abgestimmt.
@@ -27,7 +27,7 @@
 //   /smgwhm?r=2        je Phase, 10-s-Mittel: "<Sekunden seit letztem Punkt>;P1,P2,P3,U1,U2,U3,I1,I2,I3;..."
 //   Konsole HMZ        Kurzstatus
 
-#define HM_VERSION "1.4.1"
+#define HM_VERSION "1.4.2"
 #define SPW_IP     "239.12.255.254"
 #define SPW_PORT   9522
 #define SUSY_HM    372          // Home Manager 2.0
@@ -296,6 +296,6 @@ int main() {
     stau = 0;
     addCommand("HMZ");
     webOn(1, "/smgwhm");
-    addLog("[HMZ] 1.4.1 gestartet (nur Empfang)");
+    addLog("[HMZ] 1.4.2 gestartet (nur Empfang)");
     return 0;
 }

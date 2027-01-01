@@ -1,7 +1,8 @@
 // @name: SMGW-Web (Slot 1)
-// @version: 1.4.1
+// @version: 1.4.2
 // ============================================================================
-// slot1-smgwweb_1.4.1.tc - Weboberflaeche des SMGW-Lesers
+// slot1-smgwweb_1.4.2.tc - Weboberflaeche des SMGW-Lesers
+// Version 1.4.2 (01.01.2027): gemeinsame Nummer, Programm wie 1.4.1.
 // Version 1.4.1 (28.12.2026, meierchen006): /smgwzugang prueft jetzt die Firmware selbst mit dem Web-Passwort, wie /smgwlb
 //       (webOn(4, .., 1), TinyC ab 1.6.91). Schluessel und Befehl ZugangTok aus 1.1.1 entfallen: Tasmota schickt jede
 //       Befehlsantwort auch per MQTT und ins Log, der Schluessel war dort lesbar. smgw.html ab 1.4.1.
@@ -490,6 +491,6 @@ int main() {
     webOn(3, "/smgwf");
     webOn(4, "/smgwzugang", 1);   // 1.4.1: verlangt das Web-Passwort (vorher Schluessel)
     webOn(5, "/smgwlb", 1);    // 1.4.0: ungekuerztes Logbuch, verlangt das Web-Passwort
-    addLog("SMG-Web: 1.4.1 bereit (/smgw, /smgwj, /smgwf; /smgwlb und /smgwzugang nur mit Anmeldung)");
+    addLog("SMG-Web: 1.4.2 bereit (/smgw, /smgwj, /smgwf; /smgwlb und /smgwzugang nur mit Anmeldung)");
     return 0;
 }
