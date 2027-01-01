@@ -11,13 +11,15 @@
 // limits, decode. The values stay integers, a float would lose the last digit of an 8 digit BCD value.
 //
 // Many heat meters run on a battery and every reading costs some of it, so do not poll more often than needed (TAKT_MS).
+// Other heat meters can use other DIF/VIF codes and decimal places. Then dekodieren() has to be changed, otherwise the log says
+// "Telegramm unvollstaendig".
 // MQTT topics: iot/wmz/energie, volumen, leistung, durchfluss, vorlauf, ruecklauf, differenz, betriebsstunden
 // ============================================================================
 
 #define PIN_RX     3
 #define PIN_TX     1
 #define PIN_AUX    4          // always HIGH, as in the script the head came with
-#define TAKT_MS    300000     // poll interval in ms (5 minutes)
+#define TAKT_MS    300000     // poll interval in ms (5 minutes). 60000 only for meters with a mains supply, with a battery rather less often
 #define WECK_BLOCK 15         // 15 x 48 bytes = 720 x 0x55 = 3.0 s
 #define CFG_8N1    3
 #define CFG_8E1    11

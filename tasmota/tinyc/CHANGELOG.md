@@ -63,6 +63,7 @@ with total size and `abi_rev`) arrived in 1.6.35; v2–v5 files still load.
 
 ## Unreleased
 
+- **Firmware (ESP32): memory leak when a serial port is closed (found by Thomas, #151).** Every `serialBegin()` / `serialClose()` lost about 180 bytes, because `TasmotaSerial::end()` never freed the port object. A program that opens the port twice a minute used up the memory within hours. This also concerns the example `wmz.tc` and drivers that close and reopen their port.
 - **`obd2_logger.tc`: autostart no longer gets lost when the power fails within 30 s after a start (mi-hol, #147).** Cranking the engine can cut the USB power; the boot loop protection took that for a crash and switched autostart off. The program now removes `/tinyc.boot.lock` itself when the last restart was a loss of power. After a crash the protection works as before. No new firmware needed. Both OBD2 guides: `FileLog 2` keeps the console log of a drive.
 - **`obd2_logger.tc`: "adapter not in range" after stopping and starting the program (mi-hol, #147).** The program closed the Bluetooth link only when Tasmota restarted, not when it was stopped. A connected adapter does not advertise, so neither the next start nor `ble_scan` could see it. It now closes the link in `OnExit()` too. No new firmware needed.
 - **`obd2_logger.tc`: the battery columns (`soc_pct` ... `power_W`) are written only for electric and hybrid cars (#147).** ⚠️ Log files of other cars have eight columns fewer. If the battery values are switched on later (`OBD EV 1`), a new file starts.
