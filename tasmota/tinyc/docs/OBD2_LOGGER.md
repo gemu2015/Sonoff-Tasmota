@@ -61,9 +61,14 @@ guide recommended it): in the test the second WiFi was only found at the start, 
 in a new file. With firmware from 30.12.2026 on, `WifiConfig 5` waits without a restart; that fits when only **one** WiFi is set.
 (Tested on an ESP32-C3, not in the car.)
 
-**Autostart gets lost** when the device loses its power or is reset within the first 30 seconds after a start: the boot loop protection
-switches it off for every program and says so in the log at every start. So let the device run for at least 30 seconds, also in the
-car, and switch autostart on again on the TinyC page if that has happened.
+**Autostart gets lost** when the device is reset within the first 30 seconds after a start: the boot loop protection switches it off for
+every program, writes `/tinyc.bootloop` and says so in the log at every start. Cranking the engine can do that, because it may cut the USB
+power for a moment. Since 01.01.2027 the logger no longer lets a loss of power count; after a crash the protection still works. Four starts
+of less than 8 seconds each in a row still switch autostart off. Deleting `/tinyc.bootloop` is not enough: switch autostart on again on the
+TinyC page.
+
+**Log of a drive:** `FileLog 2` writes the console to `/log01`, `/log02` ... from the first second after a start. Afterwards set
+`FileLog 0`, because these files take room away from the CSV files. They contain the WiFi name and IP addresses.
 
 **`.local` name:** it needs mDNS in the firmware. The test image `tinyc32c6-ble.bin` has it since 30.12.2026 (not yet tried on a
 device); with the older one use the address.

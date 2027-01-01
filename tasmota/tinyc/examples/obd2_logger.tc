@@ -2072,7 +2072,25 @@ void hangUp() {
 void CleanUp() { hangUp(); }    // Tasmota restarts
 void OnExit() { hangUp(); }     // only this program is stopped or replaced
 
+// TinyC switches autostart off when the device is reset within 30 s after a start: its lock file is then
+// still there at the next start. In a car that is normal, because cranking the engine can cut the USB power.
+// So after a loss of power the lock file is removed here. After a crash it stays, and the protection works.
+void powerCutOk() {
+    dumpb[0] = 0;
+    tasmCmd("Status 1", dumpb);
+    int p = strFind(dumpb, "RestartReason");
+    char why[24];
+    why[0] = 0;
+    if (p >= 0) { strSub(why, dumpb, p + 16, 23); }      // the text after RestartReason":"
+    dumpb[0] = 0;
+    if (strFind(why, "Vbat power on") != 0 && strFind(why, "Reset when the vdd") != 0) { return; }
+    if (fileExists("/tinyc.boot.lock") == 0) { return; } // not started by autostart
+    fileDelete("/tinyc.boot.lock");
+    addLog("obd: start after a loss of power, autostart stays on");
+}
+
 int main() {
+    powerCutOk();
     boots++;
     if (logNo == 0) { logNo = boots; } else { logNo++; }
     if (logOld == 0) { logOld = 1; }

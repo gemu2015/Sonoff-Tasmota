@@ -63,9 +63,14 @@ verschwindet.
 in einer neuen Datei weiter. Mit Firmware ab dem 30.12.2026 wartet `WifiConfig 5` ohne Neustart; das passt, wenn nur **ein** WLAN
 eingetragen ist. (Getestet auf einem ESP32-C3, nicht im Auto.)
 
-**Der Autostart geht verloren,** wenn das Gerät in den ersten 30 Sekunden nach einem Start den Strom verliert oder zurückgesetzt wird:
-Der Schutz gegen Bootschleifen schaltet ihn für alle Programme ab und meldet das bei jedem Start im Log. Das Gerät darum mindestens
-30 Sekunden laufen lassen, auch im Auto, und den Autostart sonst auf der TinyC-Seite wieder einschalten.
+**Der Autostart geht verloren,** wenn das Gerät in den ersten 30 Sekunden nach einem Start zurückgesetzt wird: Der Schutz gegen
+Bootschleifen schaltet ihn für alle Programme ab, schreibt `/tinyc.bootloop` und meldet das bei jedem Start im Log. Das kann beim Anlassen
+passieren, weil dabei der USB-Strom kurz ausfallen kann. Seit dem 01.01.2027 lässt der Logger einen Stromausfall nicht mehr zählen; nach
+einem Absturz greift der Schutz weiterhin. Vier Starts von jeweils unter 8 Sekunden hintereinander schalten den Autostart immer noch ab.
+`/tinyc.bootloop` zu löschen reicht nicht: den Autostart auf der TinyC-Seite wieder einschalten.
+
+**Log einer Fahrt:** `FileLog 2` schreibt die Konsole ab der ersten Sekunde nach dem Start in `/log01`, `/log02` usw. Danach `FileLog 0`
+eingeben, denn diese Dateien nehmen den CSV-Dateien Platz weg. Sie enthalten WLAN-Name und IP-Adressen.
 
 **Name mit `.local`:** Dafür braucht die Firmware mDNS. Das Testimage `tinyc32c6-ble.bin` enthält es seit dem 30.12.2026 (noch auf
 keinem Gerät ausprobiert), mit dem älteren die Adresse benutzen.
