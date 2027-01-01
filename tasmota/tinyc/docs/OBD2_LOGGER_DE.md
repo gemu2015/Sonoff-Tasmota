@@ -65,8 +65,8 @@ eingetragen ist. (Getestet auf einem ESP32-C3, nicht im Auto.)
 
 **Der Autostart geht verloren,** wenn das Gerät in den ersten 30 Sekunden nach einem Start zurückgesetzt wird: Der Schutz gegen
 Bootschleifen schaltet ihn für alle Programme ab, schreibt `/tinyc.bootloop` und meldet das bei jedem Start im Log. Das kann beim Anlassen
-passieren, weil dabei der USB-Strom kurz ausfallen kann. Seit dem 01.01.2027 lässt der Logger einen Stromausfall nicht mehr zählen; nach
-einem Absturz greift der Schutz weiterhin. Vier Starts von jeweils unter 8 Sekunden hintereinander schalten den Autostart immer noch ab.
+passieren, weil dabei der USB-Strom kurz ausfallen kann. Firmware ab dem 01.01.2027 lässt einen Stromausfall nicht mehr zählen; nach
+einem Absturz greift der Schutz weiterhin. Mit älterer Firmware fängt der Logger das nur ab, wenn er beim Ausfall schon lief. Vier Starts von jeweils unter 8 Sekunden hintereinander schalten den Autostart immer noch ab.
 `/tinyc.bootloop` zu löschen reicht nicht: den Autostart auf der TinyC-Seite wieder einschalten.
 
 **Log einer Fahrt:** `FileLog 2` schreibt die Konsole ab der ersten Sekunde nach dem Start in `/log01`, `/log02` usw. Danach `FileLog 0`

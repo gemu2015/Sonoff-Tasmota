@@ -63,7 +63,8 @@ in a new file. With firmware from 30.12.2026 on, `WifiConfig 5` waits without a 
 
 **Autostart gets lost** when the device is reset within the first 30 seconds after a start: the boot loop protection switches it off for
 every program, writes `/tinyc.bootloop` and says so in the log at every start. Cranking the engine can do that, because it may cut the USB
-power for a moment. Since 01.01.2027 the logger no longer lets a loss of power count; after a crash the protection still works. Four starts
+power for a moment. Firmware from 01.01.2027 on no longer lets a loss of power count; after a crash the protection still works. With older
+firmware the logger covers this only if it was already running when the power failed. Four starts
 of less than 8 seconds each in a row still switch autostart off. Deleting `/tinyc.bootloop` is not enough: switch autostart on again on the
 TinyC page.
 
