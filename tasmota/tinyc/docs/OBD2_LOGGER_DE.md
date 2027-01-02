@@ -134,12 +134,13 @@ hinzufügen), dann reicht ein Fingertipp. Bedienen im Stand, oder den Beifahrer 
 ### Ganz ohne Handy und WLAN
 
 Der Logger braucht unterwegs kein Netz, aber **Bluetooth startet sonst erst, wenn ein Netz da ist**. Dafür die Firmware mit
-`-DBLE_ESP32_NO_NETWORK_START_SEC=30` in den `build_flags` bauen: dann startet Bluetooth 30 Sekunden nach dem Einschalten auch ohne
+`-DBLE_ESP32_NO_NETWORK_START_SEC=8` in den `build_flags` bauen: dann startet Bluetooth 8 Sekunden nach dem Einschalten auch ohne
 WLAN. Auf einem M5Stack Core2 ohne WLAN getestet (Bluetooth-Suche und Uhr, ohne Adapter und nicht im Auto).
 
 - Nur das Heim-WLAN als `SSId1` eintragen, `SSId2` leer lassen, dazu `WifiConfig 5` (siehe Kapitel 2).
 - Unterwegs schreibt der Logger das CSV, zu Hause holt man die Dateien über das Heim-WLAN ab.
-- Der Adapter wird frühestens nach 30 Sekunden gesucht.
+- Der Adapter wird frühestens nach 8 Sekunden gesucht, das Verbinden dauert noch einmal etwa 10 Sekunden. Das Anlassen selbst
+  fehlt im Protokoll, wenn der USB-Anschluss des Autos dabei den Strom abschaltet (im Log steht dann „power on reset“).
 - Ohne Display gibt es unterwegs keine Anzeige. Der M5Stack Core2 zeigt die Werte auf seinem Bildschirm und behält auch die
   Uhrzeit (eingebaute Uhr); bei Geräten ohne Uhr gilt die Laufzeit, siehe Kapitel 6.
 
@@ -165,14 +166,14 @@ zwei Codes, wird nur das erste vollständig gelesen), **Set time from phone**.
 (Uptime)**; *Set time from phone* stellt die Uhr und schreibt eine `#TIME`-Zeile (Uptime und Uhr), damit sich die früheren
 Zeilen nachträglich korrigieren lassen.
 
-**Protokolldateien**: `/obd_<Nummer>.csv`, eine Zeile pro Sekunde, solange verbunden und Logging an ist. Die Nummer wächst bei jedem Start und wenn die Datei groß wird (höchstens 1 MB). Abholen mit dem
+**Protokolldateien**: `/obd_<Nummer>.csv`, eine Zeile pro Sekunde, solange verbunden und Logging an ist. Jeder Start, bei dem etwas aufgezeichnet wird, bekommt eine neue Nummer, ebenso wenn die Datei groß wird (höchstens 1 MB). Im Konsolenlog steht dann `obd: log file /obd_<Nummer>.csv`. Abholen mit dem
 Dateimanager des Geräts (`http://<ip>/ufsd`). Besondere Zeilen beginnen mit `#`. Jede Datei beginnt mit
 `#CAR` (Profil, Quelle, VIN) und `#OBD` (Protokollnummer, Protokoll, Fahrzeugart), danach kommen die Spaltennamen; `#DTC`, `#PENDING`, `#MIL` und `#TIME` sind Ereignisse.
 **Die VIN entfernen, bevor ein Log veröffentlicht wird**, sie kennzeichnet das Auto.
 
 | Spalte | Einheit |
 |---|---|
-| `uptime_s`, `time` | s, Uhr |
+| `uptime_s`, `time` | Laufzeit in s mit Millisekunden (`42.137`, Zeitpunkt des Schreibens), Uhr |
 | `rpm`, `speed_kmh`, `coolant_C`, `load_pct`, `throttle_pct`, `map_kpa`, `intake_C` | |
 | `volt_mV` | 12-V-Bordnetz, mV |
 | `oil_C`, `fuel_pct`, `ambient_C`, `fuel_rate_cL_h` | Verbrauch in 0,01 L/h |

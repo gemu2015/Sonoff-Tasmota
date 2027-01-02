@@ -20,8 +20,8 @@
 //            Pending codes (seen, but not confirmed yet) are also asked for regularly by themselves:
 //            they are not part of the MIL count. They get an own box, and a #PENDING row when they change.
 //            Limit: of several control units with more than 2 codes each only the first one is read.
-//   * log:   /obd_<file number>.csv (a new number at every start and when it gets big, at most 1 MB), one row per second while connected and logging is on; the
-//            first column is the uptime in seconds, because the clock is wrong after a start
+//   * log:   /obd_<file number>.csv (a new number for the first row after a start and when it gets big, at most 1 MB; a start without a row uses no number),
+//            one row per second while connected and logging is on; the first column is the uptime in seconds with milliseconds, because the clock is wrong after a start
 //            without network (1970). "Set time from phone" sets the clock and writes a #TIME row
 //            (uptime + clock) so rows before it can be corrected afterwards.
 //            Space: every 30 s the free room is checked. Below 1/16 of the file system (at most 512 KB) the OLDEST log files are deleted (wrap-around),
@@ -138,7 +138,7 @@
 #define TMO_SLOW     9000
 
 persist int boots;
-persist int logNo;     // number of the current log file /obd_<logNo>.csv: +1 at every start and every size roll
+persist int logNo;     // number of the current log file /obd_<logNo>.csv: +1 at the first start after it was written and at every size roll
 persist int logOld;    // number of the oldest log file that may still exist (wrap-around deletes from here)
 persist int logOn;
 persist int first;
@@ -155,6 +155,7 @@ persist int alertMode; // 0 = silent, 1 = speak (I2SSay), 2 = MP3 per warning, /
 persist int milStop;   // 1 = stop logging when the fault lamp comes on (OBD MILSTOP 1), so that the rows before it are kept
 persist int milLast;   // last known state of the lamp, also over a restart: only a change to ON stops the log
 persist int milHalt;   // 1 = the log was stopped by the lamp (shown on the page until logging is switched on again)
+persist int logUsed;   // number of the last log file that was opened: only then the next start takes a new number
 persist int dispOff;   // 1 = never draw on the display (OBD DISPLAY 0); 0 = draw when the device has one
 
 #ifdef OBD_AUDIO
@@ -265,6 +266,9 @@ int dtcCount = 0;
 int lastCount = -1;
 int evCols = 0;         // 1 = the current log file has the battery columns (soc_pct ... power_W)
 int hdrDone = 0;
+int upS = -1;          // uptime of the log rows: seconds ...
+int upMs = 0;          // ... and milliseconds
+int upT = 0;           // millis() when they were updated
 int logLines = 0;
 int logErr = 0;
 char tx[16];
@@ -584,18 +588,34 @@ void rawDump() {
     }
 }
 
+// uptime for the log as text, "42.137". Counted on from millis() differences, so it survives the overflow of
+// millis() after 24 days; called every second
+void upTime(char s[]) {
+    int now = millis();
+    if (upS < 0) { upS = tasm_uptime; upMs = 0; }
+    else {
+        upMs += now - upT;
+        upS += upMs / 1000;
+        upMs = upMs % 1000;
+    }
+    upT = now;
+    sprintf(s, "%d.%03d", upS, upMs);
+}
+
 // the car (#CAR) and the protocol (#OBD) as rows of an open log file
 void headRows(int f) {
     char ts[24];
     char pn[40];
     char ty[12];
     timeStamp(ts);
-    sprintf(lb, "#CAR,%d,%s,%d,%d,%s\n", tasm_uptime, ts, veh, vehSrc, vin);
+    char up[16];
+    upTime(up);
+    sprintf(lb, "#CAR,%s,%s,%d,%d,%s\n", up, ts, veh, vehSrc, vin);
     fileWrite(f, lb, strlen(lb));
     logBytes += strlen(lb);
     protoName(pn);
     carType(ty);
-    sprintf(lb, "#OBD,%d,%s,%d,%s,%s\n", tasm_uptime, ts, proto, pn, ty);
+    sprintf(lb, "#OBD,%s,%s,%d,%s,%s\n", up, ts, proto, pn, ty);
     fileWrite(f, lb, strlen(lb));
     logBytes += strlen(lb);
 }
@@ -606,6 +626,13 @@ int logOpen() {
     sprintf(path, "/obd_%d.csv", logNo);
     int f = fileOpen(path, 2);
     if (f < 0) { return f; }
+    if (logUsed != logNo) {                  // first use of this number: name it in the console log
+        logUsed = logNo;
+        dirty = 1;
+        char m[48];
+        sprintf(m, "obd: log file %s", path);
+        addLog(m);
+    }
     if (hdrDone == 0 && st == 2) {
         headRows(f);                         // car and protocol at the top of every file
         char nm[20];
@@ -1408,7 +1435,9 @@ void logEvent(char what[]) {
     timeStamp(ts);
     int f = logOpen();
     if (f < 0) { logErr++; return; }
-    sprintf(lb, "#%s,%d,%s,%s\n", what, tasm_uptime, ts, what[0] == 80 ? penTxt : dtcTxt);
+    char up[16];
+    upTime(up);
+    sprintf(lb, "#%s,%s,%s,%s\n", what, up, ts, what[0] == 80 ? penTxt : dtcTxt);
     fileWrite(f, lb, strlen(lb));
     fileClose(f);
 }
@@ -1809,6 +1838,8 @@ void EverySecond() {
     alertCheck();
 #endif
     dispDraw();
+    char up[16];
+    upTime(up);
     if (logOn != logWas) { if (logOn) { milHalt = 0; } if (logWas >= 0) { dirty = 1; } logWas = logOn; }
     if (dirty) { dirty = 0; saveVars(); }
     if (logOn && tasm_uptime % 30 == 7) { logSpace(); }
@@ -1821,7 +1852,7 @@ void EverySecond() {
     timeStamp(ts);
     int f = logOpen();
     if (f < 0) { logErr++; return; }
-    sprintf(lb, "%d,%s", tasm_uptime, ts);
+    sprintf(lb, "%s,%s", up, ts);
     for (int i = 0; i < nf; i++) {
         if (have[i]) { sprintf(t, ",%d", val[i]); }
         else { strcpy(t, ","); }
@@ -2092,7 +2123,12 @@ void powerCutOk() {
 int main() {
     powerCutOk();
     boots++;
-    if (logNo == 0) { logNo = boots; } else { logNo++; }
+    // A new number only when the last one was really used: with the USB power cut while cranking, several starts
+    // in a row write nothing. The file itself is checked too: the power may go before logUsed is saved.
+    char lp[24];
+    sprintf(lp, "/obd_%d.csv", logNo);
+    if (logNo == 0) { logNo = boots; }
+    else if (logUsed == logNo || fileExists(lp)) { logNo++; }
     if (logOld == 0) { logOld = 1; }
     if (first == 0) { first = 1; logOn = 1; }
     if (evInit == 0) { evInit = 1; evOn = EV_DEFAULT; }

@@ -132,12 +132,13 @@ Operate it when parked or let a passenger do it.
 ### Without phone and WiFi
 
 The logger needs no network on the road, but **Bluetooth normally starts only once there is a network**. Build the firmware with
-`-DBLE_ESP32_NO_NETWORK_START_SEC=30` in the `build_flags`: Bluetooth then starts 30 seconds after power-on without WiFi, too.
+`-DBLE_ESP32_NO_NETWORK_START_SEC=8` in the `build_flags`: Bluetooth then starts 8 seconds after power-on without WiFi, too.
 Tested without WiFi on an M5Stack Core2 (Bluetooth scan and clock, without an adapter and not in the car).
 
 - Set only the home WiFi as `SSId1`, leave `SSId2` empty, and use `WifiConfig 5` (see chapter 2).
 - On the road the logger writes the CSV, at home you fetch the files over the home WiFi.
-- The search for the adapter starts after 30 seconds at the earliest.
+- The search for the adapter starts after 8 seconds at the earliest, connecting takes about 10 seconds more. Cranking itself is
+  missing in the log when the USB port of the car cuts the power then (the console log shows "power on reset").
 - Without a display nothing is shown on the road. The M5Stack Core2 shows the values on its screen and also keeps the time
   (built-in clock); on devices without a clock the uptime counts, see chapter 6.
 
@@ -162,14 +163,14 @@ Buttons: **Logging on/off**, **Read fault codes** (modes 03 and 07; if several c
 **The clock** is wrong (1970) after every start without network, unless the device has a built-in clock like the M5Stack Core2. The first column of the log is therefore the **uptime**;
 *Set time from phone* sets the clock and writes a `#TIME` row (uptime and clock) so the earlier rows can be corrected.
 
-**Log files**: `/obd_<number>.csv`, one row per second while connected and logging is on. The number goes up at every start
-and when the file gets big (at most 1 MB). Fetch them with the file manager of the device (`http://<ip>/ufsd`). Special rows start with `#`. Every file begins with
+**Log files**: `/obd_<number>.csv`, one row per second while connected and logging is on. Every start that records something gets a
+new number, also when the file gets big (at most 1 MB). The console log then shows `obd: log file /obd_<number>.csv`. Fetch them with the file manager of the device (`http://<ip>/ufsd`). Special rows start with `#`. Every file begins with
 `#CAR` (profile, source, VIN) and `#OBD` (protocol number, protocol, vehicle type), then the column names; `#DTC`, `#PENDING`, `#MIL` and `#TIME` are events.
 **Remove the VIN before you publish a log**, it identifies the car.
 
 | Column | Unit |
 |---|---|
-| `uptime_s`, `time` | s, clock |
+| `uptime_s`, `time` | uptime in s with milliseconds (`42.137`, time of writing), clock |
 | `rpm`, `speed_kmh`, `coolant_C`, `load_pct`, `throttle_pct`, `map_kpa`, `intake_C` | |
 | `volt_mV` | 12 V system, mV |
 | `oil_C`, `fuel_pct`, `ambient_C`, `fuel_rate_cL_h` | fuel rate in 0.01 L/h |
