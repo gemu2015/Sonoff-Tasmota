@@ -23062,7 +23062,12 @@ static void tc_slot_callback_id(TcSlot *s, TcCallbackId cid) {
   // ALSO skip a spawnTask-BORROWED VM (worker_borrowed): it parks at frame_count==1
   // but owns the VM — stacking a timer-callback frame on it corrupts it (pc=0).
   // See the tc_slot_callback twin above + the UDP-RX guard (~line 3069).
-  if (s->vm.frame_count > 1 || s->vm.worker_borrowed) {
+  // ALSO wait until the VM task has finished main() AND its clean-up (main_done). main() sets
+  // halted, then the task restores the heap persists and frees the frames without the mutex; a slow
+  // file system makes that window half a second long, and EverySecond then ran on frames[0] while it
+  // was freed: "NULL locals ... fc=0", Callback error 12, the program stayed dead (Core2 with an SD
+  // card, 2 of 5 starts, 02.01.2027). tc_slot_dispatchable() has had this check since 10.12.2026.
+  if (!tc_slot_dispatchable(s)) {
 #ifdef ESP32
     if (s->vm_mutex) xSemaphoreGive(s->vm_mutex);
 #endif
