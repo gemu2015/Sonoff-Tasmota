@@ -1,6 +1,6 @@
 // @name: SMGW-EVU (Slot 3)
-// @version: 1.4.2
-// slot3-smgw_evu_1.4.2.tc  -  01.01.2027
+// @version: 1.4.3
+// slot3-smgw_evu_1.4.3.tc  -  02.01.2027
 // SMGW-Leser, Slot 3 (OPTIONAL): TTL-Lesekopf am EVU-Zaehler (SML ueber die optische Schnittstelle).
 // Nur laden, wer einen TTL-Lesekopf (ohne eigenen ESP) am SMGW-Leser hat. Slot 0/1/2 bleiben unveraendert.
 //
@@ -9,6 +9,7 @@
 //   Fester Stand: die beiden Dateien im Tasmota-Repository, Commit e84cc39a09 vom 26.11.2026. Die Dateien sind
 //   keine feste Schnittstelle (ottelo aendert sie, auch Funktionsnamen) - neue Staende bewusst nachziehen und testen.
 //
+// 1.4.3 (02.01.2027): gemeinsame Nummer, Programm wie 1.4.2.
 // 1.4.2 (01.01.2027, LED von gemu2015): die RGB-LED des ESP32-S3-ETH (GPIO21) blitzt gruen, wenn ein gueltiger Datensatz vom
 //        Zaehler kommt - so sieht man beim Ausrichten sofort, ob der Lesekopf richtig sitzt. Schalter "LED blitzt bei
 //        jedem Datensatz", ab Werk AN. Erkannt wird ein Datensatz an einem geaenderten Wert. Aendert sich 3 s nichts
@@ -107,7 +108,7 @@
 #include "ui_common.tc"
 #include "sml_descriptor.tc"
 
-#define EVU_VERSION "1.4.2"
+#define EVU_VERSION "1.4.3"
 #define SENDE_MAX_S 10          // UDP: jeder angehakte Wert spaetestens alle 10 s (Lebenszeichen)
 #define FRISCH_S 20             // 1.0.9: UDP nur, wenn der Zaehler in den letzten 20 s etwas Neues geliefert hat
 #define NW 24                   // Anzahl der Werte (Reihenfolge = Bit in evu_mask)

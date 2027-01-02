@@ -335,7 +335,7 @@ table.m3st td{vertical-align:top;padding:3px 8px;text-align:center;border-left:1
 .m3st .fz{display:flex;align-items:center;justify-content:center;gap:4px;margin:2px 0}.m3st .auto{color:var(--muted);font-size:13px;margin:3px 0}.m3st .btn{margin-top:2px}
 .m3bal{display:flex;align-items:center;gap:10px;margin-top:6px}.m3bal .ql{width:82px;flex:none;font-weight:600;font-size:13px;line-height:1.15}.m3bal .ql small{display:block;font-weight:400;color:var(--muted);font-size:11px}.m3bal .tag24{flex:1}
 .m3q .achse24{margin-left:92px}.m3warn{color:var(--crit);font-size:12px;margin:2px 0}.m3aus{text-align:center;padding:2px 0}
-body.druckTarif .m3cp{display:none!important}body.druckTarif .m3q{padding:3px 0 0}body.druckTarif .m3st .fz{margin:0}body.druckTarif .m3bal{margin-top:2px}body.druckTarif .m3q .achse24{margin-bottom:2px}body.druckTarif .m3q.aus .m3bal,body.druckTarif .m3q.aus .achse24,body.druckTarif .m3q:has(+ .m3q) .achse24{display:none!important}body.druckTarif .m3q.aus{display:flex;gap:16px;align-items:baseline}body.druckTarif .m3q.aus .m3qk{margin:0}
+#fNe:not(:empty){margin-top:12px}body.druckLang .pane .card,body.druckLang .pane table{break-inside:auto}body.druckFrei .pane tr{break-inside:avoid}body.druckFrei .pane section.card h2{break-after:avoid}body.druckTarif .m3cp{display:none!important}body.druckTarif .m3q{padding:3px 0 0}body.druckTarif .m3st .fz{margin:0}body.druckTarif .m3bal{margin-top:2px}body.druckTarif .m3q .achse24{margin-bottom:2px}body.druckTarif .m3q.aus .m3bal,body.druckTarif .m3q.aus .achse24,body.druckTarif .m3q:has(+ .m3q) .achse24{display:none!important}body.druckTarif .m3q.aus{display:flex;gap:16px;align-items:baseline}body.druckTarif .m3q.aus .m3qk{margin:0}
 
 /* 1.3.0 Rahmen (meierchen006 21.12.): Karteireiter oben ohne Neuladen - Kopf und Reiter bleiben stehen, darunter wechselt
    nur der Inhalt (die anderen Seiten im eingebetteten Fenster ohne eigenen Kopf). Gleicher Baustein in allen drei Seiten. */
@@ -465,10 +465,11 @@ html.rahmenIn .wrap{padding-top:0;margin-top:0}
   <div class="nav">
     <span class="note">von</span><select id="fVon"></select>
     <span class="note">bis</span><select id="fBis"></select>
-    <span class="note">(je einschließlich, ganze Monate)</span><span style="flex:1"></span><button class="btn" id="fCsv" title="Für die Nachprüfung in Excel: jede Viertelstunde mit Bezug, Einspeisung, Börsenpreis, §14a-Stufe, Preis und Kosten (dazu die angehakten Angebote)">Kosten je Viertelstunde (.csv)</button>
+    <span class="note">(je einschließlich, ganze Monate)</span><span style="flex:1"></span><button class="btn" id="fCsv" title="Für die Nachprüfung in Excel: jede Viertelstunde mit Bezug, Einspeisung, Börsenpreis, §14a-Stufe, Preis und Kosten (dazu die angehakten Angebote)">Kosten je Viertelstunde (.csv)</button><button class="btn druckBtn" data-druck="frei" style="margin-left:6px" title="Druckdialog öffnen – auf Papier oder als PDF, je nach gewähltem Drucker; lange Zeiträume gehen auf der nächsten A4-Seite weiter">Drucken</button>
   </div>
   <div class="grid g4" id="fKacheln"></div>
   <div id="fSaldo"></div>
+  <div id="fNe"></div>   <!-- 1.4.3 -->
   <section class="card">
     <h2>Monatsrechnungen im Zeitraum</h2>
     <div class="tblwrap"><table id="fTab"></table></div>
@@ -597,6 +598,7 @@ html.rahmenIn .wrap{padding-top:0;margin-top:0}
 // 1.3.0 Nachtrag: Hauptreiter erst zeigen, wenn alle Reiter-Abfragen beantwortet sind (sonst kam einer spaeter) - spaetestens nach 2,5 s
 const SWZ = { n: 2, f(){ if (--this.n === 0) this.a(); }, a(){ const s = document.querySelector('.seitenwahl'); if (s) s.style.visibility = ''; } };
 setTimeout(() => SWZ.a(), 2500);
+// SMGW-Leser smgw_kosten.html Version 1.4.3 (02.01.2027, meierchen006): Zeitraum mit UND ohne gebuchtes Modul 3 (Lieferantenwechsel) -> unter den Kacheln eigene Zeile fuer die Tage ohne Modul 3 ("mit Modul 3 waeren es ...") und die Summe ueber den ganzen Zeitraum. Nur Anzeige. "Zeitraum frei" hat jetzt auch den Knopf "Drucken" und die Tabelle Modul 3 je Monat; gemischte Zeitraeume mit zwei Spalten: gespart (gebucht) | moeglich gewesen (nicht gebucht).
 // SMGW-Leser smgw_kosten.html Version 1.4.2 (01.01.2027, meierchen006): Abrechnungsjahr ohne Modul 3 -> Vergleichstabelle "So waere es mit § 14a Modul 3" je Monat (NL/SL/HL). Nur Anzeige, die Stromkosten bleiben unveraendert. XML-Fenster geht im sichtbaren Teil der Seite auf, mit Hilfe zum Zaehlpunkt.
 // SMGW-Leser smgw_kosten.html Version 1.4.1 (28.12.2026): gemeinsame Nummer, Seite wie 1.4.0.
 // SMGW-Leser smgw_kosten.html Version 1.4.0 (27.12.2026, meierchen006): Tarife -> Knopf "XML": Tarifdatei nach VDE-AR 2418-6 fuer TRuDI ausgeben und einlesen, nur angemeldet.
@@ -920,13 +922,14 @@ function rechneMonatMW(x) {   // v068: ganzer Monat aus zwei Zaehlerstaenden - n
 }
 let RECH = [];
 function rechneMonat(j, m, tage) {
-  const r = { j, m, tage: 0, bez: 0, ein: 0, arb: 0, gp: 0, msb: 0, m1: 0, verg: 0, kosten: 0, mwst: 0, posten: {}, L: new Set(), R: new Set(), neZ: [0, 0, 0], neK: [0, 0, 0], neStd: 0, n3: 0, n2: 0, neN: 0, neVgl: 0, nAlt: 0, altErst: null, altZ: [0, 0, 0] };
+  const r = { j, m, tage: 0, bez: 0, ein: 0, arb: 0, gp: 0, msb: 0, m1: 0, verg: 0, kosten: 0, mwst: 0, posten: {}, L: new Set(), R: new Set(), neZ: [0, 0, 0], neK: [0, 0, 0], neStd: 0, n3: 0, n2: 0, neN: 0, neVgl: 0, nAlt: 0, altErst: null, altBis: null, altK: 0, altStd: 0, altZ: [0, 0, 0], mixZ: [0, 0, 0] };
   for (const d of tage) {
     if (d.x.j !== j || d.x.m !== m) continue;
     r.tage++; r.bez += d.x.bez; r.ein += d.x.ein; r.arb += d.arb; r.gp += d.gp; r.msb += d.msb; r.m1 += d.m1; r.verg += d.verg; r.kosten += d.kosten; r.mwst += d.mwst;
     r.L.add(d.L.name); r.R.add(d.R.ab);
     for (let z = 0; z < 3; z++) { r.neZ[z] += d.neZ[z]; r.neK[z] += d.kz[z]; } r.neStd += d.neStd; if (d.m3) r.n3++; if (d.m2) r.n2++;   // v048, v057
-    r.neN += d.neN; r.neVgl += d.m3alt ? d.neAlt : d.neStd; if (d.m3alt) { r.nAlt++; if (!r.altErst) r.altErst = d.x.t; }   // v049
+    r.neN += d.neN; r.neVgl += d.m3alt ? d.neAlt : d.neStd; if (d.m3alt) { r.nAlt++; if (!r.altErst) r.altErst = d.x.t; r.altBis = d.x.t; r.altK += d.x.bez; r.altStd += d.neStd; }   // v049, 1.4.3
+    { const q = d.m3 ? d.neZ : d.m3alt ? d.altZ : [0, d.neStd, 0]; for (let z = 0; z < 3; z++) r.mixZ[z] += q[z]; }   // 1.4.3: gebucht = echt, sonst Vergleich
     if (d.m3alt) for (let z = 0; z < 3; z++) r.altZ[z] += d.altZ[z]; else r.altZ[1] += d.neStd;   // 1.4.2: Tage ohne Modul 3 laut Preisblatt = Standard (SL)
     for (const [kk, p] of Object.entries(d.pos)) {
       if (p.kwh <= 0) continue;
@@ -945,10 +948,10 @@ const summe = arr => arr.reduce((s, r) => { for (const k of ['tage','bez','ein',
 const kachel = (titel, wert, farbe, klein, kl) => `<div class="card"><h2>${farbe ? `<span class="sw" style="background:${farbe}"></span>` : ''}${titel}</h2><div class="hero ${kl || ''}">${wert}</div>${klein ? `<div class="note">${klein}</div>` : ''}</div>`;
 // v048: Netzentgelt nach § 14a Modul 3 je Stufe (brutto) - Summe ueber Monatsrechnungen bzw. einen Tag
 function neSum(liste) {
-  const o = { neZ: [0, 0, 0], neK: [0, 0, 0], neStd: 0, n3: 0, n2: 0, R: new Set(), neN: 0, neVgl: 0, nAlt: 0, altErst: null, tage: 0, m1: 0, altZ: [0, 0, 0] };
-  for (const r of liste) { if (r.altZ) for (let z = 0; z < 3; z++) o.altZ[z] += r.altZ[z];   // 1.4.2
+  const o = { neZ: [0, 0, 0], neK: [0, 0, 0], neStd: 0, n3: 0, n2: 0, R: new Set(), neN: 0, neVgl: 0, nAlt: 0, altErst: null, altBis: null, altK: 0, altStd: 0, tage: 0, m1: 0, altZ: [0, 0, 0], mixZ: [0, 0, 0] };
+  for (const r of liste) { if (r.altZ) for (let z = 0; z < 3; z++) { o.altZ[z] += r.altZ[z]; if (r.mixZ) o.mixZ[z] += r.mixZ[z]; }   // 1.4.2, 1.4.3
     for (let z = 0; z < 3; z++) { o.neZ[z] += r.neZ[z]; o.neK[z] += r.neK[z]; } o.neStd += r.neStd; o.n3 += r.n3; o.n2 += (r.n2 || 0); r.R.forEach(a => o.R.add(a));
-    o.neN += r.neN; o.neVgl += r.neVgl; o.nAlt += r.nAlt; if (r.altErst && (!o.altErst || r.altErst < o.altErst)) o.altErst = r.altErst; o.tage += r.tage; o.m1 += r.m1; }
+    o.neN += r.neN; o.neVgl += r.neVgl; o.nAlt += r.nAlt; if (r.altErst && (!o.altErst || r.altErst < o.altErst)) o.altErst = r.altErst; if (r.altBis && (!o.altBis || r.altBis > o.altBis)) o.altBis = r.altBis; o.altK += r.altK || 0; o.altStd += r.altStd || 0; o.tage += r.tage; o.m1 += r.m1; }
   return o;
 }
 const swZ = z => `<span class="sw" style="display:inline-block;background:${STUFE_F[z]};margin-right:4px"></span>`;
@@ -967,12 +970,22 @@ function neBreit(o) {   // v049: ohne Modul 3 - Standard-Netzentgelt, rechts Ver
   let vgl = '';
   if (o.nAlt) {
     const dv = neC2(o.neVgl - o.neStd), f = dv < 0 ? 'var(--good)' : dv > 0 ? 'var(--crit)' : 'var(--muted)';
-    vgl = `<div class="rechts"><div class="k"><b>mit § 14a Modul 3 wären es</b><br>${o.nAlt < o.tage ? 'Modul 3 laut Preisblatt erst ab ' + fmtDJ(o.altErst) : 'gleicher Verbrauch, Stufen laut Preisblatt'}</div>` +
+    vgl = `<div class="rechts"><div class="k"><b>mit § 14a Modul 3 wären es</b><br>${o.nAlt < o.tage ? 'Modul 3 möglich erst ab ' + fmtDJ(o.altErst) : 'gleicher Verbrauch, Stufen laut Preisblatt'}</div>` +
       `<div class="w">${eur(neC2(o.neVgl))} <span style="font-size:13px;color:${f}">(${dv === 0 ? 'kein Unterschied' : eur(Math.abs(dv)) + (dv < 0 ? ' weniger' : ' mehr')})</span></div></div>`;
   }
   return `<div class="nelbl">Im Arbeitspreis enthalten: Netzentgelt (brutto, inkl. MwSt)</div><div class="nebreit">` +
     `<div><div class="k"><b>${swZ(1)}Standard-Netzentgelt · ${o.m1 > 0 ? '§ 14a Modul 1' : 'kein § 14a-Modul'}</b><br>${kwh(kAll)} × ${oe}${ct(o.neStd / kAll * 100)} (${oe}${ct(o.neN / kAll * 100)} netto)</div><div class="w">${eur(std)}</div></div>` +
     vgl + '</div>';
+}
+// 1.4.3: Zeitraum mit und ohne gebuchtes Modul 3 - die Kacheln zeigen nur die echte Ersparnis der gebuchten Tage, hier der Rest als Vergleich.
+// neVgl enthaelt fuer alle Tage ohne Vergleich neStd -> neStd - neVgl = moegliche Ersparnis allein der Tage ohne Modul 3.
+function neGemischt(o) {
+  if (!o.n3 || !o.nAlt || o.altK <= 0) return '';
+  const ist = neC2(o.neStd - o.neZ[0] - o.neZ[1] - o.neZ[2]), mgl = neC2(o.neStd - o.neVgl), ges = neC2(ist + mgl), std = neC2(o.altStd);
+  const f = d => d > 0 ? 'var(--good)' : d < 0 ? 'var(--crit)' : 'var(--muted)', w = d => d === 0 ? 'kein Unterschied' : eur(Math.abs(d)) + (d > 0 ? ' weniger' : ' mehr');
+  return `<div class="nebreit"><div><div class="k"><b>${swZ(1)}davon ohne Modul 3: ${fmtDJ(o.altErst)} – ${fmtDJ(o.altBis)}</b> (${o.nAlt} Tage)<br>${kwh(o.altK)} zum Standard-Netzentgelt</div><div class="w">${eur(std)}</div></div>` +
+    `<div><div class="k"><b>mit § 14a Modul 3 wären es dort</b><br>gleicher Verbrauch, Stufen laut Preisblatt</div><div class="w">${eur(neC2(o.altStd - o.neStd + o.neVgl))} <span style="font-size:13px;color:${f(mgl)}">(${w(mgl)})</span></div></div>` +
+    `<div class="rechts"><div class="k"><b>Modul 3 über den ganzen Zeitraum</b><br>${eur(ist)} ${ist < 0 ? 'Mehrkosten' : 'gespart'} ${mgl < 0 ? '−' : '+'} ${eur(Math.abs(mgl))} ${mgl < 0 ? 'Mehrkosten' : 'möglich gewesen'}</div><div class="w" style="color:${f(ges)}">${eur(ges)}</div></div></div>`;
 }
 function neReihe(o) {
   if (!o) return '';
@@ -982,22 +995,24 @@ function neReihe(o) {
   const zk = (z, name) => k(swZ(z) + name, kwh(o.neK[z]) + (o.neK[z] > 0 ? ' × ' + oe + ct(o.neZ[z] / o.neK[z] * 100) : ''), z3[z]);
   return `<div class="nelbl">Im Arbeitspreis enthalten: Netzentgelt nach § 14a Modul 3 (brutto, inkl. MwSt)</div><div class="nek">` +
     zk(0, 'NL') + zk(1, 'SL') + zk(2, 'HL') + k('zusammen', kwh(kAll), zus) +
-    k('Standard', kwh(kAll) + (kAll > 0 ? ' × ' + oe + ct(o.neStd / kAll * 100) : ''), std, d.k, `<div class="d" style="color:${d.f}">${d.t}</div>`) + '</div>';
+    k('Standard', kwh(kAll) + (kAll > 0 ? ' × ' + oe + ct(o.neStd / kAll * 100) : ''), std, d.k, `<div class="d" style="color:${d.f}">${d.t}</div>`) + '</div>' + neGemischt(o);
 }
 function neMonatsTabelle(liste) {
   const rs = liste.filter(e => e.r && !e.r.nurMonat).map(e => e.r);   // v068: ohne Monatswerte
   const alt = !rs.some(r => r.n3);                          // 1.4.2: kein Tag mit Modul 3 -> nur Vergleich
   if (alt && !rs.some(r => r.nAlt)) return '';
-  let h = `<tr><th>Monat</th><th>${swZ(0)}NL</th><th>${swZ(1)}SL</th><th>${swZ(2)}HL</th><th>zusammen</th><th>Standard</th><th>${alt ? 'wäre gespart' : 'gespart'}</th></tr>`, erg = false;
-  const zeile = (name, o, attr) => { const Z = alt ? o.altZ : o.neZ, z3 = Z.map(neC2), zus = neC2(Z[0] + Z[1] + Z[2]), std = neC2(o.neStd), d = neC2(o.neStd - Z[0] - Z[1] - Z[2]);
-    return `<tr${attr}><td>${name}</td><td>${eur(z3[0])}</td><td>${eur(z3[1])}</td><td>${eur(z3[2])}</td><td>${eur(zus)}</td><td>${eur(std)}</td><td style="color:${neDiff(d).f}">${d < 0 ? '− ' + eur(-d) : eur(d)}</td></tr>`; };
+  const mix = !alt && rs.some(r => r.nAlt);                 // 1.4.3: teils gebucht, teils nicht -> zwei Spalten
+  let h = `<tr><th>Monat</th><th>${swZ(0)}NL</th><th>${swZ(1)}SL</th><th>${swZ(2)}HL</th><th>zusammen</th><th>Standard</th>${mix ? '<th>gespart</th><th>möglich gewesen</th>' : `<th>${alt ? 'wäre gespart' : 'gespart'}</th>`}</tr>`, erg = false;
+  const sp = (da, d) => da ? `<td style="color:${neDiff(d).f}">${d < 0 ? '− ' + eur(-d) : eur(d)}</td>` : '<td style="color:var(--muted)">–</td>';   // 1.4.3
+  const zeile = (name, o, attr) => { const Z = mix ? o.mixZ : alt ? o.altZ : o.neZ, z3 = Z.map(neC2), zus = neC2(Z[0] + Z[1] + Z[2]), std = neC2(o.neStd), d = neC2(o.neStd - Z[0] - Z[1] - Z[2]);
+    return `<tr${attr}><td>${name}</td><td>${eur(z3[0])}</td><td>${eur(z3[1])}</td><td>${eur(z3[2])}</td><td>${eur(zus)}</td><td>${eur(std)}</td>${mix ? sp(o.n3, neC2(o.neStd - o.neZ[0] - o.neZ[1] - o.neZ[2])) + sp(o.nAlt, neC2(o.neStd - o.neVgl)) : sp(1, d)}</tr>`; };
   for (const r of rs) {
     const e1 = TAGE.some(x => x.j === r.j && x.m === r.m && x.erg); if (e1) erg = true;
     h += zeile(`${MON[r.m]} ${r.j}${e1 ? '*' : ''}${r.vorl ? ' (vorläufig)' : r.teil ? ' (Teilmonat)' : ''}`, r, ` data-m="${RECH.indexOf(r)}" class="${r.vorl ? 'vorl' : ''}"`);
   }
   h += zeile('Summe', neSum(rs), ' class="sum"');
-  return `<div class="card"><h2>${alt ? 'Vergleich: So wäre es mit § 14a Modul 3' : 'Netzentgelt nach § 14a Modul 3 je Monat'} <span class="note" style="font-weight:normal">${alt ? '(brutto · nur zum Vergleich, nicht in den Stromkosten enthalten)' : '(brutto · gespart = Standard − zusammen, mit − = draufgezahlt)'}</span></h2><table>${h}</table>` +
-    `<div class="note" style="margin-top:6px">${alt ? 'Modul 3 ist für dieses Jahr im Tarifblatt nicht angehakt. Gerechnet mit deinem Verbrauch und den Stufen laut Preisblatt; „Standard“ ist das Netzentgelt, das in den Stromkosten steckt. Wäre gespart = Standard − zusammen, mit − = teurer. Tage, an denen Modul 3 laut Preisblatt noch nicht galt, zählen als Standard. · ' : ''}${erg ? '* mit Tagen aus der Ergänzung (nicht amtlich) · ' : ''}alle Beträge ungerundet gerechnet und erst zur Anzeige auf Cent gerundet (Summen können um 1 ct abweichen) · Zeile anklicken = Monatsrechnung öffnen.</div></div>`;
+  return `<div class="card"><h2>${alt ? 'Vergleich: So wäre es mit § 14a Modul 3' : 'Netzentgelt nach § 14a Modul 3 je Monat'} <span class="note" style="font-weight:normal">${mix ? '(brutto · „möglich gewesen“ nur zum Vergleich, nicht in den Stromkosten enthalten)' : alt ? '(brutto · nur zum Vergleich, nicht in den Stromkosten enthalten)' : '(brutto · gespart = Standard − zusammen, mit − = draufgezahlt)'}</span></h2><table>${h}</table>` +
+    `<div class="note" style="margin-top:6px">${mix ? '<b>gespart</b> = Modul 3 war gebucht, der Betrag steckt in den Stromkosten. <b>möglich gewesen</b> = Modul 3 war nicht gebucht; NL, SL, HL und „zusammen“ zeigen, was es mit Modul 3 bei gleichem Verbrauch gewesen wäre. Jeweils Standard − zusammen, mit − = teurer. Tage, an denen Modul 3 nicht möglich war (z. B. Modul 1 galt noch nicht), zählen als Standard. · ' : ''}${alt ? 'Modul 3 ist im Tarifblatt nicht angehakt. Gerechnet mit deinem Verbrauch und den Stufen laut Preisblatt; „Standard“ ist das Netzentgelt, das in den Stromkosten steckt. Wäre gespart = Standard − zusammen, mit − = teurer. Tage, an denen Modul 3 laut Preisblatt noch nicht galt, zählen als Standard. · ' : ''}${erg ? '* mit Tagen aus der Ergänzung (nicht amtlich) · ' : ''}alle Beträge ungerundet gerechnet und erst zur Anzeige auf Cent gerundet (Summen können um 1 ct abweichen) · Zeile anklicken = Monatsrechnung öffnen.</div></div>`;
 }
 function saldoStreifen(kosten, verg, extra, grund, ne) {
   const c2 = x => Math.round(x * 100) / 100;               // erst auf Cent runden, dann rechnen -> Gleichung geht genau auf
@@ -1294,6 +1309,7 @@ function zeigeFrei() {
     kachel('Einspeisung 2.8.0', kwh(s.ein), 'var(--s-einb)', 'Ø ' + kwh(s.ein / Math.max(1, s.tage)) + ' je Tag') +
     kachel('Einspeisevergütung', eur(s.verg), 'var(--s-einb)', 'vom Netzbetreiber');
   document.getElementById('fSaldo').innerHTML = saldoStreifen(s.kosten, s.verg, (s.bez > 0 ? 'Ø Strompreis ' + ct(s.kosten / s.bez * 100) + '/kWh inkl. Grundpreis und §14a' : 'kein Bezug im Zeitraum'), undefined, neSum(rsF));   // v068
+  document.getElementById('fNe').innerHTML = neMonatsTabelle(RECH.slice(a, b + 1).map(r => ({ r }))); klickMonate('fNe');   // 1.4.3
   document.getElementById('fTab').innerHTML = t.h; klickMonate('fTab');
 }
 fVon.onchange = zeigeFrei; fBis.onchange = zeigeFrei;
@@ -2849,22 +2865,28 @@ async function start() {
 start();
 
 // v018: Druck / PDF - eine A4-Seite (190 x 277 mm nutzbar = 718 x 1047 px bei 96 dpi), Layout 1000 px breit, dann verkleinert
+function freiTitel() {   // 1.4.3: 'April 2025 – Dezember 2026', auch bei vertauschter Auswahl
+  let a = +fVon.value, b = +fBis.value; if (b < a) [a, b] = [b, a];
+  const n = i => RECH[i] ? MON[RECH[i].m] + ' ' + RECH[i].j : '';
+  return a === b ? n(a) : n(a) + ' – ' + n(b);
+}
 function druckVorbereiten(v) {
   const b = document.body, r = document.documentElement, w = document.querySelector('.wrap');
   const th = r.dataset.theme, titel = document.title;
   const T = { monat: 'Monatsrechnung ' + $('mLbl').textContent.trim(),
               jahr: 'Abrechnungsjahr ' + $('jLbl').textContent.trim(),
+              frei: freiTitel(),   // 1.4.3
               vergl: 'Tarifvergleich',
               tarif: 'Tarifblatt ' + TBJ + (TBAB !== ersterTag(TBJ) ? ' (Stand ab ' + fmtDJ(TBAB) + ')' : '') };   // v066
-  const zusatz = v === 'jahr' ? `${J_ABR_TXT} · Grundpreis/§14a-Pauschale je Monat ${GP_MODUS === 'monat' ? '÷ 12' : 'tagesgenau'}` : '';   // v067
+  const zusatz = v === 'frei' ? `ganze Monate · Grundpreis/§14a-Pauschale je Monat ${GP_MODUS === 'monat' ? '÷ 12' : 'tagesgenau'}` : v === 'jahr' ? `${J_ABR_TXT} · Grundpreis/§14a-Pauschale je Monat ${GP_MODUS === 'monat' ? '÷ 12' : 'tagesgenau'}` : '';   // v067
   const tarifDatei = (document.querySelector('.tarifDatei') || {}).textContent || '/smgw_tarif.json';
   $('druckKopf').innerHTML = `<div><b>Stromkosten – ${T[v]}</b>${zusatz ? `<span>${zusatz}</span>` : ''}</div>` +
     `<span>gedruckt ${new Date().toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })} · SMGW-Leser</span>` +
     (v === 'tarif'   // v066: Tarifblatt - Preise laut Eingabe, keine Messwerte
       ? `<div class="dkQuelle">Preise wie im Leser eingetragen (${tarifDatei}) · Grundpreis, Messstellenbetrieb und §14a-Pauschale je Monat: ${GP_MODUS === 'monat' ? 'gleich – Jahresbetrag ÷ 12' : 'tagesgenau – Jahresbetrag ÷ 365 (Schaltjahr 366) × Tage'}</div>`
       : `<div class="dkQuelle">Daten: amtliche 15-Minuten-Zählerstände des Smart Meter Gateways (Bezug 1.8.0 · Einspeisung 2.8.0)` +
-        (ERG_AN && ERG_ROWS.length ? ` · ${$('ergInfo').textContent} aus eigenen Werten (nicht amtlich)` : '') + `</div>`);
-  b.classList.toggle('druckTarif', v === 'tarif');
+        (ERG_AN && ERG_ROWS.length ? ` · vor dem ersten Gateway-Wert ${$('ergInfo').textContent} eigene Werte (nicht amtlich)` : '') + `</div>`);
+  b.classList.toggle('druckTarif', v === 'tarif'); b.classList.toggle('druckFrei', v === 'frei'); b.classList.toggle('druckLang', v === 'frei' && Math.abs(fBis.value - fVon.value) >= 45);   // ab 46 Monaten passt eine Tabelle nicht mehr auf ein Blatt
   if (v === 'tarif') { const L = LIEF.find(x => x.ab === TBAB), el = $('tbInhalt');   // v066: aktuelle Modulwahl
     if (L) { el.classList.toggle('ohneM3', !(L.m1 && L.m3)); el.classList.toggle('ohneM2', !L.m2); } }
   const vk = $('vKarten'), K = [...vk.children];
@@ -2881,7 +2903,7 @@ function druckVorbereiten(v) {
   const z = v === 'tarif' ? Math.min(718 / 1000, 1035 / w.scrollHeight) : 718 / 1000;
   w.style.setProperty('--dz', z.toFixed(4));
   document.title = 'Stromkosten ' + T[v];
-  return () => { b.classList.remove('druck'); b.classList.remove('druckTarif'); w.style.removeProperty('--dz'); document.title = titel;
+  return () => { b.classList.remove('druck'); b.classList.remove('druckTarif'); b.classList.remove('druckFrei', 'druckLang'); w.style.removeProperty('--dz'); document.title = titel;
     vk.style.removeProperty('--dsp'); K.forEach(c => { c.style.gridColumn = ''; c.style.gridRow = ''; });
     if (th) r.dataset.theme = th; else delete r.dataset.theme; };
 }
