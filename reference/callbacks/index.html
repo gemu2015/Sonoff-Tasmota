@@ -1,0 +1,3379 @@
+<!DOCTYPE html><html lang="en" class="no-js"><head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="How Tasmota calls your program, tasks, and the tasm_* variables">
+      
+      
+      
+        <link rel="canonical" href="https://gemu2015.github.io/Sonoff-Tasmota/reference/callbacks/">
+      
+      
+        <link rel="prev" href="../strings/">
+      
+      
+        <link rel="next" href="../general/">
+      
+      
+        
+          <link rel="alternate" href="./" hreflang="en">
+        
+          <link rel="alternate" href="../../de/reference/callbacks/" hreflang="de">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Callbacks and system variables - TinyC for Tasmota</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <link href="../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: white; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#callbacks-and-system-variables" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="TinyC for Tasmota" class="md-header__button md-logo" aria-label="TinyC for Tasmota" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"></path></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            TinyC for Tasmota
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Callbacks and system variables
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to dark mode" type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"></path></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../de/reference/callbacks/" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required="">
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix="">
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/gemu2015/Sonoff-Tasmota" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    gemu2015/Sonoff-Tasmota
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Getting started
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guides/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../examples/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../gallery/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Gallery
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../releases/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Downloads
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="TinyC for Tasmota" class="md-nav__button md-logo" aria-label="TinyC for Tasmota" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"></path></svg>
+
+    </a>
+    TinyC for Tasmota
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/gemu2015/Sonoff-Tasmota" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    gemu2015/Sonoff-Tasmota
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../guides/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/matter-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matter plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/picotts-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Speech output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/usb-host/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    USB host
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/obd2-logger/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OBD2 logger
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/wave-rover/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WAVE ROVER
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked="">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" checked="">
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The language
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    The language
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../language/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Language basics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arrays, structs and pointers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../strings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Strings and preprocessor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Callbacks and system variables
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Callbacks and system variables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#callback-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Callback Functions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Callback Functions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#available-callbacks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Available Callbacks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#execution-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Execution Model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#concurrency-model--one-vm-per-slot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Concurrency model — one VM per slot
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tasmota-output-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tasmota Output Functions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#web-page-format" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Web Page Format
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#json-telemetry-format" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JSON Telemetry Format
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#custom-console-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Custom Console Commands
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#taskloop-example-esp32" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TaskLoop Example (ESP32)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#important-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important Notes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dynamic-task-spawn-esp32" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dynamic Task Spawn (ESP32)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tasmota-system-variables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tasmota System Variables
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Tasmota System Variables">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#available-variables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Available Variables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#indexed-tasmota-state-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Indexed Tasmota State Functions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tasmota-string-info" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tasmota String Info
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Usage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Notes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example--auto-power-control" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example — Auto Power Control
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3">
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Built-in functions
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Built-in functions
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../general/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Text, math and Tasmota
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hardware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pins, buses and meters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../files-time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files, time and sharing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Network and messaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web pages and charts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Display and touch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../camera-audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Camera and audio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bluetooth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bluetooth
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../smarthome/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matter and HomeKit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Function index A–Z
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4">
+        
+          
+          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running and tools
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Running and tools
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Slots and limits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with the IDE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../snippets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Samples and differences from C
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../custom-builds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom builds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../examples/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../gallery/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gallery
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Gallery
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/solar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solar manager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/energy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Energy management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    File manager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../releases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Downloads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#callback-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Callback Functions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Callback Functions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#available-callbacks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Available Callbacks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#execution-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Execution Model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#concurrency-model--one-vm-per-slot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Concurrency model — one VM per slot
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tasmota-output-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tasmota Output Functions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#web-page-format" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Web Page Format
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#json-telemetry-format" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JSON Telemetry Format
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#custom-console-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Custom Console Commands
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#taskloop-example-esp32" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TaskLoop Example (ESP32)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#important-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important Notes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dynamic-task-spawn-esp32" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dynamic Task Spawn (ESP32)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tasmota-system-variables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tasmota System Variables
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Tasmota System Variables">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#available-variables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Available Variables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#indexed-tasmota-state-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Indexed Tasmota State Functions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tasmota-string-info" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tasmota String Info
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Usage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Notes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example--auto-power-control" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example — Auto Power Control
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="callbacks-and-system-variables">Callbacks and system variables<a class="headerlink" href="#callbacks-and-system-variables" title="Permanent link">¶</a></h1>
+<p>How Tasmota calls your program, tasks, and the <code>tasm_*</code> variables.</p>
+<h2 id="callback-functions">Callback Functions<a class="headerlink" href="#callback-functions" title="Permanent link">¶</a></h2>
+<p>TinyC supports <strong>callback functions</strong> that Tasmota calls automatically at specific events.
+Simply define functions with these well-known names — no registration needed.</p>
+<h3 id="available-callbacks">Available Callbacks<a class="headerlink" href="#available-callbacks" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Tasmota Hook</th>
+<th>When Called</th>
+<th>Use Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>EveryLoop()</code></td>
+<td>FUNC_LOOP</td>
+<td>Every main loop iteration (~1–5 ms)</td>
+<td>Ultra-fast polling, bit-banging, time-critical I/O</td>
+</tr>
+<tr>
+<td><code>Every50ms()</code></td>
+<td>FUNC_EVERY_50_MSECOND</td>
+<td>Every 50 ms (20x/sec)</td>
+<td>Fast polling, radio receive, sensor sampling</td>
+</tr>
+<tr>
+<td><code>Every100ms()</code></td>
+<td>FUNC_EVERY_100_MSECOND</td>
+<td>Every 100 ms (10x/sec)</td>
+<td>Medium-rate polling, display updates, debouncing</td>
+</tr>
+<tr>
+<td><code>EverySecond()</code></td>
+<td>FUNC_EVERY_SECOND</td>
+<td>Every 1 second</td>
+<td>Periodic tasks, counters, slow polling</td>
+</tr>
+<tr>
+<td><code>JsonCall()</code></td>
+<td>FUNC_JSON_APPEND</td>
+<td>Telemetry cycle (~300s)</td>
+<td>Add JSON to MQTT telemetry</td>
+</tr>
+<tr>
+<td><code>WebPage()</code></td>
+<td>FUNC_WEB_ADD_MAIN_BUTTON</td>
+<td>Page load (once)</td>
+<td>Charts, custom HTML, scripts</td>
+</tr>
+<tr>
+<td><code>WebCall()</code></td>
+<td>FUNC_WEB_SENSOR</td>
+<td>Web page refresh (~1s)</td>
+<td>Add sensor rows to Tasmota web UI</td>
+</tr>
+<tr>
+<td><code>WebUI()</code></td>
+<td>AJAX /tc_ui refresh</td>
+<td>Every 2s + on widget change</td>
+<td>Interactive widget dashboard (buttons, sliders, etc.)</td>
+</tr>
+<tr>
+<td><code>UdpCall()</code></td>
+<td>UDP packet received</td>
+<td>On each multicast variable</td>
+<td>Process incoming UDP variables</td>
+</tr>
+<tr>
+<td><code>WebOn()</code></td>
+<td>Custom HTTP endpoint</td>
+<td>On request to <code>webOn()</code> URL</td>
+<td>REST APIs, JSON endpoints, webhooks</td>
+</tr>
+<tr>
+<td><code>TaskLoop()</code></td>
+<td>FreeRTOS task (ESP32)</td>
+<td>Continuous loop in own task</td>
+<td>Background processing, independent of main thread</td>
+</tr>
+<tr>
+<td><code>CleanUp()</code></td>
+<td>FUNC_SAVE_BEFORE_RESTART</td>
+<td>Before device restart</td>
+<td>Close files, flush data, release resources</td>
+</tr>
+<tr>
+<td><code>TouchButton(btn, val)</code></td>
+<td>Touch event</td>
+<td>On GFX button/slider touch</td>
+<td>Handle touch button presses and slider changes</td>
+</tr>
+<tr>
+<td><code>HomeKitWrite(dev, var, val)</code></td>
+<td>HomeKit write</td>
+<td>When Apple Home changes a value</td>
+<td>Control lights, switches, outlets from Apple Home</td>
+</tr>
+<tr>
+<td><code>Command(char cmd[])</code></td>
+<td>Custom console command</td>
+<td>When user types registered prefix in console</td>
+<td>Handle custom Tasmota commands (e.g., MP3Play, MP3Stop)</td>
+</tr>
+<tr>
+<td><code>Event(char cmd[])</code></td>
+<td>Tasmota event rule trigger</td>
+<td>On <code>Event</code> command from rules or console</td>
+<td>React to Tasmota rule events</td>
+</tr>
+<tr>
+<td><code>OnExit()</code></td>
+<td>Script stop</td>
+<td>When VM is stopped or script replaced</td>
+<td>Close serial ports, release resources</td>
+</tr>
+<tr>
+<td><code>OnMqttConnect()</code></td>
+<td>FUNC_MQTT_SUBSCRIBE</td>
+<td>MQTT broker connected (every connect and reconnect)</td>
+<td>Subscribe topics, publish status</td>
+</tr>
+<tr>
+<td><code>OnMqttDisconnect()</code></td>
+<td>mqtt_disconnected flag</td>
+<td>MQTT broker disconnected</td>
+<td>Set offline state, stop publishing</td>
+</tr>
+<tr>
+<td><code>OnMqttData(char topic[], char payload[])</code></td>
+<td>FUNC_MQTT_DATA</td>
+<td>Message arrives on a subscribed topic</td>
+<td>Handle remote commands, ingest sensor data</td>
+</tr>
+<tr>
+<td><code>OnInit()</code></td>
+<td>First FUNC_NETWORK_UP</td>
+<td>Once after first WiFi connect</td>
+<td>One-time init: start services, subscribe MQTT</td>
+</tr>
+<tr>
+<td><code>OnWifiConnect()</code></td>
+<td>FUNC_NETWORK_UP</td>
+<td>WiFi/network connected (every time)</td>
+<td>Reconnect handling</td>
+</tr>
+<tr>
+<td><code>OnWifiDisconnect()</code></td>
+<td>FUNC_NETWORK_DOWN</td>
+<td>WiFi/network lost</td>
+<td>Pause network-dependent tasks</td>
+</tr>
+<tr>
+<td><code>OnTimeSet()</code></td>
+<td>FUNC_TIME_SYNCED</td>
+<td>NTP time synchronized</td>
+<td>Schedule time-based actions</td>
+</tr>
+</tbody>
+</table>
+<h3 id="execution-model">Execution Model<a class="headerlink" href="#execution-model" title="Permanent link">¶</a></h3>
+<ol>
+<li><strong><code>main()</code></strong> runs first in a FreeRTOS task (ESP32) — <code>delay()</code> works as real blocking delay</li>
+<li>After main halts, <strong>globals and heap persist</strong> — they are NOT freed</li>
+<li>Tasmota periodically calls your callbacks, which can read/modify globals</li>
+<li>Callbacks run synchronously with an instruction limit — no <code>delay()</code> allowed</li>
+<li>If <code>TaskLoop()</code> is defined, it runs in the same FreeRTOS task after main() halts — <code>delay()</code> works, runs independently of Tasmota's main thread</li>
+</ol>
+<h3 id="concurrency-model--one-vm-per-slot">Concurrency model — one VM per slot<a class="headerlink" href="#concurrency-model--one-vm-per-slot" title="Permanent link">¶</a></h3>
+<p>Each slot has exactly <strong>one VM</strong> — one operand stack, one call stack, one program
+counter — and it is <strong>not re-entrant</strong>. Two threads can want to run its bytecode:</p>
+<ul>
+<li><strong>The slot's own task</strong> (ESP32): where <code>main()</code> runs, and afterwards <code>TaskLoop()</code>
+  and any <code>spawnTask()</code> worker. <code>delay()</code> and blocking network I/O are allowed here.</li>
+<li><strong>Tasmota's main loop (<code>loopTask</code>)</strong>: where every <em>callback</em> is dispatched —
+  <code>EverySecond</code>, <code>Every100ms</code>, <code>WebCall</code>, <code>WebUI</code>, <code>Command</code>, <code>Event</code>, timers, MQTT
+  callbacks, and out-of-band watch-variable writes.</li>
+</ul>
+<p>Only one of them may execute VM bytecode at a time. What actually happens depends on
+what the slot's own task is doing:</p>
+<table>
+<thead>
+<tr>
+<th>Slot task state</th>
+<th>Callbacks on <code>loopTask</code></th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>main()</code> halted, no worker</td>
+<td><strong>run normally</strong></td>
+<td>The default. The VM is idle between callbacks — fully safe, no thought needed.</td>
+</tr>
+<tr>
+<td><code>TaskLoop()</code>, <strong>short</strong> iterations</td>
+<td><strong>run, interleaved</strong></td>
+<td>The VM mutex serializes them: callbacks slot in between iterations. Ideal for fast Modbus / serial polls (sub-millisecond).</td>
+</tr>
+<tr>
+<td><code>TaskLoop()</code>, <strong>long/blocking</strong> iteration</td>
+<td><strong>dropped while it runs</strong></td>
+<td>A long iteration holds the VM mutex; callbacks that tick during it are skipped. Keep iterations short and non-blocking.</td>
+</tr>
+<tr>
+<td><code>spawnTask()</code> worker alive</td>
+<td><strong>run, drop-on-busy</strong></td>
+<td>On ESP32 the worker runs on its <strong>own</strong> VM (dual-context, default), so the primary VM keeps dispatching <code>EverySecond</code> / <code>WebCall</code> / <code>WebUI</code> / <code>Command</code> — a worker <strong>and</strong> local UI coexist on one slot. A callback that ticks while the worker holds the VM mutex is skipped (best-effort), never blocking loopTask. Only <strong>one</strong> <code>spawnTask</code> per slot.</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⚠️ <strong>A skipped web callback renders as NOTHING — no row, no error, no log.</strong> "Dropped
+while it runs" in the table above is not a lost tick like a missed <code>EverySecond</code>: a
+skipped <code>WebCall()</code> means that slot's sensor rows are simply absent from the page that
+was served, and a skipped <code>WebPage()</code> means its <strong>entire</strong> drawing program — canvas,
+chart, buttons — is missing from that page. The browser gets a valid, complete,
+shorter page. From the outside this reads as flicker, or as a chart that "sometimes
+isn't there", and the natural suspects are the browser, the Wi-Fi, or your own HTML.</p>
+<p><strong>How to tell in one minute.</strong> Fetch the same page ten to fifteen times and count how
+often your block appears. Then do the same against a <code>webOn</code> endpoint of the same
+script. <code>webOn</code> waits up to <code>TC_WEBON_HALTED_WAIT_MS</code> (1500 ms) for the VM, so it is
+nearly always served; if <code>webOn</code> gives you 25/25 while <code>WebCall</code>/<code>WebPage</code> give you
+11/12 and 4/8, the answer is VM contention with your own <code>TaskLoop</code>, full stop.
+(Those are Rolf's measured numbers on <code>max30102.tc</code>, 2026-08-07, at <code>delay(10)</code>.
+Raising the loop to <code>delay(30)</code> took the canvas from 4/8 to 11/12 — which proves the
+cause but costs two thirds of the sample rate, so it is a diagnosis, not a fix.)</p>
+<p><strong>Since 2026-08-07 the render waits</strong> for the slot's next dispatchable window instead
+of skipping it on the spot, bounded by a 400 ms budget for the whole page
+(<code>TC_WEB_PASS_BUDGET_MS</code>) so one wedged slot cannot stall the rest. Verified on
+hardware the same day: 20/20 on <code>WebCall</code>, <code>WebPage</code> and <code>webOn</code> alike, both with the
+<code>delay()</code> in the loop body and with it one function deep, at unchanged ~0.1 s latency.</p>
+<p>A slot that <em>genuinely</em> hogs the VM still loses its block — with 1500 ms of work per
+iteration there is no window to render in, and waiting for one would stall the page
+just as long. What changed is that this is now <strong>visible instead of silent</strong>: the page
+comes back in ~0.5 s and the bare <code>TinyC</code> console command reports <code>"WebSkip":N</code> for
+that slot (<code>TinyCInfo</code> shows it in the web rows too). A <code>WebSkip</code> that keeps climbing
+is the firmware telling you the slot is too busy to draw itself — give the <code>TaskLoop</code>
+more <code>delay()</code>, or move the drawing off the page render.</p>
+<p><strong>Move heavy drawing out of <code>WebPage()</code> into a <code>webOn</code> endpoint</strong> and leave a small
+loader on the main page. It is fetched independently instead of holding up the page,
+and only when something actually looks at it. This stays the better architecture even
+now that the render waits.</p>
+<p>⚠️ <strong>Where the <code>delay()</code> sits used to decide whether callbacks got in at all</strong> — and it
+is worth knowing why, because the same trap catches anyone writing firmware around
+this. The reentrancy gate refuses a dispatch whenever the VM is parked deeper than one
+call frame. A <code>TaskLoop()</code> that calls <code>delay()</code> <strong>directly in its own body</strong> parks at
+depth 1; move that same <code>delay()</code> into a helper and it parks at depth 2. But it is
+<code>halted</code> either way, with the mutex free — so anything that waits for <code>halted</code> alone
+returns "ready" instantly and is then refused by the depth gate. That is exactly how
+the first attempt at this fix failed (0/20 in the deep case, including the 1500 ms
+<code>webOn</code> wait). Both now wait on the complete predicate, and decide it while holding
+the mutex, since the usable window can be a single tick wide.</p>
+<p><strong>Dual-context worker VM — default on ESP32 (<code>USE_TINYC_WORKER_VM</code>).</strong> A <code>spawnTask()</code>
+worker gets its <strong>own</strong> VM (private operand stack / call frames) that shares the
+slot's <code>globals[]</code> and its <strong>heap</strong>, so a background worker <strong>and</strong> a local web UI / LCD /
+<code>EverySecond</code> coexist on the <strong>same</strong> slot. Arrays — locals included — work in a worker
+(after 1.6.73; up to 1.6.73 every array &gt; 16 elements was a BOUNDS error there, use
+<code>TaskLoop()</code> on such firmware); the worker never allocates in the shared heap. A worker and
+a callback that use the same array share the buffer, so hand data across through scalar
+<code>global</code> variables / the share-store. globals[] writes are guarded by a lock; callbacks
+drop-on-busy on the VM mutex, never blocking loopTask.</p>
+<p><strong>Opt out — <code>USE_TINYC_NO_WORKER_VM</code>.</strong> Building with this flag reverts to the legacy
+path: a worker borrows the slot's single shared VM and the slot goes <strong>headless</strong> —
+<code>EverySecond</code> / <code>WebCall</code> / <code>WebUI</code> / <code>Command</code> stop firing for that slot while the worker
+lives. Use it only to save the small per-worker VM overhead on a slot that needs no local
+callbacks. (The ESP8266 has a single slot and no <code>spawnTask</code>, so this does not apply there.)</p>
+</blockquote>
+<p><strong>Choose the pattern by workload:</strong></p>
+<ol>
+<li><strong>Occasional blocking I/O + local UI → single-task, no worker.</strong> Do the blocking
+   call (e.g. an inverter / Powerwall <code>httpGet</code>) directly in <code>EverySecond</code> on
+   <code>loopTask</code>; draw the LCD in <code>EverySecond</code> and the web rows in <code>WebCall</code>. A ~1–2 s
+   stall per poll is cooperative and Tasmota tolerates it — this is how the Scripter
+   engine drove displays + blocking TLS for months. Reach for a worker only when the
+   background work is long or continuous enough that a per-second stall is
+   unacceptable.</li>
+<li><strong>Short, frequent background polling + local UI → <code>TaskLoop()</code>.</strong> Sub-millisecond
+   iterations (Modbus, serial) interleave cleanly with callbacks via the VM mutex.
+   Keep each iteration short and non-blocking so callbacks aren't starved.</li>
+<li><strong>Long / continuous blocking work + local UI → <code>spawnTask()</code> (dual-context, default).</strong>
+   On ESP32 the worker runs on its own VM, so <code>EverySecond</code> / <code>WebCall</code> keep firing on the
+   primary — draw the LCD / web rows locally while the worker blocks. Cross the boundary with
+   scalar <code>global</code> variables / the share-store, never heap objects. (On a
+   <code>USE_TINYC_NO_WORKER_VM</code> build the slot goes headless instead — then publish results as
+   <code>global</code> (UDP) variables and render from a second slot or another device.)</li>
+</ol>
+<blockquote>
+<p><strong>Never</strong> call display or web-widget syscalls (<code>dspText</code>, <code>webButton</code>, …) from a
+<code>spawnTask</code> worker — they mutate shared Tasmota state owned by <code>loopTask</code> and will
+hard-reset the device. Keep a worker to computation, network and file I/O only.</p>
+</blockquote>
+<h3 id="tasmota-output-functions">Tasmota Output Functions<a class="headerlink" href="#tasmota-output-functions" title="Permanent link">¶</a></h3>
+<p>Use these functions in callbacks to send data to Tasmota:</p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Description</th>
+<th>Use In</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>responseAppend(buf)</code></td>
+<td>Append char array to JSON telemetry (→ <code>ResponseAppend_P</code>)</td>
+<td><code>JsonCall()</code></td>
+</tr>
+<tr>
+<td><code>responseAppend("literal")</code></td>
+<td>Append string literal to JSON telemetry</td>
+<td><code>JsonCall()</code></td>
+</tr>
+<tr>
+<td><code>webSend(buf)</code></td>
+<td>Send char array to web page (→ <code>WSContentSend</code>)</td>
+<td><code>WebPage()</code> / <code>WebCall()</code> / <code>WebOn()</code></td>
+</tr>
+<tr>
+<td><code>webSend("literal")</code></td>
+<td>Send string literal to web page</td>
+<td><code>WebPage()</code> / <code>WebCall()</code> / <code>WebOn()</code></td>
+</tr>
+<tr>
+<td><code>webFlush()</code></td>
+<td>Flush web content buffer to client (→ <code>WSContentFlush</code>)</td>
+<td><code>WebPage()</code> / <code>WebCall()</code> / <code>WebOn()</code></td>
+</tr>
+<tr>
+<td><code>webSendFile("filename")</code></td>
+<td>Send file contents from filesystem to web page</td>
+<td><code>WebPage()</code> / <code>WebCall()</code> / <code>WebUI()</code> / <code>WebOn()</code></td>
+</tr>
+<tr>
+<td><code>addCommand("prefix")</code></td>
+<td>Register custom console command prefix (e.g., <code>"MP3"</code> → MP3Play, MP3Stop)</td>
+<td><code>main()</code></td>
+</tr>
+<tr>
+<td><code>responseCmnd(buf)</code></td>
+<td>Send char array as console command response</td>
+<td><code>Command()</code></td>
+</tr>
+<tr>
+<td><code>responseCmnd("literal")</code></td>
+<td>Send string literal as console command response</td>
+<td><code>Command()</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong><code>responseCmnd(buf)</code> length cap:</strong> the char-array form is copied through a
+stack buffer of <code>TC_RESPONSE_MAX</code> bytes (default 512 on ESP32, 256 on
+ESP8266; <code>#ifndef</code>-guarded — raise it in <code>user_config_override.h</code>). Output
+longer than the cap is truncated; since that usually cuts JSON mid-object
+Tasmota then shows an empty <code>{}</code>. As of 1.6.9 a truncation logs
+<code>TCC: responseCmnd output truncated at N chars …</code> (no longer silent). For
+very large responses, split into multiple commands. The string-literal form
+has no such cap (bounded only by Tasmota's ~700 B <code>RESPONSE_MAX_SIZE</code>).</p>
+</blockquote>
+<h3 id="web-page-format">Web Page Format<a class="headerlink" href="#web-page-format" title="Permanent link">¶</a></h3>
+<p>Use Tasmota's <code>{s}</code> <code>{m}</code> <code>{e}</code> macros in <code>webSend()</code> to create table rows:
+- <code>{s}</code> — start row (label column)
+- <code>{m}</code> — middle (value column)
+- <code>{e}</code> — end row</p>
+<p>Example: <code>"{s}Temperature{m}25.3 °C{e}"</code> renders as a labeled row on the web page.</p>
+<h3 id="json-telemetry-format">JSON Telemetry Format<a class="headerlink" href="#json-telemetry-format" title="Permanent link">¶</a></h3>
+<p>Use <code>responseAppend()</code> to add JSON fragments. Start with a comma:
+- <code>",\"Sensor\":{\"Temp\":25}"</code> appends to the telemetry JSON</p>
+<h3 id="example">Example<a class="headerlink" href="#example" title="Permanent link">¶</a></h3>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kt">int</span><span class="w"> </span><span class="n">counter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kt">void</span><span class="w"> </span><span class="nf">EverySecond</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="n">counter</span><span class="o">++</span><span class="p">;</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">}</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="kt">void</span><span class="w"> </span><span class="nf">JsonCall</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="c1">// Appends to Tasmota MQTT telemetry JSON</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">64</span><span class="p">];</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="n">sprintf</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">",</span><span class="se">\"</span><span class="s">TinyC</span><span class="se">\"</span><span class="s">:{</span><span class="se">\"</span><span class="s">Count</span><span class="se">\"</span><span class="s">:%d}"</span><span class="p">,</span><span class="w"> </span><span class="n">counter</span><span class="p">);</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="n">responseAppend</span><span class="p">(</span><span class="n">buf</span><span class="p">);</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">}</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="kt">void</span><span class="w"> </span><span class="nf">WebCall</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">    </span><span class="c1">// Adds a row to the Tasmota web page</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">64</span><span class="p">];</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">    </span><span class="n">sprintf</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"{s}TinyC Counter{m}%d{e}"</span><span class="p">,</span><span class="w"> </span><span class="n">counter</span><span class="p">);</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">    </span><span class="n">webSend</span><span class="p">(</span><span class="n">buf</span><span class="p">);</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="p">}</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">    </span><span class="n">counter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="p">}</span>
+</span></code></pre></div>
+<p><strong>Result:</strong> After uploading and running, the Tasmota web page shows a "TinyC Counter" row that increments every second, and MQTT telemetry includes <code>,"TinyC":{"Count":N}</code>.</p>
+<h3 id="custom-console-commands">Custom Console Commands<a class="headerlink" href="#custom-console-commands" title="Permanent link">¶</a></h3>
+<p>Scripts can register custom Tasmota console commands using <code>addCommand("prefix")</code>. When a user types e.g. <code>MP3Play Sound.mp3</code> in the console, Tasmota matches the prefix <code>"MP3"</code>, extracts the subcommand <code>"PLAY SOUND.MP3"</code>, and calls <code>Command("PLAY SOUND.MP3")</code> on the script.</p>
+<p><strong>Note:</strong> Tasmota uppercases the command topic, so subcommands arrive as <code>"PLAY"</code>, <code>"STOP"</code>, etc. Data after a space (filenames, numbers) keeps its original case.</p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kt">int</span><span class="w"> </span><span class="n">volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">15</span><span class="p">;</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kt">void</span><span class="w"> </span><span class="nf">Command</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="n">cmd</span><span class="p">[])</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">64</span><span class="p">];</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">strFind</span><span class="p">(</span><span class="n">cmd</span><span class="p">,</span><span class="w"> </span><span class="s">"PLAY"</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">        </span><span class="c1">// handle play</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">        </span><span class="n">responseCmnd</span><span class="p">(</span><span class="s">"Playing"</span><span class="p">);</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">strFind</span><span class="p">(</span><span class="n">cmd</span><span class="p">,</span><span class="w"> </span><span class="s">"STOP"</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">        </span><span class="n">responseCmnd</span><span class="p">(</span><span class="s">"Stopped"</span><span class="p">);</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">strFind</span><span class="p">(</span><span class="n">cmd</span><span class="p">,</span><span class="w"> </span><span class="s">"VOL"</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">        </span><span class="kt">char</span><span class="w"> </span><span class="n">arg</span><span class="p">[</span><span class="mi">16</span><span class="p">];</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">        </span><span class="n">strSub</span><span class="p">(</span><span class="n">arg</span><span class="p">,</span><span class="w"> </span><span class="n">cmd</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">  </span><span class="c1">// extract everything after "VOL "</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">        </span><span class="n">volume</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">atoi</span><span class="p">(</span><span class="n">arg</span><span class="p">);</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">        </span><span class="n">sprintf</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"Volume: %d"</span><span class="p">,</span><span class="w"> </span><span class="n">volume</span><span class="p">);</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">        </span><span class="n">responseCmnd</span><span class="p">(</span><span class="n">buf</span><span class="p">);</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="w">        </span><span class="n">responseCmnd</span><span class="p">(</span><span class="s">"Unknown: Play|Stop|Vol"</span><span class="p">);</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="p">}</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="w">    </span><span class="n">addCommand</span><span class="p">(</span><span class="s">"MP3"</span><span class="p">);</span><span class="w">   </span><span class="c1">// register "MP3" prefix</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="p">}</span>
+</span></code></pre></div>
+<p><strong>Result:</strong> Typing <code>MP3Play</code> in the Tasmota console calls <code>Command("PLAY")</code>, typing <code>MP3Vol 20</code> calls <code>Command("VOL 20")</code>.</p>
+<h3 id="taskloop-example-esp32">TaskLoop Example (ESP32)<a class="headerlink" href="#taskloop-example-esp32" title="Permanent link">¶</a></h3>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kt">int</span><span class="w"> </span><span class="n">counter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="kt">void</span><span class="w"> </span><span class="nf">TaskLoop</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="n">counter</span><span class="o">++</span><span class="p">;</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">64</span><span class="p">];</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="n">sprintf</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"TaskLoop count=%d"</span><span class="p">,</span><span class="w"> </span><span class="n">counter</span><span class="p">);</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="n">addLog</span><span class="p">(</span><span class="n">buf</span><span class="p">);</span><span class="w">       </span><span class="c1">// appears in Tasmota console log</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">    </span><span class="n">delay</span><span class="p">(</span><span class="mi">1000</span><span class="p">);</span><span class="w">       </span><span class="c1">// real 1-second delay, doesn't block Tasmota</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="p">}</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="kt">void</span><span class="w"> </span><span class="nf">JsonCall</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">64</span><span class="p">];</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">    </span><span class="n">sprintf</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">",</span><span class="se">\"</span><span class="s">TinyC</span><span class="se">\"</span><span class="s">:{</span><span class="se">\"</span><span class="s">Count</span><span class="se">\"</span><span class="s">:%d}"</span><span class="p">,</span><span class="w"> </span><span class="n">counter</span><span class="p">);</span>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">    </span><span class="n">responseAppend</span><span class="p">(</span><span class="n">buf</span><span class="p">);</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="p">}</span>
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>
+</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="w">    </span><span class="n">addLog</span><span class="p">(</span><span class="s">"TaskLoop demo starting"</span><span class="p">);</span>
+</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="p">}</span>
+</span></code></pre></div>
+<p><strong>Result:</strong> <code>TaskLoop()</code> runs independently in a FreeRTOS task, incrementing the counter every second. <code>JsonCall()</code> reports the counter in MQTT telemetry. Both run concurrently — the mutex ensures safe VM access.</p>
+<h3 id="important-notes">Important Notes<a class="headerlink" href="#important-notes" title="Permanent link">¶</a></h3>
+<ul>
+<li>Callbacks must be <strong>fast</strong> — max 200,000 instructions (ESP32) / 20,000 (ESP8266) per invocation</li>
+<li>No <code>delay()</code> in callbacks (capped at 100ms if called) — except <code>TaskLoop()</code> which supports real delays</li>
+<li><code>main()</code> must return (not loop forever) for callbacks to activate</li>
+<li>Only the eight well-known names above are recognized</li>
+<li>The compiler auto-detects these function names and embeds them in the binary</li>
+<li><code>EveryLoop()</code> runs every main loop iteration (~1–5 ms) — keep it <strong>very short</strong> to avoid blocking Tasmota</li>
+<li><code>Every50ms()</code> is ideal for fast, non-blocking I/O polling (SPI radio, GPIO, etc.)</li>
+<li><code>Every100ms()</code> suits display refreshes, button debouncing, and medium-rate sensor reads</li>
+<li>Use <code>WebPage()</code> for one-time page content (charts, scripts) — called once when page loads</li>
+<li>Use <code>WebCall()</code> for sensor-style rows that refresh periodically</li>
+<li>Use <code>UdpCall()</code> to process incoming UDP multicast variables</li>
+<li><code>TaskLoop()</code> runs in a dedicated FreeRTOS task (ESP32 only) — can use <code>delay()</code> freely, VM access is mutex-serialized with main-thread callbacks</li>
+</ul>
+<h3 id="dynamic-task-spawn-esp32">Dynamic Task Spawn (ESP32)<a class="headerlink" href="#dynamic-task-spawn-esp32" title="Permanent link">¶</a></h3>
+<p>Beyond the fixed <code>TaskLoop()</code>, you can launch <strong>one additional background task per slot</strong> on demand by name (the task pool is global — up to 4 live across all slots). Each spawned task shares the calling VM's state — globals, heap, constants — and runs concurrently with <code>main()</code>, callbacks, and <code>TaskLoop()</code>. Ideal replacements for one-shot timers, delayed jobs, or long background workers. <strong>Note:</strong> only one spawnTask per slot — see "One worker per slot" below.</p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spawnTask(char name[])</code></td>
+<td>Start a FreeRTOS task that calls <code>name()</code>. Returns pool slot 0..3, or -1 on error. Default stack <strong>5 KB</strong></td>
+</tr>
+<tr>
+<td><code>spawnTask(char name[], int stack_kb)</code></td>
+<td>Same, but with custom stack size (clamped 3..16 KB)</td>
+</tr>
+<tr>
+<td><code>killTask(char name[])</code></td>
+<td>Cooperative stop: sets a flag the task observes at next instruction or <code>delay()</code> boundary. Returns 0 if signaled, -1 if not running</td>
+</tr>
+<tr>
+<td><code>taskRunning(char name[])</code></td>
+<td>Returns 1 if a task with that name is active on this slot, 0 otherwise</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Name must be a string literal</strong> — the compiler enforces this and registers the target in the bytecode function table at compile time. Dynamic names (variables/expressions) are not supported. A literal that doesn't resolve to a user-defined function is a compile-time error.</p>
+<p><strong>Stack sizing guide</strong> (default 5 KB works for most workers):
+- <strong>3 KB</strong> — absolute minimum, only safe if the worker uses no <code>addLog</code> / <code>sprintf*</code> / VM syscalls beyond basic arithmetic and <code>delay()</code>
+- <strong>5 KB</strong> (default) — trivial workers with <code>addLog</code> + <code>delay</code> loops
+- <strong>6–8 KB</strong> — <code>httpGet</code> over HTTP (plain), small JSON parsing
+- <strong>10–16 KB</strong> — <code>httpGet</code> over HTTPS/TLS, large JSON parsing, complex worker pipelines</p>
+<p><strong>Semantics:</strong></p>
+<ul>
+<li><strong>Shared VM</strong>: spawned tasks see and mutate the same globals/heap as <code>main()</code>. Use this for worker jobs that update global state.</li>
+<li><strong>One worker per slot</strong>: only <strong>one</strong> spawnTask may run per slot. A second <code>spawnTask(...)</code> on a slot that already has a live worker — <strong>even with a different name</strong> — returns -1 and logs an error. The slot's single VM/mutex cannot drive two parallel workers: the second would run but the <strong>first silently freezes after one loop</strong> (no crash, no log). Put the rest of the work into <code>TaskLoop()</code> or fold it into the running worker; to swap workers, <code>killTask(...)</code> + poll <code>taskRunning(...)</code> first.</li>
+<li><strong>Cooperative kill</strong>: <code>killTask</code> is non-blocking. The task will self-terminate at its next instruction boundary or after the current <code>delay()</code> wakes up. Use <code>while (taskRunning("foo")) delay(10);</code> to wait.</li>
+<li><strong>Mutex discipline</strong>: spawnTasks honor the same mutex as <code>TaskLoop()</code>. <code>delay()</code> inside a spawn task releases the mutex so other tasks and callbacks can run.</li>
+<li><strong>Auto-cleanup</strong>: when the script stops (TinyCStop) all spawned tasks are signaled and given 2 s to exit.</li>
+<li><strong>No arguments</strong>: the spawned function takes no parameters and its return value is ignored.</li>
+</ul>
+<p><strong>Example — one-shot delayed job:</strong></p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kt">void</span><span class="w"> </span><span class="nf">Blinker</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">        </span><span class="n">gpioWrite</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w"> </span><span class="n">delay</span><span class="p">(</span><span class="mi">200</span><span class="p">);</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">        </span><span class="n">gpioWrite</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w"> </span><span class="n">delay</span><span class="p">(</span><span class="mi">200</span><span class="p">);</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="p">}</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="kt">void</span><span class="w"> </span><span class="nf">Command</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="n">s</span><span class="p">[])</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">strcmp</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="s">"BLINK"</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">taskRunning</span><span class="p">(</span><span class="s">"Blinker"</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">            </span><span class="n">addLog</span><span class="p">(</span><span class="s">"Blinker already active"</span><span class="p">);</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">            </span><span class="n">spawnTask</span><span class="p">(</span><span class="s">"Blinker"</span><span class="p">);</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">        </span><span class="p">}</span>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="p">}</span>
+</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>
+</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span></code></pre></div>
+<p>Typing <code>TinyCCmd BLINK</code> in the console spawns the blinker without blocking the console. A second <code>TinyCCmd BLINK</code> while blinking is refused.</p>
+<p><strong>Example — parallel background downloader:</strong></p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kt">char</span><span class="w"> </span><span class="n">url</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"http://example.com/data.json"</span><span class="p">;</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kt">int</span><span class="w"> </span><span class="n">download_done</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kt">char</span><span class="w"> </span><span class="n">body</span><span class="p">[</span><span class="mi">2048</span><span class="p">];</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="kt">void</span><span class="w"> </span><span class="nf">Downloader</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">httpGet</span><span class="p">(</span><span class="n">url</span><span class="p">,</span><span class="w"> </span><span class="n">body</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">body</span><span class="p">));</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">    </span><span class="n">download_done</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">rc</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="p">}</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="kt">void</span><span class="w"> </span><span class="nf">EverySecond</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">download_done</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">        </span><span class="n">addLog</span><span class="p">(</span><span class="s">"download ok"</span><span class="p">);</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">        </span><span class="n">download_done</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">download_done</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">-1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">        </span><span class="n">addLog</span><span class="p">(</span><span class="s">"download failed"</span><span class="p">);</span>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="w">        </span><span class="n">download_done</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="p">}</span>
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a><span class="w">    </span><span class="n">spawnTask</span><span class="p">(</span><span class="s">"Downloader"</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">);</span><span class="w">  </span><span class="c1">// 6 KB stack for HTTPS</span>
+</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a><span class="p">}</span>
+</span></code></pre></div>
+<p><strong>Example — killable worker:</strong></p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kt">int</span><span class="w"> </span><span class="n">worker_ticks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kt">void</span><span class="w"> </span><span class="nf">Worker</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">        </span><span class="n">worker_ticks</span><span class="o">++</span><span class="p">;</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">        </span><span class="n">delay</span><span class="p">(</span><span class="mi">500</span><span class="p">);</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="p">}</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="kt">void</span><span class="w"> </span><span class="nf">Command</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="n">s</span><span class="p">[])</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">strcmp</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="s">"START"</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">taskRunning</span><span class="p">(</span><span class="s">"Worker"</span><span class="p">))</span><span class="w"> </span><span class="n">spawnTask</span><span class="p">(</span><span class="s">"Worker"</span><span class="p">);</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">strcmp</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="s">"STOP"</span><span class="p">)</span><span class="w">  </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="n">killTask</span><span class="p">(</span><span class="s">"Worker"</span><span class="p">);</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="p">}</span>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span></code></pre></div>
+<p><strong>Limits:</strong></p>
+<ul>
+<li>Max 4 concurrent spawned tasks <strong>per device</strong> (shared pool across all VM slots)</li>
+<li>Function name max 23 chars</li>
+<li>Stack 2..12 KB, default 3 KB — bump to 6+ for HTTPS / JSON / large buffers</li>
+<li>ESP8266: all four calls return -1 (not supported)</li>
+</ul>
+<h2 id="tasmota-system-variables">Tasmota System Variables<a class="headerlink" href="#tasmota-system-variables" title="Permanent link">¶</a></h2>
+<p>TinyC provides virtual <code>tasm_*</code> variables that read/write Tasmota system state directly. They are used like normal variables — no function calls needed. The compiler translates them to syscalls automatically.</p>
+<h3 id="available-variables">Available Variables<a class="headerlink" href="#available-variables" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Type</th>
+<th>R/W</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tasm_wifi</code></td>
+<td>int</td>
+<td>read</td>
+<td><strong>Network up</strong> (1 = up, 0 = down). Despite the name it is NOT WiFi-specific — it is <code>!network_down</code>, i.e. 1 whenever <strong>WiFi <em>or</em> Ethernet</strong> has a link. Safe to gate boot-time network calls on LAN-only devices.</td>
+</tr>
+<tr>
+<td><code>tasm_net</code></td>
+<td>int</td>
+<td>read</td>
+<td>Alias of <code>tasm_wifi</code> (clearer name) — 1 = network (WiFi or Ethernet) up</td>
+</tr>
+<tr>
+<td><code>tasm_eth</code></td>
+<td>int</td>
+<td>read</td>
+<td>1 = Ethernet link up (has an IP); reads 0 on WiFi-only / ESP8266 builds</td>
+</tr>
+<tr>
+<td><code>tasm_mqttcon</code></td>
+<td>int</td>
+<td>read</td>
+<td>MQTT connection status (1 = connected)</td>
+</tr>
+<tr>
+<td><code>tasm_teleperiod</code></td>
+<td>int</td>
+<td>read/write</td>
+<td>Telemetry period in seconds (10–3600, clamped)</td>
+</tr>
+<tr>
+<td><code>tasm_uptime</code></td>
+<td>int</td>
+<td>read</td>
+<td>Device uptime in seconds</td>
+</tr>
+<tr>
+<td><code>tasm_heap</code></td>
+<td>int</td>
+<td>read</td>
+<td>Free heap memory in bytes</td>
+</tr>
+<tr>
+<td><code>tasm_power</code></td>
+<td>int</td>
+<td>read/write</td>
+<td>Relay power state (bitmask, write toggles relay)</td>
+</tr>
+<tr>
+<td><code>tasm_dimmer</code></td>
+<td>int</td>
+<td>read/write</td>
+<td>Dimmer level 0–100 (write sends Dimmer command)</td>
+</tr>
+<tr>
+<td><code>tasm_temp</code></td>
+<td>float</td>
+<td>read</td>
+<td>Temperature from Tasmota sensor (global <code>TempRead()</code>)</td>
+</tr>
+<tr>
+<td><code>tasm_hum</code></td>
+<td>float</td>
+<td>read</td>
+<td>Humidity from Tasmota sensor (global <code>HumRead()</code>)</td>
+</tr>
+<tr>
+<td><code>tasm_hour</code></td>
+<td>int</td>
+<td>read</td>
+<td>Current hour (0–23, from RTC)</td>
+</tr>
+<tr>
+<td><code>tasm_minute</code></td>
+<td>int</td>
+<td>read</td>
+<td>Current minute (0–59, from RTC)</td>
+</tr>
+<tr>
+<td><code>tasm_second</code></td>
+<td>int</td>
+<td>read</td>
+<td>Current second (0–59, from RTC)</td>
+</tr>
+<tr>
+<td><code>tasm_year</code></td>
+<td>int</td>
+<td>read</td>
+<td>Current year (e.g. 2026, from RTC)</td>
+</tr>
+<tr>
+<td><code>tasm_month</code></td>
+<td>int</td>
+<td>read</td>
+<td>Current month (1–12, from RTC)</td>
+</tr>
+<tr>
+<td><code>tasm_day</code></td>
+<td>int</td>
+<td>read</td>
+<td>Day of month (1–31, from RTC)</td>
+</tr>
+<tr>
+<td><code>tasm_wday</code></td>
+<td>int</td>
+<td>read</td>
+<td>Day of week (1=Sun, 2=Mon, … 7=Sat)</td>
+</tr>
+<tr>
+<td><code>tasm_cw</code></td>
+<td>int</td>
+<td>read</td>
+<td>ISO calendar week (1–53)</td>
+</tr>
+<tr>
+<td><code>tasm_sunrise</code></td>
+<td>int</td>
+<td>read</td>
+<td>Sunrise, minutes since midnight (requires USE_SUNRISE)</td>
+</tr>
+<tr>
+<td><code>tasm_sunset</code></td>
+<td>int</td>
+<td>read</td>
+<td>Sunset, minutes since midnight (requires USE_SUNRISE)</td>
+</tr>
+<tr>
+<td><code>tasm_time</code></td>
+<td>int</td>
+<td>read</td>
+<td>Current time, minutes since midnight</td>
+</tr>
+<tr>
+<td><code>tasm_pheap</code></td>
+<td>int</td>
+<td>read</td>
+<td>Free PSRAM in bytes (ESP32 only, 0 on ESP8266)</td>
+</tr>
+<tr>
+<td><code>tasm_smlj</code></td>
+<td>int</td>
+<td>read/write</td>
+<td>SML option bits (requires USE_SML_M): 1 = publish on TelePeriod, 2 = obis_line_mode, 4 = suppress the SML driver's own web card, 8 = publish every descriptor line, including registers the meter never sent</td>
+</tr>
+<tr>
+<td><code>tasm_npwr</code></td>
+<td>int</td>
+<td>read</td>
+<td>Number of power (relay) devices</td>
+</tr>
+<tr>
+<td><code>tasm_rule</code></td>
+<td>int</td>
+<td>read/write</td>
+<td>Rule1 enabled (bit 0 of <code>Settings-&gt;rule_enabled</code>). Read returns 0 or 1. Write any non-zero to enable, 0 to disable. Equivalent to the console <code>Rule1 1</code> / <code>Rule1 0</code> commands. Note: some Tasmota subsystems (SML descriptors) check this flag at init and silently skip when Rule1 is disabled — flip with <code>tasm_rule = 1</code> before starting them.</td>
+</tr>
+<tr>
+<td><code>tasm_lat</code></td>
+<td>float</td>
+<td>read/write</td>
+<td>Device latitude in decimal degrees (e.g. 48.137). Backed by <code>Settings-&gt;latitude</code> (stored ×1,000,000 as int). Used by <code>tasm_sunrise</code> / <code>tasm_sunset</code> calculations.</td>
+</tr>
+<tr>
+<td><code>tasm_lon</code></td>
+<td>float</td>
+<td>read/write</td>
+<td>Device longitude in decimal degrees (e.g. 11.575). Backed by <code>Settings-&gt;longitude</code>.</td>
+</tr>
+<tr>
+<td><code>tasm_maxblock</code></td>
+<td>int</td>
+<td>read</td>
+<td>Largest contiguous free heap block in bytes (ESP32 only) — diagnoses heap fragmentation: free heap can be high while <code>maxblock</code> is low</td>
+</tr>
+<tr>
+<td><code>tasm_frag</code></td>
+<td>int</td>
+<td>read</td>
+<td>Heap fragmentation 0..100 % (ESP32 only) — derived from <code>1 - maxblock/free_heap</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="indexed-tasmota-state-functions">Indexed Tasmota State Functions<a class="headerlink" href="#indexed-tasmota-state-functions" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int tasmPower(int index)</code></td>
+<td>Power state of relay <code>index</code> (0-based). Returns 0 or 1</td>
+</tr>
+<tr>
+<td><code>int tasmSwitch(int index)</code></td>
+<td>Switch state (0-based, Switch1 = index 0). Returns -1 if invalid</td>
+</tr>
+<tr>
+<td><code>int tasmCounter(int index)</code></td>
+<td>Pulse counter value (0-based, Counter1 = index 0). Requires USE_COUNTER</td>
+</tr>
+</tbody>
+</table>
+<h3 id="tasmota-string-info">Tasmota String Info<a class="headerlink" href="#tasmota-string-info" title="Permanent link">¶</a></h3>
+<p><code>int tasmInfo(int sel, char buf[])</code> — fills <code>buf</code> with a Tasmota info string. Returns string length.</p>
+<table>
+<thead>
+<tr>
+<th>sel</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>MQTT topic</td>
+</tr>
+<tr>
+<td>1</td>
+<td>MAC address</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Local IP address</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Friendly name</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Device name</td>
+</tr>
+<tr>
+<td>5</td>
+<td>MQTT group topic</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Reset reason (string)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Example:</strong>
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kt">char</span><span class="w"> </span><span class="n">topic</span><span class="p">[</span><span class="mi">64</span><span class="p">];</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">tasmInfo</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">topic</span><span class="p">);</span><span class="w">    </span><span class="c1">// get MQTT topic</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kt">char</span><span class="w"> </span><span class="n">ip</span><span class="p">[</span><span class="mi">20</span><span class="p">];</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">tasmInfo</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">ip</span><span class="p">);</span><span class="w">       </span><span class="c1">// get local IP</span>
+</span></code></pre></div><p></p>
+<h3 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">¶</a></h3>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1">// Read system state</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">tasm_wifi</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="n">printStr</span><span class="p">(</span><span class="s">"WiFi connected</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="p">}</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="c1">// Read sensor values (float)</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="kt">float</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tasm_temp</span><span class="p">;</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="kt">float</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tasm_hum</span><span class="p">;</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="c1">// Read real-time clock</span>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="kt">int</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tasm_hour</span><span class="p">;</span><span class="w">       </span><span class="c1">// 0–23</span>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="kt">int</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tasm_minute</span><span class="p">;</span><span class="w">     </span><span class="c1">// 0–59</span>
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="kt">int</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tasm_second</span><span class="p">;</span><span class="w">     </span><span class="c1">// 0–59</span>
+</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tasm_year</span><span class="p">;</span><span class="w">       </span><span class="c1">// e.g. 2026</span>
+</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="kt">int</span><span class="w"> </span><span class="n">mo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tasm_month</span><span class="p">;</span><span class="w">     </span><span class="c1">// 1–12</span>
+</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="kt">int</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tasm_day</span><span class="p">;</span><span class="w">        </span><span class="c1">// 1–31</span>
+</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="kt">int</span><span class="w"> </span><span class="n">wd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tasm_wday</span><span class="p">;</span><span class="w">      </span><span class="c1">// 1=Sun..7=Sat</span>
+</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a><span class="kt">int</span><span class="w"> </span><span class="n">cw</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tasm_cw</span><span class="p">;</span><span class="w">        </span><span class="c1">// ISO calendar week 1–53</span>
+</span><span id="__span-7-19"><a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>
+</span><span id="__span-7-20"><a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a><span class="c1">// Sunrise/sunset automation</span>
+</span><span id="__span-7-21"><a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a><span class="kt">int</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tasm_time</span><span class="p">;</span><span class="w">     </span><span class="c1">// minutes since midnight</span>
+</span><span id="__span-7-22"><a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">now</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">tasm_sunset</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">tasm_sunrise</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-7-23"><a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a><span class="w">    </span><span class="n">tasm_power</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w">      </span><span class="c1">// night — turn on light</span>
+</span><span id="__span-7-24"><a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a><span class="p">}</span>
+</span><span id="__span-7-25"><a id="__codelineno-7-25" name="__codelineno-7-25" href="#__codelineno-7-25"></a>
+</span><span id="__span-7-26"><a id="__codelineno-7-26" name="__codelineno-7-26" href="#__codelineno-7-26"></a><span class="c1">// Write system state</span>
+</span><span id="__span-7-27"><a id="__codelineno-7-27" name="__codelineno-7-27" href="#__codelineno-7-27"></a><span class="n">tasm_teleperiod</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">60</span><span class="p">;</span><span class="w">    </span><span class="c1">// set telemetry to 60 seconds</span>
+</span><span id="__span-7-28"><a id="__codelineno-7-28" name="__codelineno-7-28" href="#__codelineno-7-28"></a><span class="n">tasm_power</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w">          </span><span class="c1">// turn relay ON</span>
+</span><span id="__span-7-29"><a id="__codelineno-7-29" name="__codelineno-7-29" href="#__codelineno-7-29"></a><span class="n">tasm_dimmer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">50</span><span class="p">;</span><span class="w">        </span><span class="c1">// set dimmer to 50%</span>
+</span></code></pre></div>
+<h3 id="notes">Notes<a class="headerlink" href="#notes" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>No declaration needed</strong> — <code>tasm_*</code> names are recognized by the compiler automatically</li>
+<li><strong>No global slot used</strong> — they don't consume global variable space</li>
+<li><strong>Read-only enforcement</strong> — writing to read-only variables (e.g., <code>tasm_wifi = 1</code>) gives a compile-time error</li>
+<li><strong>Float type inference</strong> — <code>tasm_temp</code> and <code>tasm_hum</code> are correctly typed as <code>float</code> in expressions</li>
+<li><strong>Write side-effects</strong> — <code>tasm_power</code> executes <code>Power</code> command, <code>tasm_dimmer</code> executes <code>Dimmer</code> command, <code>tasm_teleperiod</code> updates Tasmota's Settings directly</li>
+<li>In the browser IDE, all variables return simulated values</li>
+</ul>
+<h3 id="example--auto-power-control">Example — Auto Power Control<a class="headerlink" href="#example--auto-power-control" title="Permanent link">¶</a></h3>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kt">void</span><span class="w"> </span><span class="nf">EverySecond</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">    </span><span class="c1">// Turn off relay if temperature too high</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">tasm_temp</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">30.0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">        </span><span class="n">tasm_power</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">    </span><span class="c1">// Report via web</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">64</span><span class="p">];</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">    </span><span class="n">sprintf</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"{s}Temp{m}%.1f C{e}"</span><span class="p">,</span><span class="w"> </span><span class="n">tasm_temp</span><span class="p">);</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="w">    </span><span class="n">webSend</span><span class="p">(</span><span class="n">buf</span><span class="p">);</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="p">}</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="w">    </span><span class="n">tasm_teleperiod</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">30</span><span class="p">;</span><span class="w">  </span><span class="c1">// fast telemetry for testing</span>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a><span class="p">}</span>
+</span></code></pre></div>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden="">
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"></path></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer">
+        
+          
+          <a href="../strings/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Strings and preprocessor">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Strings and preprocessor
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../general/" class="md-footer__link md-footer__link--next" aria-label="Next: Text, math and Tasmota">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Text, math and Tasmota
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"></path></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright © 2026 Gerhard Mutz
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/gemu2015/Sonoff-Tasmota" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "content.code.copy", "content.tabs.link", "search.suggest", "search.highlight"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  
+<script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(()=>{ lightbox.reload(); });
+</script></body></html>

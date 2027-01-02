@@ -1,0 +1,3534 @@
+<!DOCTYPE html><html lang="de" class="no-js"><head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="GPIO, Zeitsteuerung, Seriell, I2C, SPI, 1-Wire, CAN, USB, Stromzähler">
+      
+      
+      
+        <link rel="canonical" href="https://gemu2015.github.io/Sonoff-Tasmota/de/reference/hardware/">
+      
+      
+        <link rel="prev" href="../general/">
+      
+      
+        <link rel="next" href="../files-time/">
+      
+      
+        
+          <link rel="alternate" href="../../../reference/hardware/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="de">
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Pins, Busse und Zähler - TinyC for Tasmota</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <link href="../../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: white; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#pins-busse-und-zähler" class="md-skip">
+          Zum Inhalt
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Kopfzeile">
+    <a href="../../" title="TinyC for Tasmota" class="md-header__button md-logo" aria-label="TinyC for Tasmota" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"></path></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            TinyC for Tasmota
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Pins, Busse und Zähler
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to dark mode" type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sprache wechseln">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"></path></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../reference/hardware/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Suche" placeholder="Suche" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required="">
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Suche">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Zurücksetzen" aria-label="Zurücksetzen" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix="">
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Suche wird initialisiert
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/gemu2015/Sonoff-Tasmota" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    gemu2015/Sonoff-Tasmota
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Hauptnavigation" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Startseite
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Erste Schritte
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guides/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Anleitungen
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Referenz
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../examples/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Beispiele
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../gallery/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Galerie
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../releases/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Downloads
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="TinyC for Tasmota" class="md-nav__button md-logo" aria-label="TinyC for Tasmota" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"></path></svg>
+
+    </a>
+    TinyC for Tasmota
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/gemu2015/Sonoff-Tasmota" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    gemu2015/Sonoff-Tasmota
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Startseite
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Erste Schritte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../guides/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anleitungen
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Anleitungen
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/matter-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matter-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/picotts-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sprachausgabe
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/usb-host/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    USB-Host
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/obd2-logger/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OBD2-Logger
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/wave-rover/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WAVE ROVER
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked="">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referenz
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Referenz
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2">
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Die Sprache
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Die Sprache
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../language/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sprachgrundlagen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arrays, Structs und Zeiger
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../strings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zeichenketten und Präprozessor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../callbacks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Callbacks und Systemvariablen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" checked="">
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Eingebaute Funktionen
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Eingebaute Funktionen
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../general/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Text, Mathematik und Tasmota
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pins, Busse und Zähler
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pins, Busse und Zähler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Inhaltsverzeichnis">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Inhaltsverzeichnis
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#gpio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GPIO
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#schneller-gpio-multiplexer-fastmux" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Schneller GPIO-Multiplexer (fastMux)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dmx-ausgabe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DMX-Ausgabe
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#zeitsteuerung" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zeitsteuerung
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#software-timer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Software-Timer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#seriell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Seriell
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-wire" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1-Wire
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hardware-impulszähler-pcnt-radgeber-und-durchflussmesser-neben-störungen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hardware-Impulszähler (PCNT): Radgeber und Durchflussmesser neben Störungen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#i2c-bus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        I2C-Bus
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#smart-meter-sml" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Smart Meter (SML)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Smart Meter (SML)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#zählerstände-lesen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zählerstände lesen
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zähler-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zähler-Setup
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#erweiterte-zählersteuerung" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Erweiterte Zählersteuerung
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sml-deskriptor-editor-ide" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SML-Deskriptor-Editor (IDE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#callback-zusammenführung" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Callback-Zusammenführung
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#spi-bus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SPI-Bus
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#twai--can-bus-esp32" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TWAI / CAN-Bus (ESP32)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deep-sleep-esp32" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deep Sleep (ESP32)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hardware-register" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hardware-Register
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#plugin-abfrage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plugin-Abfrage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#usb-host-seriell--ftdi-nur-esp32-s3--s2-benötigt-use_tinyc_usbserial" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        USB-Host seriell — FTDI (nur ESP32-S3 / S2, benötigt USE_TINYC_USBSERIAL)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../files-time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dateien, Zeit und Datenaustausch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Netzwerk und Nachrichten
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Webseiten und Diagramme
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Display und Touch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../camera-audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kamera und Audio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bluetooth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bluetooth
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../smarthome/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matter und HomeKit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Funktionsindex A–Z
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4">
+        
+          
+          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ausführen und Werkzeuge
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Ausführen und Werkzeuge
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Slots und Grenzen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arbeiten mit der IDE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../snippets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kurzbeispiele und Unterschiede zu C
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../custom-builds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Eigene Builds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../examples/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Beispiele
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Beispiele
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../gallery/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Galerie
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Galerie
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/solar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solar-Manager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/energy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Energiemanagement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dateimanager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../releases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Downloads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Inhaltsverzeichnis">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Inhaltsverzeichnis
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#gpio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GPIO
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#schneller-gpio-multiplexer-fastmux" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Schneller GPIO-Multiplexer (fastMux)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dmx-ausgabe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DMX-Ausgabe
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#zeitsteuerung" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zeitsteuerung
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#software-timer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Software-Timer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#seriell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Seriell
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-wire" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1-Wire
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hardware-impulszähler-pcnt-radgeber-und-durchflussmesser-neben-störungen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hardware-Impulszähler (PCNT): Radgeber und Durchflussmesser neben Störungen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#i2c-bus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        I2C-Bus
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#smart-meter-sml" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Smart Meter (SML)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Smart Meter (SML)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#zählerstände-lesen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zählerstände lesen
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zähler-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zähler-Setup
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#erweiterte-zählersteuerung" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Erweiterte Zählersteuerung
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sml-deskriptor-editor-ide" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SML-Deskriptor-Editor (IDE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#callback-zusammenführung" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Callback-Zusammenführung
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#spi-bus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SPI-Bus
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#twai--can-bus-esp32" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TWAI / CAN-Bus (ESP32)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deep-sleep-esp32" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deep Sleep (ESP32)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hardware-register" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hardware-Register
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#plugin-abfrage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plugin-Abfrage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#usb-host-seriell--ftdi-nur-esp32-s3--s2-benötigt-use_tinyc_usbserial" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        USB-Host seriell — FTDI (nur ESP32-S3 / S2, benötigt USE_TINYC_USBSERIAL)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="pins-busse-und-zähler">Pins, Busse und Zähler<a class="headerlink" href="#pins-busse-und-zähler" title="Permanent link">¶</a></h1>
+<p>GPIO, Zeitsteuerung, Seriell, I2C, SPI, 1-Wire, CAN, USB, Stromzähler.</p>
+<h2 id="gpio">GPIO<a class="headerlink" href="#gpio" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pinMode(int pin, int mode)</code></td>
+<td>Pin-Modus setzen (1=INPUT, 3=OUTPUT, 5=INPUT_PULLUP, 9=INPUT_PULLDOWN)</td>
+</tr>
+<tr>
+<td><code>pinMode(int pin, 256 + flags)</code></td>
+<td><strong>Nur Pad-Flags (ESP32)</strong>: der Pin behält seine Funktion (UART-TX, PWM, GPIO), nur die elektrischen Flags ändern sich. <code>flags</code>: 1 = Open-Drain, 2 = Pull-up, 4 = Pull-down, addiert; der Wert ist der vollständige Satz, <code>256</code> schaltet also alle drei ab. Für einen Halbduplex-Bus: <code>h = serialBegin(rx, tx, baud, 3, 64); pinMode(tx, 257);</code> macht den UART-TX Open-Drain (RX und TX an einer Leitung mit einem externen Pull-up; RX liest dann auch die eigenen Bytes). <code>serialClose</code> stellt das TX-Pad wieder her. Auf einem UART-Pin <strong>nicht</strong> <code>pinMode(pin, 0x13)</code> (Arduino OUTPUT_OPEN_DRAIN) benutzen: das holt den Pin als GPIO zurück und löst den UART.</td>
+</tr>
+<tr>
+<td><code>digitalWrite(int pin, int value)</code></td>
+<td>HIGH(1) oder LOW(0) schreiben</td>
+</tr>
+<tr>
+<td><code>int digitalRead(int pin)</code></td>
+<td>Pin-Zustand lesen</td>
+</tr>
+<tr>
+<td><code>int analogRead(int pin)</code></td>
+<td>Analogwert lesen (0–4095)</td>
+</tr>
+<tr>
+<td><code>analogWrite(int pin, int value)</code></td>
+<td>PWM-Wert schreiben</td>
+</tr>
+<tr>
+<td><code>gpioInit(int pin, int mode)</code></td>
+<td>Pin von Tasmota freigeben + pinMode</td>
+</tr>
+<tr>
+<td><code>int pinFree(int pin)</code></td>
+<td>Weiche Prüfung: liefert 1, wenn der Pin frei nutzbar ist (nicht von der laufenden Tasmota-Konfiguration belegt/gesperrt), sonst 0. Hält das Programm <strong>nicht</strong> an — so kann ein Skript <code>pinMode</code>/<code>owSetPin</code> usw. an einem konfigurierbaren Pin absichern, statt bei veralteter Konfiguration abzustürzen.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="schneller-gpio-multiplexer-fastmux">Schneller GPIO-Multiplexer (<code>fastMux</code>)<a class="headerlink" href="#schneller-gpio-multiplexer-fastmux" title="Permanent link">¶</a></h2>
+<p>Eine IRAM-Hardware-Timer-ISR, die einen Scan-Puffer aus Pin-Mustern direkt in die
+GPIO-Set/Clear-Register (Pins 0–31) schreibt — jitterfreies LED-Matrix- / 7-Segment-
+/ Charlieplex-Multiplexing, weit ruhiger als das Schalten der Pins aus der VM-Schleife.
+Portiert vom Scripter <code>ESP32_FAST_MUX</code>. <strong>Per <code>USE_TINYC_FAST_MUX</code> aktiviert, standardmäßig
+aus, nur Dual-Core-Xtensa</strong> (klassischer ESP32 oder ESP32-S3; RISC-V C-Serie und ESP8266
+ausgeschlossen → der Aufruf liefert <code>-1</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Aufruf</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int fastMux(0, period_us, buf, len)</code></td>
+<td><strong>Start</strong>: die <code>len</code> in <code>buf[]</code> aufgelisteten GPIOs als Ausgänge konfigurieren und die Scan-ISR alle <code>period_us</code> Mikrosekunden laufen lassen (1-MHz-Timer-Basis). Liefert 0 bei Erfolg, -1 wenn nicht unterstützt / nicht gebaut.</td>
+</tr>
+<tr>
+<td><code>int fastMux(1, 0, buf, 0)</code></td>
+<td>Timer + ISR <strong>stoppen</strong>.</td>
+</tr>
+<tr>
+<td><code>int fastMux(2, 0, buf, len)</code></td>
+<td>Scan-Sequenz <strong>laden</strong> (<code>buf[]</code>, <code>len</code> Schritte), die die ISR durchläuft, um die konfigurierten Pins zu setzen/löschen.</td>
+</tr>
+<tr>
+<td><code>int fastMux(3, 0, buf, 0)</code></td>
+<td>Aktuelle Scan-Position <strong>lesen</strong>.</td>
+</tr>
+</tbody>
+</table>
+<p>Den Scan-Puffer-Aufbau zeigen <code>examples/fast_mux.tc</code> und <code>examples/clock_7seg.tc</code>
+(eine 7-Segment-Uhr).</p>
+<h2 id="dmx-ausgabe">DMX-Ausgabe<a class="headerlink" href="#dmx-ausgabe" title="Permanent link">¶</a></h2>
+<p>DMX-512-Universum über einen GPIO ausgeben (nutzt das RMT-Peripheral). Kanäle
+sind 1-basiert, Werte <code>0..255</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int dmxInit(int gpio)</code></td>
+<td>DMX-Ausgabe an <code>gpio</code> initialisieren. Liefert 1 bei Erfolg, 0 bei Fehler.</td>
+</tr>
+<tr>
+<td><code>dmxWrite(int channel, int value)</code></td>
+<td>DMX-<code>channel</code> (1..512) auf <code>value</code> (0..255) setzen. Gepuffert; wird beim laufenden DMX-Refresh gesendet.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="zeitsteuerung">Zeitsteuerung<a class="headerlink" href="#zeitsteuerung" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>delay(int ms)</code></td>
+<td>Millisekunden warten</td>
+</tr>
+<tr>
+<td><code>delayMicroseconds(int us)</code></td>
+<td>Mikrosekunden warten</td>
+</tr>
+<tr>
+<td><code>int millis()</code></td>
+<td>Millisekunden seit Programmstart</td>
+</tr>
+<tr>
+<td><code>int micros()</code></td>
+<td>Mikrosekunden seit Programmstart</td>
+</tr>
+</tbody>
+</table>
+<h2 id="software-timer">Software-Timer<a class="headerlink" href="#software-timer" title="Permanent link">¶</a></h2>
+<p>4 unabhängige Countdown-Timer (IDs 0-3) basierend auf <code>millis()</code>. Timer laufen unabhängig von Callbacks — setzen Sie einen Timer in <code>main()</code> oder einem beliebigen Callback, prüfen Sie ihn in <code>EveryLoop()</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>timerStart(int id, int ms)</code></td>
+<td>Timer <code>id</code> (0-3) mit <code>ms</code> Millisekunden Timeout starten</td>
+</tr>
+<tr>
+<td><code>int timerDone(int id)</code></td>
+<td>Gibt 1 zurück wenn Timer abgelaufen (oder nie gestartet), 0 wenn laufend</td>
+</tr>
+<tr>
+<td><code>timerStop(int id)</code></td>
+<td>Timer abbrechen</td>
+</tr>
+<tr>
+<td><code>int timerRemaining(int id)</code></td>
+<td>Verbleibende Millisekunden (0 wenn abgelaufen/gestoppt)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Beispiel — Wiederholender Timer mit Timeout:</strong>
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kt">int</span><span class="w"> </span><span class="n">counter</span><span class="p">;</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="n">counter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="n">timerStart</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">5000</span><span class="p">);</span><span class="w">    </span><span class="c1">// Timer 0: alle 5 Sekunden</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="n">timerStart</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">60000</span><span class="p">);</span><span class="w">   </span><span class="c1">// Timer 1: nach 1 Minute stoppen</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">}</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="kt">void</span><span class="w"> </span><span class="nf">EveryLoop</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">timerDone</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">        </span><span class="n">counter</span><span class="o">++</span><span class="p">;</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">        </span><span class="n">print</span><span class="p">(</span><span class="n">counter</span><span class="p">);</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">        </span><span class="n">timerStart</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">5000</span><span class="p">);</span><span class="w">  </span><span class="c1">// fuer naechstes Intervall neu starten</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">timerDone</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">        </span><span class="n">timerStop</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span><span class="w">         </span><span class="c1">// wiederholenden Timer stoppen</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="p">}</span>
+</span></code></pre></div><p></p>
+<h2 id="seriell">Seriell<a class="headerlink" href="#seriell" title="Permanent link">¶</a></h2>
+<p>Es können bis zu 3 serielle Ports gleichzeitig geöffnet sein. <code>serialBegin()</code> gibt einen <strong>Handle</strong> (0–2) zurück, der an alle anderen seriellen Funktionen übergeben werden muss. Bei Fehler wird -1 zurückgegeben.</p>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int serialBegin(int rx, int tx, int baud, int config, int bufsize)</code></td>
+<td>Seriellen Port öffnen, gibt Handle (0–2) oder -1 bei Fehler</td>
+</tr>
+<tr>
+<td><code>serialPrint(int h, "literal")</code></td>
+<td>Zeichenkette auf Port <code>h</code> ausgeben</td>
+</tr>
+<tr>
+<td><code>serialPrintInt(int h, int value)</code></td>
+<td>Ganzzahl auf Port <code>h</code> ausgeben</td>
+</tr>
+<tr>
+<td><code>serialPrintFloat(int h, float value)</code></td>
+<td>Gleitkommazahl auf Port <code>h</code> ausgeben</td>
+</tr>
+<tr>
+<td><code>serialPrintln(int h, "literal")</code></td>
+<td>Zeichenkette + Zeilenumbruch auf Port <code>h</code></td>
+</tr>
+<tr>
+<td><code>int serialRead(int h)</code></td>
+<td>Byte von Port <code>h</code> lesen (-1 wenn keines verfügbar)</td>
+</tr>
+<tr>
+<td><code>int serialAvailable(int h)</code></td>
+<td>Verfügbare Bytes auf Port <code>h</code></td>
+</tr>
+<tr>
+<td><code>serialClose(int h)</code></td>
+<td>Port <code>h</code> schließen</td>
+</tr>
+<tr>
+<td><code>serialWriteByte(int h, int b)</code></td>
+<td>Einzelnes Byte an Port <code>h</code> senden</td>
+</tr>
+<tr>
+<td><code>serialWrite(int h, char str[])</code></td>
+<td>Char-Array an Port <code>h</code> senden (binär-sicher)</td>
+</tr>
+<tr>
+<td><code>serialWriteBytes(int h, char buf[], int len)</code></td>
+<td><code>len</code> Bytes aus Buffer an Port <code>h</code> senden</td>
+</tr>
+<tr>
+<td><code>int serialReadArray(int h, arr[], int len)</code></td>
+<td>Bis zu <code>len</code> Bytes am Stück nach <code>arr</code> — <strong>ein Systemaufruf für den ganzen Block</strong>. <code>arr</code> darf <code>int[]</code> (ein Byte je Slot) oder <code>byte[]</code> (gepackt) sein. Liefert die Anzahl, 0 wenn nichts da ist; wartet nie</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⚠️ <strong><code>serialRead()</code> kostet einen Systemaufruf je Byte.</strong> Am ESP32-S3 gemessen
+(13.09.2026, echtes Gerät): 95.969 serielle Systemaufrufe je Sekunde, eine
+leere Schleife schafft 333.333 — rund 10 µs je Byte. Bei 230.400 Baud
+(23 kB/s) ist die VM allein mit dem Abholen zu einem Viertel ausgelastet.
+Für alles, was strömt, <code>serialReadArray()</code>.</p>
+<p>⚠️ <code>serialWriteBytes()</code> schrieb bei <code>len &gt; 256</code> <strong>gar nichts</strong> — kein Fehler,
+kein Rückgabewert, nur Stille. Es schreibt jetzt häppchenweise.</p>
+</blockquote>
+<p><strong><code>serialBegin</code> Parameter:</strong>
+- <code>rx</code> — GPIO-Pin für Empfang (-1 zum Deaktivieren, z.B. nur-TX Geräte)
+- <code>tx</code> — GPIO-Pin für Senden (-1 zum Deaktivieren, z.B. nur-RX Geräte)
+- <code>baud</code> — Baudrate (z.B. 9600, 115200)
+- <code>config</code> — Serielles Frame-Format (siehe Tabelle), Standard 3 = 8N1
+- <code>bufsize</code> — Empfangspuffer-Größe in Bytes (64–2048)</p>
+<p><strong>Serielle Konfigurations-Werte:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Wert</th>
+<th>Format</th>
+<th>Wert</th>
+<th>Format</th>
+<th>Wert</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>5N1</td>
+<td>8</td>
+<td>5E1</td>
+<td>16</td>
+<td>5O1</td>
+</tr>
+<tr>
+<td>1</td>
+<td>6N1</td>
+<td>9</td>
+<td>6E1</td>
+<td>17</td>
+<td>6O1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>7N1</td>
+<td>10</td>
+<td>7E1</td>
+<td>18</td>
+<td>7O1</td>
+</tr>
+<tr>
+<td><strong>3</strong></td>
+<td><strong>8N1</strong></td>
+<td>11</td>
+<td>8E1</td>
+<td>19</td>
+<td>8O1</td>
+</tr>
+<tr>
+<td>4</td>
+<td>5N2</td>
+<td>12</td>
+<td>5E2</td>
+<td>20</td>
+<td>5O2</td>
+</tr>
+<tr>
+<td>5</td>
+<td>6N2</td>
+<td>13</td>
+<td>6E2</td>
+<td>21</td>
+<td>6O2</td>
+</tr>
+<tr>
+<td>6</td>
+<td>7N2</td>
+<td>14</td>
+<td>7E2</td>
+<td>22</td>
+<td>7O2</td>
+</tr>
+<tr>
+<td>7</td>
+<td>8N2</td>
+<td>15</td>
+<td>8E2</td>
+<td>23</td>
+<td>8O2</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Beispiel — ein Port:</strong>
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1">// LD2410 Radar: RX=Pin 16, TX=Pin 17, 256000 Baud, 8N1, 256 Byte Puffer</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kt">int</span><span class="w"> </span><span class="n">ser</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">serialBegin</span><span class="p">(</span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="mi">17</span><span class="p">,</span><span class="w"> </span><span class="mi">256000</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">256</span><span class="p">);</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">ser</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">addLog</span><span class="p">(</span><span class="s">"Seriell Fehler"</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="c1">// Nur-TX fuer MP3-Modul: kein RX, TX=Pin 4, 9600 Baud</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="kt">int</span><span class="w"> </span><span class="n">mp3</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">serialBegin</span><span class="p">(</span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">9600</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="p">);</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="n">serialWriteByte</span><span class="p">(</span><span class="n">mp3</span><span class="p">,</span><span class="w"> </span><span class="mh">0x7E</span><span class="p">);</span>
+</span></code></pre></div><p></p>
+<p><strong>Beispiel — zwei Ports gleichzeitig:</strong>
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kt">int</span><span class="w"> </span><span class="n">radar</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">serialBegin</span><span class="p">(</span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="mi">17</span><span class="p">,</span><span class="w"> </span><span class="mi">256000</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">256</span><span class="p">);</span><span class="w">  </span><span class="c1">// Handle 0</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kt">int</span><span class="w"> </span><span class="n">gps</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="n">serialBegin</span><span class="p">(</span><span class="mi">18</span><span class="p">,</span><span class="w"> </span><span class="mi">19</span><span class="p">,</span><span class="w">   </span><span class="mi">9600</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">256</span><span class="p">);</span><span class="w">  </span><span class="c1">// Handle 1</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="kt">void</span><span class="w"> </span><span class="nf">EverySecond</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">serialAvailable</span><span class="p">(</span><span class="n">gps</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">serialRead</span><span class="p">(</span><span class="n">gps</span><span class="p">);</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="c1">// GPS-Byte verarbeiten...</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="p">}</span>
+</span></code></pre></div><p></p>
+<h2 id="1-wire">1-Wire<a class="headerlink" href="#1-wire" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>owSetPin(int pin)</code></td>
+<td>GPIO-Pin für nativen 1-Wire-Bus setzen</td>
+</tr>
+<tr>
+<td><code>int owReset()</code></td>
+<td>Reset-Puls senden, 1 bei Präsenz-Erkennung</td>
+</tr>
+<tr>
+<td><code>owWrite(int byte)</code></td>
+<td>Ein Byte auf den Bus schreiben</td>
+</tr>
+<tr>
+<td><code>int owRead()</code></td>
+<td>Ein Byte vom Bus lesen</td>
+</tr>
+<tr>
+<td><code>owWriteBit(int bit)</code></td>
+<td>Ein einzelnes Bit schreiben (0 oder 1)</td>
+</tr>
+<tr>
+<td><code>int owReadBit()</code></td>
+<td>Ein einzelnes Bit lesen</td>
+</tr>
+<tr>
+<td><code>owSearchReset()</code></td>
+<td>ROM-Suchstatus zurücksetzen</td>
+</tr>
+<tr>
+<td><code>int owSearch(char rom[])</code></td>
+<td>Nächstes Gerät finden, 8-Byte-ROM in <code>rom[]</code> speichern, 1 bei Erfolg</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Die nativen 1-Wire-Funktionen verwenden hardware-getimtes Bit-Banging in C — keine externe Bibliothek nötig. Ein 4,7 kΩ Pull-up-Widerstand auf der Datenleitung ist erforderlich. Für lange Busse oder störanfällige Umgebungen kann eine DS2480B Seriell-zu-1-Wire-Brücke verwendet werden (siehe <code>examples/onewire.tc</code>).</p>
+</blockquote>
+<h2 id="hardware-impulszähler-pcnt-radgeber-und-durchflussmesser-neben-störungen">Hardware-Impulszähler (PCNT): Radgeber und Durchflussmesser neben Störungen<a class="headerlink" href="#hardware-impulszähler-pcnt-radgeber-und-durchflussmesser-neben-störungen" title="Permanent link">¶</a></h2>
+<p>Die Zähler von Tasmota (<code>Counter1..4</code>) zählen in einem GPIO-Interrupt und können nur in <strong>Millisekunden</strong> entprellen. Ein Getriebemotor mit Geber liefert 2000..5000 Impulse pro Sekunde, eine solche Entprellung kann einen Impuls nicht von einer Spitze unterscheiden, die das Motor-PWM in die Geberleitung einkoppelt (WAVE ROVER, 13.11.2026: die Zähler liefen auf voller Geschwindigkeit, obwohl das Rad festgehalten wurde). Der <strong>PCNT</strong> des ESP32 zählt in Hardware, kostet keine VM-Zeit und ignoriert jeden Impuls, der kürzer als eine vorgegebene Zeit ist.</p>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int pcntBegin(unit, pinA, pinB, filter_ns)</code></td>
+<td>Zählen an <code>pinA</code> starten. <code>pinB &lt; 0</code>: <strong>ein Kanal</strong>, die steigenden Flanken von <code>pinA</code> werden gezählt. <code>pinB &gt;= 0</code>: <strong>Quadratur</strong> mit <code>pinB</code> (vierfache Auflösung, der Zähler läuft rückwärts, wenn die Richtung wechselt). <code>filter_ns</code> = kürzere Impulse werden ignoriert (0 = kein Filter; die Hardware-Grenze liegt bei etwa <strong>12 000 ns</strong>, ein größerer Wert wird gekappt). <code>unit</code> 0..3. Antwort 1, oder 0, wenn Einheit oder Pin ungültig sind, ein Pin von Tasmota belegt ist oder der Chip keinen PCNT hat (ESP32-C3, ESP8266, <code>-DTINYC_NO_PCNT</code>)</td>
+</tr>
+<tr>
+<td><code>int pcntRead(unit)</code></td>
+<td>Der Zählerstand als 32-Bit-Zahl (der Hardware-Zähler hat 16 Bit, der Treiber addiert den Überlauf). 0, wenn die Einheit nicht läuft</td>
+</tr>
+<tr>
+<td><code>int pcntClear(unit)</code></td>
+<td>Zähler := 0</td>
+</tr>
+<tr>
+<td><code>int pcntEnd(unit)</code></td>
+<td>Einheit und Pins freigeben. Die Einheiten eines Slots werden auch beim Anhalten oder Entladen des Slots freigegeben</td>
+</tr>
+</tbody>
+</table>
+<p>Die Pins müssen in Tasmota <strong>frei</strong> sein (dieselbe Regel wie bei <code>pinMode()</code>): <code>Gpio34 0</code>, nicht <code>Gpio34 352</code> (das ist <code>Counter1</code>), danach <code>Restart 1</code>. Der Pull-up ist eingeschaltet (GPIO34..39 haben keinen, dort einen externen verwenden). Die Radgeber-Bibliothek <code>common/wheel_enc.tc</code> benutzt es mit <code>ENC_PCNT 1</code>.</p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pcntBegin</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">34</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">3000</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">addLog</span><span class="p">(</span><span class="s">"PCNT failed"</span><span class="p">);</span><span class="w"> </span><span class="p">}</span><span class="w">    </span><span class="c1">// ein Kanal an GPIO34, Spitzen unter 3 us werden ignoriert</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="p">}</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="kt">void</span><span class="w"> </span><span class="nf">EverySecond</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">addLog</span><span class="p">(</span><span class="s">"ticks %d"</span><span class="p">,</span><span class="w"> </span><span class="n">pcntRead</span><span class="p">(</span><span class="mi">0</span><span class="p">));</span><span class="w"> </span><span class="p">}</span>
+</span></code></pre></div>
+<h2 id="i2c-bus">I2C-Bus<a class="headerlink" href="#i2c-bus" title="Permanent link">¶</a></h2>
+<p>Direkter I2C-Bus-Zugriff für Sensortreiber (erfordert <code>USE_I2C</code>). Alle Funktionen nehmen <code>bus</code> als letzten Parameter (0 oder 1).</p>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int i2cExists(int addr, int bus)</code></td>
+<td>Prüfen ob Gerät an Adresse antwortet. Gibt 1 zurück wenn gefunden</td>
+</tr>
+<tr>
+<td><code>int i2cRead8(int addr, int reg, int bus)</code></td>
+<td>Einzelnes Byte aus Register lesen. Gibt Bytewert (0–255) zurück</td>
+</tr>
+<tr>
+<td><code>int i2cWrite8(int addr, int reg, int val, int bus)</code></td>
+<td>Einzelnes Byte in Register schreiben. Gibt 1=ok, 0=Fehler zurück</td>
+</tr>
+<tr>
+<td><code>int i2cRead(int addr, int reg, char buf[], int len, int bus)</code></td>
+<td><code>len</code> Bytes in char-Array lesen. Gibt 1=ok zurück</td>
+</tr>
+<tr>
+<td><code>int i2cWrite(int addr, int reg, char buf[], int len, int bus)</code></td>
+<td><code>len</code> Bytes aus char-Array schreiben. Gibt 1=ok zurück</td>
+</tr>
+<tr>
+<td><code>int i2cRead0(int addr, char buf[], int len, int bus)</code></td>
+<td><code>len</code> Bytes ohne Register lesen. Gibt 1=ok zurück</td>
+</tr>
+<tr>
+<td><code>int i2cWrite0(int addr, int reg, int bus)</code></td>
+<td>Nur Register-Byte schreiben (keine Daten). Gibt 1=ok zurück</td>
+</tr>
+<tr>
+<td><code>int i2cSetDevice(int addr, int bus)</code></td>
+<td>Prüfen ob Adresse <strong>nicht belegt</strong> und ansprechbar. Gibt 1=verfügbar zurück</td>
+</tr>
+<tr>
+<td><code>i2cSetActiveFound(int addr, "type", int bus)</code></td>
+<td>Adresse als belegt registrieren. Loggt Erkennung</td>
+</tr>
+<tr>
+<td><code>int i2cReadRS(int addr, int reg, char buf[], int len, int bus)</code></td>
+<td>I2C-Lesen mit Repeated-Start (SMBus)</td>
+</tr>
+<tr>
+<td><code>I2cResetActive(int addr, int bus)</code></td>
+<td>Beanspruchte I2C-Adresse freigeben</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Hinweise:</strong>
+- <code>bus</code> = 0 oder 1 — wählt welcher I2C-Bus verwendet wird
+- Adresse ist 7-Bit (0x00–0x7F), z.B. <code>0x48</code> für TMP102
+- Register ist 8-Bit (0x00–0xFF)
+- Pufferfunktionen verwenden <code>char[]</code>-Arrays — jedes Element enthält ein Byte (0–255)
+- Maximale Pufferlänge ist 255 Bytes
+- Gibt 0 zurück wenn I2C nicht einkompiliert ist oder die Operation fehlschlägt
+- <code>i2cSetDevice</code> + <code>i2cSetActiveFound</code> verwenden, um I2C-Adressen korrekt zu beanspruchen und Konflikte mit Tasmota-Treibern zu vermeiden</p>
+<p><strong>Beispiel — TMP102-Temperatursensor auf Bus 0 lesen:</strong>
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="cp">#define TMP102_ADDR  0x48</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="cp">#define TMP102_TEMP  0x00</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="cp">#define I2C_BUS      0</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="kt">void</span><span class="w"> </span><span class="nf">EverySecond</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">i2cExists</span><span class="p">(</span><span class="n">TMP102_ADDR</span><span class="p">,</span><span class="w"> </span><span class="n">I2C_BUS</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">2</span><span class="p">];</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">i2cRead</span><span class="p">(</span><span class="n">TMP102_ADDR</span><span class="p">,</span><span class="w"> </span><span class="n">TMP102_TEMP</span><span class="p">,</span><span class="w"> </span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">I2C_BUS</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">        </span><span class="c1">// TMP102: 12-Bit Temperatur in oberen Bits von 2 Bytes</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">raw</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">buf</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="p">(</span><span class="n">buf</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">raw</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">2047</span><span class="p">)</span><span class="w"> </span><span class="n">raw</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">raw</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">4096</span><span class="p">;</span><span class="w">  </span><span class="c1">// Vorzeichenerweiterung</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">        </span><span class="kt">float</span><span class="w"> </span><span class="n">temp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">float</span><span class="p">)</span><span class="n">raw</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.0625</span><span class="p">;</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">        </span><span class="kt">char</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="mi">64</span><span class="p">];</span>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="w">        </span><span class="n">sprintf</span><span class="p">(</span><span class="n">out</span><span class="p">,</span><span class="w"> </span><span class="s">"TMP102: %.2f °C</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">temp</span><span class="p">);</span>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="w">        </span><span class="n">printString</span><span class="p">(</span><span class="n">out</span><span class="p">);</span>
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="p">}</span>
+</span></code></pre></div><p></p>
+<h2 id="smart-meter-sml">Smart Meter (SML)<a class="headerlink" href="#smart-meter-sml" title="Permanent link">¶</a></h2>
+<p>Zählerstände auslesen und Zähler über Tasmota's SML-Treiber steuern (erfordert <code>USE_SML</code> oder <code>USE_SML_M</code>).</p>
+<p>SML kann <strong>ohne Scripter</strong> laufen — nur <code>USE_UFILESYS</code> wird für dateibasierte Zählerbeschreibungen benötigt.
+Der SML-Deskriptor-Tab der IDE verwaltet die Zählerdefinitionsdatei (<code>/sml_meter.def</code>) auf dem Gerät.</p>
+<blockquote>
+<p><strong>⚠ Stolperfalle: Rule1 teilt sich mit Scripter.</strong> Der SML-Treiber gated
+auf <code>bitRead(rule_enabled, 0)</code> und läuft nur wenn <strong>Rule1</strong> aktiv ist
+(<code>tasm_rule = 1</code> aus TinyC, oder <code>Rule1 1</code> in der Konsole). Dasselbe Bit
+aktiviert auch jeden noch vorhandenen Scripter-<code>&gt;S</code>-Abschnitt. Liegt ein
+altes <code>*.tas</code>-Skript noch im Flash (z.B. ein altes ottelo
+<code>1_SML_Chart.tas</code> / <code>2_SML_Chart_PV.tas</code>), wird es sofort wenn SML
+aktiviert wird seine eigenen Chart-HTML- und
+<code>setOnLoadCallback</code>-Registrierungen parallel zu deiner TinyC-<code>WebPage()</code>
+emittieren — Chart-Targets kollidieren, JS-Callbacks überschreiben sich
+gegenseitig, die Hauptseite zeigt halb-gezeichnete Charts.</p>
+<p><strong>Fix beim Portieren von Scripter:</strong> Das Scripter-Quelltext via IDE-
+<em>Tools → Edit Script</em> löschen (Textfeld leeren, speichern). Der
+SML-Deskriptor in <code>/sml_meter.def</code> ist unabhängig und bleibt erhalten.</p>
+</blockquote>
+<h3 id="zählerstände-lesen">Zählerstände lesen<a class="headerlink" href="#zählerstände-lesen" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>float smlGet(int index)</code></td>
+<td>Zählerwert abrufen. Index 0 gibt Anzahl zurück, 1..N gibt Werte zurück</td>
+</tr>
+<tr>
+<td><code>int smlGetStr(int index, char buf[])</code></td>
+<td>Positiver Index: Zähler-ID/OBIS-Zeichenkette. Negativer Index: numerischer Wert mit voller Präzision als Zeichenkette (4 Nachkommastellen) — entspricht Scripter's <code>smls[-x]</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Hinweise:</strong>
+- Index ist 1-basiert: <code>smlGet(1)</code> gibt den ersten Zählerwert zurück
+- <code>smlGet(0)</code> gibt die Gesamtzahl der Zählervariablen zurück
+- Gibt 0 zurück wenn SML nicht einkompiliert ist oder der Index außerhalb des Bereichs liegt
+- <code>smlGet()</code>-Werte entsprechen Scripter's <code>sml[x]</code>-Syntax (einfache Float-Präzision)
+- <code>smlGetStr(-i, buf)</code> formatiert den zugrundeliegenden <code>double</code>-SML-Wert mit 4 Nachkommastellen — nützlich bei kumulativen Energiezählern, die <code>float</code>'s ~7-stellige Präzision überschreiten</p>
+<p><strong>Beispiel:</strong>
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kt">void</span><span class="w"> </span><span class="nf">WebCall</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">64</span><span class="p">];</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">smlGet</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span><span class="w">  </span><span class="c1">// Gesamtzaehler</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">        </span><span class="kt">float</span><span class="w"> </span><span class="n">val</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">smlGet</span><span class="p">(</span><span class="n">i</span><span class="p">);</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">        </span><span class="n">sprintf</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"{s}Meter %d{m}%.2f{e}"</span><span class="p">,</span><span class="w"> </span><span class="n">val</span><span class="p">);</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">        </span><span class="n">webSend</span><span class="p">(</span><span class="n">buf</span><span class="p">);</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">        </span><span class="n">i</span><span class="o">++</span><span class="p">;</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="p">}</span>
+</span></code></pre></div><p></p>
+<h3 id="zähler-setup">Zähler-Setup<a class="headerlink" href="#zähler-setup" title="Permanent link">¶</a></h3>
+<p>Einen Zähler-Deskriptor laden und die seriellen Pins zur Laufzeit binden
+(statt über das GPIO-Template), sodass ein einziges Firmware-Image jeden
+Zähler bedient — nur die Datei <code>/sml_meter.def</code> wird getauscht.</p>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int smlScripterLoad(char path[])</code></td>
+<td>SML-Zähler-Deskriptor aus einer Datei laden (z. B. <code>"/sml_meter.def"</code>). Liefert 1 bei Erfolg.</td>
+</tr>
+<tr>
+<td><code>int smlApplyPins(char path[], int rxPin, int txPin, int flags)</code></td>
+<td>Deskriptor laden <strong>und</strong> den Zähler an <code>rxPin</code>/<code>txPin</code> starten. <code>flags</code>-Bit 4 (<code>16</code>) wählt den invertierten/IR-Lesekopf-Eingang. Liefert 1 bei Erfolg. Einmal aus <code>main()</code> aufrufen.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="erweiterte-zählersteuerung">Erweiterte Zählersteuerung<a class="headerlink" href="#erweiterte-zählersteuerung" title="Permanent link">¶</a></h3>
+<p>Diese Funktionen erfordern, dass <code>USE_SML_SCRIPT_CMD</code> in der Firmware aktiviert ist.</p>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int smlWrite(int meter, char buf[])</code></td>
+<td>Hex-Sequenz an Zähler senden (z.B. Aufweck- oder Anfragebefehle)</td>
+</tr>
+<tr>
+<td><code>int smlWrite(int meter, "hex")</code></td>
+<td>Dasselbe, mit Zeichenketten-Literal (kein temporärer Puffer nötig)</td>
+</tr>
+<tr>
+<td><code>int smlRead(int meter, char buf[])</code></td>
+<td>Rohen Zählerpuffer in char-Array lesen, gibt gelesene Bytes zurück</td>
+</tr>
+<tr>
+<td><code>int smlSetBaud(int meter, int baud)</code></td>
+<td>Baudrate des seriellen Ports eines Zählers ändern</td>
+</tr>
+<tr>
+<td><code>int smlSetWStr(int meter, char buf[])</code></td>
+<td>Asynchrone Schreibzeichenkette für nächsten geplanten Sendevorgang setzen</td>
+</tr>
+<tr>
+<td><code>int smlSetWStr(int meter, "hex")</code></td>
+<td>Dasselbe, mit Zeichenketten-Literal</td>
+</tr>
+<tr>
+<td><code>int smlSetOptions(int options)</code></td>
+<td>Globale SML-Optionen-Bitmaske setzen</td>
+</tr>
+<tr>
+<td><code>int smlGetV(int sel)</code></td>
+<td>Daten-Gültigkeitsflags abrufen/zurücksetzen (0=abrufen, 1=zurücksetzen)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Hinweise:</strong>
+- <code>meter</code> ist der 1-basierte Zählerindex aus dem SML-Deskriptor
+- <code>smlWrite</code> und <code>smlSetWStr</code> akzeptieren entweder ein <code>char[]</code>-Array oder ein Zeichenketten-Literal — der Compiler erkennt automatisch welche Variante verwendet wird
+- <code>smlWrite</code> sendet eine hex-kodierte Bytesequenz (z.B. <code>"AA0100"</code>) an den seriellen Port des Zählers
+- <code>smlRead</code> kopiert den rohen Empfangspuffer in ein char-Array für benutzerdefiniertes Parsen
+- <code>smlSetBaud</code> ändert dynamisch die Baudrate des Zählers (nützlich für Zähler, die Geschwindigkeitsverhandlung erfordern)
+- <code>smlSetWStr</code> setzt eine Hex-Zeichenkette, die beim nächsten geplanten Zählerabfragezyklus gesendet wird
+- Diese Funktionen ersetzen Scripter's <code>&gt;F</code>/<code>&gt;S</code>-Abschnitt-Zählersteuerungsbefehle</p>
+<p><strong>Beispiel — OBIS-Zähler-Aufwecksequenz:</strong>
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kt">void</span><span class="w"> </span><span class="nf">EverySecond</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="c1">// Zeichenketten-Literal — kein temporaerer Puffer noetig</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="n">smlWrite</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s">"2F3F210D0A"</span><span class="p">);</span><span class="w">  </span><span class="c1">// "/?!\r\n" in Hex</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="p">}</span>
+</span></code></pre></div><p></p>
+<p><strong>Beispiel — Dynamische Baudratenverhandlung:</strong>
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kt">void</span><span class="w"> </span><span class="nf">EverySecond</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span><span class="c1">// Zaehlerantwort lesen</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">64</span><span class="p">];</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">smlRead</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">buf</span><span class="p">);</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mh">0x06</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">        </span><span class="c1">// ACK empfangen, auf hohe Geschwindigkeit umschalten</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">        </span><span class="n">smlSetBaud</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">9600</span><span class="p">);</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="p">}</span>
+</span></code></pre></div><p></p>
+<h3 id="sml-deskriptor-editor-ide">SML-Deskriptor-Editor (IDE)<a class="headerlink" href="#sml-deskriptor-editor-ide" title="Permanent link">¶</a></h3>
+<p>Die IDE enthält einen <strong>SML-Deskriptor</strong>-Tab im linken Bereich zur Verwaltung von Zählerdefinitionen:</p>
+<ul>
+<li><strong>Zähler-Datenbank</strong>: Ein Dropdown lädt <code>.tas</code>-Zählerdefinitionen aus der <a href="https://github.com/ottelo9/tasmota-sml-script">Community-Datenbank</a></li>
+<li><strong>Benutzerdefinierte Zähler-URL</strong>: Die Datenbank-URL wird aus <code>/sml_meter_url.txt</code> auf dem Gerätedateisystem gelesen. Um ein anderes Zähler-Repository zu verwenden, bearbeiten Sie diese Datei mit einer URL, die auf ein Verzeichnis mit einer <code>smartmeter.json</code>-Indexdatei zeigt. Die Standard-URL verweist auf das Community-GitHub-Repository.</li>
+<li><strong>RX/TX-Pin-Auswahl</strong>: Dropdowns werden aus den freien GPIOs des Geräts befüllt (über <code>freegpio</code>-API)</li>
+<li><strong>Pin-Platzhalter</strong>: <code>%0rxpin%</code> und <code>%0txpin%</code> in Deskriptoren werden beim Speichern durch die ausgewählten Pins ersetzt</li>
+<li><strong>Auf Gerät speichern</strong>: Extrahiert nur den <code>&gt;M</code>-Abschnitt und speichert ihn als <code>/sml_meter.def</code></li>
+<li><strong>Von Gerät laden</strong>: Liest die aktuelle <code>/sml_meter.def</code> vom Gerät</li>
+</ul>
+<h3 id="callback-zusammenführung">Callback-Zusammenführung<a class="headerlink" href="#callback-zusammenführung" title="Permanent link">¶</a></h3>
+<p>Viele <code>.tas</code>-Zählerdateien erfordern periodischen Code (Scripter's <code>&gt;S</code>- und <code>&gt;F</code>-Abschnitte) für Zählerkommunikation, Aufwecksequenzen oder Baudratenverhandlung. In TinyC schreiben Sie diese direkt als Callback-Funktionen im SML-Editor:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>void EverySecond() {
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>    smlWrite(1, "2F3F210D0A");
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>}
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>&gt;M 1
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>+1,3,s,16,9600,SML,1
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>1,1-0:1.8.0*255(@1,Energy In,kWh,E_in,3
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>#
+</span></code></pre></div>
+<p><strong>Funktionsweise:</strong>
+1. Schreiben Sie TinyC-Callback-Funktionen (<code>EverySecond()</code>, <code>Every100ms()</code> usw.) an beliebiger Stelle im SML-Editor — vor oder nach dem <code>&gt;M</code>-Abschnitt
+2. Beim <strong>Speichern</strong> geht nur der <code>&gt;M</code>-Abschnitt als <code>/sml_meter.def</code> auf das Gerät
+3. Beim <strong>Kompilieren</strong> führt die IDE automatisch SML-Callbacks in das Hauptprogramm zusammen:
+   - Wenn der Haupteditor bereits denselben Callback hat — wird der SML-Code an den bestehenden Funktionsrumpf angefügt
+   - Wenn der Haupteditor ihn nicht hat — wird eine neue Callback-Funktion erstellt
+4. Der zusammengeführte Quellcode wird als ein Programm kompiliert — SML-Code und Hauptcode teilen sich dieselben Globalen und Funktionen</p>
+<h2 id="spi-bus">SPI-Bus<a class="headerlink" href="#spi-bus" title="Permanent link">¶</a></h2>
+<p>Direkter SPI-Bus-Zugriff für Sensoren und Displays. Unterstützt sowohl Hardware-SPI (unter Verwendung der von Tasmota konfigurierten Pins) als auch Software-Bitbang auf beliebigen GPIO-Pins.</p>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int spiInit(int sclk, int mosi, int miso, int speed_mhz)</code></td>
+<td>SPI-Bus initialisieren. Gibt 1=ok zurück</td>
+</tr>
+<tr>
+<td><code>spiSetCS(int index, int pin)</code></td>
+<td>Chip-Select-Pin für Slot-Index (1–4) setzen</td>
+</tr>
+<tr>
+<td><code>int spiTransfer(int cs, char buf[], int len, int mode)</code></td>
+<td>Bytes übertragen. Gibt übertragene Bytes zurück</td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>spiInit</code>-Pin-Modi:</strong>
+- <code>sclk = -1</code> — Tasmota's primären Hardware-SPI-Bus verwenden (GPIO in Tasmota konfiguriert)
+- <code>sclk = -2</code> — HSPI sekundären Hardware-SPI-Bus verwenden (nur ESP32)
+- <code>sclk &gt;= 0</code> — Bitbang-Modus mit GPIO-Pins (<code>sclk</code>, <code>mosi</code>, <code>miso</code>)
+- Setzen Sie <code>mosi</code> oder <code>miso</code> auf -1, wenn nicht benötigt (z.B. Nur-Lesen- oder Nur-Schreiben-Gerät)
+- <code>speed_mhz</code> setzt die Taktfrequenz für Hardware-SPI (wird für Bitbang ignoriert)</p>
+<p><strong><code>spiTransfer</code>-Modi:</strong>
+| Modus | Beschreibung |
+|-------|-------------|
+| 1 | 8-Bit pro Element — jedes <code>buf[]</code>-Element = 1 übertragenes Byte |
+| 2 | 16-Bit pro Element — jedes <code>buf[]</code>-Element = 2 Bytes (MSB zuerst) |
+| 3 | 24-Bit pro Element — jedes <code>buf[]</code>-Element = 3 Bytes (MSB zuerst) |
+| 4 | 8-Bit mit CS-Umschaltung pro Byte — CS geht für jedes Byte Low/High |</p>
+<p><strong>Hinweise:</strong>
+- Der <code>cs</code>-Parameter ist ein 1-basierter CS-Slot-Index (entsprechend <code>spiSetCS</code>). Verwenden Sie 0 für keine automatische CS-Verwaltung
+- Die Übertragung ist Vollduplex: <code>buf[]</code> wird geschrieben (MOSI) und gelesene Werte (MISO) ersetzen jedes Element
+- Die maximale praktische Übertragungslänge ist durch Ihre char-Array-Größe begrenzt
+- SPI-Ressourcen werden automatisch bereinigt, wenn die VM stoppt
+- Hardware-SPI erfordert in Tasmota konfigurierte SPI-Pins (Template- oder Modul-Einstellungen)</p>
+<p><strong>Beispiel — MAX31855-Thermoelement lesen (SPI, 32-Bit-Lesung):</strong>
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="cp">#define CS_PIN  5</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="n">spiInit</span><span class="p">(</span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span><span class="w">   </span><span class="c1">// HW-SPI bei 4 MHz</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">    </span><span class="n">spiSetCS</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">CS_PIN</span><span class="p">);</span><span class="w">       </span><span class="c1">// CS-Slot 1 = Pin 5</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">4</span><span class="p">];</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">    </span><span class="n">buf</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">    </span><span class="n">spiTransfer</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w"> </span><span class="c1">// 4 Bytes lesen</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="w">    </span><span class="c1">// MAX31855: Bits 31..18 = 14-Bit Thermoelement-Temperatur</span>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">raw</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">((</span><span class="n">buf</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">8</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">raw</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mh">0x2000</span><span class="p">)</span><span class="w"> </span><span class="n">raw</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">raw</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">16384</span><span class="p">;</span><span class="w">  </span><span class="c1">// Vorzeichenerweiterung</span>
+</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a><span class="w">    </span><span class="kt">float</span><span class="w"> </span><span class="n">temp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">float</span><span class="p">)</span><span class="n">raw</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.25</span><span class="p">;</span>
+</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>
+</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="mi">64</span><span class="p">];</span>
+</span><span id="__span-9-17"><a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a><span class="w">    </span><span class="n">sprintf</span><span class="p">(</span><span class="n">out</span><span class="p">,</span><span class="w"> </span><span class="s">"Thermocouple: %.2f °C</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">temp</span><span class="p">);</span>
+</span><span id="__span-9-18"><a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a><span class="w">    </span><span class="n">printString</span><span class="p">(</span><span class="n">out</span><span class="p">);</span>
+</span><span id="__span-9-19"><a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a><span class="p">}</span>
+</span></code></pre></div><p></p>
+<h2 id="twai--can-bus-esp32">TWAI / CAN-Bus (ESP32)<a class="headerlink" href="#twai--can-bus-esp32" title="Permanent link">¶</a></h2>
+<p>Der ESP32 hat einen eingebauten TWAI-Controller (Two-Wire Automotive
+Interface, elektrisch identisch zu CAN 2.0). Die meisten ESP32-S3 /
+ESP32-C3 / ESP32-C6 Boards können ihn über beliebige zwei GPIOs
+via GPIO-Matrix exponieren. Ein 3.3 V CAN-Transceiver (SN65HVD230,
+TCAN332, TJA1051 mit Level-Shifter, ...) ist zwingend zwischen MCU
+und dem Differential-Bus-Paar (CAN_H / CAN_L) erforderlich.</p>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int twaiBegin(int rx_pin, int tx_pin, int kbits, int mode)</code></td>
+<td>TWAI-Treiber installieren + starten. <code>kbits</code> aus {10, 25, 50, 100, 125, 250, 500, 800, 1000}. <code>mode</code>: 0=NORMAL (ACK auf Bus), 1=NO_ACK (Self-Test mit Loopback-Jumper für Software-Validierung ohne Transceiver). Returns 0=ok, -1=err</td>
+</tr>
+<tr>
+<td><code>twaiEnd()</code></td>
+<td>Treiber stoppen, Pins freigeben. Vor jedem erneuten <code>twaiBegin()</code> notwendig (Treiber ist Single-Instance)</td>
+</tr>
+<tr>
+<td><code>int twaiAvailable()</code></td>
+<td>Anzahl RX-Frames in der Treiber-Queue. 0 wenn leer</td>
+</tr>
+<tr>
+<td><code>int twaiRecv(int meta[], char data[], int max_dlc)</code></td>
+<td>Einen RX-Frame abholen. <code>meta[0]=ID, meta[1]=ext_flag, meta[2]=dlc</code>. <code>data[0..dlc-1]</code> mit Payload gefüllt. Returns Anzahl Payload-Bytes (0 = Queue leer, &lt;0 = Treiber-Fehler)</td>
+</tr>
+<tr>
+<td><code>int twaiSend(int id, char data[], int dlc, int ext_flag)</code></td>
+<td>Einen Frame senden. Returns 0=ok, -1=err. <code>ext_flag=0</code> Standard-11-Bit-ID, <code>=1</code> Extended-29-Bit</td>
+</tr>
+<tr>
+<td><code>int twaiStatus(int counters[])</code></td>
+<td>Snapshot des Treiber-Zustands. Fuellt <code>counters[]</code> mit <code>[state, tx_err, rx_err, tx_failed, rx_missed, arb_lost, bus_err]</code>. Returns Status: 0=gestoppt, 1=läuft, 2=bus-off, 3=recovering</td>
+</tr>
+<tr>
+<td><code>int twaiFilter(int id_acc, int id_mask, int ext_flag)</code></td>
+<td>Acceptance-Filter setzen. <code>id_acc</code> matcht <code>RX_ID &amp; ~id_mask</code>; <code>id_mask=0</code> akzeptiert nur die exakte ID, <code>id_mask=0x1FFFFFFF</code> akzeptiert alles. Muss VOR <code>twaiBegin()</code> aufgerufen werden. Returns 0=ok</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Hinweise:</strong>
+- Mode 1 (NO_ACK) dient nur dem Software-Bring-up — der Controller treibt TX, erwartet aber keinen ACK. Mit TX→RX-Jumper am selben MCU lässt sich der Protokoll-Stack ohne Transceiver validieren.
+- Nach Bus-Off (Status 2) <code>twaiEnd()</code> + <code>twaiBegin()</code> aufrufen zum Reset.
+- <strong>ESP32-C3 GPIO 9</strong> ist ein BOOT-Strap-Pin mit Pull-up. Funktioniert als TWAI-TX, aber <strong>NICHT</strong> als TWAI-RX (Strap hält die Leitung dominant). RX auf einen Non-Strap-Pin legen (10, 18, 19, ...).</p>
+<p><strong>Beispiel — Sniffer der jeden Frame loggt:</strong>
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kt">int</span><span class="w"> </span><span class="n">rx_meta</span><span class="p">[</span><span class="mi">4</span><span class="p">];</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="kt">char</span><span class="w"> </span><span class="n">rx_data</span><span class="p">[</span><span class="mi">8</span><span class="p">];</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="kt">int</span><span class="w"> </span><span class="n">rx_total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="kt">void</span><span class="w"> </span><span class="nf">EveryLoop</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">twaiAvailable</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">twaiRecv</span><span class="p">(</span><span class="n">rx_meta</span><span class="p">,</span><span class="w"> </span><span class="n">rx_data</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">);</span>
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="w">        </span><span class="n">rx_total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rx_total</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="w">        </span><span class="kt">char</span><span class="w"> </span><span class="n">ext</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rx_meta</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="sc">'E'</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="sc">'S'</span><span class="p">;</span>
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="w">        </span><span class="n">addLog</span><span class="p">(</span><span class="s">"CAN RX #%d %cID=0x%X DLC=%d  %02X %02X %02X %02X %02X %02X %02X %02X"</span><span class="p">,</span>
+</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="w">            </span><span class="n">rx_total</span><span class="p">,</span><span class="w"> </span><span class="n">ext</span><span class="p">,</span><span class="w"> </span><span class="n">rx_meta</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">rx_meta</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span>
+</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a><span class="w">            </span><span class="n">rx_data</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">rx_data</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">rx_data</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="n">rx_data</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span>
+</span><span id="__span-10-14"><a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a><span class="w">            </span><span class="n">rx_data</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span><span class="w"> </span><span class="n">rx_data</span><span class="p">[</span><span class="mi">5</span><span class="p">],</span><span class="w"> </span><span class="n">rx_data</span><span class="p">[</span><span class="mi">6</span><span class="p">],</span><span class="w"> </span><span class="n">rx_data</span><span class="p">[</span><span class="mi">7</span><span class="p">]);</span>
+</span><span id="__span-10-15"><a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-10-16"><a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a><span class="p">}</span>
+</span><span id="__span-10-17"><a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a>
+</span><span id="__span-10-18"><a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-10-19"><a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a><span class="w">    </span><span class="n">twaiBegin</span><span class="p">(</span><span class="mi">38</span><span class="p">,</span><span class="w"> </span><span class="mi">39</span><span class="p">,</span><span class="w"> </span><span class="mi">250</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">   </span><span class="c1">// rx=38, tx=39, 250 kbit/s, NORMAL</span>
+</span><span id="__span-10-20"><a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a><span class="w">    </span><span class="n">addLog</span><span class="p">(</span><span class="s">"CAN-Sniffer bereit"</span><span class="p">);</span>
+</span><span id="__span-10-21"><a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-10-22"><a id="__codelineno-10-22" name="__codelineno-10-22" href="#__codelineno-10-22"></a><span class="p">}</span>
+</span></code></pre></div><p></p>
+<p>Vollständige SLCAN-über-TCP-Bridge: <code>examples/slcan_bridge_tcp.tc</code>.</p>
+<h2 id="deep-sleep-esp32">Deep Sleep (ESP32)<a class="headerlink" href="#deep-sleep-esp32" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>deepSleep(int sekunden)</code></td>
+<td>Tiefschlaf mit Timer-Aufwachen nach <code>sekunden</code></td>
+</tr>
+<tr>
+<td><code>deepSleepGpio(int sekunden, int pin, int level)</code></td>
+<td>Tiefschlaf mit Timer + GPIO-Aufwachen (0=low, 1=high)</td>
+</tr>
+<tr>
+<td><code>int wakeupCause()</code></td>
+<td>Gibt ESP32-Aufwachgrund zurück (0=Reset, 2=EXT0, 3=EXT1, 4=Timer, ...)</td>
+</tr>
+</tbody>
+</table>
+<p>Persistente Variablen und Einstellungen werden vor dem Tiefschlaf automatisch gespeichert.</p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1">// Alle 5 Minuten aufwachen zum Sensor-Ablesen</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="kt">int</span><span class="w"> </span><span class="n">cause</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">wakeupCause</span><span class="p">();</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">cause</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">    </span><span class="c1">// Timer-Aufwachen — Sensor lesen, Daten senden</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="p">}</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="n">deepSleep</span><span class="p">(</span><span class="mi">300</span><span class="p">);</span><span class="w">  </span><span class="c1">// 300 Sekunden schlafen</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="c1">// Schlafen bis GPIO12 HIGH wird (oder max 1 Stunde)</span>
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="n">deepSleepGpio</span><span class="p">(</span><span class="mi">3600</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span></code></pre></div>
+<h2 id="hardware-register">Hardware-Register<a class="headerlink" href="#hardware-register" title="Permanent link">¶</a></h2>
+<p>Direkt auf Peripherie-Register des ESP32 zugreifen (für Low-Level-Treiber und Debugging).</p>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int peekReg(int addr)</code></td>
+<td>32-Bit-Wert aus Peripherie-Register lesen</td>
+</tr>
+<tr>
+<td><code>pokeReg(int addr, int val)</code></td>
+<td>32-Bit-Wert in Peripherie-Register schreiben</td>
+</tr>
+</tbody>
+</table>
+<h2 id="plugin-abfrage">Plugin-Abfrage<a class="headerlink" href="#plugin-abfrage" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int pluginQuery(char dst[], int index, int p1, int p2)</code></td>
+<td>Binäres Plugin abfragen. Gibt Ergebnis zurück und schreibt optionale String-Antwort in <code>dst</code></td>
+</tr>
+<tr>
+<td><code>int bcall(char name[], char buf[], int len)</code></td>
+<td>Eine benannte Funktion aufrufen, die eine geladene <strong>Binärbibliothek</strong> (blib) bereitstellt — z. B. <code>bcall("mb_crc16", buf, 6)</code> für eine Modbus-CRC16 über <code>buf</code>. Die Funktion arbeitet auf dem Byte-Puffer und liefert ein int-Ergebnis. Setzt voraus, dass die passende <code>.blib</code> geladen ist.</td>
+</tr>
+<tr>
+<td><code>float fcall("name", float a, float b)</code></td>
+<td>Das Float-Gegenstück zu <code>bcall</code>: eine benannte blib-Funktion aufrufen, die zwei Floats nimmt und einen Float liefert — z. B. eine Kennlinie oder einen Filterschritt in nativem Code. Liefert <code>0.0</code>, wenn der Build keine BinPlugin-Unterstützung hat.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="usb-host-seriell--ftdi-nur-esp32-s3--s2-benötigt-use_tinyc_usbserial">USB-Host seriell — FTDI (nur ESP32-S3 / S2, benötigt USE_TINYC_USBSERIAL)<a class="headerlink" href="#usb-host-seriell--ftdi-nur-esp32-s3--s2-benötigt-use_tinyc_usbserial" title="Permanent link">¶</a></h2>
+<p>Hier ist der ESP32 der <strong>Host</strong>, nicht das Gerät: Ein USB-Seriell-Adapter an der OTG-Buchse
+wird für das Skript zu einer seriellen Schnittstelle. Bei Geräten mit fest eingebautem FTDI,
+deren UART nirgends herausgeführt ist (etwa einem VarioLab), ist das der einzige Zugang.
+Unterstützt wird nur FT232R/FT232RL (<code>0403:6001</code>). FTDI ist herstellerspezifisch, kein CDC,
+ein allgemeiner Klassentreiber erreicht den Chip also nicht.</p>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int usbInit()</code></td>
+<td>USB-Host starten (mehrfacher Aufruf schadet nicht). <code>1</code> = läuft, <code>0</code> = nicht möglich. Kostet etwa 20 KB Heap. Das Gerät darf vorher oder nachher angesteckt werden.</td>
+</tr>
+<tr>
+<td><code>int usbState()</code></td>
+<td><code>0</code> aus, <code>1</code> Host bereit, <code>2</code> <strong>FTDI erkannt</strong>, <code>3</code> <strong>offen</strong>, <code>4</code> Fehler. Fällt auf <code>1</code> zurück, wenn das Gerät abgezogen wird.</td>
+</tr>
+<tr>
+<td><code>int usbOpen(baud)</code></td>
+<td>Chip zurücksetzen, 8N1 mit <code>baud</code> einstellen, Lesen starten. <code>1</code> = offen. Nur im Zustand <code>2</code> sinnvoll.</td>
+</tr>
+<tr>
+<td><code>int usbAvailable()</code></td>
+<td>Anzahl Bytes, die im Ringpuffer warten</td>
+</tr>
+<tr>
+<td><code>int usbRead(buf[], max)</code></td>
+<td>In ein int-Array lesen, <strong>ein Byte je Element</strong> (wie bei SPP). Gibt die Anzahl zurück, <code>0</code> = nichts da.</td>
+</tr>
+<tr>
+<td><code>int usbWrite(buf[], n)</code></td>
+<td><code>n</code> Array-Elemente als Bytes senden. Gibt die gesendeten Bytes zurück, <code>-1</code> = Fehler.</td>
+</tr>
+<tr>
+<td><code>int usbClose()</code></td>
+<td>Lesen beenden, der Host läuft weiter</td>
+</tr>
+<tr>
+<td><code>int usbDeinit()</code></td>
+<td>Host beenden und den Speicher freigeben</td>
+</tr>
+<tr>
+<td><code>int usbInfo(sel)</code></td>
+<td><code>0</code> = VID, <code>1</code> = PID, <code>2</code> = empfangene Bytes, <code>3</code> = gesendete Bytes, <code>4</code> = <strong>verlorene</strong> Bytes (Ringpuffer übergelaufen, das Skript liest zu langsam)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>In <code>TaskLoop()</code> lesen, nicht in einem Callback.</strong> Bei 230.400 Baud kommen 23 kB/s an. In
+<code>Every50ms()</code> konkurriert das mit der Hauptschleife von Tasmota, und der Ringpuffer läuft
+über. Zu sehen ist das an <code>usbInfo(4)</code>.</p>
+<p><strong>Durchsatz, gemessen an einem echten VarioLab (12.09.2026):</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Senden</td>
+<td><strong>22.349 B/s = 97 % der Leitung</strong>, 262.144 von 262.144 Bytes, 0 verloren</td>
+</tr>
+<tr>
+<td>Empfangen</td>
+<td>18,5 kB/s dauerhaft, zweimal 15 s, 0 verloren. Mehr sendet dieses Gerät nicht.</td>
+</tr>
+</tbody>
+</table>
+<p>⚠️ <strong>Der Host muss die 5 V (VBUS) liefern.</strong> Wird der Zustand <code>2</code> nie erreicht, messen Sie das
+zuerst. Ein Gerät ohne Strom meldet sich nicht an.</p>
+<p><strong>Nur für Änderungen am Treiber wichtig:</strong></p>
+<ul>
+<li><code>usb_host_lib_handle_events</code> mit Wartezeit <code>0</code> aufrufen. Eine blockierende Wartezeit hält
+  auch die Übertragungen auf; mit 50 ms kamen nur 4,96 kB/s an.</li>
+<li>Der Ringpuffer hat 16 kB (0,7 s), damit er einen WLAN-Aussetzer übersteht. Mit 2048 Bytes
+  gingen einzelne Bytes verloren.</li>
+<li>Die Eingangspuffer müssen 64 Bytes groß bleiben. Der FTDI stellt <strong>jedem</strong> 64-Byte-Paket zwei
+  Statusbytes voran, der Treiber entfernt nur die ersten beiden je Puffer. Mehr Durchsatz
+  bringen mehr gleichzeitige Übertragungen (<code>TC_USB_IN_N</code>, derzeit 4).</li>
+</ul>
+<p><strong>Beispiel: eine TCP-Brücke (<code>examples/usb_variolab_tcp.tc</code>).</strong> Ein PC-Programm öffnet
+<code>&lt;esp-ip&gt;:2000</code> und spricht mit dem Gerät, als wäre die serielle Schnittstelle lokal.</p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">1024</span><span class="p">];</span><span class="w">          </span><span class="c1">// 1024, not 256: 90 round trips per second, not 360</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="kt">int</span><span class="w"> </span><span class="n">offen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">    </span><span class="n">usbInit</span><span class="p">();</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">    </span><span class="n">tcpServer</span><span class="p">(</span><span class="mi">2000</span><span class="p">);</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="p">}</span>
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>
+</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="kt">void</span><span class="w"> </span><span class="nf">TaskLoop</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-12-11"><a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">usbState</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">offen</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-12-12"><a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">usbOpen</span><span class="p">(</span><span class="mi">230400</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">offen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-12-13"><a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-12-14"><a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">usbState</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">offen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-12-15"><a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>
+</span><span id="__span-12-16"><a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tcpAvailable</span><span class="p">();</span>
+</span><span id="__span-12-17"><a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-12-18"><a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a><span class="w">        </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tcpReadArray</span><span class="p">(</span><span class="n">b</span><span class="p">);</span>
+</span><span id="__span-12-19"><a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">offen</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">usbWrite</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-12-20"><a id="__codelineno-12-20" name="__codelineno-12-20" href="#__codelineno-12-20"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-12-21"><a id="__codelineno-12-21" name="__codelineno-12-21" href="#__codelineno-12-21"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">offen</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">usbAvailable</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-12-22"><a id="__codelineno-12-22" name="__codelineno-12-22" href="#__codelineno-12-22"></a><span class="w">        </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">usbRead</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">1024</span><span class="p">);</span>
+</span><span id="__span-12-23"><a id="__codelineno-12-23" name="__codelineno-12-23" href="#__codelineno-12-23"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">tcpWriteArray</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="c1">// 0 = raw bytes; 1 would be uint16!</span>
+</span><span id="__span-12-24"><a id="__codelineno-12-24" name="__codelineno-12-24" href="#__codelineno-12-24"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-12-25"><a id="__codelineno-12-25" name="__codelineno-12-25" href="#__codelineno-12-25"></a><span class="w">    </span><span class="n">delay</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span>
+</span><span id="__span-12-26"><a id="__codelineno-12-26" name="__codelineno-12-26" href="#__codelineno-12-26"></a><span class="p">}</span>
+</span></code></pre></div>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden="">
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"></path></svg>
+  Zurück zum Seitenanfang
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Fußzeile">
+        
+          
+          <a href="../general/" class="md-footer__link md-footer__link--prev" aria-label="Zurück: Text, Mathematik und Tasmota">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Zurück
+              </span>
+              <div class="md-ellipsis">
+                Text, Mathematik und Tasmota
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../files-time/" class="md-footer__link md-footer__link--next" aria-label="Weiter: Dateien, Zeit und Datenaustausch">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Weiter
+              </span>
+              <div class="md-ellipsis">
+                Dateien, Zeit und Datenaustausch
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"></path></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright © 2026 Gerhard Mutz
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/gemu2015/Sonoff-Tasmota" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "content.code.copy", "content.tabs.link", "search.suggest", "search.highlight"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "In Zwischenablage kopiert", "clipboard.copy": "In Zwischenablage kopieren", "search.result.more.one": "1 weiteres Suchergebnis auf dieser Seite", "search.result.more.other": "# weitere Suchergebnisse auf dieser Seite", "search.result.none": "Keine Suchergebnisse", "search.result.one": "1 Suchergebnis", "search.result.other": "# Suchergebnisse", "search.result.placeholder": "Suchbegriff eingeben", "search.result.term.missing": "Es fehlt", "select.version": "Version ausw\u00e4hlen"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  
+<script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(()=>{ lightbox.reload(); });
+</script></body></html>

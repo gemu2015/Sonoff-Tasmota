@@ -1,0 +1,2903 @@
+<!DOCTYPE html><html lang="de" class="no-js"><head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Widgets, eigene Seiten, REST-Handler, Diagramme">
+      
+      
+      
+        <link rel="canonical" href="https://gemu2015.github.io/Sonoff-Tasmota/de/reference/web/">
+      
+      
+        <link rel="prev" href="../network/">
+      
+      
+        <link rel="next" href="../display/">
+      
+      
+        
+          <link rel="alternate" href="../../../reference/web/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="de">
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Webseiten und Diagramme - TinyC for Tasmota</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <link href="../../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: white; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#webseiten-und-diagramme" class="md-skip">
+          Zum Inhalt
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Kopfzeile">
+    <a href="../../" title="TinyC for Tasmota" class="md-header__button md-logo" aria-label="TinyC for Tasmota" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"></path></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            TinyC for Tasmota
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Webseiten und Diagramme
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to dark mode" type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sprache wechseln">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"></path></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../reference/web/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Suche" placeholder="Suche" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required="">
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Suche">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Zurücksetzen" aria-label="Zurücksetzen" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix="">
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Suche wird initialisiert
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/gemu2015/Sonoff-Tasmota" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    gemu2015/Sonoff-Tasmota
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Hauptnavigation" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Startseite
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Erste Schritte
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guides/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Anleitungen
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Referenz
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../examples/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Beispiele
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../gallery/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Galerie
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../releases/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Downloads
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="TinyC for Tasmota" class="md-nav__button md-logo" aria-label="TinyC for Tasmota" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"></path></svg>
+
+    </a>
+    TinyC for Tasmota
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/gemu2015/Sonoff-Tasmota" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    gemu2015/Sonoff-Tasmota
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Startseite
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Erste Schritte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../guides/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anleitungen
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Anleitungen
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/matter-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matter-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/picotts-plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sprachausgabe
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/usb-host/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    USB-Host
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/obd2-logger/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OBD2-Logger
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/wave-rover/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WAVE ROVER
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked="">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referenz
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Referenz
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2">
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Die Sprache
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Die Sprache
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../language/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sprachgrundlagen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arrays, Structs und Zeiger
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../strings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zeichenketten und Präprozessor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../callbacks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Callbacks und Systemvariablen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" checked="">
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Eingebaute Funktionen
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Eingebaute Funktionen
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../general/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Text, Mathematik und Tasmota
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hardware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pins, Busse und Zähler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../files-time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dateien, Zeit und Datenaustausch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Netzwerk und Nachrichten
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Webseiten und Diagramme
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Webseiten und Diagramme
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Inhaltsverzeichnis">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Inhaltsverzeichnis
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#lokalisierte-zeichenketten" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lokalisierte Zeichenketten
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#webui-widgets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WebUI-Widgets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#webchart--automatische-google-charts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WebChart — Automatische Google Charts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="WebChart — Automatische Google Charts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#gepackte-messwerte--ein-diagramm-aus-einem-byte-seit-1660" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gepackte Messwerte — ein Diagramm aus einem byte[] (seit 1.6.60)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#nullpunkt-bei-unbekanntem-maximum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nullpunkt bei unbekanntem Maximum
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diagrammgröße-über-mehrere-skripte-hinweg" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Diagrammgröße über mehrere Skripte hinweg
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#benutzerdefinierte-web-handler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Benutzerdefinierte Web-Handler
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Display und Touch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../camera-audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kamera und Audio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bluetooth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bluetooth
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../smarthome/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matter und HomeKit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Funktionsindex A–Z
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4">
+        
+          
+          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ausführen und Werkzeuge
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Ausführen und Werkzeuge
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Slots und Grenzen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arbeiten mit der IDE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../snippets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kurzbeispiele und Unterschiede zu C
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../custom-builds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Eigene Builds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../examples/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Beispiele
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Beispiele
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../gallery/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Galerie
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Galerie
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/solar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solar-Manager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/energy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Energiemanagement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gallery/tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dateimanager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../releases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Downloads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Inhaltsverzeichnis">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Inhaltsverzeichnis
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#lokalisierte-zeichenketten" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lokalisierte Zeichenketten
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#webui-widgets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WebUI-Widgets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#webchart--automatische-google-charts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WebChart — Automatische Google Charts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="WebChart — Automatische Google Charts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#gepackte-messwerte--ein-diagramm-aus-einem-byte-seit-1660" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gepackte Messwerte — ein Diagramm aus einem byte[] (seit 1.6.60)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#nullpunkt-bei-unbekanntem-maximum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nullpunkt bei unbekanntem Maximum
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diagrammgröße-über-mehrere-skripte-hinweg" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Diagrammgröße über mehrere Skripte hinweg
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#benutzerdefinierte-web-handler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Benutzerdefinierte Web-Handler
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="webseiten-und-diagramme">Webseiten und Diagramme<a class="headerlink" href="#webseiten-und-diagramme" title="Permanent link">¶</a></h1>
+<p>Widgets, eigene Seiten, REST-Handler, Diagramme.</p>
+<h2 id="lokalisierte-zeichenketten">Lokalisierte Zeichenketten<a class="headerlink" href="#lokalisierte-zeichenketten" title="Permanent link">¶</a></h2>
+<p>Lokalisierte Anzeigetexte von Tasmota zur Laufzeit abrufen. Die Texte entsprechen der Spracheinstellung der Firmware (z.B. <code>en_GB.h</code>, <code>de_DE.h</code>). Für Web-UI-Beschriftungen verwenden; JSON-Schlüssel bleiben auf Englisch.</p>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int LGetString(int index, char dst[])</code></td>
+<td>Lokalisierten Text nach <code>dst</code> kopieren, gibt Länge zurück (0 bei ungültigem Index)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Index-Tabelle:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Index</th>
+<th>Tasmota-Define</th>
+<th>Englisch</th>
+<th>Deutsch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>D_TEMPERATURE</td>
+<td>Temperature</td>
+<td>Temperatur</td>
+</tr>
+<tr>
+<td>1</td>
+<td>D_HUMIDITY</td>
+<td>Humidity</td>
+<td>Feuchtigkeit</td>
+</tr>
+<tr>
+<td>2</td>
+<td>D_PRESSURE</td>
+<td>Pressure</td>
+<td>Luftdruck</td>
+</tr>
+<tr>
+<td>3</td>
+<td>D_DEWPOINT</td>
+<td>Dew point</td>
+<td>Taupunkt</td>
+</tr>
+<tr>
+<td>4</td>
+<td>D_CO2</td>
+<td>Carbon dioxide</td>
+<td>Kohlendioxid</td>
+</tr>
+<tr>
+<td>5</td>
+<td>D_ECO2</td>
+<td>eCO2</td>
+<td>eCO2</td>
+</tr>
+<tr>
+<td>6</td>
+<td>D_TVOC</td>
+<td>TVOC</td>
+<td>TVOC</td>
+</tr>
+<tr>
+<td>7</td>
+<td>D_VOLTAGE</td>
+<td>Voltage</td>
+<td>Spannung</td>
+</tr>
+<tr>
+<td>8</td>
+<td>D_CURRENT</td>
+<td>Current</td>
+<td>Strom</td>
+</tr>
+<tr>
+<td>9</td>
+<td>D_POWERUSAGE</td>
+<td>Power</td>
+<td>Leistung</td>
+</tr>
+<tr>
+<td>10</td>
+<td>D_POWER_FACTOR</td>
+<td>Power Factor</td>
+<td>Leistungsfaktor</td>
+</tr>
+<tr>
+<td>11</td>
+<td>D_ENERGY_TODAY</td>
+<td>Energy Today</td>
+<td>Energie Heute</td>
+</tr>
+<tr>
+<td>12</td>
+<td>D_ENERGY_YESTERDAY</td>
+<td>Energy Yesterday</td>
+<td>Energie Gestern</td>
+</tr>
+<tr>
+<td>13</td>
+<td>D_ENERGY_TOTAL</td>
+<td>Energy Total</td>
+<td>Energie Gesamt</td>
+</tr>
+<tr>
+<td>14</td>
+<td>D_FREQUENCY</td>
+<td>Frequency</td>
+<td>Frequenz</td>
+</tr>
+<tr>
+<td>15</td>
+<td>D_ILLUMINANCE</td>
+<td>Illuminance</td>
+<td>Beleuchtungsstärke</td>
+</tr>
+<tr>
+<td>16</td>
+<td>D_DISTANCE</td>
+<td>Distance</td>
+<td>Entfernung</td>
+</tr>
+<tr>
+<td>17</td>
+<td>D_MOISTURE</td>
+<td>Moisture</td>
+<td>Feuchtigkeit</td>
+</tr>
+<tr>
+<td>18</td>
+<td>D_LIGHT</td>
+<td>Light</td>
+<td>Licht</td>
+</tr>
+<tr>
+<td>19</td>
+<td>D_SPEED</td>
+<td>Speed</td>
+<td>Geschwindigkeit</td>
+</tr>
+<tr>
+<td>20</td>
+<td>D_ABSOLUTE_HUMIDITY</td>
+<td>Abs Humidity</td>
+<td>Abs Feuchtigkeit</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Beispiel:</strong>
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kt">char</span><span class="w"> </span><span class="n">lbl</span><span class="p">[</span><span class="mi">32</span><span class="p">];</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">80</span><span class="p">];</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="kt">void</span><span class="w"> </span><span class="nf">web_row</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">idx</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">val</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">unit</span><span class="p">[])</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="n">LGetString</span><span class="p">(</span><span class="n">idx</span><span class="p">,</span><span class="w"> </span><span class="n">lbl</span><span class="p">);</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="n">strcpy</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"{s}"</span><span class="p">);</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">    </span><span class="n">strcat</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="n">lbl</span><span class="p">);</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="n">strcat</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"{m}"</span><span class="p">);</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">    </span><span class="n">webSend</span><span class="p">(</span><span class="n">buf</span><span class="p">);</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="n">sprintf</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"%.1f "</span><span class="p">,</span><span class="w"> </span><span class="n">val</span><span class="p">);</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="n">strcat</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="n">unit</span><span class="p">);</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="n">strcat</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"{e}"</span><span class="p">);</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">    </span><span class="n">webSend</span><span class="p">(</span><span class="n">buf</span><span class="p">);</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="p">}</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="kt">void</span><span class="w"> </span><span class="nf">WebCall</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">    </span><span class="n">web_row</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">temperature</span><span class="p">,</span><span class="w"> </span><span class="s">"&amp;deg;C"</span><span class="p">);</span><span class="w">  </span><span class="c1">// "Temperatur" (bei de_DE)</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">    </span><span class="n">web_row</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">humidity</span><span class="p">,</span><span class="w"> </span><span class="s">"%"</span><span class="p">);</span><span class="w">           </span><span class="c1">// "Feuchtigkeit"</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">    </span><span class="n">web_row</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">pressure</span><span class="p">,</span><span class="w"> </span><span class="s">"hPa"</span><span class="p">);</span><span class="w">         </span><span class="c1">// "Luftdruck"</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="p">}</span>
+</span></code></pre></div><p></p>
+<h2 id="webui-widgets">WebUI-Widgets<a class="headerlink" href="#webui-widgets" title="Permanent link">¶</a></h2>
+<p>Interaktive Dashboards mit Widget-Funktionen erstellen. Widgets können an zwei Stellen erscheinen:</p>
+<ol>
+<li><strong>Dedizierte <code>/tc_ui</code>-Seite</strong> — verwenden Sie den <code>WebUI()</code>-Callback</li>
+<li><strong>Tasmota-Hauptseite</strong> (Sensorbereich) — verwenden Sie den <code>WebCall()</code>-Callback</li>
+</ol>
+<p>Beide Callbacks verwenden die gleichen Widget-Funktionen.</p>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>webButton(var, "label")</code></td>
+<td>Momentane Aktions-Schaltfläche — setzt <code>var</code> bei Klick auf 1 (Skript liest, handelt, setzt auf 0 zurück). Kein EIN/AUS-Zusatz. Optionales <code>"Idle\|Active"</code>-Label zeigt den <code>Active</code>-Text ~2,5 s als Klick-Bestätigung, dann zurück (generisches ✓ ohne <code>\|</code>)</td>
+</tr>
+<tr>
+<td><code>webToggle(var, "label")</code></td>
+<td>Rastende Ein/Aus-Schaltfläche (0/1) — <strong>grün wenn <code>var</code>≠0, grau wenn 0</strong>, Klick schaltet um. Optionales <code>"Ein\|Aus"</code>-Label zeigt verschiedenen Text/Emoji je Zustand (z.B. <code>"💡 An\|🌙 Aus"</code>); ohne <code>\|</code> → gleicher Text, nur Farbe</td>
+</tr>
+<tr>
+<td><code>webSlider(var, min, max, "label")</code></td>
+<td>Bereichsregler — ziehen zum Einstellen des Werts</td>
+</tr>
+<tr>
+<td><code>webButtonV(var, char label[])</code></td>
+<td>Wie <code>webButton</code>, aber die Beschriftung stammt aus einem <strong>zur Laufzeit</strong> erzeugten <code>char[]</code> statt aus einem Literal — für Knöpfe, deren Text erst im Betrieb entsteht. Die optionale Aufteilung <code>"Ruhe\|Aktiv"</code> gilt genauso.</td>
+</tr>
+<tr>
+<td><code>webSliderV(var, min, max, char label[])</code></td>
+<td>Wie <code>webSlider</code>, mit Beschriftung aus einem <code>char[]</code> zur Laufzeit.</td>
+</tr>
+<tr>
+<td><code>int varIdx(var)</code></td>
+<td>Liefert die slot-kodierte <strong>Widget-Nummer</strong> von <code>var</code> — die Zahl, die das erzeugte JavaScript <code>tcbtn(...)</code> / <code>seva(...)</code> verwendet. Nur nötig, wenn man Widget-HTML von Hand mit <code>webSend</code> schreibt statt die <code>web*</code>-Helfer zu nutzen, damit das selbstgebaute Bedienelement die richtige Variable anspricht.</td>
+</tr>
+<tr>
+<td><code>webCheckbox(var, "label")</code></td>
+<td>Kontrollkästchen (0/1) — Aktivieren/Deaktivieren schaltet um</td>
+</tr>
+<tr>
+<td><code>webText(chararray, maxlen, "label")</code></td>
+<td>Texteingabe — Zeichenkettenvariable bearbeiten</td>
+</tr>
+<tr>
+<td><code>webNumber(var, min, max, "label")</code></td>
+<td>Zahleneingabe mit Min/Max-Grenzen</td>
+</tr>
+<tr>
+<td><code>webPulldown(var, "label", "opt0\|opt1\|opt2")</code></td>
+<td>Dropdown-Auswahl mit Beschriftung — Pipe-getrennte Optionen, 0-basierter Index. <code>"@getfreepins"</code> als Optionen zeigt verfügbare GPIO-Pins</td>
+</tr>
+<tr>
+<td><code>webRepoPulldown(var, "label", "json_url", "index_key", "/ziel")</code></td>
+<td>Dropdown, das aus einem entfernten <strong>Repository-JSON</strong> gefüllt wird (<code>{ "&lt;index_key&gt;": [ {"label":..,"filename":..}, .. ] }</code>). Wählt <code>var</code> vor, schreibt bei Änderung den gewählten <strong>Schlüssel</strong> zurück und lädt (wenn <code>/ziel</code> nicht leer ist) die gewählte Datei herunter und speichert sie unter <code>/ziel</code> auf dem Gerät. Praktisch, um einen Zähler-Deskriptor oder ein Beispiel aus einem Online-Index zu wählen. Der Schlüssel eines Eintrags ist sein optionales <code>"id"</code> (eine ganze Zahl), sonst seine Position in der Liste — so verschiebt eine beliebig sortierte Liste mit Gruppenüberschriften oder eingefügten Einträgen nicht, was Geräte gespeichert haben; vor dem Umsortieren jedem Eintrag seine bisherige Position als <code>id</code> geben, und eine <code>id</code> nie wiederverwenden. Ein Eintrag mit leerem <code>filename</code> ist eine Überschrift: sichtbar, aber nicht wählbar (als vorgewählter Wert bleibt er möglich) — es sei denn, er trägt <code>"keep": 1</code>: dann ist er wählbar und lädt nichts herunter, nur sein Schlüssel wird gespeichert ("keiner aus der Liste, ich behalte meine eigene Datei").</td>
+</tr>
+<tr>
+<td><code>webRadio(var, "opt0\|opt1\|opt2")</code></td>
+<td>Optionsschaltflächengruppe — Pipe-getrennte Optionen, 0-basierter Index</td>
+</tr>
+<tr>
+<td><code>webTime(var, "label")</code></td>
+<td>Zeitauswahl (HH:MM) — gespeichert als HHMM-Ganzzahl (z.B. 1430 = 14:30)</td>
+</tr>
+<tr>
+<td><code>webPageLabel(page, "label")</code></td>
+<td>Seite 0–5 mit einer Schaltflächenbeschriftung auf der Hauptseite registrieren</td>
+</tr>
+<tr>
+<td><code>int webPage()</code></td>
+<td>Gibt die aktuelle Seitennummer zurück, die gerendert wird (in <code>WebUI()</code> zur Verzweigung verwenden)</td>
+</tr>
+<tr>
+<td><code>webConsoleButton("/url", "label")</code></td>
+<td>Schaltfläche im Tasmota-Utilities-Menü registrieren (max 4). Navigiert zu URL bei Klick</td>
+</tr>
+<tr>
+<td><code>webCard(on)</code></td>
+<td>Pro-Slot-Schalter für den <strong>Karten-Rahmen</strong> auf der Hauptseite (siehe unten). Standard ein; <code>webCard(0)</code> in <code>main()</code> rendert die Hauptseiten-Zeilen dieses Skripts ohne Rahmen</td>
+</tr>
+</tbody>
+</table>
+<p>Das erste Argument der Widget-Funktionen ist immer eine <strong>globale Variable</strong>, die das Widget liest und in die es schreibt. Der Compiler übergibt automatisch die Adresse der Variable an den Syscall.</p>
+<p><strong>Beispiel — Widgets auf der Hauptseite:</strong>
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kt">int</span><span class="w"> </span><span class="n">relay</span><span class="p">;</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kt">int</span><span class="w"> </span><span class="n">brightness</span><span class="p">;</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="kt">void</span><span class="w"> </span><span class="nf">WebCall</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="n">webToggle</span><span class="p">(</span><span class="n">relay</span><span class="p">,</span><span class="w"> </span><span class="s">"Power"</span><span class="p">);</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="n">webSlider</span><span class="p">(</span><span class="n">brightness</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="s">"Brightness"</span><span class="p">);</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="p">}</span>
+</span></code></pre></div><p></p>
+<p><strong>Karten pro Skript (Hauptseite).</strong> Wenn mehrere Skripte gleichzeitig Widgets auf der Hauptseite rendern, wird die <code>WebCall()</code>-Ausgabe jedes Skripts automatisch in eine eigene Karte gerahmt — ein umrandeter Kasten mit einer <code>slot N</code>-Beschriftung und einem Abstand zwischen den Karten — sodass die Apps optisch getrennt sind statt ineinanderzulaufen. Das ist <strong>standardmäßig ein</strong>; kein Code nötig. Um ein Skript auszunehmen und seine Zeilen ohne Rahmen darzustellen (die Optik vor den Karten), rufen Sie <code>webCard(0)</code> einmal in <code>main()</code> auf:</p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="n">webCard</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span><span class="w">   </span><span class="c1">// Hauptseiten-Zeilen dieses Skripts ohne Karten-Rahmen</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>Die Einstellung gilt pro Slot, die anderen Skripte behalten ihre Karten. (Benötigt Firmware mit Syscall-ABI ≥ 16.)</p>
+<p><strong>Beispiel — Mehrere Seiten mit benutzerdefinierten Schaltflächen:</strong></p>
+<p>Bis zu 6 Seiten können mit <code>webPageLabel()</code> registriert werden. Jede erstellt eine Schaltfläche auf der Tasmota-Hauptseite. Verwenden Sie <code>webPage()</code> innerhalb von <code>WebUI()</code>, um verschiedene Widgets pro Seite zu rendern.</p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kt">int</span><span class="w"> </span><span class="n">power</span><span class="p">;</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kt">int</span><span class="w"> </span><span class="n">brightness</span><span class="p">;</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kt">int</span><span class="w"> </span><span class="n">mode</span><span class="p">;</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="kt">int</span><span class="w"> </span><span class="n">alarm_time</span><span class="p">;</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="kt">char</span><span class="w"> </span><span class="n">devname</span><span class="p">[</span><span class="mi">32</span><span class="p">];</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="kt">void</span><span class="w"> </span><span class="nf">WebUI</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">page</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">webPage</span><span class="p">();</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">page</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">        </span><span class="n">webToggle</span><span class="p">(</span><span class="n">power</span><span class="p">,</span><span class="w"> </span><span class="s">"Power"</span><span class="p">);</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">        </span><span class="n">webSlider</span><span class="p">(</span><span class="n">brightness</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="s">"Brightness"</span><span class="p">);</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">        </span><span class="n">webPulldown</span><span class="p">(</span><span class="n">mode</span><span class="p">,</span><span class="w"> </span><span class="s">"Mode"</span><span class="p">,</span><span class="w"> </span><span class="s">"Off|Auto|Manual"</span><span class="p">);</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">page</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">        </span><span class="n">webTime</span><span class="p">(</span><span class="n">alarm_time</span><span class="p">,</span><span class="w"> </span><span class="s">"Wake-up Time"</span><span class="p">);</span>
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="w">        </span><span class="n">webText</span><span class="p">(</span><span class="n">devname</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="s">"Device Name"</span><span class="p">);</span>
+</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="p">}</span>
+</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>
+</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="w">    </span><span class="n">webPageLabel</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="s">"Controls"</span><span class="p">);</span><span class="w">   </span><span class="c1">// erste Schaltflaeche auf der Hauptseite</span>
+</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a><span class="w">    </span><span class="n">webPageLabel</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s">"Settings"</span><span class="p">);</span><span class="w">   </span><span class="c1">// zweite Schaltflaeche auf der Hauptseite</span>
+</span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>Wenn kein <code>webPageLabel()</code> aufgerufen wird, aber <code>WebUI()</code> existiert, erscheint eine einzelne "TinyC UI"-Schaltfläche.</p>
+<p><strong>Funktionsweise:</strong>
+1. <code>WebCall()</code> rendert Widgets im Sensorbereich der Tasmota-Hauptseite
+2. <code>WebUI()</code> rendert Widgets auf dedizierten Seiten unter <code>http://&lt;device&gt;/tc_ui?p=N</code>
+3. <code>webPageLabel(N, "text")</code> registriert Seite N (0–5) mit einer Schaltfläche auf der Hauptseite
+4. <code>webPage()</code> gibt die aktuelle Seitennummer zurück, damit <code>WebUI()</code> verschiedene Widgets anzeigen kann
+5. Wenn Sie einen Regler bewegen / eine Schaltfläche klicken, sendet JavaScript den neuen Wert per AJAX
+6. Der Server schreibt den Wert direkt in die TinyC-globale Variable
+7. Die Seite aktualisiert sich automatisch, um den aktualisierten Zustand anzuzeigen
+8. Text- und Zahleneingaben pausieren die automatische Aktualisierung während der Bearbeitung (wird bei Fokusverlust fortgesetzt)</p>
+<h2 id="webchart--automatische-google-charts">WebChart — Automatische Google Charts<a class="headerlink" href="#webchart--automatische-google-charts" title="Permanent link">¶</a></h2>
+<p><code>WebChart()</code> rendert Google Charts auf der Tasmota-Hauptseite mit einem einzigen Funktionsaufruf pro Datenserie. Die Google Charts-Bibliothek und das gesamte JavaScript werden automatisch generiert.</p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kt">void</span><span class="w"> </span><span class="n">WebChart</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">type</span><span class="p">,</span><span class="w"> </span><span class="s">"title"</span><span class="p">,</span><span class="w"> </span><span class="s">"unit"</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">color</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">pos</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">count</span><span class="p">,</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">              </span><span class="kt">float</span><span class="w"> </span><span class="n">array</span><span class="p">[],</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">decimals</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">interval</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">ymin</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">ymax</span><span class="p">)</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type</code></td>
+<td>Diagrammtyp: <code>0</code> = Liniendiagramm, <code>1</code> = Säulendiagramm</td>
+</tr>
+<tr>
+<td><code>"title"</code></td>
+<td>Diagrammtitel (String-Literal). Leer <code>""</code> = Serie zum vorherigen Diagramm hinzufügen</td>
+</tr>
+<tr>
+<td><code>"unit"</code></td>
+<td>Y-Achsen-Einheit (String-Literal, z.B. <code>"°C"</code>, <code>"%"</code>, <code>"m/s"</code>)</td>
+</tr>
+<tr>
+<td><code>color</code></td>
+<td>Linien-/Balkenfarbe als Hex-RGB (z.B. <code>0xe74c3c</code> für Rot)</td>
+</tr>
+<tr>
+<td><code>pos</code></td>
+<td>Aktuelle Schreibposition im Ringpuffer</td>
+</tr>
+<tr>
+<td><code>count</code></td>
+<td>Anzahl gültiger Datenpunkte (≤ Array-Größe)</td>
+</tr>
+<tr>
+<td><code>array</code></td>
+<td>Ringpuffer mit den Daten: <code>float[]</code>, oder ein gepacktes <code>byte[]</code> mit <code>WebChartQ()</code> davor (siehe <em>Gepackte Messwerte</em>)</td>
+</tr>
+<tr>
+<td><code>decimals</code></td>
+<td>Anzahl Dezimalstellen für Datenwerte (0–6)</td>
+</tr>
+<tr>
+<td><code>interval</code></td>
+<td>Minuten zwischen Datenpunkten (für X-Achsen-Zeitbeschriftung)</td>
+</tr>
+<tr>
+<td><code>ymin</code></td>
+<td>Y-Achsen-Minimum. Wenn <code>ymin &gt;= ymax</code>, automatische Skalierung</td>
+</tr>
+<tr>
+<td><code>ymax</code></td>
+<td>Y-Achsen-Maximum. Wenn <code>ymin &gt;= ymax</code>, automatische Skalierung</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Wie die X-Achse beschriftet wird</strong> <em>(Regel seit 1.6.61)</em></p>
+<p>Ein <strong>Liniendiagramm</strong> (<code>type</code> 0 / <code>'l'</code>) bekommt eine echte <code>datetime</code>-Achse im
+Format <code>HH:MM</code> — daran ändert sich nichts.</p>
+<p>Ein <strong>Säulendiagramm</strong> (<code>type</code> 1 / <code>'c'</code> / <code>'b'</code> / <code>'h'</code> / <code>'s'</code>) kann das nicht:
+Google Charts verlangt dort Text-Kategorien. TinyC wählt das Format deshalb
+selbst, und zwar nach der <strong>Zeitspanne, die die Reihe abdeckt</strong> — also
+<code>(Anzahl - 1) x interval</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Spanne der Reihe</th>
+<th>Beschriftung</th>
+<th>typischer Fall</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>≤ 36 h</td>
+<td><code>HH:MM</code></td>
+<td>288 Säulen im 5-Minuten-Raster (Regen eines Tages)</td>
+</tr>
+<tr>
+<td>≤ 8 Tage</td>
+<td>Wochentag (<code>Mo</code>, <code>Di</code>, …)</td>
+<td>7 Tagesbalken</td>
+</tr>
+<tr>
+<td>darüber</td>
+<td><code>TT.MM.</code></td>
+<td>31 Tagesbalken, 12 Monatsbalken</td>
+</tr>
+<tr>
+<td>nur ein Punkt</td>
+<td>leer</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>⚠️ <strong>Bis 1.6.60 entschied die Punktzahl, nicht die Spanne</strong> — und „mehr als 7
+Punkte" wurde dort als „mehr als eine Woche" gelesen. Ein 24-h-Regendiagramm mit
+288 Säulen bekam damit <strong>288-mal dasselbe Datum</strong> an die Achse, und die Uhrzeit,
+das einzige was man bei Regen wissen will, stand nirgends. Wer die alte
+Beschriftung erwartet: alle bisherigen Formen behalten sie, nur der
+Intraday-Fall wechselt von Datum auf Uhrzeit.</p>
+<p>Ein gestapeltes Diagramm (<code>'s'</code>) mit mehr als 7 Punkten nummeriert stattdessen
+durch (<code>0</code>, <code>1</code>, <code>2</code>, …) — das war und bleibt so.</p>
+<p><strong>Chart-Konfiguration (optional, vor <code>WebChart()</code> aufrufen):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>WebChartSize(int width, int height)</code></td>
+<td>Größe des Chart-<code>&lt;div&gt;</code> in Pixeln setzen (z. B. <code>640 × 200</code>). <code>0</code> für einen der Werte = Standard verwenden (seit 1.6.54: volle Containerbreite × 300 px).</td>
+</tr>
+<tr>
+<td><code>WebChartTimeBase(int minutes)</code></td>
+<td>Zeitbasis der X-Achse relativ zu „jetzt“ verschieben. <code>0</code> = an „jetzt“ verankert (Standard); negativ = in die Vergangenheit (z. B. <code>-1440</code> = vor 24 h). Nützlich, um das älteste Sample eines Ringpuffers an den linken Rand zu legen.</td>
+</tr>
+<tr>
+<td><code>WebChartQ(float scale, float offset)</code></td>
+<td>Die Messwerte des nächsten Diagramms als <code>wert = roh * scale + offset</code> deuten. <strong>Einmalig</strong> — gilt für genau das nächste <code>WebChart()</code> und wird danach wieder zurückgesetzt. Existiert, damit eine Reihe aus einem gepackten <code>byte[]</code> gespeist werden kann, bei einem Viertel des Speichers; siehe <em>Gepackte Messwerte</em> weiter unten. Ein <code>scale</code> von <code>0</code> wird abgelehnt (es würde das Diagramm auf eine Linie zusammenfallen lassen) und protokolliert. <em>(seit 1.6.60)</em></td>
+</tr>
+<tr>
+<td><code>WebChartJS("…js…")</code></td>
+<td>JavaScript-Schnipsel an das <strong>zuletzt erzeugte</strong> Diagramm hängen — also <strong>nach</strong> dem <code>WebChart()</code>, zu dem er gehört. Er läuft im Zeichen-Kontext mit <code>dt</code> (Google <code>DataTable</code>), <code>o</code> (Optionen) und <code>el</code> (DOM-Element), nachdem die Standardoptionen gebaut sind und bevor gezeichnet wird. Entweder <code>o</code>/<code>dt</code> verändern und TinyC zeichnen lassen — oder selbst zeichnen und <code>o.done=1</code> setzen, dann entfällt das Standard-Zeichnen (damit ist jeder Diagrammtyp möglich).</td>
+</tr>
+</tbody>
+</table>
+<p>⚠️ <code>WebChartJS()</code> <strong>weist zu, es hängt nicht an.</strong> Zwei aufeinanderfolgende Aufrufe auf
+dasselbe Diagramm überschreiben sich gegenseitig — der zweite gewinnt, der erste ist
+wirkungslos, ohne Fehlermeldung. Wer Achsenformat <em>und</em> Nullpunkt setzen will, muss beides
+in <strong>einen</strong> Aufruf packen.</p>
+<p>⚠️ <code>ymin</code>/<code>ymax</code> sind gewöhnliche <strong>Laufzeit-Floats</strong>, keine Literale — eine Variable oder
+ein Ausdruck ist erlaubt. Das ist mehr als eine Feinheit: es ist der Unterschied zwischen
+„ich muss den Bereich beim Übersetzen kennen“ und „ich rechne ihn aus den Daten aus, die
+ich gerade gesammelt habe“.</p>
+<p><strong>Beispiel — 24h Wetterdaten:</strong>
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="cp">#define NPTS 288       </span><span class="c1">// 24h bei 5-Minuten-Intervallen</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">persist</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">h_temp</span><span class="p">[</span><span class="n">NPTS</span><span class="p">];</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">persist</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">h_hum</span><span class="p">[</span><span class="n">NPTS</span><span class="p">];</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">persist</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">h_pos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="n">persist</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">h_count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="kt">void</span><span class="w"> </span><span class="nf">WebPage</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">h_count</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">    </span><span class="n">WebChart</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="s">"Temperatur"</span><span class="p">,</span><span class="w"> </span><span class="s">"</span><span class="se">\u00b0</span><span class="s">C"</span><span class="p">,</span><span class="w"> </span><span class="mh">0xe74c3c</span><span class="p">,</span><span class="w"> </span><span class="n">h_pos</span><span class="p">,</span><span class="w"> </span><span class="n">h_count</span><span class="p">,</span><span class="w"> </span><span class="n">h_temp</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">-20</span><span class="p">,</span><span class="w"> </span><span class="mi">50</span><span class="p">);</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">    </span><span class="n">WebChart</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="s">"Luftfeuchte"</span><span class="p">,</span><span class="w"> </span><span class="s">"%"</span><span class="p">,</span><span class="w">      </span><span class="mh">0x3498db</span><span class="p">,</span><span class="w"> </span><span class="n">h_pos</span><span class="p">,</span><span class="w"> </span><span class="n">h_count</span><span class="p">,</span><span class="w"> </span><span class="n">h_hum</span><span class="p">,</span><span class="w">  </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">);</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="p">}</span>
+</span></code></pre></div><p></p>
+<ul>
+<li><strong>Fester Bereich</strong> für Daten mit bekannten Grenzen (Luftfeuchte 0–100, UV-Index 0–12)</li>
+<li><strong>Auto-Skalierung</strong> (<code>0, 0</code>) für Daten mit variablem Bereich (Helligkeit, Wind, Regen)</li>
+<li>Aufruf aus <code>WebPage()</code>-Callback — jeder Aufruf erzeugt eine Datenserie</li>
+<li>Mehrere Serien in einem Diagramm: erster Aufruf hat Titel, weitere verwenden <code>""</code> als Titel</li>
+<li><strong>Nullpunkt</strong> verwenden, wenn der Leser <strong>Balkenhöhen vergleichen</strong> soll — siehe unten</li>
+</ul>
+<h3 id="gepackte-messwerte--ein-diagramm-aus-einem-byte-seit-1660">Gepackte Messwerte — ein Diagramm aus einem <code>byte[]</code> <em>(seit 1.6.60)</em><a class="headerlink" href="#gepackte-messwerte--ein-diagramm-aus-einem-byte-seit-1660" title="Permanent link">¶</a></h3>
+<p>Der Ringpuffer eines Diagramms ist meist der größte einzelne Posten, den ein
+Skript im Speicher hält, und ein <code>float</code> gibt vier Byte für eine Zahl aus, die
+das Diagramm ohnehin auf eine Nachkommastelle rundet. Den Ring stattdessen als
+gepacktes <code>byte[]</code> anlegen und <code>WebChartQ()</code> sagen, was ein rohes <code>0..255</code>
+bedeutet:</p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="cp">#define NPTS 288                  </span><span class="c1">// 24 h im 5-Minuten-Raster</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">persist</span><span class="w"> </span><span class="kt">byte</span><span class="w"> </span><span class="n">h_temp</span><span class="p">[</span><span class="n">NPTS</span><span class="p">];</span><span class="w">        </span><span class="c1">// 288 Byte — als float[288] waeren es 1152</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">persist</span><span class="w"> </span><span class="kt">int</span><span class="w">  </span><span class="n">h_pos</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">persist</span><span class="w"> </span><span class="kt">int</span><span class="w">  </span><span class="n">h_count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="kt">void</span><span class="w"> </span><span class="nf">TaskLoop</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">raw</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)((</span><span class="n">temperature</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">40.0</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">2.0</span><span class="p">);</span><span class="w">   </span><span class="c1">// 0,5 K je Schritt</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">raw</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w">   </span><span class="p">{</span><span class="w"> </span><span class="n">raw</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">raw</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">255</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">raw</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">255</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">    </span><span class="n">h_temp</span><span class="p">[</span><span class="n">h_pos</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">raw</span><span class="p">;</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">    </span><span class="n">h_pos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">h_pos</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">NPTS</span><span class="p">;</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">h_count</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">NPTS</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">h_count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">h_count</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="p">}</span>
+</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>
+</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="kt">void</span><span class="w"> </span><span class="nf">WebPage</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">h_count</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a><span class="w">    </span><span class="n">WebChartQ</span><span class="p">(</span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="mf">-40.0</span><span class="p">);</span><span class="w">        </span><span class="c1">// Wert = roh * 0,5 - 40  -&gt;  -40,0 .. 87,5 °C</span>
+</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a><span class="w">    </span><span class="n">WebChart</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="s">"Temperatur"</span><span class="p">,</span><span class="w"> </span><span class="s">"°C"</span><span class="p">,</span><span class="w"> </span><span class="mh">0xe74c3c</span><span class="p">,</span><span class="w"> </span><span class="n">h_pos</span><span class="p">,</span><span class="w"> </span><span class="n">h_count</span><span class="p">,</span><span class="w"> </span><span class="n">h_temp</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">-20</span><span class="p">,</span><span class="w"> </span><span class="mi">50</span><span class="p">);</span>
+</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>Alles Übrige bleibt gleich — <code>pos</code>, <code>count</code> und die Ringrechnung wissen von der
+Packung nichts. Ein Byte je Messwert reicht für 0,5 K über einen Bereich, den
+kein Zimmerthermometer verlässt, und gezeichnet wird ohnehin mit einer
+Nachkommastelle.</p>
+<p>Skala und Versatz sind eine Zeile Rechnung: <code>scale = (max - min) / 255</code> und
+<code>offset = min</code> für den Bereich, den man abdecken will.</p>
+<table>
+<thead>
+<tr>
+<th>Größe</th>
+<th><code>WebChartQ</code></th>
+<th>Bereich</th>
+<th>Schritt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Raum-/Außentemperatur</td>
+<td><code>WebChartQ(0.5, -40.0)</code></td>
+<td>-40 … 87,5 °C</td>
+<td>0,5 K</td>
+</tr>
+<tr>
+<td>Nur Innentemperatur</td>
+<td><code>WebChartQ(0.2, 0.0)</code></td>
+<td>0 … 51 °C</td>
+<td>0,2 K</td>
+</tr>
+<tr>
+<td>Feuchte, SOC, jeder Prozentwert</td>
+<td><code>WebChartQ(0.4, 0.0)</code></td>
+<td>0 … 102 %</td>
+<td>0,4 %</td>
+</tr>
+<tr>
+<td>Hausleistung</td>
+<td><code>WebChartQ(40.0, 0.0)</code></td>
+<td>0 … 10,2 kW</td>
+<td>40 W</td>
+</tr>
+</tbody>
+</table>
+<p>⚠️ <strong>Vor dem Speichern begrenzen.</strong> Ein Rohwert wird auf sein unterstes Byte
+gekappt, nicht gesättigt — <code>h_temp[i] = 300</code> speichert 44. Ein Ausreißer
+zeichnet also keine Spitze oben aus dem Bild heraus, sondern einen <em>plausibel
+falschen</em> Wert weit unten. Das <code>if (raw &gt; 255)</code>-Paar oben ist die ganze
+Absicherung.</p>
+<p>⚠️ <code>WebChartQ()</code> gilt nur für das <strong>nächste</strong> <code>WebChart()</code>. Das ist Absicht:
+ein <code>WebChart()</code>-Aufruf ist eine Datenreihe, und zwei Byte-Reihen im selben
+Diagramm brauchen meist verschiedene Skalen — jede bekommt ihr eigenes
+<code>WebChartQ()</code> direkt darüber. Es verhält sich also <em>nicht</em> wie
+<code>WebChartSize()</code>, das gesetzt bleibt.</p>
+<p>Das Paar wirkt auch auf ein <code>float[]</code>, wo es eine schlichte Einheitenumrechnung
+ist: <code>WebChartQ(0.001, 0.0)</code> zeichnet ein Watt-Array in Kilowatt, ohne ein
+zweites Array für die umgerechnete Kopie.</p>
+<p>⚠️ Ein <code>WebChart()</code> auf einem <code>byte[]</code> braucht <strong>Firmware-ABI 25</strong>, und der
+Compiler stempelt das <code>.tcb</code> entsprechend — ein älteres Gerät weist es beim
+Laden ab. Genau das ist der Zweck: die Packung reist als Kennbit an der
+Array-Referenz mit, und eine Firmware, die das Bit nicht kennt, streift es ab
+und liest die Bytes als Floats — sie zeichnet lautlos Unsinn, ohne dass ein
+fehlender Syscall darauf zeigen würde. Ein <code>WebChart()</code> auf einem <code>float[]</code>
+ist davon nicht betroffen und lädt weiterhin überall.</p>
+<h3 id="nullpunkt-bei-unbekanntem-maximum">Nullpunkt bei unbekanntem Maximum<a class="headerlink" href="#nullpunkt-bei-unbekanntem-maximum" title="Permanent link">¶</a></h3>
+<p>Die Auto-Skalierung legt die Achse um die Daten. Vier Werte von 11,3 / 11,4 / 10,5 / 9,2 kWh
+bekommen so eine Achse von 9 bis 12, und der letzte Balken schrumpft zum Stummel. Das
+Diagramm ist nicht falsch, aber es sagt auf den ersten Blick „am Montag fast nichts“, wo
+der Montag tatsächlich 80 % des Freitags geliefert hat. Immer wenn der Leser <strong>Höhen</strong>
+vergleicht statt Werte an der Achse abzulesen, muss die Achse bei null beginnen — und die
+Obergrenze kennt man selten im Voraus.</p>
+<p>Zwei Wege, beide ohne Firmware-Änderung:</p>
+<p><strong>Das Minimum festnageln, das Maximum automatisch lassen</strong> (eine Zeile, keine Rechnerei):
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">WebChart</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s">"Solar-Ertrag Prognose"</span><span class="p">,</span><span class="w"> </span><span class="s">"kWh"</span><span class="p">,</span><span class="w"> </span><span class="mh">0xf39c12</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">vdays</span><span class="p">,</span><span class="w"> </span><span class="n">f_yield</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1440</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">);</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">WebChartJS</span><span class="p">(</span><span class="s">"o.vAxis.viewWindow={min:0}"</span><span class="p">);</span><span class="w">     </span><span class="c1">// NACH dem WebChart, zu dem es gehört</span>
+</span></code></pre></div>
+<code>WebChartJS()</code> läuft, nachdem die Standardoptionen gebaut sind und bevor gezeichnet wird —
+es kann deshalb ein <strong>halbes</strong> Sichtfenster setzen. Das Paar <code>ymin</code>/<code>ymax</code> kann das nicht
+ausdrücken: es gilt alles oder nichts (<code>ymin &gt;= ymax</code> bedeutet automatisch). Bei einem
+Diagramm mit <strong>zwei</strong> Y-Achsen stattdessen <code>o.vAxes[0].viewWindow={min:0}</code>.<p></p>
+<p><strong>Oder die Grenze aus den Daten rechnen</strong> — sinnvoll, wenn zusätzlich Luft nach oben oder
+ein gerundeter Höchstwert gewünscht ist:
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kt">float</span><span class="w"> </span><span class="n">mx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">vdays</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">f_yield</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">mx</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">mx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">f_yield</span><span class="p">[</span><span class="n">i</span><span class="p">];</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">    </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="p">}</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">mx</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">mx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">    </span><span class="c1">// ⚠️ lauter Nullen ergäben sonst wieder ymin &gt;= ymax = auto</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="n">WebChart</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s">"Solar-Ertrag Prognose"</span><span class="p">,</span><span class="w"> </span><span class="s">"kWh"</span><span class="p">,</span><span class="w"> </span><span class="mh">0xf39c12</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">vdays</span><span class="p">,</span><span class="w"> </span><span class="n">f_yield</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1440</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="n">mx</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1.15</span><span class="p">);</span>
+</span></code></pre></div>
+Die Absicherung ist kein Formalismus: ein Prognose-Array, das noch leer ist, oder eine
+Messung bei Nacht macht <code>mx</code> zu null, damit gilt <code>ymin &gt;= ymax</code>, und das Diagramm fällt
+still auf genau die Auto-Skalierung zurück, die man vermeiden wollte — ausgerechnet an dem
+Tag, an dem die Daten am seltsamsten aussehen.<p></p>
+<h3 id="diagrammgröße-über-mehrere-skripte-hinweg">Diagrammgröße über mehrere Skripte hinweg<a class="headerlink" href="#diagrammgröße-über-mehrere-skripte-hinweg" title="Permanent link">¶</a></h3>
+<p><code>WebChartSize(width, height)</code> setzt die Größe des Diagramm-<code>&lt;div&gt;</code>; <code>0</code> für einen der Werte
+nimmt den Standard. Seit <strong>1.6.54</strong> ist der Standard <code>width:100%</code> × 300 px — also die
+Kartenbreite und nicht mehr feste 960 px. Die festen 960 px machten auf dem Telefon jedes
+Diagramm breiter als das Sichtfeld und die ganze Seite waagerecht schiebbar.</p>
+<p>⚠️ <strong>Es ist eine Einstellung je Seitenaufbau, nicht je Skript.</strong> Sie wird einmal zu Beginn
+jedes Hauptseiten-Aufbaus auf „nicht gesetzt“ zurückgestellt und wandert dann in
+Slot-Reihenfolge weiter. Ein Skript, das sie nie aufruft, bekommt also <strong>nicht</strong> den
+Standard — es erbt, was der <em>vorherige</em> Slot gesetzt hat, und dasselbe Skript erscheint
+verschieden breit, je nachdem in welchem Slot es läuft und welche Nachbarn geladen sind.
+Das ist die übliche Ursache, wenn Diagramme zweier Skripte auf einer Seite unterschiedlich
+breit und gegeneinander versetzt stehen.</p>
+<p>Abhilfe: jedem diagrammzeichnenden Skript denselben ausdrücklichen Aufruf als erste Zeile
+seines <code>WebPage()</code> geben:
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kt">void</span><span class="w"> </span><span class="nf">WebPage</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">    </span><span class="n">WebChartSize</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">260</span><span class="p">);</span><span class="w">   </span><span class="c1">// Breite 0 = volle Containerbreite, unabhängig vom Slot</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="p">...</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="p">}</span>
+</span></code></pre></div><p></p>
+<p><strong>HTML aus Dateien einbinden:</strong></p>
+<p>Verwenden Sie <code>webSendFile("filename")</code>, um den Inhalt einer Datei vom Gerätedateisystem direkt an die Webseite zu senden. Dies ist nützlich für großes HTML, CSS oder JavaScript, das zu groß wäre, um in Bytecode-Konstanten kompiliert zu werden.</p>
+<div class="language-c highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kt">void</span><span class="w"> </span><span class="nf">WebPage</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">    </span><span class="n">webSendFile</span><span class="p">(</span><span class="s">"chart.html"</span><span class="p">);</span><span class="w">  </span><span class="c1">// Diagrammbibliothek von /chart.html einbinden</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>Die Datei wird in 256-Byte-Stücken gelesen und per <code>WSContentSend</code> gesendet. Der Dateiname kann mit oder ohne führendes <code>/</code> angegeben werden.</p>
+<h2 id="benutzerdefinierte-web-handler">Benutzerdefinierte Web-Handler<a class="headerlink" href="#benutzerdefinierte-web-handler" title="Permanent link">¶</a></h2>
+<p>Benutzerdefinierte HTTP-Endpunkte auf dem Tasmota-Webserver registrieren. Wenn eine Anfrage eintrifft, wird der <code>WebOn()</code>-Callback aufgerufen, wobei die Handler-Nummer über <code>webHandler()</code> zugänglich ist.</p>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Beschreibung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>webOn(int num, "url")</code></td>
+<td>Handler 1–10 für den angegebenen URL-Pfad registrieren (10 Endpunkte insgesamt über alle Slots, 7 vor dem 23.12.2026)</td>
+</tr>
+<tr>
+<td><code>webOn(int num, "url", 1)</code></td>
+<td>Dasselbe, aber die Seite verlangt das Web-Passwort (ABI 37, siehe unten)</td>
+</tr>
+<tr>
+<td><code>int webHandler()</code></td>
+<td>Gibt die Handler-Nummer (1–10) innerhalb des <code>WebOn()</code>-Callbacks zurück</td>
+</tr>
+<tr>
+<td><code>int webArg("name", buf)</code></td>
+<td>HTTP-Anfrageparameter in char-Puffer lesen, gibt Länge zurück (0 wenn fehlend)</td>
+</tr>
+</tbody>
+</table>
+<p>Verwenden Sie <code>webSend(buf)</code>, um den Antwortkörper auszugeben. Der Standard-Inhaltstyp der Antwort ist <code>text/plain</code>.</p>
+<p><strong>Beispiel — JSON-API-Endpunkt:</strong>
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">128</span><span class="p">];</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="kt">void</span><span class="w"> </span><span class="nf">WebOn</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">webHandler</span><span class="p">();</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">h</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">        </span><span class="c1">// GET /v1/json?id=xxx</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="w">        </span><span class="kt">char</span><span class="w"> </span><span class="n">id</span><span class="p">[</span><span class="mi">32</span><span class="p">];</span>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">webArg</span><span class="p">(</span><span class="s">"id"</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">);</span>
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="w">        </span><span class="n">sprintf</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"{</span><span class="se">\"</span><span class="s">handler</span><span class="se">\"</span><span class="s">:1,</span><span class="se">\"</span><span class="s">id</span><span class="se">\"</span><span class="s">:</span><span class="se">\"</span><span class="s">%s</span><span class="se">\"</span><span class="s">,</span><span class="se">\"</span><span class="s">value</span><span class="se">\"</span><span class="s">:42}"</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">);</span>
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="w">        </span><span class="n">webSend</span><span class="p">(</span><span class="n">buf</span><span class="p">);</span>
+</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="p">}</span>
+</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>
+</span><span id="__span-11-14"><a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-11-15"><a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a><span class="w">    </span><span class="n">webOn</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s">"/v1/json"</span><span class="p">);</span>
+</span><span id="__span-11-16"><a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-11-17"><a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a><span class="p">}</span>
+</span></code></pre></div><p></p>
+<p><strong>Beispiel — Mehrere Endpunkte:</strong>
+</p><div class="language-c highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kt">void</span><span class="w"> </span><span class="nf">WebOn</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">webHandler</span><span class="p">();</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">64</span><span class="p">];</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">h</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">        </span><span class="n">sprintf</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"{</span><span class="se">\"</span><span class="s">temp</span><span class="se">\"</span><span class="s">:%.1f}"</span><span class="p">,</span><span class="w"> </span><span class="n">smlGet</span><span class="p">(</span><span class="mi">1</span><span class="p">));</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">        </span><span class="n">webSend</span><span class="p">(</span><span class="n">buf</span><span class="p">);</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">h</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="w">        </span><span class="n">webSend</span><span class="p">(</span><span class="s">"OK"</span><span class="p">);</span>
+</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-12-11"><a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a><span class="p">}</span>
+</span><span id="__span-12-12"><a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>
+</span><span id="__span-12-13"><a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-12-14"><a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a><span class="w">    </span><span class="n">webOn</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s">"/api/sensor"</span><span class="p">);</span>
+</span><span id="__span-12-15"><a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a><span class="w">    </span><span class="n">webOn</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="s">"/api/ping"</span><span class="p">);</span>
+</span><span id="__span-12-16"><a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span id="__span-12-17"><a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a><span class="p">}</span>
+</span></code></pre></div><p></p>
+<p><strong>Hinweise:</strong>
+- Bis zu 10 Handler können registriert werden (1–10), über alle Slots zusammen
+- URLs müssen mit <code>/</code> beginnen (z.B. <code>/v1/json</code>, <code>/api/data</code>)
+- <code>webOn()</code> wird in <code>main()</code> aufgerufen — Handler werden beim Programmstart registriert
+- Auf dem ESP32 antwortet jede <code>webOn</code>-Seite auch auf <strong>Port 82</strong> (<code>http://&lt;ip&gt;:82/v1/json</code>, seit 23.12.2026). Programme, die regelmäßig abfragen, nehmen besser Port 82, dann bleibt Port 80 für den Browser frei
+- Der <code>WebOn()</code>-Callback läuft nachdem <code>main()</code> zurückgekehrt ist (wie andere Callbacks)
+- <code>webArg()</code> liest sowohl GET-Abfrageparameter als auch POST-Formularfelder
+- Äquivalent zu Scripter's <code>won(N, "/url")</code> + <code>&gt;onN</code>-Abschnitt
+- CORS ist aktiviert, sodass Endpunkte von externen Anwendungen zugänglich sind (nicht bei Seiten mit Web-Passwort)</p>
+<p><strong>Seiten mit Web-Passwort</strong> <em>(ABI 37)</em>: <code>webOn(3, "/einstellungen", 1)</code> schützt eine Seite wie die eigenen Seiten von Tasmota. Ohne Anmeldung bekommt der Browser 401, und <code>WebOn()</code> läuft nicht. Eine solche Seite wird ohne CORS-Kopfzeile gesendet, eine Seite von einer anderen Adresse (Port 80 und 82 zählen als verschieden) kann sie also nicht lesen. Ist auf dem Gerät kein Web-Passwort gesetzt, ist die Seite offen wie die übrige Weboberfläche. Wie bei <code>/cm</code> muss der Aufruf außerdem von einer Seite des Geräts kommen (Referer-Prüfung, an außer bei <code>SetOption128 1</code>): Links und <code>fetch()</code> aus eigenen Seiten gehen, eine von Hand eingetippte Adresse oder ein Lesezeichen wird ohne Antwort abgewiesen. Deshalb die Seite selbst offen lassen und den Endpunkt schützen, über den sie ihre Daten liest und speichert. Gedacht für Einstellungen und Zugangsdaten; Seiten, die andere Geräte abfragen (EcoTracker, EVCC), bleiben besser offen.</p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden="">
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"></path></svg>
+  Zurück zum Seitenanfang
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Fußzeile">
+        
+          
+          <a href="../network/" class="md-footer__link md-footer__link--prev" aria-label="Zurück: Netzwerk und Nachrichten">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Zurück
+              </span>
+              <div class="md-ellipsis">
+                Netzwerk und Nachrichten
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../display/" class="md-footer__link md-footer__link--next" aria-label="Weiter: Display und Touch">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Weiter
+              </span>
+              <div class="md-ellipsis">
+                Display und Touch
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"></path></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright © 2026 Gerhard Mutz
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/gemu2015/Sonoff-Tasmota" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "content.code.copy", "content.tabs.link", "search.suggest", "search.highlight"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "In Zwischenablage kopiert", "clipboard.copy": "In Zwischenablage kopieren", "search.result.more.one": "1 weiteres Suchergebnis auf dieser Seite", "search.result.more.other": "# weitere Suchergebnisse auf dieser Seite", "search.result.none": "Keine Suchergebnisse", "search.result.one": "1 Suchergebnis", "search.result.other": "# Suchergebnisse", "search.result.placeholder": "Suchbegriff eingeben", "search.result.term.missing": "Es fehlt", "select.version": "Version ausw\u00e4hlen"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  
+<script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(()=>{ lightbox.reload(); });
+</script></body></html>
